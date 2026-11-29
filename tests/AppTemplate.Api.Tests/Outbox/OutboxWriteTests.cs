@@ -33,6 +33,18 @@ public sealed class OutboxWriteTests : OutboxTestBase
     }
 
     [Fact]
+    public async Task Preview_EventWithoutSubscribers_ListsNoSubscribers()
+    {
+        var id = await CreateNote("hello");
+
+        var p = await Preview("fixture_lock_note", new { noteId = id });
+
+        p.ShouldSucceed();
+        var effect = p.Body.GetProperty("sideEffects").EnumerateArray().Single();
+        effect.GetProperty("subscribers").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Execute_StaleToken_WritesNoDeliveries()
     {
         var id = await CreateNote("hello");

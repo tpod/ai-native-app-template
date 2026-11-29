@@ -390,9 +390,14 @@ public sealed partial class ActionPipeline(
                 + "on that aggregate. Every method that changes state must raise an event so the change is recorded in history.");
         }
 
-        IReadOnlyList<SideEffect> sideEffects =
-            [.. events.Select(r => new SideEffect(r.Event.GetType().Name, JsonSerializer.SerializeToNode(r.Event, r.Event.GetType(), Json)!))];
-        return (changes, sideEffects, events, [.. changedRoots.Select(r => r.Entity)]);
+        return (changes, [.. events.Select(r => ToSideEffect(r.Event))], events, [.. changedRoots.Select(r => r.Entity)]);
+    }
+
+    private SideEffect ToSideEffect(IDomainEvent raised)
+    {
+        var type = raised.GetType();
+        var name = EventNames.Of(type).Name;
+        return new SideEffect(type.Name, name, JsonSerializer.SerializeToNode(raised, type, Json)!, subscribers.KeysFor(type, name));
     }
 
     /// <summary>The distinct tracked roots owning the pending changes, in tracker order.</summary>

@@ -76,8 +76,26 @@ public sealed class ChangeSetTests
     public void Hash_ObjectKeyOrderInPayload_IsIgnored()
     {
         var changes = new[] { Row("1", "text") };
-        var a = ChangeSetHasher.Hash(changes, [new SideEffect("e", new JsonObject { ["x"] = 1, ["y"] = 2 })], []);
-        var b = ChangeSetHasher.Hash(changes, [new SideEffect("e", new JsonObject { ["y"] = 2, ["x"] = 1 })], []);
+        var a = ChangeSetHasher.Hash(changes, [new SideEffect("e", "e.x", new JsonObject { ["x"] = 1, ["y"] = 2 }, [])], []);
+        var b = ChangeSetHasher.Hash(changes, [new SideEffect("e", "e.x", new JsonObject { ["y"] = 2, ["x"] = 1 }, [])], []);
+
+        b.ShouldBe(a);
+    }
+
+    [Fact]
+    public void Hash_DifferentPayload_Differs()
+    {
+        var a = ChangeSetHasher.Hash([], [new SideEffect("e", "e.x", new JsonObject { ["x"] = 1 }, [])], []);
+        var b = ChangeSetHasher.Hash([], [new SideEffect("e", "e.x", new JsonObject { ["x"] = 2 }, [])], []);
+
+        b.ShouldNotBe(a);
+    }
+
+    [Fact]
+    public void Hash_DifferentSubscribers_IsIgnored()
+    {
+        var a = ChangeSetHasher.Hash([], [new SideEffect("e", "e.x", new JsonObject { ["x"] = 1 }, [])], []);
+        var b = ChangeSetHasher.Hash([], [new SideEffect("e", "e.x", new JsonObject { ["x"] = 1 }, ["handler:one"])], []);
 
         b.ShouldBe(a);
     }

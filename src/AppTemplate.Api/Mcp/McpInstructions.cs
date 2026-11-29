@@ -8,7 +8,8 @@ public static class McpInstructions
         This server exposes the app's actions as tools. Every change follows preview -> confirm -> execute.
 
         1. Preview: call preview_{action} with the input. It saves nothing and returns summary, changes,
-           sideEffects, warnings, previewToken and expiresAt.
+           sideEffects, warnings, previewToken and expiresAt. Each side effect is an event the change raises;
+           its subscribers are the receivers registered at preview time, and may differ at execute.
         2. Confirm: show the user the preview summary and changes (and any warnings) and get their explicit
            confirmation. Never execute without it.
         3. Execute: call {action} with the same input plus previewToken. The token binds the exact input and

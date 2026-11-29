@@ -163,7 +163,7 @@ with `<Route index element={<HomePage />} />`, keeping the 12-space indentation.
      action: string
      summary: string
      changes: { entity: string; id: string; op: string; field: string; before: unknown; after: unknown }[]
-     sideEffects: { event: string; payload: unknown }[]
+     sideEffects: { event: string; eventType: string; payload: unknown; subscribers: string[] }[]
      warnings: { code: string; message: string }[]
      previewToken: string
      expiresAt: string

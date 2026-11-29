@@ -148,6 +148,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
                   {previewData.sideEffects.map((s, i) => (
                     <li key={`${s.event}-${i}`}>
                       {s.event} <span className="font-mono text-xs">{show(s.payload)}</span>
+                      {s.subscribers.length > 0 && <p className="text-xs">Sent to: {s.subscribers.join(', ')}</p>}
                     </li>
                   ))}
                 </ul>

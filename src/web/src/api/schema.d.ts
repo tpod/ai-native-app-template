@@ -406,7 +406,9 @@ export interface components {
         };
         SideEffect: {
             event: string;
+            eventType: string;
             payload: components["schemas"]["JsonNode"];
+            subscribers: string[];
         };
         TaskItemDto: {
             done: boolean;

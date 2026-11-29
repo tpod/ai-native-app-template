@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Fixtures.Notes;
+using AppTemplate.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -54,6 +55,23 @@ public sealed class OutboxPublisherTests : OutboxTestBase
 
         Edits.Received.Count.ShouldBe(1);
         Edits.Received[0].Event.ShouldBe("note.edited");
+    }
+
+    [Fact]
+    public async Task Preview_EventWithHandlerAndPublishers_ListsTheSubscribersExecuteWritesRowsFor()
+    {
+        var id = await CreateNote("hello");
+
+        var (p, e) = await PreviewAndExecute("fixture_edit_note", new { noteId = id, text = "world" });
+
+        e.ShouldSucceed();
+        var effects = p.Body.GetProperty("sideEffects");
+        effects.GetArrayLength().ShouldBe(1);
+        effects[0].GetProperty("event").GetString().ShouldBe("NoteEdited");
+        effects[0].GetProperty("eventType").GetString().ShouldBe("note.edited");
+        string[] expected = ["handler:note-recorder", "publisher:note-bus", "publisher:note-edits"];
+        effects[0].GetProperty("subscribers").EnumerateArray().Select(s => s.GetString()).ShouldBe(expected);
+        (await Deliveries()).Where(d => d.HistoryEntry.EventType == "note.edited").Select(d => d.Subscriber).ShouldBe(expected, ignoreOrder: true);
     }
 
     [Fact]

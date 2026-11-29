@@ -635,13 +635,24 @@
           "event": {
             "type": "string"
           },
+          "eventType": {
+            "type": "string"
+          },
           "payload": {
             "$ref": "#/components/schemas/JsonNode"
+          },
+          "subscribers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
           "event",
-          "payload"
+          "eventType",
+          "payload",
+          "subscribers"
         ],
         "type": "object"
       },

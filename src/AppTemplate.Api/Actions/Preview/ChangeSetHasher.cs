@@ -19,7 +19,9 @@ public static class ChangeSetHasher
         var root = new JsonObject
         {
             ["changes"] = JsonSerializer.SerializeToNode(ordered, CanonicalJson.Options),
-            ["sideEffects"] = JsonSerializer.SerializeToNode(sideEffects, CanonicalJson.Options),
+            // Subscribers are left out: adding or removing one must not make a preview stale.
+            ["sideEffects"] = JsonSerializer.SerializeToNode(
+                sideEffects.Select(s => new { s.Event, s.EventType, s.Payload }), CanonicalJson.Options),
             ["warnings"] = JsonSerializer.SerializeToNode(warnings, CanonicalJson.Options),
         };
         return CanonicalJson.Hash(root);
