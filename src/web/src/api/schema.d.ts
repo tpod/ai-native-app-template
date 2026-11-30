@@ -149,7 +149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Subscribe an HTTPS endpoint to committed events, by event name or ["*"] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL's host; webhooks are off otherwise. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. Requires previewToken from preview_create_webhook_subscription. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Subscribe an HTTPS endpoint to committed events, by event name (see list_webhook_events) or ["*"] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL's host; webhooks are off otherwise. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. Requires previewToken from preview_create_webhook_subscription. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["create_webhook_subscription"];
         delete?: never;
         options?: never;
@@ -166,7 +166,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Subscribe an HTTPS endpoint to committed events, by event name or ["*"] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL's host; webhooks are off otherwise. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_webhook_subscription. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. */
+        /** @description Subscribe an HTTPS endpoint to committed events, by event name (see list_webhook_events) or ["*"] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL's host; webhooks are off otherwise. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_webhook_subscription. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. */
         post: operations["preview_create_webhook_subscription"];
         delete?: never;
         options?: never;
@@ -310,6 +310,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_webhook_events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the event names a webhook can receive, for create_webhook_subscription. */
+        post: operations["list_webhook_events"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_webhook_subscriptions": {
         parameters: {
             query?: never;
@@ -419,6 +436,7 @@ export interface components {
         ListProjectsInput: {
             status?: null | components["schemas"]["ProjectStatus"];
         };
+        ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
         OutboxDeliveryDto: {
             aggregateId: string;
@@ -1696,6 +1714,48 @@ export interface operations {
             };
             /** @description Possible codes: validation.failed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_webhook_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListWebhookEventsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

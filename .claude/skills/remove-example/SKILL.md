@@ -30,7 +30,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it skips itself until a property uses `IsCaseInsensitive()` (step 4) |
 | Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
-| Webhooks (`WebhookSubscriptions` table, three operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
+| Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
@@ -114,7 +114,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and `src/web/openapi.json` has seven paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
+Expected: the test run passes, and `src/web/openapi.json` has eight paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
 
 ## 7. Regenerate the TypeScript client
 

@@ -361,6 +361,9 @@
         },
         "type": "object"
       },
+      "ListWebhookEventsInput": {
+        "type": "object"
+      },
       "ListWebhookSubscriptionsInput": {
         "type": "object"
       },
@@ -1459,7 +1462,7 @@
     },
     "/api/actions/create_webhook_subscription": {
       "post": {
-        "description": "Subscribe an HTTPS endpoint to committed events, by event name or [\u0022*\u0022] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL\u0027s host; webhooks are off otherwise. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. Requires previewToken from preview_create_webhook_subscription. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Subscribe an HTTPS endpoint to committed events, by event name (see list_webhook_events) or [\u0022*\u0022] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL\u0027s host; webhooks are off otherwise. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed. Requires previewToken from preview_create_webhook_subscription. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "create_webhook_subscription",
         "requestBody": {
           "content": {
@@ -1561,7 +1564,7 @@
     },
     "/api/actions/create_webhook_subscription/preview": {
       "post": {
-        "description": "Subscribe an HTTPS endpoint to committed events, by event name or [\u0022*\u0022] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL\u0027s host; webhooks are off otherwise. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_webhook_subscription. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed.",
+        "description": "Subscribe an HTTPS endpoint to committed events, by event name (see list_webhook_events) or [\u0022*\u0022] for all. Each event is POSTed as JSON, signed per Standard Webhooks. The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. The operator must have allowed the URL\u0027s host; webhooks are off otherwise. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_webhook_subscription. Possible error codes: validation.failed, webhook.disabled, webhook.host_not_allowed.",
         "operationId": "preview_create_webhook_subscription",
         "requestBody": {
           "content": {
@@ -2242,6 +2245,60 @@
               }
             },
             "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_webhook_events": {
+      "post": {
+        "description": "List the event names a webhook can receive, for create_webhook_subscription.",
+        "operationId": "list_webhook_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListWebhookEventsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
           },
           "500": {
             "content": {
