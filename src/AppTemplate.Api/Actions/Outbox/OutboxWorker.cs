@@ -25,13 +25,21 @@ internal sealed partial class OutboxWorker(
             return;
         }
 
+        // One loop per lane, so a hanging webhook receiver never holds up handlers and publishers.
+        await Task.WhenAll(
+            RunAsync(OutboxLane.Local, o, deleteOld: true, stoppingToken),
+            RunAsync(OutboxLane.Webhooks, o, deleteOld: false, stoppingToken));
+    }
+
+    private async Task RunAsync(OutboxLane lane, OutboxOptions o, bool deleteOld, CancellationToken stoppingToken)
+    {
         var nextRetention = time.GetUtcNow();
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                var claimed = await processor.RunOnceAsync(stoppingToken);
-                if (time.GetUtcNow() >= nextRetention)
+                var claimed = await processor.RunOnceAsync(lane, stoppingToken);
+                if (deleteOld && time.GetUtcNow() >= nextRetention)
                 {
                     await DeleteOldAsync(o, stoppingToken);
                     nextRetention = time.GetUtcNow() + RetentionInterval;

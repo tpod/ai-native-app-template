@@ -38,15 +38,22 @@ public sealed partial class OutboxProcessor(
 
     private OutboxOptions Options => options.Value;
 
-    /// <summary>Claims one batch and delivers it. Returns the number of rows claimed.</summary>
-    public async Task<int> RunOnceAsync(CancellationToken ct)
+    /// <summary>
+    /// Claims one batch of the lane and delivers it. Returns the number of rows claimed. A webhook batch is delivered
+    /// all at once, so no row waits with its lease running; a claim holds at most one row per subscriber and
+    /// aggregate, so concurrency cannot reorder an aggregate's events.
+    /// </summary>
+    public async Task<int> RunOnceAsync(OutboxLane lane, CancellationToken ct)
     {
+        var (size, concurrency) = lane == OutboxLane.Webhooks
+            ? (Options.WebhookConcurrency, Options.WebhookConcurrency)
+            : (Options.BatchSize, 1);
         IReadOnlyList<OutboxDelivery> rows;
         await using (var scope = scopes.CreateAsyncScope())
         {
             var store = scope.ServiceProvider.GetRequiredService<OutboxStore>();
             var now = time.GetUtcNow();
-            var ids = await store.ClaimAsync(Options.BatchSize, now, now + Options.LeaseDuration, ct);
+            var ids = await store.ClaimAsync(lane, size, now, now + Options.LeaseDuration, ct);
             if (ids.Count == 0)
             {
                 return 0;
@@ -55,7 +62,8 @@ public sealed partial class OutboxProcessor(
             rows = await store.LoadAsync([.. ids], ct);
         }
 
-        foreach (var row in rows)
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = concurrency, CancellationToken = ct };
+        await Parallel.ForEachAsync(rows, parallel, async (row, _) =>
         {
             try
             {
@@ -72,19 +80,19 @@ public sealed partial class OutboxProcessor(
                 // The row stays in flight; its lease expires, it is reclaimed and, past MaxAttempts, dies.
                 LogRowFailed(ex, row.Id, row.Subscriber);
             }
-        }
+        });
 
         return rows.Count;
     }
 
-    /// <summary>Runs <see cref="RunOnceAsync"/> until nothing is claimable. Returns the total rows claimed.</summary>
+    /// <summary>Runs <see cref="RunOnceAsync"/> on every lane until nothing is claimable. Returns the total rows claimed.</summary>
     /// <exception cref="InvalidOperationException">Still claiming after 1000 rounds: a subscriber that never settles.</exception>
     public async Task<int> DrainAsync(CancellationToken ct)
     {
         var total = 0;
         for (var round = 0; round < MaxDrainRounds; round++)
         {
-            var claimed = await RunOnceAsync(ct);
+            var claimed = await RunOnceAsync(OutboxLane.Local, ct) + await RunOnceAsync(OutboxLane.Webhooks, ct);
             if (claimed == 0)
             {
                 return total;

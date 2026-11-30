@@ -61,7 +61,7 @@ public sealed class OutboxTimeoutTests : OutboxTestBase
         Flaky.Hang = true;
         await CreateNote("a");
         using var host = new CancellationTokenSource();
-        var run = Factory.Services.GetRequiredService<OutboxProcessor>().RunOnceAsync(host.Token);
+        var run = Factory.Services.GetRequiredService<OutboxProcessor>().RunOnceAsync(OutboxLane.Local, host.Token);
 
         await Flaky.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
         await host.CancelAsync();

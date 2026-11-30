@@ -10,6 +10,9 @@ public sealed class OutboxOptions
 
     public int BatchSize { get; set; } = 20;
 
+    /// <summary>How many webhook deliveries run at once. Local handlers and publishers always run one at a time.</summary>
+    public int WebhookConcurrency { get; set; } = 20;
+
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>How long a claimed row stays reserved; an expired lease is reclaimed. Keep it above <see cref="HandlerTimeout"/>.</summary>

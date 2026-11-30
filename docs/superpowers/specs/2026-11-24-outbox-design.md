@@ -201,6 +201,7 @@ AGENTS.md: a new "Outbox and side effects" section (at-least-once delivery, dedu
 - **Lifecycle events are never delivered.** No webhook receives `webhook_subscription.*`, not even with `*`: the payloads hold other receivers' URLs, which often carry tokens.
 - **Secrets follow Standard Webhooks v1**: `whsec_` + base64 of the derived bytes, and the HMAC key is those bytes. The secret is returned once; if that response is lost, delete and recreate.
 - **The webhook client drops the app-wide HTTP handlers** (resilience would retry inside one attempt; service discovery can rewrite an allowed host) and logs no URLs.
+- **Webhooks have their own claim lane** and worker loop, delivering up to 20 at once. In one serial loop, a receiver that hangs for 10 s per row would delay every local handler, against the goals above.
 - **A host removed from the allowlist makes pending rows dead at once**; an empty allowlist also stops fan-out.
 - **Allowlist entries are exact host names**, case-insensitive, any port. http to a loopback host still needs the host listed.
 - **`410 Gone` is an ordinary failure**: disabling a subscription automatically would be a state change outside an action.

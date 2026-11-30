@@ -61,7 +61,7 @@ public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : Postgr
         var holderDb = holder.ServiceProvider.GetRequiredService<AppDbContext>();
         await using var transaction = await holderDb.Database.BeginTransactionAsync(Ct);
         var now = DateTimeOffset.UtcNow;
-        var held = await holder.ServiceProvider.GetRequiredService<OutboxStore>().ClaimAsync(5, now, now.AddMinutes(5), Ct);
+        var held = await holder.ServiceProvider.GetRequiredService<OutboxStore>().ClaimAsync(OutboxLane.Local, 5, now,now.AddMinutes(5), Ct);
 
         var other = await Claim(5).WaitAsync(TimeSpan.FromSeconds(10), Ct);
 
@@ -106,6 +106,6 @@ public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : Postgr
         await using var scope = Services.CreateAsyncScope();
         var now = DateTimeOffset.UtcNow;
         return await scope.ServiceProvider.GetRequiredService<OutboxStore>()
-            .ClaimAsync(batchSize, now, leaseUntil ?? now.AddMinutes(5), Ct);
+            .ClaimAsync(OutboxLane.Local, batchSize, now, leaseUntil ?? now.AddMinutes(5), Ct);
     }
 }

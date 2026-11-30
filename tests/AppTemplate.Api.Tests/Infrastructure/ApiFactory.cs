@@ -27,11 +27,15 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
     public ActivityCapture Activities { get; } = new();
 
     /// <summary>Configuration keys added to the host (in-memory, highest priority). Change them before the host builds.</summary>
-    /// <remarks>The outbox worker stays idle: tests deliver with <c>DrainOutboxAsync()</c>, deterministically.</remarks>
+    /// <remarks>
+    /// The outbox worker stays idle: tests deliver with <c>DrainOutboxAsync()</c>, deterministically. Webhooks go one
+    /// at a time, because every context here shares one SQLite connection.
+    /// </remarks>
     public Dictionary<string, string?> Settings { get; } = new()
     {
         ["Preview:SigningKey"] = SigningKey,
         ["Outbox:WorkerEnabled"] = "false",
+        ["Outbox:WebhookConcurrency"] = "1",
     };
 
     /// <summary>Lets a later task register extra services (for example an <see cref="IModelContributor"/>) before the host builds.</summary>

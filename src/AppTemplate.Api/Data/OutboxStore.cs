@@ -13,10 +13,14 @@ public sealed class OutboxStore(AppDbContext db)
     /// Claims up to <paramref name="batchSize"/> claimable rows, oldest first, in one statement: sets them in flight
     /// until <paramref name="leaseUntil"/> and counts the attempt. A row is claimable when it is pending and due, or
     /// in flight with an expired lease, and no earlier row for the same subscriber and aggregate is still pending or
-    /// in flight. On Postgres, rows another claimer holds are skipped, not waited for.
+    /// in flight. On Postgres, rows another claimer holds are skipped, not waited for. Only rows of
+    /// <paramref name="lane"/> are taken; since a row's lane follows from its subscriber, ordering stays within a lane.
     /// </summary>
-    public async Task<IReadOnlyList<long>> ClaimAsync(int batchSize, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
+    public async Task<IReadOnlyList<long>> ClaimAsync(
+        OutboxLane lane, int batchSize, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
     {
+        var webhooks = lane == OutboxLane.Webhooks;
+
         // SKIP LOCKED needs FOR UPDATE, which only Postgres has; SQLite serializes writers, so it needs neither.
         // The NOT EXISTS reads unlocked rows, so a skipped earlier row still blocks its later rows.
         var ids = db.Database.IsNpgsql()
@@ -25,6 +29,7 @@ public sealed class OutboxStore(AppDbContext db)
                 WHERE "Id" IN (
                     SELECT d."Id" FROM "OutboxDeliveries" d
                     WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {now}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {now}))
+                      AND (d."Subscriber" LIKE 'webhook:%') = {webhooks}
                       AND NOT EXISTS (
                         SELECT 1 FROM "OutboxDeliveries" e
                         WHERE e."Subscriber" = d."Subscriber" AND e."AggregateType" = d."AggregateType" AND e."AggregateId" = d."AggregateId"
@@ -39,6 +44,7 @@ public sealed class OutboxStore(AppDbContext db)
                 WHERE "Id" IN (
                     SELECT d."Id" FROM "OutboxDeliveries" d
                     WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {now}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {now}))
+                      AND (d."Subscriber" LIKE 'webhook:%') = {webhooks}
                       AND NOT EXISTS (
                         SELECT 1 FROM "OutboxDeliveries" e
                         WHERE e."Subscriber" = d."Subscriber" AND e."AggregateType" = d."AggregateType" AND e."AggregateId" = d."AggregateId"

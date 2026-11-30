@@ -25,7 +25,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Migrations | `src/AppTemplate.Api/Data/Migrations/` | delete and re-add `InitialCreate` (step 5) |
 | Feature tests | `tests/AppTemplate.Api.Tests/Features/Projects/` | delete |
 | Domain tests | `tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs`, `tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs`, `tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs` | delete |
-| Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
+| Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
 | Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
 | Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it skips itself until a property uses `IsCaseInsensitive()` (step 4) |
 | Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
@@ -46,7 +46,7 @@ git rm -r -q src/AppTemplate.Domain/Projects src/AppTemplate.Api/Features/Projec
 git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs
 git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx
 git rm -r -q src/AppTemplate.Api/Data/Migrations
-git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs
+git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs
 ```
 
 The deleted Postgres tests drive the outbox claim, webhooks and concurrency tokens through Projects. They are the only tests of `FOR UPDATE SKIP LOCKED`, so restore them from Git history and point them at your own aggregate once you have one.

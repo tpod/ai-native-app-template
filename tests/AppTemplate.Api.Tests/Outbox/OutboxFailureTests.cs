@@ -98,7 +98,7 @@ public sealed class OutboxFailureTests : OutboxTestBase
     {
         await CreateNote("a");
         var now = Factory.Time.GetUtcNow();
-        await WithStore(store => store.ClaimAsync(10, now, now.AddSeconds(-1), Ct));
+        await WithStore(store => store.ClaimAsync(OutboxLane.Local, 10, now,now.AddSeconds(-1), Ct));
 
         await DrainOutboxAsync();
 
@@ -188,7 +188,7 @@ public sealed class OutboxFailureTests : OutboxTestBase
             // While this batch's first row runs, its other leases expire and another worker reclaims them.
             Factory.Time.Advance(TimeSpan.FromSeconds(70));
             var now = Factory.Time.GetUtcNow();
-            await WithStore(store => store.ClaimAsync(10, now, now.AddSeconds(60), Ct));
+            await WithStore(store => store.ClaimAsync(OutboxLane.Local, 10, now,now.AddSeconds(60), Ct));
         };
 
         await DrainOutboxAsync();
