@@ -65,6 +65,7 @@ public static class ActionServiceCollectionExtensions
         services.TryAddSingleton<ActionPipeline>();
         services.TryAddSingleton<ActionRunner>();
         services.AddOutbox();
+        services.TryAddSingleton<EventCatalog>();
 
         // One JSON configuration for request bodies, responses and the input hash.
         // A missing constructor parameter without a default, or null for a non-nullable one, fails deserialization

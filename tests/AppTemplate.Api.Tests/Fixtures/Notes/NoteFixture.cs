@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Events;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
 using FluentValidation;
@@ -20,7 +21,10 @@ public static class NoteFixture
         services.Configure<ActionRegistryOptions>(o =>
             o.Types.AddRange([typeof(CreateNote), typeof(EditNote), typeof(LockNote), typeof(Explode), typeof(GetNote), typeof(ListNotes), typeof(UntrackedEditNote)]));
 
-        services.AddScoped<IValidator<CreateNoteInput>, CreateNoteInputValidator>();
+        services.Configure<EventCatalogOptions>(o =>
+            o.Types.AddRange([typeof(NoteCreated), typeof(NoteEdited), typeof(NoteLockApplied)]));
+
+        services.AddScoped<IValidator<CreateNoteInput>,CreateNoteInputValidator>();
         services.AddScoped<IValidator<EditNoteInput>, EditNoteInputValidator>();
         services.AddScoped<IValidator<LockNoteInput>, LockNoteInputValidator>();
         services.AddScoped<IValidator<GetNoteInput>, GetNoteInputValidator>();
