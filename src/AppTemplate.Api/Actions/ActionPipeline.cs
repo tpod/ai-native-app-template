@@ -5,6 +5,7 @@ using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Actions.Validation;
+using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using FluentValidation;
@@ -37,7 +38,8 @@ public sealed partial class ActionPipeline(
     IOptions<JsonOptions> jsonOptions,
     ILogger<ActionPipeline> logger,
     ActionMetrics metrics,
-    OutboxSubscriberRegistry subscribers)
+    OutboxSubscriberRegistry subscribers,
+    WebhookFanOut webhookFanOut)
 {
     /// <summary>Stale reasons reported in <c>details.reason</c> of <c>preview.stale</c>.</summary>
     public static class StaleReasons
@@ -97,7 +99,8 @@ public sealed partial class ActionPipeline(
             return (AppError)applied.Value;
         }
 
-        var (changes, sideEffects, _, _) = ReadChangeSet(action, db);
+        var (changes, events, _) = ReadChangeSet(action, db);
+        var sideEffects = SideEffects(events, await LoadWebhooksAsync(db, events, ct));
         IReadOnlyList<PreviewWarning> warnings = [.. ctx.Warnings];
         var expiresAt = time.GetUtcNow() + action.PreviewLifetime;
         var token = signer.Sign(new PreviewTokenPayload(
@@ -204,8 +207,9 @@ public sealed partial class ActionPipeline(
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
         }
 
-        var (changes, sideEffects, events, changedRoots) = ReadChangeSet(action, db);
-        if (!string.Equals(ChangeSetHasher.Hash(changes, sideEffects, ctx.Warnings), token.ChangesHash, StringComparison.Ordinal))
+        // The hash ignores subscribers, so webhooks are loaded only once the change set is known to match.
+        var (changes, events, changedRoots) = ReadChangeSet(action, db);
+        if (!string.Equals(ChangeSetHasher.Hash(changes, SideEffects(events, webhooks: []), ctx.Warnings), token.ChangesHash, StringComparison.Ordinal))
         {
             return Stale(action, StaleReasons.ChangesDiffer, cause: null);
         }
@@ -225,7 +229,7 @@ public sealed partial class ActionPipeline(
             db.History.AddRange(historyRows);
 
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
-            db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows));
+            db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -357,7 +361,7 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>
-    /// Pending changes, the raised domain events as side effects, the events with their owning root (then cleared), and
+    /// Pending changes, the raised domain events with their owning root (then cleared on it), and
     /// every aggregate root that owns at least one change: these are the roots whose <c>Version</c> the execute bumps.
     /// </summary>
     /// <exception cref="InvalidOperationException">
@@ -365,7 +369,7 @@ public sealed partial class ActionPipeline(
     /// tracked owning root. All are programming errors: history must be a complete record, so the call fails as
     /// <c>internal.unexpected</c> and nothing commits.
     /// </exception>
-    private (IReadOnlyList<Change> Changes, IReadOnlyList<SideEffect> SideEffects, IReadOnlyList<RaisedEvent> Events, IReadOnlyList<IAggregateRoot> ChangedRoots)
+    private static (IReadOnlyList<Change> Changes, IReadOnlyList<RaisedEvent> Events, IReadOnlyList<IAggregateRoot> ChangedRoots)
         ReadChangeSet(ActionDescriptor action, AppDbContext db)
     {
         var changes = ChangeSetReader.Read(db.ChangeTracker);
@@ -390,14 +394,28 @@ public sealed partial class ActionPipeline(
                 + "on that aggregate. Every method that changes state must raise an event so the change is recorded in history.");
         }
 
-        return (changes, [.. events.Select(r => ToSideEffect(r.Event))], events, [.. changedRoots.Select(r => r.Entity)]);
+        return (changes, events, [.. changedRoots.Select(r => r.Entity)]);
     }
 
-    private SideEffect ToSideEffect(IDomainEvent raised)
+    private IReadOnlyList<SideEffect> SideEffects(IReadOnlyList<RaisedEvent> events, IReadOnlyList<WebhookTarget> webhooks)
+        => [.. events.Select(r => ToSideEffect(r.Event, webhooks))];
+
+    private SideEffect ToSideEffect(IDomainEvent raised, IReadOnlyList<WebhookTarget> webhooks)
     {
         var type = raised.GetType();
-        var name = EventNames.Of(type).Name;
-        return new SideEffect(type.Name, name, JsonSerializer.SerializeToNode(raised, type, Json)!, subscribers.KeysFor(type, name));
+        return new SideEffect(
+            type.Name, EventNames.Of(type).Name, JsonSerializer.SerializeToNode(raised, type, Json)!, [.. KeysFor(type, webhooks)]);
+    }
+
+    /// <summary>The active webhooks, queried only when there is an event to deliver.</summary>
+    private async Task<IReadOnlyList<WebhookTarget>> LoadWebhooksAsync(AppDbContext db, IReadOnlyList<RaisedEvent> events, CancellationToken ct)
+        => events.Count == 0 ? [] : await webhookFanOut.LoadAsync(db, ct);
+
+    /// <summary>Every subscriber an event fans out to. The preview and the delivery rows both use it, so they agree.</summary>
+    private IEnumerable<string> KeysFor(Type eventType, IReadOnlyList<WebhookTarget> webhooks)
+    {
+        var name = EventNames.Of(eventType).Name;
+        return [.. subscribers.KeysFor(eventType, name), .. webhooks.Where(w => w.Filter.Matches(name)).Select(w => w.Key)];
     }
 
     /// <summary>The distinct tracked roots owning the pending changes, in tracker order.</summary>
@@ -419,12 +437,13 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>One delivery row per (event, subscriber); <paramref name="historyRows"/> pairs with <paramref name="events"/> by index.</summary>
-    private IEnumerable<OutboxDelivery> DeliveryRows(IReadOnlyList<RaisedEvent> events, IReadOnlyList<HistoryEntry> historyRows)
+    private IEnumerable<OutboxDelivery> DeliveryRows(
+        IReadOnlyList<RaisedEvent> events, IReadOnlyList<HistoryEntry> historyRows, IReadOnlyList<WebhookTarget> webhooks)
     {
         var now = time.GetUtcNow();
         for (var i = 0; i < events.Count; i++)
         {
-            foreach (var key in subscribers.KeysFor(events[i].Event.GetType(), historyRows[i].EventType))
+            foreach (var key in KeysFor(events[i].Event.GetType(), webhooks))
             {
                 yield return new OutboxDelivery(historyRows[i], key, now);
             }
