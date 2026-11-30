@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Outbox deliveries of committed events to subscribers (handlers, publishers), newest first, with status (pending, in_flight, done, dead), attempts and the last error. Find deliveries that are dead or stuck; get_history shows the event itself. Page back with beforeId. Possible error codes: validation.failed. */
+        /** @description Outbox deliveries of committed events to subscribers (handlers, publishers, webhooks), newest first, with status (pending, in_flight, done, dead), attempts and the last error. Find deliveries that are dead or stuck; get_history shows the event itself. Page back with beforeId. Possible error codes: validation.failed. */
         post: operations["list_outbox_deliveries"];
         delete?: never;
         options?: never;

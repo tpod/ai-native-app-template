@@ -37,7 +37,7 @@ public sealed class ProviderModelTests
         postgresShape.ShouldBe(sqliteShape, ignoreOrder: true);
     }
 
-    [Fact(Skip = GuardConditions.NoAggregateReason, SkipType = typeof(GuardConditions), SkipUnless = nameof(GuardConditions.DomainHasAggregate))]
+    [Fact(Skip = GuardConditions.NoCaseInsensitiveTextReason, SkipType = typeof(GuardConditions), SkipUnless = nameof(GuardConditions.ModelHasCaseInsensitiveText))]
     public void CaseInsensitiveText_IsMappedOnBothProviders()
     {
         using var postgres = NewContext(typeof(PostgresAppDbContext));

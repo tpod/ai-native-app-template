@@ -46,6 +46,11 @@ public sealed partial class SkillLintTests
         "tests/AppTemplate.Api.Tests/Domain/Project",
         "tests/AppTemplate.Api.Tests/Domain/TaskTitle",
         "src/web/src/pages/project",
+        "tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs",
+        "tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs",
+        "tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs",
+        "tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs",
+        "tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs",
     ];
 
     private static readonly string Root = FindRepoRoot();

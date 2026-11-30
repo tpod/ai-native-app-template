@@ -25,14 +25,16 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Migrations | `src/AppTemplate.Api/Data/Migrations/` | delete and re-add `InitialCreate` (step 5) |
 | Feature tests | `tests/AppTemplate.Api.Tests/Features/Projects/` | delete |
 | Domain tests | `tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs`, `tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs`, `tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs` | delete |
+| Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
 | Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
-| Architecture guards that need an aggregate | `tests/AppTemplate.Architecture.Tests/ArchitectureTests.cs`, `tests/AppTemplate.Architecture.Tests/EventNameTests.cs` | no change; 5 guards skip themselves until an aggregate exists (step 4) |
+| Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it skips itself until a property uses `IsCaseInsensitive()` (step 4) |
 | Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
+| Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
+| Webhooks (`WebhookSubscriptions` table, three operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
 | Routes | `src/web/src/main.tsx` | edit (step 8) |
-| Preview dialog (generated `PreviewResponse` type) | `src/web/src/components/preview-confirm-dialog.tsx` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
 
 No change is needed in `src/web/src/App.tsx` (the layout has no Projects link; routes live in `main.tsx`), `src/AppTemplate.Api/Program.cs`, `src/AppTemplate.AppHost/AppHost.cs`, or the framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`), which use the Notes fixture. `tests/AppTemplate.Api.Tests/Http/SpaFallbackTests.cs` and `tests/AppTemplate.Api.Tests/Domain/AppErrorTests.cs` contain the strings `/projects/123` and `project_name.empty` as plain test data; leave them.
@@ -44,7 +46,10 @@ git rm -r -q src/AppTemplate.Domain/Projects src/AppTemplate.Api/Features/Projec
 git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs
 git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx
 git rm -r -q src/AppTemplate.Api/Data/Migrations
+git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs
 ```
+
+The deleted Postgres tests drive the outbox claim, webhooks and concurrency tokens through Projects. They are the only tests of `FOR UPDATE SKIP LOCKED`, so restore them from Git history and point them at your own aggregate once you have one.
 
 `git rm` of the two pages also removes the empty `src/web/src/pages` directory; step 8 recreates it.
 
@@ -82,14 +87,15 @@ public sealed class PersistenceTests
 
 ## 4. Nothing to do for the architecture guards
 
-Eight guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs` and are plain reflection scans:
+Nine guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
 
 | Guard | Runs when |
 |---|---|
-| `DomainEntities_HaveNoPublicSetters`, `ValueObjects_AreSealedWithoutPublicParameterizedConstructors`, `AggregateRoots_VersionIsConcurrencyToken`, `DomainEvents_AllHaveEventAttribute`, `EventNames_AreUniqueAndWellFormed`, `CaseInsensitiveText_IsMappedOnBothProviders` | the Domain assembly has a concrete subclass of `AggregateRoot<>` (`DomainHasAggregate`) |
+| `DomainEntities_HaveNoPublicSetters`, `ValueObjects_AreSealedWithoutPublicParameterizedConstructors`, `AggregateRoots_VersionIsConcurrencyToken`, `DomainEvents_AllHaveEventAttribute`, `EventNames_AreUniqueAndWellFormed` | the Domain assembly has a concrete subclass of `AggregateRoot<>` (`DomainHasAggregate`) |
+| `CaseInsensitiveText_IsMappedOnBothProviders` | a property in the model uses `IsCaseInsensitive()` (`ModelHasCaseInsensitiveText`) |
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
 
-After this skill, the six aggregate guards report as skipped with "No aggregate in the Domain yet; …". The three action guards keep running and pass, because the framework's `get_history` query stays and is covered by `GetHistoryTests`. The first aggregate you add turns the skipped guards back on, and they must then pass.
+After this skill, only `CaseInsensitiveText_IsMappedOnBothProviders` reports as skipped, with "No case-insensitive text in the model yet; …": `ProjectName` was the only such property. The other eight keep running and pass on the framework's webhook aggregate and its operations. The first property you map with `IsCaseInsensitive()` turns the skipped guard back on, and it must then pass.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -100,7 +106,7 @@ scripts/add-migration.sh InitialCreate
 
 The build must report `0 Warning(s)` and `0 Error(s)`; it also proves steps 2 to 4 compile. Do not skip it: in a fresh clone the projects are not restored yet, and dotnet-ef then fails with `NETSDK1004: Assets file … project.assets.json not found`.
 
-Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the `History` table, the one framework entity. That is correct: the first aggregate's tables come with your first aggregate's migration.
+Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the framework tables `History`, `OutboxDeliveries` and `WebhookSubscriptions`. That is correct: the first aggregate's tables come with your first aggregate's migration.
 
 ## 6. Regenerate the OpenAPI snapshot
 
@@ -108,7 +114,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and the only path left in `src/web/openapi.json` is `/api/queries/get_history`.
+Expected: the test run passes, and `src/web/openapi.json` has seven paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
 
 ## 7. Regenerate the TypeScript client
 
@@ -116,11 +122,11 @@ Expected: the test run passes, and the only path left in `src/web/openapi.json` 
 cd src/web && npm run gen:api
 ```
 
-`src/web/src/api/schema.d.ts` now declares only the `get_history` query. Run `npm ci` in `src/web` first if its node_modules folder is missing.
+`src/web/src/api/schema.d.ts` now declares only those operations. Run `npm ci` in `src/web` first if its node_modules folder is missing.
 
 ## 8. Fix the web app
 
-`npm run typecheck` in `src/web` now fails in `src/web/src/main.tsx` (missing pages) and in `src/web/src/components/preview-confirm-dialog.tsx` (the schema has no `PreviewResponse` while there are no mutations). Make these changes. `history-button.tsx` and `history-panel.tsx` need none: `get_history` is still in the schema.
+`npm run typecheck` in `src/web` now fails in `src/web/src/main.tsx` (missing pages). Make these changes. `preview-confirm-dialog.tsx`, `history-button.tsx` and `history-panel.tsx` need none: their operations are still in the schema.
 
 **8a. Create `home-page.tsx` in `src/web/src/pages/`** (recreate the directory first):
 
@@ -151,27 +157,6 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 with `<Route index element={<HomePage />} />`, keeping the 12-space indentation.
 
-**8c. Edit `src/web/src/components/preview-confirm-dialog.tsx`.**
-
-1. Delete the line `import type { components } from '@/api/schema'`.
-2. Replace the line `type Preview = components['schemas']['PreviewResponse']` with:
-
-   ```tsx
-   // Mirrors PreviewResponse in src/AppTemplate.Api/Actions/Responses.cs. Declared here because the generated
-   // schema has no PreviewResponse while the app has no actions.
-   type Preview = {
-     action: string
-     summary: string
-     changes: { entity: string; id: string; op: string; field: string; before: unknown; after: unknown }[]
-     sideEffects: { event: string; eventType: string; payload: unknown; subscribers: string[] }[]
-     warnings: { code: string; message: string }[]
-     previewToken: string
-     expiresAt: string
-   }
-   ```
-
-The dialog's query invalidation is already generic (every query except previews), so it needs no change.
-
 Check the web app:
 
 ```bash
@@ -195,8 +180,8 @@ The skills in `.claude/skills/` keep the Projects files as their worked examples
 scripts/verify.sh
 ```
 
-It must end with `VERIFY OK`. The `dotnet test` step reports 6 skipped tests (the self-skipping guards from step 4) and no failures.
+It must end with `VERIFY OK`. The `dotnet test` step reports 1 skipped test (the self-skipping guard from step 4) and no failures.
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 
-Next: `skill:add-aggregate` for your first aggregate. The six guards re-enable on their own as soon as it exists.
+Next: `skill:add-aggregate` for your first aggregate. Webhooks and history pick up its events on their own.

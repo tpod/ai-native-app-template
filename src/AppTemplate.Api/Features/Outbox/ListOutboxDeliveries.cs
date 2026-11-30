@@ -36,7 +36,7 @@ public sealed record OutboxDeliveryDto(
 
 [Query(
     "list_outbox_deliveries",
-    "Outbox deliveries of committed events to subscribers (handlers, publishers), newest first, with status (pending, in_flight, done, dead), attempts and the last error. Find deliveries that are dead or stuck; get_history shows the event itself. Page back with beforeId.")]
+    "Outbox deliveries of committed events to subscribers (handlers, publishers, webhooks), newest first, with status (pending, in_flight, done, dead), attempts and the last error. Find deliveries that are dead or stuck; get_history shows the event itself. Page back with beforeId.")]
 public sealed class ListOutboxDeliveries : IQuery<ListOutboxDeliveriesInput, IReadOnlyList<OutboxDeliveryDto>>
 {
     public const int DefaultLimit = 50;

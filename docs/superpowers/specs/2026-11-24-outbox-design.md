@@ -1,6 +1,6 @@
 # Transactional outbox: design
 
-Date: 2026-11-24. Status: approved; phase 1 (Postgres runtime) and phase 2 (outbox) built, phase 3 (webhooks) next.
+Date: 2026-11-24. Status: approved; phase 1 (Postgres runtime), phase 2 (outbox) and phase 3 (webhooks) built.
 
 ## Intent
 
@@ -129,7 +129,7 @@ All status updates and deletes go through `IOutboxStore`, the single class `Stat
 
 **Aggregate `WebhookSubscription`** in `src/AppTemplate.Domain/Webhooks/`:
 
-- `WebhookSubscriptionId`, `WebhookUrl` (VO: absolute `https` URL, or `http` only for loopback hosts), `EventFilter` (VO: a non-empty set of known `[Event]` names, or `*`), `Status` (`Active`, `Deleted`), `CreatedAt`.
+- `WebhookSubscriptionId`, `WebhookUrl` (VO: absolute `https` URL, or `http` only for loopback hosts), `EventFilter` (VO: a non-empty set of known `[Event]` names, or `*`), `Status` (`Active`, `Deleted`). No `CreatedAt`: a timestamp in the change set would make every create stale, so the created time is read from history.
 - Events: `webhook_subscription.created` v1, `webhook_subscription.deleted` v1.
 - Delete is a soft delete, so history stays meaningful and pending deliveries are marked dead by the worker.
 
@@ -195,6 +195,15 @@ Headers: `Webhook-Id` (the delivery id), `Webhook-Timestamp` (unix seconds), `We
 ### 8. Documentation
 
 AGENTS.md: a new "Outbox and side effects" section (at-least-once delivery, dedupe on delivery id, per-aggregate ordering, dead rows, `list_outbox_deliveries`); the Security section (webhooks are off until `Webhooks:AllowedHosts` is set; this is the guard while auth is deferred); the Commands table (two migration commands, `VERIFY_POSTGRES=1`); the overrides row about Testcontainers (now partly agrees with the kit). `skill:ef-core` (two migration sets), `skill:tdd` (`DrainOutboxAsync`), `skill:investigate`, `skill:remove-example` (the outbox stays; webhooks stay as a framework aggregate, *my call*), `.claude/rules/testing.md`.
+
+### 9. Webhook decisions made while building (2026-11-29)
+
+- **Lifecycle events are never delivered.** No webhook receives `webhook_subscription.*`, not even with `*`: the payloads hold other receivers' URLs, which often carry tokens.
+- **Secrets follow Standard Webhooks v1**: `whsec_` + base64 of the derived bytes, and the HMAC key is those bytes. The secret is returned once; if that response is lost, delete and recreate.
+- **The webhook client drops the app-wide HTTP handlers** (resilience would retry inside one attempt; service discovery can rewrite an allowed host) and logs no URLs.
+- **A host removed from the allowlist makes pending rows dead at once**; an empty allowlist also stops fan-out.
+- **Allowlist entries are exact host names**, case-insensitive, any port. http to a loopback host still needs the host listed.
+- **`410 Gone` is an ordinary failure**: disabling a subscription automatically would be a state change outside an action.
 
 ## Delivery order
 

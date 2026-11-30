@@ -22,10 +22,12 @@ src/
   AppTemplate.Domain/           # aggregates, entities, value objects, errors, events. References only OneOf
     Common/                     # AggregateRoot, AppError, ErrorAttribute, IValueObject, IDomainEvent, ValidationFailed
     Projects/                   # the example aggregate (remove with skill:remove-example)
+    Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
     Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
+    Features/Webhooks/          # create, delete and list webhook subscriptions
     Data/                       # AppDbContext, EF configurations, ValueObjectConventions, Migrations/
     Mcp/                        # MCP wiring and server instructions; tools are generated from the registry
   web/                          # React + Vite + TypeScript, Tailwind v4, shadcn/ui, TanStack Query + Table
@@ -114,13 +116,14 @@ Every committed execute stores each domain event it raised as an append-only row
 
 ## Outbox and side effects
 
-Side effects of a committed action (in-process handlers, external publishers) are delivered through a transactional outbox. Every execute writes one `OutboxDeliveries` row per raised event and subscriber, in the same save as the aggregate and its history; `OutboxWorker` then claims rows (`FOR UPDATE SKIP LOCKED` on Postgres, in `src/AppTemplate.Api/Data/OutboxStore.cs`) and delivers them.
+Side effects of a committed action (in-process handlers, external publishers, webhooks) are delivered through a transactional outbox. Every execute writes one `OutboxDeliveries` row per raised event and subscriber, in the same save as the aggregate and its history; `OutboxWorker` then claims rows (`FOR UPDATE SKIP LOCKED` on Postgres, in `src/AppTemplate.Api/Data/OutboxStore.cs`) and delivers them.
 
 - **Subscribers.** A handler implements `IDomainEventHandler<TEvent>` and registers with `services.AddEventHandler<THandler>()`; a publisher implements `IEventPublisher` (receives an `OutboxEnvelope`) and registers with `services.AddEventPublisher<TPublisher>()`. Both need `[Subscriber("stable-name")]` (`^[a-z0-9-]+$`, unique): the name is the row's key (`handler:<name>`, `publisher:<name>`), so never rename it while rows are pending. A publisher's `[Subscriber(..., Events = [...])]` limits the events it gets.
+- **Webhooks.** Runtime agents manage them with `create_webhook_subscription` (`url`, `events`), `delete_webhook_subscription` and `list_webhook_subscriptions`; the row's key is `webhook:<subscription id>`. Each event is a `POST` of the same envelope publishers get, signed per Standard Webhooks v1: `Webhook-Id` (the delivery id; receivers dedupe on it), `Webhook-Timestamp` (unix seconds) and `Webhook-Signature` (`v1,` + base64 HMAC-SHA256 of `{id}.{timestamp}.{body}`). The `whsec_` secret is returned once, by the create execute, and never stored: it is derived from `Webhooks:SigningKey` and the id. 2xx is success; anything else, a redirect or 10 s without an answer fails the attempt. A deleted subscription, or a host no longer allowed, makes its rows dead at once. `webhook_subscription.*` events are never sent to webhooks, not even with `*`: their payloads hold other receivers' URLs.
 - **Preview.** Each preview `sideEffects` entry lists `event` (class name), `eventType` (the `[Event]` name), `payload` and `subscribers` (the keys registered for it). The token does not bind `subscribers`: execute delivers to whoever is subscribed at commit.
 - **At least once.** Make every subscriber idempotent. A handler can inject `OutboxDeliveryContext` (`DeliveryId`, `Attempt`); publishers dedupe on `envelope.Id`. A handler that changes state calls an action through `ActionRunner`.
 - **Ordering.** Per subscriber and aggregate: a later event waits until the earlier one is done or dead. Other aggregates and subscribers keep flowing.
-- **Failures.** A throw or a timeout (`Outbox:HandlerTimeout`, 30 s) retries after 10 s, doubling up to 1 h; after 10 attempts the row is `dead`, which unblocks the aggregate's later rows. An unknown subscriber, an unknown event version or an unreadable payload is dead at once. Dead rows are kept; done rows are deleted after 7 days. Settings live in the `Outbox` section (`OutboxOptions`).
+- **Failures.** A throw or a timeout (`Outbox:HandlerTimeout`, 30 s) retries after 10 s, doubling up to 1 h; after 10 attempts the row is `dead`, which unblocks the aggregate's later rows. An unknown subscriber, a deleted webhook, an unknown event version or an unreadable payload is dead at once. Dead rows are kept; done rows are deleted after 7 days. Settings live in the `Outbox` section (`OutboxOptions`).
 - **Seeing it.** `list_outbox_deliveries` (filters: `status`, `subscriber`, `aggregateType`, `aggregateId`; newest first, `beforeId` paging) shows dead or stuck rows. Each attempt is a span `outbox deliver {subscriber}` linked to the execute's trace.
 - **Tests.** The worker is off in tests (`Outbox:WorkerEnabled=false`). Call `await DrainOutboxAsync()` before asserting on a side effect, and advance `Factory.Time` to reach a retry.
 - **State changes.** `OutboxStore` is the one class besides `ActionPipeline` that `StateChangeTests` lets change rows: outbox rows are delivery bookkeeping, not business state.
@@ -139,6 +142,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 - **Origin check (DNS-rebinding protection).** `OriginCheckMiddleware` (`src/AppTemplate.Api/Actions/Http/OriginCheckMiddleware.cs`) guards `/api` and `/mcp`. A request with an `Origin` header passes only from a loopback origin (`http(s)://localhost`, `127.0.0.1` or `[::1]`, any port) or an origin listed in `Security:AllowedOrigins`. Anything else gets `403 request.forbidden_origin`. Requests without `Origin` (agents, MCP clients, curl) pass. The Vite dev proxy forwards the browser's localhost `Origin`, so the dev UI passes.
 - **Production.** Add the app's public origin, for example `https://app.example.com`, to `Security:AllowedOrigins` (env `Security__AllowedOrigins__0`), or the deployed UI gets 403. Set `AllowedHosts` to the real host names. Development already restricts it to `localhost;127.0.0.1` in `appsettings.Development.json`.
+- **Webhooks** are off until `Webhooks:AllowedHosts` (env `Webhooks__AllowedHosts__0`) lists a host; `Webhooks:SigningKey` (at least 32 bytes) is then required, and the AppHost generates it. While auth is deferred, anyone who can call the Api can send every event's data to any listed host, so list only hosts you control. Entries are exact host names on any port, without wildcards; http works only for loopback hosts, which must be listed too. A host name resolves through DNS at delivery, so the allowlist trusts its DNS. Changing `Webhooks:SigningKey` changes every subscription's secret.
 - Auth is deferred in v1. Don't expose the Api beyond localhost without adding it.
 
 ## Commands

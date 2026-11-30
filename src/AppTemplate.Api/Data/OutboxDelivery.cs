@@ -36,7 +36,7 @@ public sealed class OutboxDelivery
 
     public HistoryEntry HistoryEntry { get; init; }
 
-    /// <summary><c>handler:&lt;name&gt;</c>, <c>publisher:&lt;name&gt;</c> or (phase 3) <c>webhook:&lt;id&gt;</c>.</summary>
+    /// <summary><c>handler:&lt;name&gt;</c>, <c>publisher:&lt;name&gt;</c> or <c>webhook:&lt;id&gt;</c>.</summary>
     public string Subscriber { get; init; }
 
     /// <summary>With <see cref="AggregateId"/> and <see cref="Subscriber"/>, the per-aggregate ordering key.</summary>
