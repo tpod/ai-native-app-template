@@ -12,10 +12,18 @@ var signingKey = builder.AddParameter(
     secret: true,
     persist: true);
 
+// Derives each webhook's signing secret; changing it changes every secret. Webhooks stay off until a host is allowed.
+var webhookSigningKey = builder.AddParameter(
+    "webhook-signing-key",
+    new GenerateParameterDefault { MinLength = 48, Special = false },
+    secret: true,
+    persist: true);
+
 var api = builder.AddDotnetProject("api", "../AppTemplate.Api/AppTemplate.Api.csproj")
     .WithReference(db)
     .WaitFor(db)
-    .WithEnvironment("Preview__SigningKey", signingKey);
+    .WithEnvironment("Preview__SigningKey", signingKey)
+    .WithEnvironment("Webhooks__SigningKey", webhookSigningKey);
 
 builder.AddViteApp("web", "../web")
     .WithNpm(install: true, installCommand: "ci")
