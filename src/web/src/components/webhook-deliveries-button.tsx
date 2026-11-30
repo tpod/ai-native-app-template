@@ -18,7 +18,8 @@ type Props = { subscriptionId: string; label: string }
 /** Opens one webhook's newest deliveries in a side panel, refreshed while it is open. */
 export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
   const [open, setOpen] = useState(false)
-  const { data, isPending, error } = useQuery({
+  // Reading dataUpdatedAt re-renders on every poll, even an unchanged one, so relative times stay current.
+  const { data, isPending, error, dataUpdatedAt } = useQuery({
     queryKey: ['deliveries', subscriptionId],
     queryFn: () => runQuery('list_outbox_deliveries', { subscriber: `webhook:${subscriptionId}`, limit: LIMIT }),
     enabled: open,
@@ -49,7 +50,7 @@ export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
           ) : (
             <ol className="flex flex-col gap-3">
               {data.data.map((d) => (
-                <DeliveryItem key={d.id} delivery={d} />
+                <DeliveryItem key={d.id} delivery={d} now={dataUpdatedAt} />
               ))}
             </ol>
           )}
@@ -59,7 +60,7 @@ export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
   )
 }
 
-function DeliveryItem({ delivery: d }: { delivery: Delivery }) {
+function DeliveryItem({ delivery: d, now }: { delivery: Delivery; now: number }) {
   const attempts = Number(d.attempts)
   const retrying = d.status === 'pending' && attempts > 0
   return (
@@ -72,8 +73,8 @@ function DeliveryItem({ delivery: d }: { delivery: Delivery }) {
       </div>
       <p className="text-xs text-muted-foreground">
         id {d.id} · {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
-        {d.completedAt && ` · delivered ${relativeTime(d.completedAt)}`}
-        {retrying && ` · next attempt ${relativeTime(d.nextAttemptAt)}`}
+        {d.completedAt && ` · delivered ${relativeTime(d.completedAt, now)}`}
+        {retrying && ` · next attempt ${relativeTime(d.nextAttemptAt, now)}`}
       </p>
       {d.lastError && <p className="text-sm break-words text-destructive">{d.lastError}</p>}
     </li>

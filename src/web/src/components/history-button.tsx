@@ -33,7 +33,7 @@ export function HistoryButton({ aggregateType, aggregateId, filter, label }: Pro
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Business history</SheetTitle>
-          <SheetDescription>{label ?? `${aggregateType} ${aggregateId}`}</SheetDescription>
+          <SheetDescription className="wrap-anywhere">{label ?? `${aggregateType} ${aggregateId}`}</SheetDescription>
         </SheetHeader>
         <div className="px-4 pb-4">
           <HistoryPanel aggregateType={aggregateType} aggregateId={aggregateId} filter={filter} enabled={open} />

@@ -1,6 +1,6 @@
 /** `2026-11-30T10:00:00Z` → `2 minutes ago`, or `in 10 seconds` for the future. */
-export function relativeTime(iso: string) {
-  const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
+export function relativeTime(iso: string, now = Date.now()) {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000)
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ['day', 86400],
     ['hour', 3600],
