@@ -61,7 +61,7 @@ const columns: DataTableColumn<Summary>[] = [
 <DataTable columns={columns} data={data.data} emptyText="No projects yet." />
 ```
 
-Keep `columns` stable: define it at module scope, or in `useMemo` when it needs props (row action buttons). A new array on every render rebuilds the table. Set `enableSorting: false` on action columns.
+Every row needs a string `id`: rows are keyed by it, so a dialog opened from one row stays with that entity when the list changes. Keep `columns` stable: define it at module scope, or in `useMemo` when it needs props (row action buttons). A new array on every render rebuilds the table. Set `enableSorting: false` on action columns.
 
 ### Every entity gets a history button
 

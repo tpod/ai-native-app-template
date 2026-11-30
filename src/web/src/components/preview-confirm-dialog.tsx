@@ -51,12 +51,14 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   onExecuted,
 }: Props<N>) {
   const [open, setOpen] = useState(false)
+  // Taken when the dialog opens: what was previewed is what executes, whatever the caller's fields do meanwhile.
+  const [previewed, setPreviewed] = useState(input)
   const queryClient = useQueryClient()
 
   // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview".
   const preview = useQuery({
-    queryKey: ['preview', action, input],
-    queryFn: () => previewAction(action, input as PreviewInput<N>),
+    queryKey: ['preview', action, previewed],
+    queryFn: () => previewAction(action, previewed as PreviewInput<N>),
     enabled: open,
     gcTime: 0,
     staleTime: 0,
@@ -65,7 +67,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   })
 
   const execute = useMutation({
-    mutationFn: (token: string) => executeAction(action, input, token),
+    mutationFn: (token: string) => executeAction(action, previewed, token),
     onSuccess: async (result) => {
       if ('problem' in result) return
       // First: a refetch below may unmount the caller, and a result can hold something shown only once.
@@ -83,7 +85,10 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     // Closing mid-execute would let the late success close a later dialog.
     if (!next && execute.isPending) return
     setOpen(next)
-    if (next) execute.reset()
+    if (next) {
+      setPreviewed(input)
+      execute.reset()
+    }
   }
 
   const previewResult = preview.data

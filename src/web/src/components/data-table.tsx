@@ -28,8 +28,9 @@ type Props<TData extends RowData> = {
 }
 
 /** TanStack Table (v9) + shadcn table with click-to-sort headers. Used for every list. */
-export function DataTable<TData extends RowData>({ columns, data, emptyText = 'No results.' }: Props<TData>) {
-  const table = useTable({ features, columns, data })
+export function DataTable<TData extends RowData & { id: string }>({ columns, data, emptyText = 'No results.' }: Props<TData>) {
+  // Keyed by id, not index: a dialog a row has open must not move to another entity when the list changes.
+  const table = useTable({ features, columns, data, getRowId: (row) => row.id })
 
   return (
     <div className="rounded-lg border">
