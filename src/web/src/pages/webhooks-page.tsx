@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
@@ -7,7 +8,9 @@ import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { relativeTime } from '@/lib/relative-time'
+import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
+import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
+import { relativeTime }from '@/lib/relative-time'
 
 type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
 
@@ -69,6 +72,8 @@ const columns: DataTableColumn<Webhook>[] = [
 
 /** Webhook subscriptions. Not access-controlled while auth is deferred: anyone who can reach the app can use it. */
 export default function WebhooksPage() {
+  // Only here, never in a query cache: the server does not return it again.
+  const [secret, setSecret] = useState<string | null>(null)
   const { data, isPending, error } = useQuery({
     queryKey: ['webhooks'],
     queryFn: () => runQuery('list_webhook_subscriptions', {}),
@@ -78,7 +83,9 @@ export default function WebhooksPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">Webhooks</h1>
+        <WebhookCreateDialog onCreated={setSecret} />
       </div>
+      <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
       {error ? (
         <p className="text-destructive">{error.message}</p>
       ) : isPending ? (
