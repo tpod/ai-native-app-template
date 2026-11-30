@@ -11,6 +11,14 @@ internal static class WebhookServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<WebhookOptions>, WebhookOptionsValidator>());
         services.TryAddSingleton<WebhookSecrets>();
         services.TryAddSingleton<WebhookFanOut>();
+        services.TryAddSingleton<WebhookSender>();
+
+        // Redirects could lead off the allowlist. The app-wide handlers go too: resilience would retry inside one
+        // attempt, and service discovery could rewrite an allowed host. URLs may hold tokens, so no request logging.
+        services.AddHttpClient(WebhookSender.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+            .ConfigureAdditionalHttpMessageHandlers((handlers, _) => handlers.Clear())
+            .RemoveAllLoggers();
         return services;
     }
 }

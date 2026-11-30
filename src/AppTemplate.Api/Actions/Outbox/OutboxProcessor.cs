@@ -4,9 +4,12 @@ using System.Reflection;
 using System.Text.Json;
 using AppTemplate.Api.Actions.Events;
 using AppTemplate.Api.Actions.Telemetry;
+using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Webhooks;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OneOf;
 
@@ -123,7 +126,7 @@ public sealed partial class OutboxProcessor(
             return;
         }
 
-        if (Prepare(row).TryPickT1(out var undeliverable, out var delivery))
+        if ((await PrepareAsync(row, services, ct)).TryPickT1(out var undeliverable, out var delivery))
         {
             await DeadAsync(store, row, undeliverable, activity, ct);
             return;
@@ -206,7 +209,13 @@ public sealed partial class OutboxProcessor(
     }
 
     /// <summary>Resolves the subscriber and decodes the event, or says why this row can never be delivered.</summary>
-    private OneOf<Func<IServiceProvider, CancellationToken, Task>, string> Prepare(OutboxDelivery row)
+    private async Task<OneOf<Func<IServiceProvider, CancellationToken, Task>, string>> PrepareAsync(
+        OutboxDelivery row, IServiceProvider services, CancellationToken ct)
+        => WebhookFanOut.TryParse(row.Subscriber, out var webhookId)
+            ? await PrepareWebhookAsync(row, webhookId, services, ct)
+            : PrepareRegistered(row);
+
+    private OneOf<Func<IServiceProvider, CancellationToken, Task>, string> PrepareRegistered(OutboxDelivery row)
     {
         if (registry.TryGetPublisher(row.Subscriber, out var publisherType))
         {
@@ -247,8 +256,43 @@ public sealed partial class OutboxProcessor(
             handle(services.GetRequiredService(registration.HandlerType), domainEvent, token));
     }
 
-    /// <summary>Publishers get the stored payload as is, so they need no CLR event type and survive version bumps.</summary>
     private static OneOf<Func<IServiceProvider, CancellationToken, Task>, string> PreparePublish(OutboxDelivery row, Type publisherType)
+        => EnvelopeOf(row).MapT0<Func<IServiceProvider, CancellationToken, Task>>(envelope => (services, token) =>
+            ((IEventPublisher)services.GetRequiredService(publisherType)).Publish(envelope, token));
+
+    /// <summary>
+    /// Checks the subscription and the allowlist again at delivery: either may have changed since the row was written,
+    /// and neither change is worth retrying.
+    /// </summary>
+    private static async Task<OneOf<Func<IServiceProvider, CancellationToken, Task>, string>> PrepareWebhookAsync(
+        OutboxDelivery row, WebhookSubscriptionId id, IServiceProvider services, CancellationToken ct)
+    {
+        var webhook = await services.GetRequiredService<AppDbContext>().WebhookSubscriptions.AsNoTracking()
+            .FirstOrDefaultAsync(w => w.Id == id, ct);
+        if (webhook is null)
+        {
+            return $"Webhook subscription {id.Value} does not exist.";
+        }
+
+        if (webhook.Status != WebhookSubscriptionStatus.Active)
+        {
+            return $"Webhook subscription {id.Value} was deleted.";
+        }
+
+        if (!services.GetRequiredService<IOptions<WebhookOptions>>().Value.Allows(webhook.Url.Host))
+        {
+            return $"Host '{webhook.Url.Host}' is not in {WebhookOptions.Section}:{nameof(WebhookOptions.AllowedHosts)}.";
+        }
+
+        return EnvelopeOf(row).MapT0<Func<IServiceProvider, CancellationToken, Task>>(envelope => (provider, token) =>
+            provider.GetRequiredService<WebhookSender>().SendAsync(id, webhook.Url, envelope, token));
+    }
+
+    /// <summary>
+    /// What publishers and webhooks receive. It carries the stored payload as is, so they need no CLR event type and
+    /// survive version bumps.
+    /// </summary>
+    private static OneOf<OutboxEnvelope, string> EnvelopeOf(OutboxDelivery row)
     {
         var entry = row.HistoryEntry;
         JsonElement data;
@@ -262,11 +306,9 @@ public sealed partial class OutboxProcessor(
             return $"Payload of {entry.EventType} v{entry.EventVersion} is not valid JSON: {ex.Message}";
         }
 
-        var envelope = new OutboxEnvelope(
+        return new OutboxEnvelope(
             row.Id, entry.EventType, entry.EventVersion, entry.AggregateType, entry.AggregateId, entry.AggregateVersion,
             entry.OccurredAt, entry.TraceId, data);
-        return (Func<IServiceProvider, CancellationToken, Task>)((services, token) =>
-            ((IEventPublisher)services.GetRequiredService(publisherType)).Publish(envelope, token));
     }
 
     /// <summary>The wait before retry number <paramref name="attempts"/> + 1: the base, doubling, capped.</summary>
