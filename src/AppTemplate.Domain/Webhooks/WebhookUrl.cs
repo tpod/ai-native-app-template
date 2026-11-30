@@ -51,8 +51,21 @@ public sealed record WebhookUrl : IValueObject<WebhookUrl, string>
         => (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
             && uri.UserInfo.Length == 0
             && uri.Fragment.Length == 0
-            && uri.IdnHost.Length > 0
-            && !uri.IdnHost.EndsWith('.');
+            && AsciiHost(uri) is { Length: > 0 } host
+            && !host.EndsWith('.');
+
+    /// <summary>Null for a host that parses but has no ASCII form: <see cref="Uri"/> offers no way to ask without throwing.</summary>
+    private static string? AsciiHost(Uri uri)
+    {
+        try
+        {
+            return uri.IdnHost;
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+    }
 
     private static ValidationError TooLong(int length)
         => new(

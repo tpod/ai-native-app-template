@@ -23,6 +23,9 @@ public sealed class WebhookUrlTests
     [InlineData("https://good.example/#x", "webhook_url.invalid")]
     [InlineData("https://good.example/#", "webhook_url.invalid")]
     [InlineData("https://good.example./", "webhook_url.invalid")]
+    [InlineData("https://good.example。/", "webhook_url.invalid")] // full-width dot
+    [InlineData("https://evil.example／.good.example/", "webhook_url.invalid")] // parses, but has no ASCII form
+    [InlineData("https://evil.example℀.good.example/", "webhook_url.invalid")]
     [InlineData("http://good.example/", "webhook_url.insecure")]
     [InlineData("http://localhost.evil.example/", "webhook_url.insecure")]
     public void Create_UnacceptableUrl_ReturnsError(string? raw, string code)
