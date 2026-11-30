@@ -102,7 +102,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing Confirm off screen. */}
+      <DialogContent className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{loading ? 'Loading preview…' : (previewData?.summary ?? 'Preview')}</DialogDescription>
@@ -136,7 +137,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
                         {c.entity} <span className="text-muted-foreground">({c.op})</span>
                       </TableCell>
                       <TableCell>{c.field}</TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         {show(c.before)} → {show(c.after)}
                       </TableCell>
                     </TableRow>

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
+import { WebhookDeliveriesButton } from '@/components/webhook-deliveries-button'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
 import { relativeTime }from '@/lib/relative-time'
 
@@ -53,6 +54,7 @@ const columns: DataTableColumn<Webhook>[] = [
     enableSorting: false,
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-2">
+        <WebhookDeliveriesButton subscriptionId={row.original.id} label={row.original.url} />
         <HistoryButton aggregateType="WebhookSubscription" aggregateId={row.original.id} label={row.original.url} />
         <PreviewConfirmDialog
           action="delete_webhook_subscription"
