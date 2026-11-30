@@ -68,12 +68,15 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     mutationFn: (token: string) => executeAction(action, input, token),
     onSuccess: async (result) => {
       if ('problem' in result) return
+      // First: a refetch below may unmount the caller, and a result can hold something shown only once.
+      onExecuted?.(result.data)
       // Any query may show data this action changed, so refetch them all; previews are single-use and never cached.
       await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'preview' })
       toast.success(`${title} done`)
       setOpen(false)
-      onExecuted?.(result.data)
     },
+    // A result may hold a secret; don't keep it in the mutation cache.
+    gcTime: 0,
   })
 
   const handleOpenChange = (next: boolean) => {

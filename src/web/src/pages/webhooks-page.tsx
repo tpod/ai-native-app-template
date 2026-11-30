@@ -1,0 +1,93 @@
+import { useQuery } from '@tanstack/react-query'
+import { runQuery, type QueryResult } from '@/api/actions'
+import { DataTable, type DataTableColumn } from '@/components/data-table'
+import { HistoryButton } from '@/components/history-button'
+import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
+import { ProblemAlert } from '@/components/problem-alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { relativeTime } from '@/lib/relative-time'
+
+type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
+
+const columns: DataTableColumn<Webhook>[] = [
+  {
+    accessorKey: 'url',
+    header: 'URL',
+    cell: ({ row }) => (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="block max-w-64 truncate" tabIndex={0}>
+            {row.original.url}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="break-all">{row.original.url}</TooltipContent>
+      </Tooltip>
+    ),
+  },
+  {
+    accessorKey: 'events',
+    header: 'Events',
+    enableSorting: false,
+    cell: ({ row }) =>
+      row.original.events.includes('*') ? (
+        'every event'
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          {row.original.events.map((e) => (
+            <Badge key={e} variant="secondary">
+              {e}
+            </Badge>
+          ))}
+        </div>
+      ),
+  },
+  { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => relativeTime(row.original.createdAt) },
+  {
+    id: 'actions',
+    header: '',
+    enableSorting: false,
+    cell: ({ row }) => (
+      <div className="flex items-center justify-end gap-2">
+        <HistoryButton aggregateType="WebhookSubscription" aggregateId={row.original.id} label={row.original.url} />
+        <PreviewConfirmDialog
+          action="delete_webhook_subscription"
+          input={{ subscriptionId: row.original.id }}
+          title="Delete webhook"
+          destructive
+          trigger={
+            <Button size="sm" variant="outline">
+              Delete
+            </Button>
+          }
+        />
+      </div>
+    ),
+  },
+]
+
+/** Webhook subscriptions. Not access-controlled while auth is deferred: anyone who can reach the app can use it. */
+export default function WebhooksPage() {
+  const { data, isPending, error } = useQuery({
+    queryKey: ['webhooks'],
+    queryFn: () => runQuery('list_webhook_subscriptions', {}),
+  })
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Webhooks</h1>
+      </div>
+      {error ? (
+        <p className="text-destructive">{error.message}</p>
+      ) : isPending ? (
+        <p className="text-muted-foreground">Loading…</p>
+      ) : 'problem' in data ? (
+        <ProblemAlert problem={data.problem} />
+      ) : (
+        <DataTable columns={columns} data={data.data} emptyText="No webhooks yet." />
+      )}
+    </div>
+  )
+}

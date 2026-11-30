@@ -34,10 +34,10 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
-| Routes | `src/web/src/main.tsx` | edit (step 8) |
+| Routes and the header's Projects link | `src/web/src/main.tsx`, `src/web/src/App.tsx` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
 
-No change is needed in `src/web/src/App.tsx` (the layout has no Projects link; routes live in `main.tsx`), `src/AppTemplate.Api/Program.cs`, `src/AppTemplate.AppHost/AppHost.cs`, or the framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`), which use the Notes fixture. `tests/AppTemplate.Api.Tests/Http/SpaFallbackTests.cs` and `tests/AppTemplate.Api.Tests/Domain/AppErrorTests.cs` contain the strings `/projects/123` and `project_name.empty` as plain test data; leave them.
+No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`), `src/AppTemplate.Api/Program.cs`, `src/AppTemplate.AppHost/AppHost.cs`, or the framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`), which use the Notes fixture. `tests/AppTemplate.Api.Tests/Http/SpaFallbackTests.cs` and `tests/AppTemplate.Api.Tests/Domain/AppErrorTests.cs` contain the strings `/projects/123` and `project_name.empty` as plain test data; leave them.
 
 ## 1. Delete the example files
 
@@ -50,8 +50,6 @@ git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/App
 ```
 
 The deleted Postgres tests drive the outbox claim, webhooks and concurrency tokens through Projects. They are the only tests of `FOR UPDATE SKIP LOCKED`, so restore them from Git history and point them at your own aggregate once you have one.
-
-`git rm` of the two pages also removes the empty `src/web/src/pages` directory; step 8 recreates it.
 
 ## 2. Edit `src/AppTemplate.Api/Data/AppDbContext.cs`
 
@@ -128,7 +126,7 @@ cd src/web && npm run gen:api
 
 `npm run typecheck` in `src/web` now fails in `src/web/src/main.tsx` (missing pages). Make these changes. `preview-confirm-dialog.tsx`, `history-button.tsx` and `history-panel.tsx` need none: their operations are still in the schema.
 
-**8a. Create `home-page.tsx` in `src/web/src/pages/`** (recreate the directory first):
+**8a. Create `home-page.tsx` in `src/web/src/pages/`**:
 
 ```tsx
 export default function HomePage() {
@@ -155,7 +153,9 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
             <Route path="projects/:id" element={<ProjectDetailPage />} />
 ```
 
-with `<Route index element={<HomePage />} />`, keeping the 12-space indentation.
+with `<Route index element={<HomePage />} />`, keeping the 12-space indentation. Keep the `admin/webhooks` route and its import.
+
+**8c. Edit `src/web/src/App.tsx`.** Change the header link's text `Projects` to `Home`.
 
 Check the web app:
 

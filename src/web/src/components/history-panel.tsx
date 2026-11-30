@@ -6,6 +6,7 @@ import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { relativeTime } from '@/lib/relative-time'
 
 type Entry = QueryResult<'get_history'>[number]
 
@@ -26,20 +27,6 @@ const PAGE_SIZE = 50
 function eventLabel(eventType: string) {
   const words = eventType.replace('.', ' ').replaceAll('_', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function relativeTime(iso: string) {
-  const seconds = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['day', 86400],
-    ['hour', 3600],
-    ['minute', 60],
-  ]
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
-  }
-  return format.format(seconds, 'second')
 }
 
 function payloadEntries(payload: Entry['payload']): [string, string][] {

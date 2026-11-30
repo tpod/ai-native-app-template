@@ -24,7 +24,7 @@ Three kinds of subscriber, all on the same queue (user, 2026-11-24):
 ## Non-goals
 
 - **A concrete broker adapter.** The template ships the `IEventPublisher` seam and a test fake, not Kafka, RabbitMQ or Service Bus. Each clone adds the one it needs.
-- **Webhook management beyond create, list and delete** until auth lands: no pause, update, secret rotation (delete and recreate instead) or web UI.
+- **Webhook management beyond create, list and delete** until auth lands: no pause, update, or secret rotation (delete and recreate instead). A simple web page for create, list and delete was added later at the user's request (2026-11-30).
 - **Replay of past events** to a new subscriber. A subscriber sees events committed after it exists. (Approach B below would have given replay; the user chose isolation over replay.)
 - **Exactly-once delivery.** Receivers dedupe on the delivery id.
 - **Strict ordering across aggregates** or a global order per subscriber.
