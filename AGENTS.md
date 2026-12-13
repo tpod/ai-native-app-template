@@ -17,6 +17,7 @@ Directory.Build.props / Directory.Packages.props   # net10.0, warnings as errors
 AGENTS.md  CLAUDE.md  .mcp.json  .claude/{settings.json,rules/,skills/}
 scripts/verify.sh  scripts/update-openapi.sh  scripts/rename.sh
 .github/workflows/ci.yml                           # runs scripts/verify.sh on pull requests and main
+.github/workflows/dependabot-auto-merge.yml        # merges safe Dependabot groups once CI passes
 src/
   AppTemplate.AppHost/          # Aspire: Postgres appdb (Podman), api, Vite web
   AppTemplate.ServiceDefaults/  # OpenTelemetry, health checks, resilience

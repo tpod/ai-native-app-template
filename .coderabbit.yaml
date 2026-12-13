@@ -4,3 +4,18 @@ reviews:
     # Version bumps are checked by CI. The match is exact and the skip is silent.
     ignore_usernames:
       - "dependabot[bot]"
+  # Generated files. CI fails when the OpenAPI document or the client drifts from the code.
+  path_filters:
+    - "!**/Migrations/**/*.Designer.cs"
+    - "!**/Migrations/**/*ModelSnapshot.cs"
+    - "!src/web/openapi.json"
+    - "!src/web/src/api/schema.d.ts"
+# CodeRabbit reads AGENTS.md and .claude/rules/ by default. These three rules were edited for this template; naming
+# their scope makes them apply to all C# code instead of a scope inferred from their text.
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - files: ".claude/rules/architecture.md,.claude/rules/error-handling.md"
+        applyTo: "src/**/*.cs"
+      - files: ".claude/rules/testing.md"
+        applyTo: "tests/**/*.cs"
