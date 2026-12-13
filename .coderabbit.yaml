@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  auto_review:
+    # Version bumps are checked by CI. The match is exact and the skip is silent.
+    ignore_usernames:
+      - "dependabot[bot]"
