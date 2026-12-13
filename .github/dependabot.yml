@@ -1,0 +1,41 @@
+# Weekly update pull requests, checked by .github/workflows/ci.yml. Minor and patch updates arrive as one pull request
+# per ecosystem; majors get their own. The cooldown leaves time for a broken or hijacked release to be withdrawn.
+# Security updates ignore the schedule and cooldown; they are turned on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+    # Packages that follow the .NET major move together with the target framework, by hand.
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.*"
+        update-types: ["version-update:semver-major"]
+
+  # An openapi-typescript update can fail the client drift check: run npm run gen:api in src/web on its branch.
+  - package-ecosystem: npm
+    directory: /src/web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
