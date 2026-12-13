@@ -269,8 +269,8 @@ public sealed partial class OutboxProcessor(
             ((IEventPublisher)services.GetRequiredService(publisherType)).Publish(envelope, token));
 
     /// <summary>
-    /// Checks the subscription and the allowlist again at delivery: either may have changed since the row was written,
-    /// and neither change is worth retrying.
+    /// Checks the subscription, the allowlist and the event again at delivery: each may have changed since the row was
+    /// written, and no such change is worth retrying.
     /// </summary>
     private static async Task<OneOf<Func<IServiceProvider, CancellationToken, Task>, string>> PrepareWebhookAsync(
         OutboxDelivery row, WebhookSubscriptionId id, IServiceProvider services, CancellationToken ct)
@@ -290,6 +290,12 @@ public sealed partial class OutboxProcessor(
         if (!services.GetRequiredService<IOptions<WebhookOptions>>().Value.Allows(webhook.Url.Host))
         {
             return $"Host '{webhook.Url.Host}' is not in {WebhookOptions.Section}:{nameof(WebhookOptions.AllowedHosts)}.";
+        }
+
+        // By name, so an event whose version was bumped is still sent.
+        if (!services.GetRequiredService<EventCatalog>().Names.Contains(row.HistoryEntry.EventType))
+        {
+            return $"Event {row.HistoryEntry.EventType} may not be sent to webhooks.";
         }
 
         return EnvelopeOf(row).MapT0<Func<IServiceProvider, CancellationToken, Task>>(envelope => (provider, token) =>
