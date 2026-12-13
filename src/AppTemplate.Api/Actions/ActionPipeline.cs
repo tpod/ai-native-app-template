@@ -415,7 +415,7 @@ public sealed partial class ActionPipeline(
     private IEnumerable<string> KeysFor(Type eventType, IReadOnlyList<WebhookTarget> webhooks)
     {
         var name = EventNames.Of(eventType).Name;
-        return [.. subscribers.KeysFor(eventType, name), .. webhooks.Where(w => w.Filter.Matches(eventType, name)).Select(w => w.Key)];
+        return [.. subscribers.KeysFor(eventType), .. webhooks.Where(w => w.Filter.Matches(eventType, name)).Select(w => w.Key)];
     }
 
     /// <summary>The distinct tracked roots owning the pending changes, in tracker order.</summary>

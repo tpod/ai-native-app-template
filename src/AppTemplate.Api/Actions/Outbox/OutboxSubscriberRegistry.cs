@@ -2,18 +2,20 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using AppTemplate.Api.Actions.Events;
+using AppTemplate.Domain.Common;
 
 namespace AppTemplate.Api.Actions.Outbox;
 
 /// <summary>
 /// Every outbox subscriber, keyed by its stable name. The pipeline asks it which subscribers an event fans out to;
 /// the processor asks it which class to resolve for a row and which CLR type an <c>[Event]</c> name and version
-/// deserialize into. Built once; an unnamed, malformed or duplicate subscriber name fails at startup.
+/// deserialize into. Built once; an unnamed, malformed or duplicate subscriber name, or a publisher
+/// event that is not an event class, fails at startup.
 /// </summary>
 public sealed partial class OutboxSubscriberRegistry
 {
     private readonly Dictionary<string, HandlerRegistration> _handlers = new(StringComparer.Ordinal);
-    private readonly List<(string Key, HashSet<string>? Events)> _publishers = [];
+    private readonly List<(string Key, HashSet<Type>? Events)> _publishers = [];
     private readonly Dictionary<string, Type> _publisherTypes = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Name, int Version), Type> _eventTypes = [];
     private readonly ConcurrentDictionary<Type, string[]> _handlerKeysByEvent = new();
@@ -51,15 +53,22 @@ public sealed partial class OutboxSubscriberRegistry
             }
             else
             {
+                // Only the exact class of a raised event is matched, so anything else would silently receive nothing.
+                if (attribute.Events?.FirstOrDefault(t => !t.IsClass || t.IsAbstract || !t.IsAssignableTo(typeof(IDomainEvent))) is { } invalid)
+                {
+                    throw new InvalidOperationException(
+                        $"{descriptor.ImplementationType.FullName} lists {invalid.FullName} in [Subscriber(Events = …)], which is not a concrete IDomainEvent class.");
+                }
+
                 var key = $"publisher:{attribute.Name}";
-                _publishers.Add((key, attribute.Events is null ? null : new HashSet<string>(attribute.Events, StringComparer.Ordinal)));
+                _publishers.Add((key, attribute.Events?.ToHashSet()));
                 _publisherTypes[key] = descriptor.ImplementationType;
             }
         }
     }
 
     /// <summary>The subscriber keys an event fans out to: matching handlers, then matching publishers.</summary>
-    public IReadOnlyList<string> KeysFor(Type eventType, string eventName)
+    public IReadOnlyList<string> KeysFor(Type eventType)
     {
         var handlerKeys = _handlerKeysByEvent.GetOrAdd(eventType, t =>
             [.. _handlers.Values.Where(h => h.EventTypes.Contains(t)).Select(h => h.Key).Order(StringComparer.Ordinal)]);
@@ -68,7 +77,7 @@ public sealed partial class OutboxSubscriberRegistry
             return handlerKeys;
         }
 
-        return [.. handlerKeys, .. _publishers.Where(p => p.Events is null || p.Events.Contains(eventName)).Select(p => p.Key)];
+        return [.. handlerKeys, .. _publishers.Where(p => p.Events is null || p.Events.Contains(eventType)).Select(p => p.Key)];
     }
 
     public bool TryGetHandler(string key, out HandlerRegistration registration)

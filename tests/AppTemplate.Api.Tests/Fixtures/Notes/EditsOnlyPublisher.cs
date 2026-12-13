@@ -3,7 +3,7 @@ using AppTemplate.Api.Actions.Outbox;
 namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 /// <summary>Singleton publisher that subscribes to <c>note.edited</c> only.</summary>
-[Subscriber("note-edits", Events = ["note.edited"])]
+[Subscriber("note-edits", Events = [typeof(NoteEdited)])]
 public sealed class EditsOnlyPublisher : IEventPublisher
 {
     public List<OutboxEnvelope> Received { get; } = [];

@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions.Events;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Tests.Fixtures.Notes;
+using AppTemplate.Domain.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -43,9 +44,28 @@ public sealed class SubscriberRegistryTests
     {
         var registry = Build(s => s.AddEventHandler<RecordingEventHandler>());
 
-        registry.KeysFor(typeof(NoteCreated), "note.created").ShouldBe(["handler:note-recorder"]);
-        registry.KeysFor(typeof(NoteEdited), "note.edited").ShouldBe(["handler:note-recorder"]);
-        registry.KeysFor(typeof(NoteLockApplied), "note.locked").ShouldBeEmpty();
+        registry.KeysFor(typeof(NoteCreated)).ShouldBe(["handler:note-recorder"]);
+        registry.KeysFor(typeof(NoteEdited)).ShouldBe(["handler:note-recorder"]);
+        registry.KeysFor(typeof(NoteLockApplied)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void KeysFor_PublisherWithEvents_ReturnsItsKeyForThoseOnly()
+    {
+        var registry = Build(s => s.AddEventPublisher<EditsOnlyPublisher>());
+
+        registry.KeysFor(typeof(NoteEdited)).ShouldBe(["publisher:note-edits"]);
+        registry.KeysFor(typeof(NoteCreated)).ShouldBeEmpty();
+    }
+
+    // Only the exact class of a raised event is matched, so an interface would silently receive nothing.
+    [Fact]
+    public void Build_PublisherEventIsNotAnEventClass_Throws()
+    {
+        Should.Throw<InvalidOperationException>(() => Build(s => s.AddEventPublisher<NotAnEventPublisher>()))
+            .Message.ShouldContain(nameof(Note));
+        Should.Throw<InvalidOperationException>(() => Build(s => s.AddEventPublisher<InterfacePublisher>()))
+            .Message.ShouldContain(nameof(IWebhookEvent));
     }
 
     private static OutboxSubscriberRegistry Build(Action<IServiceCollection> configure)
@@ -66,6 +86,18 @@ public sealed class SubscriberRegistryTests
     private sealed class DuplicateNameHandler : IDomainEventHandler<NoteCreated>
     {
         public Task Handle(NoteCreated domainEvent, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [Subscriber("not-an-event", Events = [typeof(Note)])]
+    private sealed class NotAnEventPublisher : IEventPublisher
+    {
+        public Task Publish(OutboxEnvelope envelope, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [Subscriber("event-interface", Events = [typeof(IWebhookEvent)])]
+    private sealed class InterfacePublisher : IEventPublisher
+    {
+        public Task Publish(OutboxEnvelope envelope, CancellationToken ct) => Task.CompletedTask;
     }
 
     [Subscriber("Bad_Name")]
