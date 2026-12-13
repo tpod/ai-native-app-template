@@ -1,24 +1,33 @@
 #!/usr/bin/env bash
-# Single "is it green" command: build, test, client drift check, web typecheck/lint/build.
+# Single "is it green" command. Without arguments it runs every stage and prints VERIFY OK.
+# With one stage name it runs only that stage; CI uses this to show each stage as its own step
+# (.github/workflows/ci.yml). A new stage goes in the case at the bottom, in "all" and in the workflow.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 : "${DOTNET_SYSTEM_NET_DISABLEIPV6:=1}"
 export DOTNET_SYSTEM_NET_DISABLEIPV6
 
-echo "==> dotnet build"
-dotnet build AppTemplate.slnx
+build() {
+  echo "==> dotnet build"
+  dotnet build AppTemplate.slnx
+}
 
-echo "==> dotnet test (sqlite)"
-dotnet test --project tests/AppTemplate.Architecture.Tests --no-build
-dotnet test --project tests/AppTemplate.Api.Tests --no-build
+# The test stages build what they test (incremental, a few seconds), so one run alone never tests stale binaries.
+run_tests() {
+  echo "==> dotnet test (sqlite)"
+  dotnet test --project tests/AppTemplate.Architecture.Tests
+  dotnet test --project tests/AppTemplate.Api.Tests
+}
 
 # Postgres tests run by default on a container runtime (rootless Podman here). VERIFY_POSTGRES=0 skips them,
 # loudly: a skip is printed, never silent.
-: "${VERIFY_POSTGRES:=1}"
-if [ "$VERIFY_POSTGRES" = "0" ]; then
-  echo "POSTGRES TESTS SKIPPED"
-else
+run_postgres_tests() {
+  if [ "${VERIFY_POSTGRES:-1}" = "0" ]; then
+    echo "POSTGRES TESTS SKIPPED"
+    return
+  fi
+
   podman_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
   if [ -z "${DOCKER_HOST:-}" ] && [ -S "$podman_socket" ]; then
     export DOCKER_HOST="unix://$podman_socket"
@@ -28,28 +37,48 @@ else
     exit 1
   fi
   echo "==> dotnet test (postgres)"
-  dotnet test --project tests/AppTemplate.Api.PostgresTests --no-build
-fi
+  dotnet test --project tests/AppTemplate.Api.PostgresTests
+}
 
-cd src/web
+# Leaves the shell in src/web, so it runs last.
+web() {
+  cd src/web
 
-if [ ! -d node_modules ]; then
-  echo "==> npm ci"
-  npm ci
-fi
+  if [ ! -d node_modules ]; then
+    echo "==> npm ci"
+    npm ci
+  fi
 
-echo "==> client drift check"
-tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
-npx openapi-typescript openapi.json -o "$tmp"
-if ! diff -q "$tmp" src/api/schema.d.ts >/dev/null; then
-  echo "Client drift: run npm run gen:api in src/web"
-  exit 1
-fi
+  echo "==> client drift check"
+  tmp="$(mktemp)"
+  trap 'rm -f "$tmp"' EXIT
+  npx openapi-typescript openapi.json -o "$tmp"
+  if ! diff -q "$tmp" src/api/schema.d.ts >/dev/null; then
+    echo "Client drift: run npm run gen:api in src/web"
+    exit 1
+  fi
 
-echo "==> web typecheck, lint, build"
-npm run typecheck
-npm run lint
-npm run build
+  echo "==> web typecheck, lint, build"
+  npm run typecheck
+  npm run lint
+  npm run build
+}
 
-echo "VERIFY OK"
+# Call the stages plainly, never with && or || or inside an if: bash would then ignore their failures.
+case "${1:-all}" in
+  build) build ;;
+  test) run_tests ;;
+  test-postgres) run_postgres_tests ;;
+  web) web ;;
+  all)
+    build
+    run_tests
+    run_postgres_tests
+    web
+    echo "VERIFY OK"
+    ;;
+  *)
+    echo "Unknown stage '$1'. Usage: scripts/verify.sh [build|test|test-postgres|web]" >&2
+    exit 2
+    ;;
+esac

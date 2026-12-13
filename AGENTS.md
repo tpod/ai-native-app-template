@@ -161,7 +161,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint` and `npm run build` in `src/web`. CI (`.github/workflows/ci.yml`) runs the same script, so add a new check to the script, not to the workflow.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint` and `npm run build` in `src/web`. `scripts/verify.sh <stage>` runs one stage (`build`, `test`, `test-postgres` or `web`) and never prints `VERIFY OK`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.
