@@ -1,6 +1,6 @@
 # Turns on auto-merge for the Dependabot groups that CI can judge: NuGet and npm dev tools, minor and patch only.
 # GitHub then merges once the required `verify` check passes. Everything else waits for a person: majors, GitHub
-# Actions, security updates (they have no group) and the npm packages that ship in the UI, which CI only compiles.
+# Actions, security updates (they have no group) and the npm packages that ship or build the UI, which CI only compiles.
 name: Dependabot auto-merge
 
 on: pull_request
