@@ -38,8 +38,21 @@ jobs:
           cache: npm
           cache-dependency-path: src/web/package-lock.json
 
-      # The same command as locally. The Postgres tests use the runner's Docker instead of Podman.
-      - name: scripts/verify.sh
-        run: scripts/verify.sh
+      # Every stage of scripts/verify.sh, which runs them all locally. A failed test stage does not hide the
+      # result of the later ones.
+      - name: Build
+        id: build
+        run: scripts/verify.sh build
+
+      - name: Architecture and API tests
+        run: scripts/verify.sh test
+
+      - name: Postgres tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: scripts/verify.sh test-postgres
         env:
-          DOCKER_HOST: unix:///var/run/docker.sock
+          DOCKER_HOST: unix:///var/run/docker.sock # the runner's Docker, instead of Podman
+
+      - name: Web checks
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: scripts/verify.sh web
