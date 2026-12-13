@@ -16,6 +16,7 @@ AppTemplate.slnx
 Directory.Build.props / Directory.Packages.props   # net10.0, warnings as errors, central package versions
 AGENTS.md  CLAUDE.md  .mcp.json  .claude/{settings.json,rules/,skills/}
 scripts/verify.sh  scripts/update-openapi.sh  scripts/rename.sh
+.github/workflows/ci.yml                           # runs scripts/verify.sh on pull requests and main
 src/
   AppTemplate.AppHost/          # Aspire: Postgres appdb (Podman), api, Vite web
   AppTemplate.ServiceDefaults/  # OpenTelemetry, health checks, resilience
@@ -160,7 +161,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint` and `npm run build` in `src/web`.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint` and `npm run build` in `src/web`. CI (`.github/workflows/ci.yml`) runs the same script, so add a new check to the script, not to the workflow.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.
