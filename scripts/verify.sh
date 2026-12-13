@@ -8,6 +8,16 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 : "${DOTNET_SYSTEM_NET_DISABLEIPV6:=1}"
 export DOTNET_SYSTEM_NET_DISABLEIPV6
 
+# On GitHub Actions each test run also writes its results to the run's summary page and a coverage file to
+# TestResults/, which ci.yml merges into one report.
+test_args=()
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  test_args=(
+    --report-gh --report-gh-step-summary-sections test-results slow-tests
+    --coverage --coverage-output-format cobertura --results-directory "$PWD/TestResults"
+  )
+fi
+
 build() {
   echo "==> dotnet build"
   dotnet build AppTemplate.slnx
@@ -16,8 +26,8 @@ build() {
 # The test stages build what they test (incremental, a few seconds), so one run alone never tests stale binaries.
 run_tests() {
   echo "==> dotnet test (sqlite)"
-  dotnet test --project tests/AppTemplate.Architecture.Tests
-  dotnet test --project tests/AppTemplate.Api.Tests
+  dotnet test --project tests/AppTemplate.Architecture.Tests "${test_args[@]}"
+  dotnet test --project tests/AppTemplate.Api.Tests "${test_args[@]}"
 }
 
 # Postgres tests run by default on a container runtime (rootless Podman here). VERIFY_POSTGRES=0 skips them,
@@ -37,7 +47,7 @@ run_postgres_tests() {
     exit 1
   fi
   echo "==> dotnet test (postgres)"
-  dotnet test --project tests/AppTemplate.Api.PostgresTests
+  dotnet test --project tests/AppTemplate.Api.PostgresTests "${test_args[@]}"
 }
 
 # Leaves the shell in src/web, so it runs last.
