@@ -18,6 +18,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Npgsql.*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef" # .config/dotnet-tools.json; same major as EF Core
+        update-types: ["version-update:semver-major"]
 
   # An openapi-typescript update can fail the client drift check: run npm run gen:api in src/web on its branch.
   - package-ecosystem: npm
