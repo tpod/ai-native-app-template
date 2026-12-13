@@ -1,5 +1,6 @@
-# Weekly update pull requests, checked by .github/workflows/ci.yml. Minor and patch updates arrive as one pull request
-# per ecosystem; majors get their own. The cooldown leaves time for a broken or hijacked release to be withdrawn.
+# Weekly update pull requests, checked by .github/workflows/ci.yml. Minor and patch updates arrive grouped; majors get
+# their own pull request. The cooldown leaves time for a broken or hijacked release to be withdrawn.
+# .github/workflows/dependabot-auto-merge.yml merges nuget-minor-patch and npm-dev-minor-patch by name: rename both.
 # Security updates ignore the schedule and cooldown; they are turned on in the repository settings.
 version: 2
 updates:
@@ -28,9 +29,19 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # A dependency joins the first group it matches. Tailwind is a dev dependency, but CI can't see a styling
+    # regression, so it goes with the packages that ship in the UI and waits for a person.
     groups:
-      npm-minor-patch:
+      npm-dev-minor-patch:
+        dependency-type: development
+        exclude-patterns: ["tailwindcss", "@tailwindcss/*"]
         update-types: [minor, patch]
+      npm-runtime-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node" # its major is the Node major; move it by hand with Node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
