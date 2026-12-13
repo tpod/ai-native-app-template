@@ -184,4 +184,4 @@ It must end with `VERIFY OK`. The `dotnet test` step reports 1 skipped test (the
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 
-Next: `skill:add-aggregate` for your first aggregate. Webhooks and history pick up its events on their own.
+Next: `skill:add-aggregate` for your first aggregate. History picks up its events on its own; webhooks pick up those that implement `IWebhookEvent`.

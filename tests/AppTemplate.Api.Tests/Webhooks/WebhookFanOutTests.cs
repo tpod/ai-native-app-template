@@ -73,6 +73,22 @@ public sealed class WebhookFanOutTests : WebhookTestBase
         (await Subscribers()).ShouldBe([Handler]);
     }
 
+    // NoteLockApplied is not an IWebhookEvent, so not even "*" receives it, in the preview or the rows.
+    [Fact]
+    public async Task PreviewAndExecute_EventNotMarkedForWebhooks_SkipsStarWebhook()
+    {
+        var note = await CreateNote("hello");
+        await CreateWebhook();
+        var before = (await Deliveries()).Count;
+
+        var p = await Preview("fixture_lock_note", new { noteId = note });
+        (await Execute("fixture_lock_note", new { noteId = note }, TokenOf(p))).ShouldSucceed();
+
+        p.Body.GetProperty("sideEffects")[0].GetProperty("eventType").GetString().ShouldBe("note.locked");
+        SubscribersOf(p).ShouldBeEmpty();
+        (await Deliveries()).Count.ShouldBe(before);
+    }
+
     // Lifecycle payloads hold other receivers' URLs, so not even "*" receives them.
     [Fact]
     public async Task Execute_CreateAndDeleteWebhook_WritesNoWebhookRows()

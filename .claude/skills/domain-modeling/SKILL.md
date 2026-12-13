@@ -104,9 +104,10 @@ In `src/AppTemplate.Domain/<Aggregate>/<Aggregate>Events.cs`: past-tense `sealed
 
 ```csharp
 [Event("project.renamed", 1)]
-public sealed record ProjectRenamed(Guid ProjectId, string OldName, string NewName) : IDomainEvent;
+public sealed record ProjectRenamed(Guid ProjectId, string OldName, string NewName) : IWebhookEvent;
 ```
 
+- **Choose the marker.** `IWebhookEvent` (an `IDomainEvent`) lets webhooks receive the event, so its whole payload may leave the app. Use plain `IDomainEvent` for anything a receiver must not see; handlers, publishers and history still get it.
 - **Every method that changes state raises an event.** A preview or execute that changes state without one fails as `internal.unexpected` and commits nothing, because history must be complete.
 - Raise them inside the behavior method, only when state changed.
 - They appear in the preview as `sideEffects`, and every committed one is stored as a history row (`get_history`).

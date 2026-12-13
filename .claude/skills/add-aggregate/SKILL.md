@@ -15,7 +15,7 @@ Replace `<Aggregate>` with the singular PascalCase name (`Invoice`), `<Aggregate
 | One file per VO | `sealed record`, private constructor, `Create` returning `OneOf<TVo, ValidationError>`, `FromTrusted` | `src/AppTemplate.Domain/Projects/ProjectName.cs` |
 | `<Aggregate>.cs` | `public sealed class <Aggregate> : AggregateRoot<<Aggregate>Id>`, a private EF constructor, a static `Create(...)` returning OneOf, behavior methods returning OneOf | `src/AppTemplate.Domain/Projects/Project.cs` |
 | `<Aggregate>Errors.cs` | At least `[Error("<area>.not_found", ErrorKind.NotFound, "<Aggregate> not found")]` | `src/AppTemplate.Domain/Projects/ProjectErrors.cs` |
-| `<Aggregate>Events.cs` | `<Aggregate>Created` and other past-tense events implementing `IDomainEvent` | `src/AppTemplate.Domain/Projects/ProjectEvents.cs` |
+| `<Aggregate>Events.cs` | `<Aggregate>Created` and other past-tense events implementing `IDomainEvent`, or `IWebhookEvent` when webhooks may receive them | `src/AppTemplate.Domain/Projects/ProjectEvents.cs` |
 
 The Domain project references only OneOf. Do not add packages to it.
 

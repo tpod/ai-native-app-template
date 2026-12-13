@@ -1,3 +1,4 @@
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Domain.Webhooks;
 using Shouldly;
 
@@ -21,8 +22,8 @@ public sealed class EventFilterTests
         var filter = EventFilter.Create(["*"], Known).AsT0;
 
         filter.Value.ShouldBe("*");
-        filter.Matches("note.created").ShouldBeTrue();
-        filter.Matches("note.edited").ShouldBeTrue();
+        filter.Matches(typeof(NoteCreated), "note.created").ShouldBeTrue();
+        filter.Matches(typeof(NoteEdited), "note.edited").ShouldBeTrue();
     }
 
     [Fact]
@@ -30,13 +31,16 @@ public sealed class EventFilterTests
     {
         var filter = EventFilter.Create(["note.created"], Known).AsT0;
 
-        filter.Matches("note.created").ShouldBeTrue();
-        filter.Matches("note.edited").ShouldBeFalse();
+        filter.Matches(typeof(NoteCreated), "note.created").ShouldBeTrue();
+        filter.Matches(typeof(NoteEdited), "note.edited").ShouldBeFalse();
     }
 
-    [Fact]
-    public void Matches_ReservedEvent_IsFalseEvenForStar()
-        => EventFilter.Create(["*"], Known).AsT0.Matches("webhook_subscription.created").ShouldBeFalse();
+    // A stored filter may name an event that lost its marker since, so the name alone must not be enough.
+    [Theory]
+    [InlineData("*")]
+    [InlineData("note.locked")]
+    public void Matches_EventNotMarkedForWebhooks_IsFalse(string stored)
+        => EventFilter.FromTrusted(stored).Matches(typeof(NoteLockApplied), "note.locked").ShouldBeFalse();
 
     [Fact]
     public void Create_UnknownName_ReturnsUnknownEventListingKnownNames()
@@ -46,14 +50,6 @@ public sealed class EventFilterTests
         error.Code.ShouldBe("event_filter.unknown_event");
         error.Suggestion.ShouldContain("note.created");
         error.Suggestion.ShouldContain("note.edited");
-    }
-
-    [Fact]
-    public void Create_ReservedName_ReturnsUnknownEvent()
-    {
-        HashSet<string> known = ["note.created", "webhook_subscription.created"];
-
-        EventFilter.Create(["webhook_subscription.created"], known).AsT1.Code.ShouldBe("event_filter.unknown_event");
     }
 
     [Fact]
