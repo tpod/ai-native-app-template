@@ -39,7 +39,8 @@ public sealed partial class ActionPipeline(
     ILogger<ActionPipeline> logger,
     ActionMetrics metrics,
     OutboxSubscriberRegistry subscribers,
-    WebhookFanOut webhookFanOut)
+    WebhookFanOut webhookFanOut,
+    EventCatalog eventCatalog)
 {
     /// <summary>Stale reasons reported in <c>details.reason</c> of <c>preview.stale</c>.</summary>
     public static class StaleReasons
@@ -411,11 +412,15 @@ public sealed partial class ActionPipeline(
     private async Task<IReadOnlyList<WebhookTarget>> LoadWebhooksAsync(AppDbContext db, IReadOnlyList<RaisedEvent> events, CancellationToken ct)
         => events.Count == 0 ? [] : await webhookFanOut.LoadAsync(db, ct);
 
-    /// <summary>Every subscriber an event fans out to. The preview and the delivery rows both use it, so they agree.</summary>
+    /// <summary>
+    /// Every subscriber an event fans out to. The preview and the delivery rows both use it, so they agree. Webhooks get
+    /// only events in the catalog, because delivery refuses any other.
+    /// </summary>
     private IEnumerable<string> KeysFor(Type eventType, IReadOnlyList<WebhookTarget> webhooks)
     {
         var name = EventNames.Of(eventType).Name;
-        return [.. subscribers.KeysFor(eventType, name), .. webhooks.Where(w => w.Filter.Matches(name)).Select(w => w.Key)];
+        var matching = eventCatalog.Names.Contains(name) ? webhooks.Where(w => w.Filter.Matches(eventType, name)) : [];
+        return [.. subscribers.KeysFor(eventType), .. matching.Select(w => w.Key)];
     }
 
     /// <summary>The distinct tracked roots owning the pending changes, in tracker order.</summary>

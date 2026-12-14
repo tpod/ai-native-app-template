@@ -198,7 +198,7 @@ AGENTS.md: a new "Outbox and side effects" section (at-least-once delivery, dedu
 
 ### 9. Webhook decisions made while building (2026-11-29)
 
-- **Lifecycle events are never delivered.** No webhook receives `webhook_subscription.*`, not even with `*`: the payloads hold other receivers' URLs, which often carry tokens.
+- **Lifecycle events are never delivered.** No webhook receives `webhook_subscription.*`, not even with `*`: the payloads hold other receivers' URLs, which often carry tokens. Since 2026-12-13 this follows from a general rule: webhooks receive only events whose record implements `IWebhookEvent`, so a new event stays private until someone marks it.
 - **Secrets follow Standard Webhooks v1**: `whsec_` + base64 of the derived bytes, and the HMAC key is those bytes. The secret is returned once; if that response is lost, delete and recreate.
 - **The webhook client drops the app-wide HTTP handlers** (resilience would retry inside one attempt; service discovery can rewrite an allowed host) and logs no URLs.
 - **Webhooks have their own claim lane** and worker loop, delivering up to 20 at once. In one serial loop, a receiver that hangs for 10 s per row would delay every local handler, against the goals above.

@@ -4,13 +4,12 @@ using OneOf;
 namespace AppTemplate.Domain.Webhooks;
 
 /// <summary>
-/// Which events a webhook receives: <c>*</c> for all, or a set of <c>[Event]</c> names. Webhook lifecycle events are
-/// never matched, not even by <c>*</c>: their payloads hold other receivers' URLs, which often carry tokens.
+/// Which events a webhook receives: <c>*</c> for all, or a set of <c>[Event]</c> names. Only an
+/// <see cref="IWebhookEvent"/> is ever matched, also by <c>*</c>.
 /// </summary>
 public sealed record EventFilter : IValueObject<EventFilter, string>
 {
     public const string All = "*";
-    public const string ReservedPrefix = "webhook_subscription.";
 
     private EventFilter(string value) => Value = value;
 
@@ -43,7 +42,7 @@ public sealed record EventFilter : IValueObject<EventFilter, string>
         }
 
         // JSON arrays may hold null elements, which nullable annotations do not stop.
-        var unknown = distinct.FindIndex(n => n is null || !known.Contains(n) || IsReserved(n));
+        var unknown = distinct.FindIndex(n => n is null || !known.Contains(n));
         return unknown < 0
             ? new EventFilter(string.Join(',', distinct))
             : new ValidationError(
@@ -54,11 +53,12 @@ public sealed record EventFilter : IValueObject<EventFilter, string>
 
     public static EventFilter FromTrusted(string value) => new(value);
 
-    public static bool IsReserved(string eventName) => eventName.StartsWith(ReservedPrefix, StringComparison.Ordinal);
-
-    public bool Matches(string eventName)
-        => !IsReserved(eventName) && (Value == All || Names.Contains(eventName, StringComparer.Ordinal));
+    /// <param name="eventType">The event's CLR type, which decides whether webhooks may receive it at all.</param>
+    /// <param name="eventName">The event's <c>[Event]</c> name.</param>
+    public bool Matches(Type eventType, string eventName)
+        => eventType.IsAssignableTo(typeof(IWebhookEvent))
+            && (Value == All || Names.Contains(eventName, StringComparer.Ordinal));
 
     private static string Available(IReadOnlySet<string> known)
-        => $"Known events: {string.Join(", ", known.Where(n => !IsReserved(n)).Order(StringComparer.Ordinal))}.";
+        => $"Known events: {string.Join(", ", known.Order(StringComparer.Ordinal))}.";
 }

@@ -10,6 +10,8 @@ public sealed class SubscriberAttribute(string name) : Attribute
 {
     public string Name { get; } = name;
 
-    /// <summary>Publishers only: the <c>[Event]</c> names to receive. Null receives every event.</summary>
-    public string[]? Events { get; init; }
+    /// <summary>
+    /// Publishers only: the event classes to receive, e.g. <c>[typeof(ProjectRenamed)]</c>. Null receives every event.
+    /// </summary>
+    public Type[]? Events { get; init; }
 }

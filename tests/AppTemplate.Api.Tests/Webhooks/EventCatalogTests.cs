@@ -8,13 +8,13 @@ namespace AppTemplate.Api.Tests.Webhooks;
 public sealed class EventCatalogTests : ApiTestBase
 {
     [Fact]
-    public void Names_DomainAndFixtureEvents_ExcludesWebhookLifecycle()
+    public void Names_DomainAndFixtureEvents_HoldsOnlyWebhookEvents()
     {
         var names = Factory.Services.GetRequiredService<EventCatalog>().Names;
 
         names.ShouldContain("note.created");
         names.ShouldContain("note.edited");
-        names.ShouldContain("note.locked");
+        names.ShouldNotContain("note.locked");
         names.ShouldNotContain(n => n.StartsWith("webhook_subscription.", StringComparison.Ordinal));
     }
 }

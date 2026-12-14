@@ -6,6 +6,7 @@ using System.Text.Json;
 using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Features.Webhooks;
+using AppTemplate.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -136,6 +137,20 @@ public sealed class WebhookDeliveryTests : WebhookTestBase
         await ShouldBeDead(KeyOf(id), "Host 'good.example' is not in Webhooks:AllowedHosts.");
     }
 
+    // A row written while the event could still go to webhooks, for example before an upgrade.
+    [Fact]
+    public async Task Drain_EventNotMarkedForWebhooks_MarksDeadAndSendsNothing()
+    {
+        var note = await CreateNote("hello");
+        (await PreviewAndExecute("fixture_lock_note", new { noteId = note })).execute.ShouldSucceed();
+        var (id, _) = await CreateWebhook();
+        await AddDeliveryFor(KeyOf(id), "note.locked");
+
+        await DrainOutboxAsync();
+
+        await ShouldBeDead(KeyOf(id), "Event note.locked may not be sent to webhooks.");
+    }
+
     [Fact]
     public async Task Drain_UnknownSubscription_MarksDeadAndSendsNothing()
     {
@@ -227,10 +242,10 @@ public sealed class WebhookDeliveryTests : WebhookTestBase
         _receiver.Requests.ShouldBeEmpty();
     }
 
-    private Task AddDeliveryFor(string subscriber)
+    private Task AddDeliveryFor(string subscriber, string eventType = "note.created")
         => WithDb(async db =>
         {
-            var entry = await db.History.OrderBy(h => h.Id).FirstAsync(Ct);
+            var entry = await db.History.SingleAsync(h => h.EventType == eventType, Ct);
             db.OutboxDeliveries.Add(new OutboxDelivery(entry, subscriber, Factory.Time.GetUtcNow()));
             return await db.SaveChangesAsync(Ct);
         });
