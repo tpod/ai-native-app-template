@@ -7,7 +7,6 @@ import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
-import { RuleStatus } from '@/components/rule-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -88,7 +87,6 @@ export default function ProjectDetailPage() {
           />
         )}
       </div>
-      {project.status === 'active' && <RuleStatus aggregateType="Project" aggregateId={id} />}
       <InputActionForm
         key={project.name}
         action="rename_project"

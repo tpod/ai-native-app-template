@@ -1,12 +1,9 @@
 import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
+import { HistoryEntry } from '@/components/history-entry'
 import { ProblemAlert } from '@/components/problem-alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { relativeTime } from '@/lib/relative-time'
 
 type Entry = QueryResult<'get_history'>[number]
 
@@ -22,17 +19,6 @@ type Props = {
 
 /** The page size asked of get_history. Pages run newest first; "Load more" fetches older entries. */
 const PAGE_SIZE = 50
-
-/** `project.task_added` → `Project task added`. */
-function eventLabel(eventType: string) {
-  const words = eventType.replace('.', ' ').replaceAll('_', ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function payloadEntries(payload: Entry['payload']): [string, string][] {
-  if (typeof payload !== 'object' || payload === null) return []
-  return Object.entries(payload as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])
-}
 
 function matches(entry: Entry, filter: HistoryFilter) {
   const value = (entry.payload as Record<string, unknown> | null)?.[filter.key]
@@ -75,55 +61,7 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
       {entries.length === 0 && !query.hasNextPage && <p className="text-muted-foreground">No history recorded yet.</p>}
       <ol className="space-y-3">
         {entries.map((entry) => (
-          <li key={entry.id} className="space-y-2 rounded-lg border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{eventLabel(entry.eventType)}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <time className="text-xs text-muted-foreground" dateTime={entry.occurredAt}>
-                    {relativeTime(entry.occurredAt)}
-                  </time>
-                </TooltipTrigger>
-                <TooltipContent>{new Date(entry.occurredAt).toLocaleString()}</TooltipContent>
-              </Tooltip>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <Badge variant="secondary">{entry.action}</Badge>
-              <Badge variant="outline">{entry.client ? `${entry.channel} · ${entry.client}` : entry.channel}</Badge>
-            </div>
-            {entry.reason && (
-              <p className="text-sm">
-                <span className="text-muted-foreground">Reason given: </span>“{entry.reason}”
-              </p>
-            )}
-            {entry.overriddenRules.map((rule, i) => (
-              <p key={`${rule.id}-${i}`} className="text-sm">
-                <span className="text-muted-foreground">Rule overridden: </span>
-                {rule.statement} {rule.message} <span className="font-mono text-xs text-muted-foreground">{rule.id}</span>
-              </p>
-            ))}
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-              {payloadEntries(entry.payload).map(([key, value]) => (
-                <div key={key} className="contents">
-                  <dt className="text-muted-foreground">{key}</dt>
-                  <dd className="font-mono break-all">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {entry.traceId && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <span className="font-mono">trace {entry.traceId}</span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Copy trace id"
-                  onClick={() => void navigator.clipboard.writeText(entry.traceId ?? '')}
-                >
-                  <Copy />
-                </Button>
-              </div>
-            )}
-          </li>
+          <HistoryEntry key={entry.id} entry={entry} />
         ))}
       </ol>
       {query.hasNextPage && (
