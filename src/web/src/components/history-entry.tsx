@@ -4,26 +4,14 @@ import type { QueryResult } from '@/api/actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { channelLabel, sentence } from '@/lib/labels'
 import { relativeTime } from '@/lib/relative-time'
 
 type Entry = QueryResult<'get_history'>[number]
 
-/** `task_added` and `taskAdded` → `Task added`. */
-function sentence(name: string) {
-  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase()
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
 /** `project.task_added` → `Task added`: the panel already says which aggregate this is. */
 function eventLabel(eventType: string) {
   return sentence(eventType.slice(eventType.indexOf('.') + 1))
-}
-
-/** Who made the change, in words. The http channel covers this web app and any other HTTP caller. */
-function callerLabel({ channel, client }: Entry) {
-  if (channel === 'mcp') return client ? `AI agent (${client})` : 'AI agent'
-  if (channel === 'in_process') return 'The system'
-  return 'Web or API'
 }
 
 function payloadEntries(payload: Entry['payload']): [string, string][] {
@@ -56,7 +44,8 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
       <div className="flex flex-col gap-0.5">
         <span className="text-base font-medium">{eventLabel(entry.eventType)}</span>
         <span className="text-xs text-muted-foreground">
-          {callerLabel(entry)} ·{' '}
+          {channelLabel(entry.channel)}
+          {entry.client && ` (${entry.client})`} ·{' '}
           <Tooltip>
             <TooltipTrigger asChild>
               <time dateTime={entry.occurredAt}>{relativeTime(entry.occurredAt)}</time>

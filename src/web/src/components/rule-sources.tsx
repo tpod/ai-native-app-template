@@ -21,18 +21,20 @@ const weightLabels: Record<Source['weight'], string> = {
 /** Where a business rule comes from: each source with its type, weight and what it establishes. */
 export function RuleSources({ sources }: { sources: Source[] }) {
   return (
-    <ul className="list-disc pl-5 text-xs text-muted-foreground">
+    <ul className="flex flex-col gap-2">
       {sources.map((s) => (
         <li key={`${s.type}-${s.reference}-${s.establishes}`}>
-          {typeLabels[s.type]} ({weightLabels[s.weight]}):{' '}
           {s.link ? (
-            <a href={s.link} target="_blank" rel="noreferrer" className="underline">
+            <a href={s.link} target="_blank" rel="noreferrer" className="underline underline-offset-4">
               {s.reference}
             </a>
           ) : (
             s.reference
           )}
-          . {s.establishes}.
+          <p className="text-xs text-muted-foreground">
+            {typeLabels[s.type]}, {weightLabels[s.weight]}
+          </p>
+          <p className="text-xs text-muted-foreground">Covers: {s.establishes}</p>
         </li>
       ))}
     </ul>
