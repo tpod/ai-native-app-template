@@ -30,11 +30,16 @@ public sealed record HistoryEntryDto(
     string? Reason,
     string? TraceId,
     Guid ExecutionId,
+    IReadOnlyList<OverriddenRuleDto> OverriddenRules,
     JsonElement Payload);
+
+/// <param name="Statement">The rule as it read when it was overridden.</param>
+/// <param name="Message">What the preview said was wrong.</param>
+public sealed record OverriddenRuleDto(string Id, string Statement, string Message);
 
 [Query(
     "get_history",
-    "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.")]
+    "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.")]
 public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEntryDto>>
 {
     public const int DefaultLimit = 50;
@@ -63,8 +68,13 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
             .Take(input.Limit ?? DefaultLimit)
             .ToListAsync(ctx.CancellationToken);
 
+        List<Guid> executions = [.. rows.Select(h => h.ExecutionId).Distinct()];
+        var overridden = (await ctx.Db.RuleOverrides.AsNoTracking()
+                .Where(o => executions.Contains(o.ExecutionId)).OrderBy(o => o.Id).ToListAsync(ctx.CancellationToken))
+            .ToLookup(o => o.ExecutionId, o => new OverriddenRuleDto(o.RuleId, o.Statement, o.Message));
+
         return rows.ConvertAll(h => new HistoryEntryDto(
             h.Id, h.EventType, h.EventVersion, h.OccurredAt, h.AggregateVersion, h.Action, h.Channel, h.Client, h.Reason,
-            h.TraceId, h.ExecutionId, JsonDocument.Parse(h.Payload).RootElement.Clone()));
+            h.TraceId, h.ExecutionId, [.. overridden[h.ExecutionId]], JsonDocument.Parse(h.Payload).RootElement.Clone()));
     }
 }

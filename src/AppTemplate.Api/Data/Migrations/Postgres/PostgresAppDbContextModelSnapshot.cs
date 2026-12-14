@@ -149,6 +149,42 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("OutboxDeliveries", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Api.Data.RuleOverride", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RuleId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Statement")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExecutionId");
+
+                    b.HasIndex("RuleId");
+
+                    b.ToTable("RuleOverrides", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")

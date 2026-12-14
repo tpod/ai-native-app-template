@@ -150,9 +150,12 @@ public sealed partial class ActionRegistry
 
         var (input, aggregate) = (contract.GenericTypeArguments[0], contract.GenericTypeArguments[1]);
         RequireRecord(input, fail);
-        if (input.GetProperties().Any(p => string.Equals(p.Name, ActionPipeline.ReasonProperty, StringComparison.OrdinalIgnoreCase)))
+        foreach (var reserved in (string[])[ActionPipeline.ReasonProperty, ActionPipeline.AcknowledgedRulesProperty])
         {
-            fail($"input {input.Name} must not declare a '{ActionPipeline.ReasonProperty}' property; '{ActionPipeline.ReasonProperty}' is reserved for the optional execute field stored in history.");
+            if (input.GetProperties().Any(p => string.Equals(p.Name, reserved, StringComparison.OrdinalIgnoreCase)))
+            {
+                fail($"input {input.Name} must not declare a '{reserved}' property; '{reserved}' is reserved for the optional execute field stored in history.");
+            }
         }
 
         var load = ConventionMethod(type, "Load", [input, typeof(ActionContext)], aggregate, fail);

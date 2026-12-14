@@ -86,6 +86,16 @@ public static class McpToolFactory
                 ["description"] = ReasonDescription,
             };
 
+            if (d.HasSoftRules)
+            {
+                properties[ActionPipeline.AcknowledgedRulesProperty] = new JsonObject
+                {
+                    ["type"] = "array",
+                    ["items"] = new JsonObject { ["type"] = "string" },
+                    ["description"] = ActionPipeline.AcknowledgedRulesDescription,
+                };
+            }
+
             if (schema["required"] is not JsonArray required)
             {
                 required = [];

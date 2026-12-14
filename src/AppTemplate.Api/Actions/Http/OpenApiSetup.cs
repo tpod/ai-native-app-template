@@ -47,6 +47,30 @@ public static class OpenApiSetup
             return Task.CompletedTask;
         }
 
+        var properties = new Dictionary<string, IOpenApiSchema>
+        {
+            ["previewToken"] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                Description = "Token from the matching preview operation; authorizes this execute.",
+            },
+            [ActionPipeline.ReasonProperty] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                MaxLength = HistoryEntry.ReasonMaxLength,
+                Description = "Optional reason for this change, stored in the aggregate's history. At most 500 characters.",
+            },
+        };
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<ActionDescriptor>().Any(a => a.HasSoftRules))
+        {
+            properties[ActionPipeline.AcknowledgedRulesProperty] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.Array,
+                Items = new OpenApiSchema { Type = JsonSchemaType.String },
+                Description = ActionPipeline.AcknowledgedRulesDescription,
+            };
+        }
+
         media.Schema = new OpenApiSchema
         {
             AllOf =
@@ -55,20 +79,7 @@ public static class OpenApiSetup
                 new OpenApiSchema
                 {
                     Type = JsonSchemaType.Object,
-                    Properties = new Dictionary<string, IOpenApiSchema>
-                    {
-                        ["previewToken"] = new OpenApiSchema
-                        {
-                            Type = JsonSchemaType.String,
-                            Description = "Token from the matching preview operation; authorizes this execute.",
-                        },
-                        [ActionPipeline.ReasonProperty] = new OpenApiSchema
-                        {
-                            Type = JsonSchemaType.String,
-                            MaxLength = HistoryEntry.ReasonMaxLength,
-                            Description = "Optional reason for this change, stored in the aggregate's history. At most 500 characters.",
-                        },
-                    },
+                    Properties = properties,
                     Required = new HashSet<string> { "previewToken" },
                 },
             ],

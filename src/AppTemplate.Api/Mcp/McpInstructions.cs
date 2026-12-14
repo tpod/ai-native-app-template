@@ -16,6 +16,13 @@ public static class McpInstructions
            change set, is valid until expiresAt (300 s by default), and can be used once. Add an optional
            reason (one or two sentences on why); it is stored in the aggregate's history for the next agent.
 
+        Business rules: some actions are guarded by rules that people or authorities decided. list_rules shows
+        each rule with its sources. A hard rule blocks with rule.blocked and cannot be overridden; details.rules
+        says which rule and why, and details.retryAfter when it stops applying, if known. A broken soft rule
+        appears in the preview as a warning with a rule: show the user the rule and its source, and ask whether
+        to go ahead and why. Only then execute with acknowledgedRules (the ids of those rules) and the reason.
+        Without both, execute returns rule.acknowledgement_required; the same previewToken still works.
+
         If execute returns preview.stale, the data changed since the preview: call preview_{action} again and
         show the user the new preview. On preview.expired, preview again. On preview.already_executed, do not
         retry; query the resource to confirm the earlier result.

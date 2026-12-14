@@ -91,6 +91,41 @@ public sealed class Note : AggregateRoot<NoteId>
         return new Success();
     }
 
+    public RuleCheck CheckSign(DateTimeOffset now) => RuleCheck.Of(
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first."),
+        NoteRules.LongNotesWait.When(now, Text.Value.Length > NoteRules.LongNoteLength,
+            $"Note {Id.Value} has {Text.Value.Length} characters.", "Shorten the text."),
+        NoteRules.AprilPause.When(now, broken: true,
+            "Signing is paused in April 2026.", "Wait until the pause ends.", NoteRules.AprilPause.ValidTo));
+
+    /// <summary>Locks the note, guarded by two soft rules and one hard rule.</summary>
+    public OneOf<Success, NoteLocked, RuleBlocked> Sign(DateTimeOffset now)
+    {
+        if (Locked)
+        {
+            return new NoteLocked(Id);
+        }
+
+        if (Enforce(CheckSign(now)) is { } blocked)
+        {
+            return blocked;
+        }
+
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    /// <summary>Deliberately broken: ignores the block <c>Enforce</c> returns (see SignNoteIgnoringBlock).</summary>
+    internal OneOf<Success, NoteLocked, RuleBlocked> SignIgnoringBlock(DateTimeOffset now)
+    {
+        Enforce(CheckSign(now));
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
     /// <summary>Deliberately broken: changes state without raising an event (see SilentNoteFixtures).</summary>
     internal void ReplaceTextSilently(NoteText text) => Text = text;
 

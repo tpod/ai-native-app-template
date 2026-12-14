@@ -29,6 +29,52 @@
         ],
         "type": "object"
       },
+      "BrokenRule": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "retryAfter": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSource"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RuleStrength"
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "strength",
+          "statement",
+          "owner",
+          "sources",
+          "message",
+          "suggestion",
+          "retryAfter"
+        ],
+        "type": "object"
+      },
       "Change": {
         "properties": {
           "after": {
@@ -261,6 +307,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "overriddenRules": {
+            "items": {
+              "$ref": "#/components/schemas/OverriddenRuleDto"
+            },
+            "type": "array"
+          },
           "payload": {
             "$ref": "#/components/schemas/JsonElement"
           },
@@ -289,6 +341,7 @@
           "reason",
           "traceId",
           "executionId",
+          "overriddenRules",
           "payload"
         ],
         "type": "object"
@@ -474,6 +527,25 @@
           "dead"
         ]
       },
+      "OverriddenRuleDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "statement",
+          "message"
+        ],
+        "type": "object"
+      },
       "PreviewResponse": {
         "properties": {
           "action": {
@@ -526,6 +598,16 @@
           },
           "message": {
             "type": "string"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BrokenRule"
+              }
+            ]
           }
         },
         "required": [
@@ -770,7 +852,8 @@
       },
       "RuleStrength": {
         "enum": [
-          "hard"
+          "hard",
+          "soft"
         ]
       },
       "SideEffect": {
@@ -874,7 +957,7 @@
   "paths": {
     "/api/actions/add_task": {
       "post": {
-        "description": "Add an open task to an active project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "add_task",
         "requestBody": {
           "content": {
@@ -886,6 +969,13 @@
                   },
                   {
                     "properties": {
+                      "acknowledgedRules": {
+                        "description": "The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
                       "previewToken": {
                         "description": "Token from the matching preview operation; authorizes this execute.",
                         "type": "string"
@@ -946,7 +1036,7 @@
                 }
               }
             },
-            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived."
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required."
           },
           "422": {
             "content": {
@@ -976,7 +1066,7 @@
     },
     "/api/actions/add_task/preview": {
       "post": {
-        "description": "Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Possible error codes: project.archived, project.not_found, validation.failed.",
+        "description": "Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed.",
         "operationId": "preview_add_task",
         "requestBody": {
           "content": {
@@ -2125,7 +2215,7 @@
     },
     "/api/queries/get_history": {
       "post": {
-        "description": "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller\u0027s optional reason. reason is caller-supplied, not a domain fact. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed.",
+        "description": "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller\u0027s optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed.",
         "operationId": "get_history",
         "requestBody": {
           "content": {
@@ -2388,7 +2478,7 @@
     },
     "/api/queries/list_rules": {
       "post": {
-        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.",
+        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.",
         "operationId": "list_rules",
         "requestBody": {
           "content": {

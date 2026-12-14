@@ -19,7 +19,7 @@ public sealed class PersistenceTests
         db.Migrate();
         var id = ProjectId.From(Guid.NewGuid());
         var p = NewProject("Alpha", id);
-        p.AddTask(TaskItemId.From(Guid.NewGuid()), TaskTitle.Create("T1").AsT0);
+        p.AddTask(TaskItemId.From(Guid.NewGuid()), TaskTitle.Create("T1").AsT0, DateTimeOffset.UnixEpoch);
         await using (var c = db.NewContext())
         {
             c.Projects.Add(p);
@@ -81,7 +81,7 @@ public sealed class PersistenceTests
         var pid = ProjectId.From(Guid.NewGuid());
         var tid = TaskItemId.From(Guid.NewGuid());
         var project = NewProject("Alpha", pid);
-        project.AddTask(tid, TaskTitle.Create("T1").AsT0);
+        project.AddTask(tid, TaskTitle.Create("T1").AsT0, DateTimeOffset.UnixEpoch);
         ctx.Projects.Add(project);
 
         var changes = ChangeSetReader.Read(ctx.ChangeTracker);

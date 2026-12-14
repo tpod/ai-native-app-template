@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["add_task"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed. */
         post: operations["preview_add_task"];
         delete?: never;
         options?: never;
@@ -251,7 +251,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed. */
+        /** @description Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed. */
         post: operations["get_history"];
         delete?: never;
         options?: never;
@@ -319,7 +319,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
+        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
         post: operations["list_rules"];
         delete?: never;
         options?: never;
@@ -373,6 +373,17 @@ export interface components {
         ArchiveProjectInput: {
             /** Format: uuid */
             projectId: string;
+        };
+        BrokenRule: {
+            id: string;
+            message: string;
+            owner: string;
+            /** Format: date-time */
+            retryAfter: null | string;
+            sources: components["schemas"]["RuleSource"][];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            suggestion: string;
         };
         Change: {
             after: null | components["schemas"]["JsonNode"];
@@ -434,6 +445,7 @@ export interface components {
             id: number | string;
             /** Format: date-time */
             occurredAt: string;
+            overriddenRules: components["schemas"]["OverriddenRuleDto"][];
             payload: components["schemas"]["JsonElement"];
             reason: null | string;
             traceId: null | string;
@@ -481,6 +493,11 @@ export interface components {
         };
         /** @enum {unknown} */
         OutboxStatus: "pending" | "in_flight" | "done" | "dead";
+        OverriddenRuleDto: {
+            id: string;
+            message: string;
+            statement: string;
+        };
         PreviewResponse: {
             action: string;
             changes: components["schemas"]["Change"][];
@@ -494,6 +511,7 @@ export interface components {
         PreviewWarning: {
             code: string;
             message: string;
+            rule?: null | components["schemas"]["BrokenRule"];
         };
         ProblemDetails: {
             /** @description Stable machine-readable error code, for example validation.failed or preview.stale. */
@@ -559,7 +577,7 @@ export interface components {
             weight: components["schemas"]["SourceWeight"];
         };
         /** @enum {unknown} */
-        RuleStrength: "hard";
+        RuleStrength: "hard" | "soft";
         SideEffect: {
             event: string;
             eventType: string;
@@ -603,6 +621,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AddTaskInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
                     /** @description Token from the matching preview operation; authorizes this execute. */
                     previewToken: string;
                     /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
@@ -638,7 +658,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required. */
             409: {
                 headers: {
                     [name: string]: unknown;

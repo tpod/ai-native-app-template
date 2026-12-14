@@ -61,12 +61,25 @@ public sealed class Project : AggregateRoot<ProjectId>
         return new Success();
     }
 
-    public OneOf<Success, ProjectIsArchived> AddTask(TaskItemId id, TaskTitle title)
+    /// <summary>The business rules that guard <see cref="AddTask"/>, evaluated now.</summary>
+    public RuleCheck CheckAddTask(DateTimeOffset now)
+    {
+        var open = _tasks.Count(t => !t.Done);
+        return RuleCheck.Of(ProjectRules.OpenTasksLimit.When(
+            now,
+            broken: open >= ProjectRules.OpenTaskLimit,
+            $"Project '{Name.Value}' already has {open} open tasks.",
+            "Complete an open task first; get_project lists them and complete_task completes one."));
+    }
+
+    public OneOf<Success, ProjectIsArchived> AddTask(TaskItemId id, TaskTitle title, DateTimeOffset now)
     {
         if (Status == ProjectStatus.Archived)
         {
             return new ProjectIsArchived(Id);
         }
+
+        Enforce(CheckAddTask(now)); // only soft rules, so it never blocks; the caller gets a warning to acknowledge
 
         _tasks.Add(new TaskItem(id, title));
         Raise(new TaskAdded(Id.Value, id.Value, title.Value));

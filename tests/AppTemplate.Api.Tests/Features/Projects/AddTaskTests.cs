@@ -1,5 +1,6 @@
 using System.Net;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Projects;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Projects;
@@ -39,6 +40,28 @@ public sealed class AddTaskTests : ProjectTestBase
 
         (await Preview("add_task", new { projectId = id, title = "Write docs" }))
             .ShouldFailWith("project.archived", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    [Covers("add_task", "project.open_tasks_limit")]
+    [Covers("add_task", "rule.acknowledgement_required")]
+    public async Task Execute_EleventhOpenTask_NeedsAcknowledgementAndReason()
+    {
+        var id = await CreateProject("Alpha");
+        for (var i = 1; i <= ProjectRules.OpenTaskLimit; i++)
+        {
+            await AddTask(id, $"Task {i}"); // the tenth is still within the limit: the helper gives no reason
+        }
+
+        var p = await Preview("add_task", new { projectId = id, title = "One more" });
+        var refused = await Execute("add_task", new { projectId = id, title = "One more" }, TokenOf(p));
+        var accepted = await Execute(
+            "add_task", new { projectId = id, title = "One more", acknowledgedRules = new[] { "project.open_tasks_limit" } }, TokenOf(p), "urgent fix");
+
+        p.Body.GetProperty("warnings").EnumerateArray().ShouldHaveSingleItem().GetProperty("code").GetString().ShouldBe("project.open_tasks_limit");
+        refused.ShouldFailWith("rule.acknowledgement_required", HttpStatusCode.Conflict);
+        accepted.ShouldSucceed();
+        ResultOf(accepted).GetProperty("tasks").GetArrayLength().ShouldBe(11);
     }
 
     [Fact]

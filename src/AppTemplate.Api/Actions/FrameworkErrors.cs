@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 
 namespace AppTemplate.Api.Actions;
 
@@ -41,7 +42,27 @@ public sealed record PreviewAlreadyExecuted(string Action) : AppError
     public override object? Details => new { action = Action };
 }
 
-[Error("request.malformed", ErrorKind.BadRequest, "Request malformed")]
+/// <summary>
+/// The execute breaks soft rules and does not acknowledge them all with a reason. Nothing was saved, so the same token
+/// still works. Returned to in-process code whatever it acknowledges: overriding a rule is not its decision.
+/// </summary>
+[Error("rule.acknowledgement_required", ErrorKind.Precondition, "A business rule needs an acknowledgement")]
+public sealed record RuleAcknowledgementRequired(IReadOnlyList<RuleFinding> Findings, bool InProcess) : AppError
+{
+    public override string Message => string.Join(" ", Findings.Select(f => f.Message));
+
+    public override string Suggestion => InProcess
+        ? "In-process code cannot override a business rule. Try again after retryAfter, or leave the decision to a person."
+        : "If the user accepts breaking the rule, execute again with the same previewToken, "
+            + $"acknowledgedRules: [{string.Join(", ", Findings.Select(f => $"\"{f.Rule.Id}\"").Distinct(StringComparer.Ordinal))}] and a reason.";
+
+    public override object? Details => new { rules = Findings.Select(BrokenRule.From).ToList(), retryAfter = RetryAfter };
+
+    /// <summary>When no broken rule needs an acknowledgement any more, or null when that is not known.</summary>
+    public DateTimeOffset? RetryAfter => BrokenRule.RetryAfterAll(Findings);
+}
+
+[Error("request.malformed",ErrorKind.BadRequest, "Request malformed")]
 public sealed record RequestMalformed(string Detail, string? Path) : AppError
 {
     public override string Message => Detail;

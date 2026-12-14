@@ -17,7 +17,8 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot where TId
 
     /// <summary>
     /// Applies a check's outcome. Call it before changing state, and return the result when it is not null: a broken
-    /// hard rule blocks the operation. The findings are kept for the action pipeline.
+    /// hard rule blocks the operation. The findings are kept for the action pipeline, which turns each broken soft rule
+    /// into a warning the caller must acknowledge. A check with only soft rules always returns null.
     /// </summary>
     protected RuleBlocked? Enforce(RuleCheck check)
     {

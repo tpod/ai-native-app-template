@@ -19,7 +19,7 @@ public sealed class ListRulesTests : ApiTestBase
         rule.GetProperty("statement").GetString().ShouldBe("A draft note is never sealed.");
         rule.GetProperty("owner").GetString().ShouldBe("Test office");
         rule.GetProperty("sources").GetArrayLength().ShouldBe(2);
-        rule.GetProperty("actions").EnumerateArray().Select(a => a.GetString()).ShouldBe(["fixture_seal_note"]);
+        rule.GetProperty("actions").EnumerateArray().Select(a => a.GetString()).ShouldBe(["fixture_seal_note", "fixture_sign_note"]);
         rule.GetProperty("inForce").GetBoolean().ShouldBeTrue();
         q.Body[1].GetProperty("inForce").GetBoolean().ShouldBeFalse();
     }

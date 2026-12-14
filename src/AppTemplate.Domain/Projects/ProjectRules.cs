@@ -20,4 +20,19 @@ public static class ProjectRules
             new(SourceType.InternalDecision, "Example decision 1", Link: null, SourceWeight.Binding, "The whole rule"),
         ],
     };
+
+    public const int OpenTaskLimit = 10;
+
+    public static readonly SoftRule OpenTasksLimit = new()
+    {
+        Id = "project.open_tasks_limit",
+        Statement = $"A project has at most {OpenTaskLimit} open tasks.",
+        Owner = Owner,
+        ValidFrom = Start,
+        Sources =
+        [
+            new(SourceType.InternalDecision, "Example decision 2", Link: null, SourceWeight.Binding, $"The number {OpenTaskLimit}"),
+            new(SourceType.IndustryCode, "Example planning guide", new Uri("https://example.com/planning-guide"), SourceWeight.Background, "Why a project limits its open tasks"),
+        ],
+    };
 }

@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Projects;
 using OneOf;
 using OneOf.Types;
@@ -9,8 +10,10 @@ namespace AppTemplate.Api.Features.Projects;
 public sealed record AddTaskInput(Guid ProjectId, string Title);
 
 [Action("add_task", "Add an open task to an active project.")]
-public sealed class AddTask : IMutation<AddTaskInput, Project>
+public sealed class AddTask : IMutation<AddTaskInput, Project>, IGuardedByRules
 {
+    public static IReadOnlyList<BusinessRule> Rules => [ProjectRules.OpenTasksLimit];
+
     public async Task<OneOf<Project, ProjectNotFound>> Load(AddTaskInput input, ActionContext ctx)
         => await ProjectLookup.Find(input.ProjectId, ctx) is { } project ? project : new ProjectNotFound(ProjectId.From(input.ProjectId));
 
@@ -21,7 +24,7 @@ public sealed class AddTask : IMutation<AddTaskInput, Project>
             return Task.FromResult<OneOf<Success, ValidationFailed, ProjectIsArchived>>(ValidationFailed.For("title", error));
         }
 
-        return Task.FromResult(target.AddTask(TaskItemId.From(ctx.NewId()), title)
+        return Task.FromResult(target.AddTask(TaskItemId.From(ctx.NewId()), title, ctx.Time.GetUtcNow())
             .Match<OneOf<Success, ValidationFailed, ProjectIsArchived>>(success => success, archived => archived));
     }
 

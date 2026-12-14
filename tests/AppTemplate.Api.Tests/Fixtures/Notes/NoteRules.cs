@@ -43,4 +43,26 @@ public static class NoteRules
         ValidTo = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
         Sources = [new(SourceType.InternalDecision, "Decision 8", null, SourceWeight.Binding, "The whole rule")],
     };
+
+    public const int LongNoteLength = 20;
+
+    public static readonly SoftRule LongNotesWait = new()
+    {
+        Id = "note.long_notes_wait",
+        Statement = $"A note over {LongNoteLength} characters is not signed at once.",
+        Owner = "Test office",
+        ValidFrom = Start,
+        Sources = [new(SourceType.InternalDecision, "Decision 9", null, SourceWeight.Binding, "The whole rule")],
+    };
+
+    /// <summary>Always broken while in force; applies only in April 2026.</summary>
+    public static readonly SoftRule AprilPause = new()
+    {
+        Id = "note.april_pause",
+        Statement = "Notes are not signed in April 2026.",
+        Owner = "Test office",
+        ValidFrom = new(2026, 4, 1, 0, 0, 0, TimeSpan.Zero),
+        ValidTo = new(2026, 5, 1, 0, 0, 0, TimeSpan.Zero),
+        Sources = [new(SourceType.InternalDecision, "Decision 10", null, SourceWeight.Binding, "The whole rule")],
+    };
 }

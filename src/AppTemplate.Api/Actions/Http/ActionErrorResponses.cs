@@ -21,7 +21,7 @@ public sealed record ActionErrorResponses(IReadOnlyDictionary<int, IReadOnlyList
         types = types.Concat(Always);
         if (isExecute)
         {
-            types = types.Concat(ExecuteOnly);
+            types = types.Concat(ExecuteOnly).Concat(action.HasSoftRules ? [typeof(RuleAcknowledgementRequired)] : []);
         }
 
         var byStatus = types

@@ -77,8 +77,16 @@ export function previewAction<N extends PreviewName>(name: N, input: PreviewInpu
   return post<PreviewResult<N>>(`/api/actions/${name}/preview`, input)
 }
 
-export function executeAction<N extends ActionName>(name: N, input: ActionInput<N>, previewToken: string) {
-  return post<ActionResult<N>>(`/api/actions/${name}`, { ...input, previewToken })
+/** Names the soft rules the user overrides, and why. */
+export type Acknowledgement = { acknowledgedRules: string[]; reason: string }
+
+export function executeAction<N extends ActionName>(
+  name: N,
+  input: ActionInput<N>,
+  previewToken: string,
+  acknowledgement?: Acknowledgement,
+) {
+  return post<ActionResult<N>>(`/api/actions/${name}`, { ...input, ...acknowledgement, previewToken })
 }
 
 export function runQuery<N extends QueryName>(name: N, input: QueryInput<N>) {

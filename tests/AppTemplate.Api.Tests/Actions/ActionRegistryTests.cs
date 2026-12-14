@@ -186,6 +186,20 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
+    public sealed record AcknowledgedInput(string Name, string[] AcknowledgedRules);
+
+    [Action("acknowledged_input", "Mutation whose input shadows the reserved acknowledgedRules envelope field.")]
+    public sealed class AcknowledgedInputMutation : IMutation<AcknowledgedInput, SampleAgg>
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(AcknowledgedInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, AcknowledgedInput input, ActionContext ctx) => ApplyOk();
+
+        public string Summarize(SampleAgg target, AcknowledgedInput input) => "";
+
+        public object ToResult(SampleAgg target) => "";
+    }
+
     public sealed record ReasonInput(string Name, string Reason);
 
     [Action("reason_input", "Mutation whose input shadows the reserved reason envelope field.")]
@@ -434,6 +448,7 @@ public sealed class ActionRegistryTests
     [InlineData(typeof(PreviewPrefixedQuery), "must not start with 'preview_'")]
     [InlineData(typeof(PreviewPrefixedMutation), "must not start with 'preview_'")]
     [InlineData(typeof(ReasonInputMutation), "'reason' is reserved")]
+    [InlineData(typeof(AcknowledgedInputMutation), "'acknowledgedRules' is reserved")]
     public void Build_InvalidType_ReportsSingleViolationNamingTypeAndRule(Type type, string rule)
     {
         var ex = Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([type], _ => false));

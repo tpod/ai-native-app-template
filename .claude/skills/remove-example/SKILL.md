@@ -106,7 +106,7 @@ scripts/add-migration.sh InitialCreate
 
 The build must report `0 Warning(s)` and `0 Error(s)`; it also proves steps 2 to 4 compile. Do not skip it: in a fresh clone the projects are not restored yet, and dotnet-ef then fails with `NETSDK1004: Assets file … project.assets.json not found`.
 
-Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the framework tables `History`, `OutboxDeliveries` and `WebhookSubscriptions`. That is correct: the first aggregate's tables come with your first aggregate's migration.
+Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the framework tables `History`, `OutboxDeliveries`, `RuleOverrides` and `WebhookSubscriptions`. That is correct: the first aggregate's tables come with your first aggregate's migration.
 
 ## 6. Regenerate the OpenAPI snapshot
 

@@ -24,7 +24,7 @@ public sealed record RuleDto(
 
 [Query(
     "list_rules",
-    "List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.")]
+    "List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.")]
 public sealed class ListRules(ActionRegistry registry) : IQuery<ListRulesInput, IReadOnlyList<RuleDto>>
 {
     public Task<OneOf<IReadOnlyList<RuleDto>>> Run(ListRulesInput input, ActionContext ctx)

@@ -109,7 +109,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        var result = p.AddTask(taskId, Title("Do it"));
+        var result = p.AddTask(taskId, Title("Do it"), Now);
 
         result.IsT0.ShouldBeTrue();
         var t = p.Tasks.ShouldHaveSingleItem();
@@ -127,7 +127,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         p.Archive(Now);
-        var result = p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"));
+        var result = p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Now);
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.ShouldBeOfType<ProjectIsArchived>();
@@ -139,7 +139,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"));
+        p.AddTask(taskId, Title("Do it"), Now);
         p.ClearDomainEvents();
 
         var result = p.CompleteTask(taskId);
@@ -156,7 +156,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"));
+        p.AddTask(taskId, Title("Do it"), Now);
         p.CompleteTask(taskId);
         p.Archive(Now).IsT0.ShouldBeTrue();
 
@@ -184,7 +184,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"));
+        p.AddTask(taskId, Title("Do it"), Now);
         p.CompleteTask(taskId);
         p.ClearDomainEvents();
 
@@ -210,7 +210,7 @@ public sealed class ProjectTests
     public void Archive_OpenTask_IsBlockedAndUnchanged()
     {
         var p = NewProject();
-        p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"));
+        p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Now);
         p.ClearDomainEvents();
 
         var result = p.Archive(Now);

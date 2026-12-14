@@ -96,6 +96,12 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
                 <span className="text-muted-foreground">Reason given: </span>“{entry.reason}”
               </p>
             )}
+            {entry.overriddenRules.map((rule, i) => (
+              <p key={`${rule.id}-${i}`} className="text-sm">
+                <span className="text-muted-foreground">Rule overridden: </span>
+                {rule.statement} {rule.message} <span className="font-mono text-xs text-muted-foreground">{rule.id}</span>
+              </p>
+            ))}
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
               {payloadEntries(entry.payload).map(([key, value]) => (
                 <div key={key} className="contents">
