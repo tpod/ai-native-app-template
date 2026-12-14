@@ -36,6 +36,11 @@ public static class GuardConditions
         typeof(ActionRegistryOptions).Assembly.GetTypes().Any(t =>
             t.IsDefined(typeof(ActionAttribute), inherit: false) || t.IsDefined(typeof(QueryAttribute), inherit: false));
 
+    public const string NoRuleReason = "No business rule in the Domain yet; re-enables automatically when one exists.";
+
+    /// <summary>True when a Domain class declares a business rule as a static field.</summary>
+    public static bool DomainHasRules { get; } = BusinessRuleTests.DeclaredRules(typeof(Entity<>).Assembly).Count > 0;
+
     private static bool HasCaseInsensitiveText()
     {
         // Builds the model only; no connection is opened.

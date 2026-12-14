@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 
 namespace AppTemplate.Api.Actions;
@@ -33,6 +34,9 @@ public sealed record ActionDescriptor(
     bool Destructive,
     TimeSpan PreviewLifetime)
 {
+    /// <summary>The business rules that guard a mutation, from <see cref="IGuardedByRules"/>; empty for every other action.</summary>
+    public IReadOnlyList<BusinessRule> Rules { get; init; } = [];
+
     /// <summary>
     /// Every error code the action can return: the codes of <see cref="ErrorTypes"/>, plus <c>validation.failed</c>
     /// when <see cref="HasValidator"/>. Distinct and sorted ordinally. Framework errors such as <c>preview.stale</c> are not included.

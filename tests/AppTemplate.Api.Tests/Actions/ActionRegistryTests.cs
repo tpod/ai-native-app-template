@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
 using Shouldly;
@@ -505,6 +506,99 @@ public sealed class ActionRegistryTests
         (await d.RunAsync!(handler, new SampleInput("abc"), ctx)).Value.ShouldBe(new SampleOutput(3));
         (await d.RunAsync(handler, new SampleInput("missing"), ctx)).Value.ShouldBeOfType<SampleNotFound>();
     }
+
+    // ---- Business rules ----
+
+    private static HardRule SampleRule(string id) => new()
+    {
+        Id = id,
+        Statement = "Sample statement.",
+        Owner = "Owner",
+        ValidFrom = DateTimeOffset.UnixEpoch,
+        Sources = [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The whole rule")],
+    };
+
+    private static readonly HardRule RuleOne = SampleRule("sample.one");
+
+    public abstract class GuardedBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+        public string Summarize(SampleAgg target, SampleInput input) => "";
+        public object ToResult(SampleAgg target) => target;
+    }
+
+    [Action("sample_guarded", "Guarded")]
+    public sealed class Guarded : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
+        public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
+    }
+
+    [Action("sample_same_id", "Same id, other rule")]
+    public sealed class GuardedSameId : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
+    {
+        private static readonly HardRule Other = SampleRule("sample.one");
+        public static IReadOnlyList<BusinessRule> Rules => [Other];
+        public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
+    }
+
+    [Action("sample_no_rules", "Lists no rule")]
+    public sealed class GuardedWithoutRules : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [];
+        public Task<OneOf<Success>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success>>(new Success());
+    }
+
+    [Action("sample_twice", "Lists a rule twice")]
+    public sealed class GuardedTwice : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [RuleOne, RuleOne];
+        public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
+    }
+
+    [Action("sample_no_error", "Hard rule without its error")]
+    public sealed class GuardedWithoutError : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
+        public Task<OneOf<Success>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success>>(new Success());
+    }
+
+    [Action("sample_unguarded", "The error without a rule")]
+    public sealed class BlockedWithoutRules : GuardedBase, IMutation<SampleInput, SampleAgg>
+    {
+        public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
+    }
+
+    [Query("sample_guarded_query", "Guarded query")]
+    public sealed class GuardedQuery : IQuery<SampleInput, SampleOutput>, IGuardedByRules
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
+        public Task<OneOf<SampleOutput>> Run(SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<SampleOutput>>(new SampleOutput(0));
+    }
+
+    [Fact]
+    public void Build_GuardedMutation_DescribesRules()
+    {
+        var d = ActionRegistry.Build([typeof(Guarded)], _ => false).Find("sample_guarded").ShouldNotBeNull();
+
+        d.Rules.ShouldHaveSingleItem().ShouldBeSameAs(RuleOne);
+        d.ErrorCodes.ShouldContain("rule.blocked");
+    }
+
+    [Theory]
+    [InlineData(typeof(GuardedWithoutRules), "at least one rule")]
+    [InlineData(typeof(GuardedTwice), "more than once")]
+    [InlineData(typeof(GuardedWithoutError), "RuleBlocked")]
+    [InlineData(typeof(BlockedWithoutRules), "IGuardedByRules")]
+    [InlineData(typeof(GuardedQuery), "[Query]")]
+    public void Build_InvalidRules_ReportsViolation(Type type, string rule)
+        => Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([type], _ => false))
+            .Violations.ShouldHaveSingleItem().ShouldContain(rule);
+
+    [Fact]
+    public void Build_TwoRulesWithOneId_ReportsViolation()
+        => Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([typeof(Guarded), typeof(GuardedSameId)], _ => false))
+            .Violations.ShouldHaveSingleItem().ShouldContain("sample.one");
 
     // ---- ActionContext ----
 

@@ -361,6 +361,23 @@
         },
         "type": "object"
       },
+      "ListRulesInput": {
+        "properties": {
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ListWebhookEventsInput": {
         "type": "object"
       },
@@ -666,6 +683,96 @@
         ],
         "type": "object"
       },
+      "RuleDto": {
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "inForce": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSource"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RuleStrength"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validTo": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "strength",
+          "statement",
+          "owner",
+          "validFrom",
+          "validTo",
+          "inForce",
+          "sources",
+          "actions"
+        ],
+        "type": "object"
+      },
+      "RuleSource": {
+        "properties": {
+          "establishes": {
+            "type": "string"
+          },
+          "link": {
+            "format": "uri",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SourceType"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/SourceWeight"
+          }
+        },
+        "required": [
+          "type",
+          "reference",
+          "link",
+          "weight",
+          "establishes"
+        ],
+        "type": "object"
+      },
+      "RuleStrength": {
+        "enum": [
+          "hard"
+        ]
+      },
       "SideEffect": {
         "properties": {
           "event": {
@@ -691,6 +798,23 @@
           "subscribers"
         ],
         "type": "object"
+      },
+      "SourceType": {
+        "enum": [
+          "law",
+          "regulation",
+          "authority_decision",
+          "industry_code",
+          "contract",
+          "internal_decision"
+        ]
+      },
+      "SourceWeight": {
+        "enum": [
+          "binding",
+          "guiding",
+          "background"
+        ]
       },
       "TaskItemDto": {
         "properties": {
@@ -933,7 +1057,7 @@
     },
     "/api/actions/archive_project": {
       "post": {
-        "description": "Archive a project. An archived project is read-only, and its name becomes free for a new project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Archive a project. An archived project is read-only, and its name becomes free for a new project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "archive_project",
         "requestBody": {
           "content": {
@@ -1005,7 +1129,7 @@
                 }
               }
             },
-            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived."
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.blocked."
           },
           "422": {
             "content": {
@@ -1035,7 +1159,7 @@
     },
     "/api/actions/archive_project/preview": {
       "post": {
-        "description": "Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Possible error codes: project.archived, project.not_found, validation.failed.",
+        "description": "Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed.",
         "operationId": "preview_archive_project",
         "requestBody": {
           "content": {
@@ -1086,7 +1210,7 @@
                 }
               }
             },
-            "description": "Possible codes: project.archived."
+            "description": "Possible codes: project.archived, rule.blocked."
           },
           "422": {
             "content": {
@@ -2245,6 +2369,60 @@
               }
             },
             "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_rules": {
+      "post": {
+        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.",
+        "operationId": "list_rules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListRulesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
           },
           "500": {
             "content": {

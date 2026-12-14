@@ -19,7 +19,7 @@ public static class NoteFixture
     public static void Register(IServiceCollection services)
     {
         services.Configure<ActionRegistryOptions>(o =>
-            o.Types.AddRange([typeof(CreateNote), typeof(EditNote), typeof(LockNote), typeof(Explode), typeof(GetNote), typeof(ListNotes), typeof(UntrackedEditNote)]));
+            o.Types.AddRange([typeof(CreateNote), typeof(EditNote), typeof(LockNote), typeof(SealNote), typeof(Explode), typeof(GetNote), typeof(ListNotes), typeof(UntrackedEditNote)]));
 
         services.Configure<EventCatalogOptions>(o =>
             o.Types.AddRange([typeof(NoteCreated), typeof(NoteEdited), typeof(NoteLockApplied)]));

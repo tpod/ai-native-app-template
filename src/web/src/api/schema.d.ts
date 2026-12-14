@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["archive_project"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
         post: operations["preview_archive_project"];
         delete?: never;
         options?: never;
@@ -310,6 +310,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
+        post: operations["list_rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_webhook_events": {
         parameters: {
             query?: never;
@@ -436,6 +453,10 @@ export interface components {
         ListProjectsInput: {
             status?: null | components["schemas"]["ProjectStatus"];
         };
+        ListRulesInput: {
+            action?: null | string;
+            search?: null | string;
+        };
         ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
         OutboxDeliveryDto: {
@@ -516,12 +537,39 @@ export interface components {
             /** Format: uuid */
             projectId: string;
         };
+        RuleDto: {
+            actions: string[];
+            id: string;
+            inForce: boolean;
+            owner: string;
+            sources: components["schemas"]["RuleSource"][];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: null | string;
+        };
+        RuleSource: {
+            establishes: string;
+            /** Format: uri */
+            link: null | string;
+            reference: string;
+            type: components["schemas"]["SourceType"];
+            weight: components["schemas"]["SourceWeight"];
+        };
+        /** @enum {unknown} */
+        RuleStrength: "hard";
         SideEffect: {
             event: string;
             eventType: string;
             payload: components["schemas"]["JsonNode"];
             subscribers: string[];
         };
+        /** @enum {unknown} */
+        SourceType: "law" | "regulation" | "authority_decision" | "industry_code" | "contract" | "internal_decision";
+        /** @enum {unknown} */
+        SourceWeight: "binding" | "guiding" | "background";
         TaskItemDto: {
             done: boolean;
             /** Format: uuid */
@@ -733,7 +781,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -802,7 +850,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: project.archived. */
+            /** @description Possible codes: project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1714,6 +1762,48 @@ export interface operations {
             };
             /** @description Possible codes: validation.failed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,8 @@
 using System.Reflection;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using Shouldly;
 using Case = AppTemplate.Api.Tests.Infrastructure.Case;
 
@@ -10,7 +12,7 @@ public sealed class CoverageTests
 {
     private static readonly Assembly TestAssembly = typeof(CoversAttribute).Assembly;
 
-    private static ActionRegistry BuildRegistry()
+    internal static ActionRegistry BuildRegistry()
     {
         var options = new ActionRegistryOptions();
         return ActionRegistry.Build(options.Assemblies.SelectMany(a => a.GetTypes()).Concat(options.Types), ArchitectureTests.HasValidator);
@@ -50,7 +52,9 @@ public sealed class CoverageTests
                 required.Add(nameof(Case.Stale));
             }
 
-            required.AddRange(action.ErrorCodes);
+            // Each business rule is covered by its own id, which says more than the shared rule.blocked code.
+            required.AddRange(action.Rules.Select(r => r.Id));
+            required.AddRange(action.ErrorCodes.Where(c => c != ErrorMetadata.For(typeof(RuleBlocked)).Code));
 
             var present = covers
                 .Select(c => c.ErrorCode ?? c.Case!.Value.ToString())

@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
 
@@ -49,6 +50,40 @@ public sealed class Note : AggregateRoot<NoteId>
         if (Locked)
         {
             return new NoteLocked(Id);
+        }
+
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    /// <summary>The rules that depend only on the note.</summary>
+    public IReadOnlyList<RuleFinding> CheckSeal(DateTimeOffset now) =>
+    [
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first."),
+        NoteRules.FebruaryFreeze.When(now, broken: true,
+            "Sealing is frozen in February 2026.", "Wait until the freeze ends.", NoteRules.FebruaryFreeze.ValidTo),
+    ];
+
+    public RuleCheck CheckSeal(DateTimeOffset now, string? label) => RuleCheck.Of(
+    [
+        .. CheckSeal(now),
+        NoteRules.ReservedLabelIsNotUsed.When(now, label == NoteRules.ReservedLabel,
+            $"The label '{label}' is reserved.", "Choose another label."),
+    ]);
+
+    /// <summary>Locks the note, guarded by <see cref="NoteRules"/>.</summary>
+    public OneOf<Success, NoteLocked, RuleBlocked> Seal(DateTimeOffset now, string? label)
+    {
+        if (Locked)
+        {
+            return new NoteLocked(Id);
+        }
+
+        if (Enforce(CheckSeal(now, label)) is { } blocked)
+        {
+            return blocked;
         }
 
         Locked = true;

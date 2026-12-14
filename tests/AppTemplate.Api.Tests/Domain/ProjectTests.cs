@@ -5,6 +5,8 @@ namespace AppTemplate.Api.Tests.Domain;
 
 public sealed class ProjectTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
     private static ProjectName Name(string v) => ProjectName.Create(v).AsT0;
     private static TaskTitle Title(string v) => TaskTitle.Create(v).AsT0;
     private static ProjectId NewId() => ProjectId.From(Guid.NewGuid());
@@ -81,7 +83,7 @@ public sealed class ProjectTests
     public void Rename_Archived_ReturnsArchived()
     {
         var p = NewProject();
-        p.Archive();
+        p.Archive(Now);
         var result = p.Rename(Name("Beta"), null);
 
         result.IsT1.ShouldBeTrue();
@@ -124,7 +126,7 @@ public sealed class ProjectTests
     public void AddTask_Archived_ReturnsArchived()
     {
         var p = NewProject();
-        p.Archive();
+        p.Archive(Now);
         var result = p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"));
 
         result.IsT1.ShouldBeTrue();
@@ -155,7 +157,8 @@ public sealed class ProjectTests
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
         p.AddTask(taskId, Title("Do it"));
-        p.Archive();
+        p.CompleteTask(taskId);
+        p.Archive(Now).IsT0.ShouldBeTrue();
 
         var result = p.CompleteTask(taskId);
 
@@ -196,18 +199,32 @@ public sealed class ProjectTests
     public void Archive_Twice_ReturnsArchived()
     {
         var p = NewProject();
-        p.Archive();
-        var result = p.Archive();
+        p.Archive(Now);
+        var result = p.Archive(Now);
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.ShouldBeOfType<ProjectIsArchived>();
     }
 
     [Fact]
+    public void Archive_OpenTask_IsBlockedAndUnchanged()
+    {
+        var p = NewProject();
+        p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"));
+        p.ClearDomainEvents();
+
+        var result = p.Archive(Now);
+
+        result.AsT2.Findings.ShouldHaveSingleItem().Rule.ShouldBeSameAs(ProjectRules.ArchiveNeedsTasksDone);
+        p.Status.ShouldBe(ProjectStatus.Active);
+        p.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Archive_Active_RaisesProjectArchived()
     {
         var p = NewProject();
-        var result = p.Archive();
+        var result = p.Archive(Now);
 
         result.IsT0.ShouldBeTrue();
         p.Status.ShouldBe(ProjectStatus.Archived);

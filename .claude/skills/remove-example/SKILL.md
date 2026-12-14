@@ -31,6 +31,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
 | Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
+| Business rules (`list_rules`) | `src/AppTemplate.Domain/Common/Rules/`, `src/AppTemplate.Api/Features/Rules/`, `tests/AppTemplate.Api.Tests/Rules/`, `tests/AppTemplate.Api.Tests/Features/Rules/`, `src/web/src/components/rule-*.tsx` | keep; framework, tested on the Notes fixture |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
@@ -85,15 +86,16 @@ public sealed class PersistenceTests
 
 ## 4. Nothing to do for the architecture guards
 
-Nine guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
+Twelve guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
 
 | Guard | Runs when |
 |---|---|
 | `DomainEntities_HaveNoPublicSetters`, `ValueObjects_AreSealedWithoutPublicParameterizedConstructors`, `AggregateRoots_VersionIsConcurrencyToken`, `DomainEvents_AllHaveEventAttribute`, `EventNames_AreUniqueAndWellFormed` | the Domain assembly has a concrete subclass of `AggregateRoot<>` (`DomainHasAggregate`) |
 | `CaseInsensitiveText_IsMappedOnBothProviders` | a property in the model uses `IsCaseInsensitive()` (`ModelHasCaseInsensitiveText`) |
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
+| `BusinessRules_AreCompleteAndSourced`, `BusinessRuleIds_AreUniqueAndNoErrorCode`, `BusinessRules_EachGuardAnAction` | a Domain class declares a business rule as a static field (`DomainHasRules`) |
 
-After this skill, only `CaseInsensitiveText_IsMappedOnBothProviders` reports as skipped, with "No case-insensitive text in the model yet; …": `ProjectName` was the only such property. The other eight keep running and pass on the framework's webhook aggregate and its operations. The first property you map with `IsCaseInsensitive()` turns the skipped guard back on, and it must then pass.
+After this skill, four guards report as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property) and the three business rule guards ("No business rule in the Domain yet; …"). The other eight keep running and pass on the framework's webhook aggregate and its operations. The first property you map with `IsCaseInsensitive()`, and your first rule, turn the skipped guards back on, and they must then pass.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -112,7 +114,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and `src/web/openapi.json` has eight paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
+Expected: the test run passes, and `src/web/openapi.json` has nine paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
 
 ## 7. Regenerate the TypeScript client
 
@@ -180,7 +182,7 @@ The skills in `.claude/skills/` keep the Projects files as their worked examples
 scripts/verify.sh
 ```
 
-It must end with `VERIFY OK`. The `dotnet test` step reports 1 skipped test (the self-skipping guard from step 4) and no failures.
+It must end with `VERIFY OK`. The `dotnet test` step reports 4 skipped tests (the self-skipping guards from step 4) and no failures.
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 

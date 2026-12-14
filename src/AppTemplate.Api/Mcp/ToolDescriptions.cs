@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Domain.Common.Rules;
 
 namespace AppTemplate.Api.Mcp;
 
@@ -26,6 +27,11 @@ public static class ToolDescriptions
             parts.Add($"Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for {d.Name}.");
         }
 
+        if (d.Rules.Count > 0)
+        {
+            parts.Add($"Business rules: {string.Join(" ", d.Rules.Select(Describe))} list_rules shows their sources.");
+        }
+
         if (d.ErrorCodes.Count > 0)
         {
             parts.Add($"Possible error codes: {string.Join(", ", d.ErrorCodes)}.");
@@ -38,4 +44,6 @@ public static class ToolDescriptions
 
         return string.Join(" ", parts);
     }
+
+    private static string Describe(BusinessRule rule) => $"{rule.Id} (hard, blocks): {rule.Statement}";
 }

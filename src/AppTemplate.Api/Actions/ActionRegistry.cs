@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
 
@@ -26,6 +27,9 @@ public sealed partial class ActionRegistry
 
     private static readonly MethodInfo AwaitOneOfMethod =
         typeof(ActionRegistry).GetMethod(nameof(AwaitOneOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static readonly MethodInfo RulesOfMethod =
+        typeof(ActionRegistry).GetMethod(nameof(RulesOf), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     private readonly Dictionary<string, ActionDescriptor> _byName;
 
@@ -122,6 +126,11 @@ public sealed partial class ActionRegistry
             }
         }
 
+        foreach (var sameId in descriptors.SelectMany(d => d.Rules).Distinct().GroupBy(r => r.Id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        {
+            violations.Add($"business rule id '{sameId.Key}' belongs to {sameId.Count()} different rules; ids must be unique.");
+        }
+
         if (violations.Count > 0)
         {
             throw new ActionRegistrationException(violations);
@@ -153,6 +162,9 @@ public sealed partial class ActionRegistry
             return null;
         }
 
+        IReadOnlyList<Type> errors = [.. load.Value.Errors.Concat(apply.Value.Errors).Distinct()];
+        var rules = ValidateRules(type, errors, fail);
+
         return () => new ActionDescriptor(
             attr.Name,
             attr.Description,
@@ -161,17 +173,53 @@ public sealed partial class ActionRegistry
             input,
             aggregate,
             OutputType: null,
-            [.. load.Value.Errors.Concat(apply.Value.Errors).Distinct()],
+            errors,
             hasValidator(input),
             attr.Destructive,
             TimeSpan.FromSeconds(attr.PreviewLifetimeSeconds))
         {
+            Rules = rules,
             LoadAsync = Compile<Func<object, object, ActionContext, Task<IOneOf>>>(load.Value.Method),
             ApplyAsync = Compile<Func<object, object, object, ActionContext, Task<IOneOf>>>(apply.Value.Method),
             Summarize = Compile<Func<object, object, object, string>>(contract.GetMethod(nameof(IMutation<object, IAggregateRoot>.Summarize))!),
             ToResult = Compile<Func<object, object, object>>(contract.GetMethod(nameof(IMutation<object, IAggregateRoot>.ToResult))!),
         };
     }
+
+    /// <summary>The rules listed by <see cref="IGuardedByRules"/>, or none when the handler does not implement it.</summary>
+    private static IReadOnlyList<BusinessRule> ValidateRules(Type type, IReadOnlyList<Type> errors, Action<string> fail)
+    {
+        var declaresBlocked = errors.Contains(typeof(RuleBlocked));
+        if (!typeof(IGuardedByRules).IsAssignableFrom(type))
+        {
+            if (declaresBlocked)
+            {
+                fail($"declares the error {nameof(RuleBlocked)} but does not implement {nameof(IGuardedByRules)}; list the rules that can block it.");
+            }
+
+            return [];
+        }
+
+        var rules = (IReadOnlyList<BusinessRule>)RulesOfMethod.MakeGenericMethod(type).Invoke(null, null)!;
+        if (rules.Count == 0)
+        {
+            fail($"implements {nameof(IGuardedByRules)} but lists no rule; list at least one rule or remove the interface.");
+        }
+
+        foreach (var repeated in rules.GroupBy(r => r).Where(g => g.Count() > 1))
+        {
+            fail($"lists the business rule '{repeated.Key.Id}' more than once.");
+        }
+
+        if (rules.Any(r => r is HardRule) && !declaresBlocked)
+        {
+            fail($"lists a hard rule, so Load or Apply must declare the error {nameof(RuleBlocked)}.");
+        }
+
+        return rules;
+    }
+
+    private static IReadOnlyList<BusinessRule> RulesOf<T>() where T : IGuardedByRules => T.Rules;
 
     /// <summary>Checks the query contract; returns a factory that builds the descriptor and compiles its invoker.</summary>
     private static Func<ActionDescriptor>? ValidateQuery(Type type, QueryAttribute attr, Func<Type, bool> hasValidator, Action<string> fail)
@@ -184,6 +232,10 @@ public sealed partial class ActionRegistry
 
         var (input, output) = (contract.GenericTypeArguments[0], contract.GenericTypeArguments[1]);
         RequireRecord(input, fail);
+        if (typeof(IGuardedByRules).IsAssignableFrom(type))
+        {
+            fail($"a [Query] changes nothing, so it must not implement {nameof(IGuardedByRules)}.");
+        }
 
         var run = ConventionMethod(type, "Run", [input, typeof(ActionContext)], output, fail);
         if (run is null)

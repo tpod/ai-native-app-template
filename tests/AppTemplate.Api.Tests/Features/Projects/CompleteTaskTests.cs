@@ -36,6 +36,7 @@ public sealed class CompleteTaskTests : ProjectTestBase
     {
         var id = await CreateProject("Alpha");
         var taskId = await AddTask(id, "Write docs");
+        await CompleteTask(id, taskId); // a project with open tasks cannot be archived
         await ArchiveProject(id);
 
         (await Preview("complete_task", new { projectId = id, taskId }))

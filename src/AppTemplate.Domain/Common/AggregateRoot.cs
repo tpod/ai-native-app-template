@@ -1,8 +1,11 @@
+using AppTemplate.Domain.Common.Rules;
+
 namespace AppTemplate.Domain.Common;
 
 public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot where TId : struct
 {
     private readonly List<IDomainEvent> _events = [];
+    private readonly List<RuleFinding> _ruleFindings = [];
 
     public int Version { get; private set; }
 
@@ -12,5 +15,18 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot where TId
 
     protected void Raise(IDomainEvent e) => _events.Add(e);
 
+    /// <summary>
+    /// Applies a check's outcome. Call it before changing state, and return the result when it is not null: a broken
+    /// hard rule blocks the operation. The findings are kept for the action pipeline.
+    /// </summary>
+    protected RuleBlocked? Enforce(RuleCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        _ruleFindings.AddRange(check.Findings);
+        return check.Blocked;
+    }
+
     void IAggregateRoot.IncrementVersion() => Version++;
+
+    IReadOnlyList<RuleFinding> IAggregateRoot.RuleFindings => _ruleFindings;
 }

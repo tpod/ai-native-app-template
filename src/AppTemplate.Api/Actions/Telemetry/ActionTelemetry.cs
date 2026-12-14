@@ -17,6 +17,9 @@ public static class ActionTelemetry
     public const string TagAggregateId = "aggregate.id";
     public const string TagStaleReason = "preview.stale_reason";
 
+    /// <summary>The ids of the business rules that blocked the call, comma-separated.</summary>
+    public const string TagRuleId = "rule.id";
+
     public const string OutcomeSuccess = "success";
     public const string OutcomeUnexpected = "internal.unexpected";
 }

@@ -8,6 +8,7 @@ using AppTemplate.Api.Actions.Validation;
 using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,7 @@ public sealed partial class ActionPipeline(
         var loaded = await action.LoadAsync!(handler, input, ctx);
         if (loaded.Index != 0)
         {
+            InspectRules(action, db, activity, loaded.Value);
             return (AppError)loaded.Value;
         }
 
@@ -95,6 +97,7 @@ public sealed partial class ActionPipeline(
         var summary = action.Summarize!(handler, target, input);
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return (AppError)applied.Value;
@@ -193,6 +196,7 @@ public sealed partial class ActionPipeline(
 
         if (loaded.Index != 0)
         {
+            InspectRules(action, db, activity, loaded.Value);
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)loaded.Value));
         }
 
@@ -203,6 +207,7 @@ public sealed partial class ActionPipeline(
         }
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
@@ -581,7 +586,34 @@ public sealed partial class ActionPipeline(
         activity.SetTag(ActionTelemetry.TagAggregateId, ChangeSetReader.KeyOf(entry));
     }
 
-    private static object CauseOf(AppError error) => new { code = error.Code, message = error.Message };
+    /// <summary>
+    /// Checks that the action declares every business rule its aggregates enforced, broken or not, and tags the span
+    /// with the rules that blocked the call.
+    /// </summary>
+    /// <param name="outcome">The value <c>Load</c> or <c>Apply</c> returned.</param>
+    /// <exception cref="InvalidOperationException">
+    /// An enforced rule is missing from <see cref="IGuardedByRules.Rules"/>. A programming error: the catalogue and the
+    /// coverage tests would not know that the rule guards this action.
+    /// </exception>
+    private static void InspectRules(ActionDescriptor action, AppDbContext db, Activity? activity, object outcome)
+    {
+        var blocked = (outcome as RuleBlocked)?.Findings ?? [];
+        var undeclared = db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Concat(blocked)
+            .Select(f => f.Rule).Distinct().Except(action.Rules).Select(r => r.Id).ToList();
+        if (undeclared.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Action '{action.Name}' enforced business rules it does not declare: {string.Join(", ", undeclared)}. "
+                + $"List them in {action.HandlerType.Name}.{nameof(IGuardedByRules.Rules)}.");
+        }
+
+        if (blocked.Count > 0)
+        {
+            activity?.SetTag(ActionTelemetry.TagRuleId, string.Join(',', blocked.Select(f => f.Rule.Id)));
+        }
+    }
+
+    private static object CauseOf(AppError error) => new { code = error.Code, message = error.Message, details = error.Details };
 
     private PreviewStale Stale(ActionDescriptor action, string reason, object? cause)
     {

@@ -1,27 +1,33 @@
 import type { ReactNode } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import type { Problem } from '@/api/actions'
+import { RuleNotice, type BrokenRule } from '@/components/rule-notice'
 
 type Props = { problem: Problem; children?: ReactNode }
 
 type FieldFailure = { field: string; message: string; suggestion: string }
 
-/** `details.fields` of `validation.failed`; empty for every other error. */
-function fieldFailures(details: unknown): FieldFailure[] {
-  const fields = (details as { fields?: unknown } | null | undefined)?.fields
-  return Array.isArray(fields) ? (fields as FieldFailure[]) : []
+/** A list member of `details`, such as `fields` of `validation.failed` or `rules` of `rule.blocked`; empty when absent. */
+function detailList<T>(details: unknown, member: string): T[] {
+  const list = (details as Record<string, unknown> | null | undefined)?.[member]
+  return Array.isArray(list) ? (list as T[]) : []
 }
 
-/** Renders a ProblemDetails error: title, detail, each failed field, suggestion and a small trace id. `children` holds optional actions. */
+/**
+ * Renders a ProblemDetails error: title, detail, each failed field, each broken business rule with its sources,
+ * suggestion and a small trace id. `children` holds optional actions.
+ */
 export function ProblemAlert({ problem, children }: Props) {
-  const fields = fieldFailures(problem.details)
+  const fields = detailList<FieldFailure>(problem.details, 'fields')
+  const rules = detailList<BrokenRule>(problem.details, 'rules')
   return (
     <Alert variant="destructive">
       <AlertTitle>
         {problem.title} <span className="font-mono text-xs font-normal">({problem.code})</span>
       </AlertTitle>
       <AlertDescription>
-        <p>{problem.detail}</p>
+        {/* Each rule repeats its own part of the detail. */}
+        {rules.length === 0 ? <p>{problem.detail}</p> : rules.map((r) => <RuleNotice key={r.id} rule={r} />)}
         {fields.length > 0 && (
           <ul className="list-disc pl-5">
             {fields.map((f, i) => (
