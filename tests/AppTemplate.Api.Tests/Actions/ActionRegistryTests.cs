@@ -584,6 +584,14 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
     }
 
+    [Action("sample_two_subjects", "Asked about two kinds of subject")]
+    public sealed class GuardedTwoSubjects : GuardedBase, IMutation<SampleInput, SampleAgg>, ICheckRulesNow<SampleAgg>, ICheckRulesNow<Fixtures.Notes.Note>
+    {
+        public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
+        public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
+        public Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx) => Task.FromResult<RuleCheck?>(null);
+    }
+
     [Query("sample_guarded_query", "Guarded query")]
     public sealed class GuardedQuery : IQuery<SampleInput, SampleOutput>, IGuardedByRules
     {
@@ -606,6 +614,7 @@ public sealed class ActionRegistryTests
     [InlineData(typeof(GuardedWithoutError), "RuleBlocked")]
     [InlineData(typeof(BlockedWithoutRules), "IGuardedByRules")]
     [InlineData(typeof(GuardedQuery), "[Query]")]
+    [InlineData(typeof(GuardedTwoSubjects), "one subject per action")]
     public void Build_InvalidRules_ReportsViolation(Type type, string rule)
         => Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([type], _ => false))
             .Violations.ShouldHaveSingleItem().ShouldContain(rule);

@@ -33,9 +33,9 @@ Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tas
    - `message` states the facts. Write times as absolute, never "in 5 minutes": the preview token binds the text of a soft rule.
    - Pass `retryAfter` when you know when the call would succeed.
 3. **Enforce** it in the operation, before any state change: `if (Enforce(Check…(now)) is { } blocked) return blocked;`, with `RuleBlocked` among the OneOf errors. With only soft rules it is just `Enforce(Check…(now));`, and no error is added. A static `Create` builds the instance first and calls `Enforce` on it. Return early from a no-op before this step, so a call that changes nothing needs no acknowledgement.
-4. **List** it in the action: implement `IGuardedByRules` and return the rule from `Rules`. Pass `ctx.Time.GetUtcNow()` as `now`. An enforced rule missing from `Rules` fails the call as `internal.unexpected`.
+4. **List** it in the action: implement `IGuardedByRules` and return the rule from `Rules`. Pass `ctx.Time.GetUtcNow()` as `now`. An enforced rule missing from `Rules` fails the call as `internal.unexpected`. Implement `ICheckRulesNow<TSubject>` instead when the rule can be evaluated before anyone tries the action: `CheckNow` loads the subject and calls the same aggregate check. Leave out a rule that needs the input; `check_rules` reports it as `depends_on_input`. `TSubject` is the aggregate the question is about, which need not be the one the action changes.
 5. **Test** it with `[Covers("<action>", "<rule id>")]`, plus the case just inside the limit. An action with a soft rule also needs `[Covers("<action>", "rule.acknowledgement_required")]`.
-6. Run `scripts/update-openapi.sh`, then `npm run gen:api` in `src/web`, then `scripts/verify.sh`. `<PreviewConfirmDialog>` shows the rule and collects the reason; no UI code is needed.
+6. Run `scripts/update-openapi.sh`, then `npm run gen:api` in `src/web`, then `scripts/verify.sh`. `<PreviewConfirmDialog>` shows the rule and collects the reason without more UI code. A detail page shows what applies now with `<RuleStatus>` (`skill:frontend-feature`).
 
 ## Rules that count other rows
 

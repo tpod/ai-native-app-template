@@ -4,8 +4,10 @@ import { RuleSources } from '@/components/rule-sources'
 /** A broken business rule, as a rule error's `details.rules` and a preview warning's `rule` carry it. */
 export type BrokenRule = components['schemas']['BrokenRule']
 
+type Props = { rule: Pick<BrokenRule, 'id' | 'statement' | 'sources' | 'retryAfter'> & { message: string | null } }
+
 /** One broken business rule: what it says, what breaks it now and where it comes from. */
-export function RuleNotice({ rule }: { rule: BrokenRule }) {
+export function RuleNotice({ rule }: Props) {
   return (
     <div className="space-y-1">
       <p className="font-medium">

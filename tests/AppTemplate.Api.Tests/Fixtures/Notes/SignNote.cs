@@ -8,9 +8,12 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 public sealed record SignNoteInput(Guid NoteId);
 
 [Action("fixture_sign_note", "Test fixture: lock a note, guarded by two soft rules and one hard rule.")]
-public sealed class SignNote : IMutation<SignNoteInput, Note>, IGuardedByRules
+public sealed class SignNote : IMutation<SignNoteInput, Note>, ICheckRulesNow<Note>
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen, NoteRules.LongNotesWait, NoteRules.AprilPause];
+
+    public async Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx)
+        => (await NoteFixture.FindNote(subjectId, ctx))?.CheckSign(ctx.Time.GetUtcNow());
 
     public async Task<OneOf<Note, NoteNotFound>> Load(SignNoteInput input, ActionContext ctx)
         => await NoteFixture.FindNote(input.NoteId, ctx) is { } note ? note : new NoteNotFound(NoteId.From(input.NoteId));

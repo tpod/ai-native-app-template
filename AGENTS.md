@@ -30,7 +30,7 @@ src/
     Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
-    Features/Rules/             # list_rules: the business rule catalogue
+    Features/Rules/             # list_rules: the business rule catalogue; check_rules: what applies now
     Features/Webhooks/          # create, delete and list webhook subscriptions
     Data/                       # AppDbContext, EF configurations, ValueObjectConventions, Migrations/
     Mcp/                        # MCP wiring and server instructions; tools are generated from the registry
@@ -120,6 +120,7 @@ A rule is something a person or an authority outside the code decided, with a so
 - **Hard rules block**, and nobody can override them. The aggregate evaluates them in one check method and calls `Enforce` before it changes state, so every caller meets the same rule. The error is always `rule.blocked` (409); `details.rules[]` holds each broken rule with its sources, and `details.retryAfter` when it stops applying, if known.
 - **Soft rules warn**, and a caller can override them. The preview's warning carries the `rule`; execute then needs its id in `acknowledgedRules` plus a `reason`, or it fails with `rule.acknowledgement_required` (409, the same token still works). An agent asks the user first. In-process code can never override: `ActionRunner` returns the error with `RetryAfter`, and the caller waits or leaves it to a person. Each override is stored in `RuleOverrides` with the change, and `get_history` shows it as `overriddenRules`.
 - **Listed by the action** through `IGuardedByRules.Rules`, which feeds the tool description and the catalogue. Enforcing a rule the action does not list fails as `internal.unexpected`.
+- **What applies now** is answered by `check_rules` (`aggregateType`, `aggregateId`): each rule of each guarded action as `broken`, `ok`, `not_in_force` or `depends_on_input`. The action implements `ICheckRulesNow<TSubject>`, which calls the same aggregate check. It covers business rules only, so it never says that an action is allowed; preview stays the authority.
 - The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`.
 
 ## History

@@ -114,7 +114,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and `src/web/openapi.json` has nine paths left: `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
+Expected: the test run passes, and `src/web/openapi.json` has ten paths left: `/api/queries/check_rules`, `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
 
 ## 7. Regenerate the TypeScript client
 

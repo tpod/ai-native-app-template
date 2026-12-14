@@ -9,9 +9,12 @@ namespace AppTemplate.Api.Features.Projects;
 public sealed record ArchiveProjectInput(Guid ProjectId);
 
 [Action("archive_project", "Archive a project. An archived project is read-only, and its name becomes free for a new project.", Destructive = true)]
-public sealed class ArchiveProject : IMutation<ArchiveProjectInput, Project>, IGuardedByRules
+public sealed class ArchiveProject : IMutation<ArchiveProjectInput, Project>, ICheckRulesNow<Project>
 {
     public static IReadOnlyList<BusinessRule> Rules => [ProjectRules.ArchiveNeedsTasksDone];
+
+    public async Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx)
+        => (await ProjectLookup.Find(subjectId, ctx))?.CheckArchive(ctx.Time.GetUtcNow());
 
     public async Task<OneOf<Project, ProjectNotFound>> Load(ArchiveProjectInput input, ActionContext ctx)
         => await ProjectLookup.Find(input.ProjectId, ctx) is { } project ? project : new ProjectNotFound(ProjectId.From(input.ProjectId));

@@ -75,6 +75,10 @@ Every page that shows an aggregate or a child entity puts a `<HistoryButton>` (`
 
 The panel's query key is `['history', aggregateType, aggregateId]` and it fetches only while open, so the invalidate-after-execute rule keeps it fresh.
 
+### A detail page shows the rules that apply now
+
+When business rules guard actions on the aggregate, put `<RuleStatus aggregateType="Project" aggregateId={project.id} />` (`src/web/src/components/rule-status.tsx`) under the title. It lists each blocked action with the rule and its source, and renders nothing when no rule is broken.
+
 ## 5. Every mutation goes through `<PreviewConfirmDialog>`
 
 ```tsx

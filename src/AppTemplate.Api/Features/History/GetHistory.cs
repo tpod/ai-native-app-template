@@ -1,6 +1,5 @@
 using System.Text.Json;
 using AppTemplate.Api.Actions;
-using AppTemplate.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
 
@@ -47,15 +46,12 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
 
     public async Task<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType>> Run(GetHistoryInput input, ActionContext ctx)
     {
-        List<string> known = [.. ctx.Db.Model.GetEntityTypes()
-            .Where(t => typeof(IAggregateRoot).IsAssignableFrom(t.ClrType))
-            .Select(t => t.ClrType.Name)
-            .Order(StringComparer.Ordinal)];
-        var type = known.Find(k => string.Equals(k, input.AggregateType, StringComparison.OrdinalIgnoreCase));
-        if (type is null)
+        if (AggregateTypes.Find(ctx.Db, input.AggregateType).TryPickT1(out var unknown, out var aggregate))
         {
-            return new UnknownAggregateType(input.AggregateType, known);
+            return unknown;
         }
+
+        var type = aggregate.Name;
 
         // The change set writes Guid keys as lowercase "D"; accept any format an agent may have copied.
         var id = Guid.TryParse(input.AggregateId, out var guid) ? guid.ToString("D") : input.AggregateId;

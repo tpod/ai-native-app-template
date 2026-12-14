@@ -37,6 +37,12 @@ public sealed record ActionDescriptor(
     /// <summary>The business rules that guard a mutation, from <see cref="IGuardedByRules"/>; empty for every other action.</summary>
     public IReadOnlyList<BusinessRule> Rules { get; init; } = [];
 
+    /// <summary>The aggregate <c>check_rules</c> is asked about: the subject of <see cref="ICheckRulesNow{TSubject}"/>, otherwise <see cref="AggregateType"/>.</summary>
+    public Type? RuleSubject { get; init; } = AggregateType;
+
+    /// <summary>Calls <see cref="ICheckRulesNow{TSubject}.CheckNow"/> as (handler, subjectId, ctx); null when the handler does not implement it.</summary>
+    internal Func<object, Guid, ActionContext, Task<RuleCheck?>>? CheckNowAsync { get; init; }
+
     /// <summary>True when a caller may have to acknowledge a broken soft rule to execute the action.</summary>
     public bool HasSoftRules => Rules.Any(r => r is SoftRule);
 

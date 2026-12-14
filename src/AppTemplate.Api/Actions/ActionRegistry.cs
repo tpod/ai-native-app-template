@@ -31,6 +31,9 @@ public sealed partial class ActionRegistry
     private static readonly MethodInfo RulesOfMethod =
         typeof(ActionRegistry).GetMethod(nameof(RulesOf), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+    private static readonly MethodInfo CheckerOfMethod =
+        typeof(ActionRegistry).GetMethod(nameof(CheckerOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+
     private readonly Dictionary<string, ActionDescriptor> _byName;
 
     private ActionRegistry(IReadOnlyList<ActionDescriptor> all)
@@ -167,6 +170,13 @@ public sealed partial class ActionRegistry
 
         IReadOnlyList<Type> errors = [.. load.Value.Errors.Concat(apply.Value.Errors).Distinct()];
         var rules = ValidateRules(type, errors, fail);
+        var subjects = type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICheckRulesNow<>)).ToList();
+        if (subjects.Count > 1)
+        {
+            fail("implements ICheckRulesNow<TSubject> more than once; check_rules asks about one subject per action.");
+        }
+
+        var subject = subjects.FirstOrDefault()?.GenericTypeArguments[0];
 
         return () => new ActionDescriptor(
             attr.Name,
@@ -182,6 +192,10 @@ public sealed partial class ActionRegistry
             TimeSpan.FromSeconds(attr.PreviewLifetimeSeconds))
         {
             Rules = rules,
+            RuleSubject = subject ?? aggregate,
+            CheckNowAsync = subject is null
+                ? null
+                : (Func<object, Guid, ActionContext, Task<RuleCheck?>>)CheckerOfMethod.MakeGenericMethod(subject).Invoke(null, null)!,
             LoadAsync = Compile<Func<object, object, ActionContext, Task<IOneOf>>>(load.Value.Method),
             ApplyAsync = Compile<Func<object, object, object, ActionContext, Task<IOneOf>>>(apply.Value.Method),
             Summarize = Compile<Func<object, object, object, string>>(contract.GetMethod(nameof(IMutation<object, IAggregateRoot>.Summarize))!),
@@ -223,6 +237,9 @@ public sealed partial class ActionRegistry
     }
 
     private static IReadOnlyList<BusinessRule> RulesOf<T>() where T : IGuardedByRules => T.Rules;
+
+    private static Func<object, Guid, ActionContext, Task<RuleCheck?>> CheckerOf<TSubject>() where TSubject : IAggregateRoot
+        => (handler, subjectId, ctx) => ((ICheckRulesNow<TSubject>)handler).CheckNow(subjectId, ctx);
 
     /// <summary>Checks the query contract; returns a factory that builds the descriptor and compiles its invoker.</summary>
     private static Func<ActionDescriptor>? ValidateQuery(Type type, QueryAttribute attr, Func<Type, bool> hasValidator, Action<string> fail)

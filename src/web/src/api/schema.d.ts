@@ -242,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/check_rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority. Possible error codes: history.unknown_aggregate_type, rule.subject_not_found. */
+        post: operations["check_rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/get_history": {
         parameters: {
             query?: never;
@@ -365,6 +382,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActionRulesDto: {
+            action: string;
+            rules: components["schemas"]["RuleStateDto"][];
+        };
         AddTaskInput: {
             /** Format: uuid */
             projectId: string;
@@ -392,6 +413,16 @@ export interface components {
             field: string;
             id: string;
             op: string;
+        };
+        CheckRulesInput: {
+            /** Format: uuid */
+            aggregateId: string;
+            aggregateType: string;
+        };
+        CheckRulesResult: {
+            actions: components["schemas"]["ActionRulesDto"][];
+            /** Format: date-time */
+            checkedAt: string;
         };
         CompleteTaskInput: {
             /** Format: uuid */
@@ -575,6 +606,19 @@ export interface components {
             reference: string;
             type: components["schemas"]["SourceType"];
             weight: components["schemas"]["SourceWeight"];
+        };
+        /** @enum {unknown} */
+        RuleState: "broken" | "ok" | "not_in_force" | "depends_on_input";
+        RuleStateDto: {
+            id: string;
+            message: null | string;
+            /** Format: date-time */
+            retryAfter: null | string;
+            sources: components["schemas"]["RuleSource"][];
+            state: components["schemas"]["RuleState"];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            suggestion: null | string;
         };
         /** @enum {unknown} */
         RuleStrength: "hard" | "soft";
@@ -1569,6 +1613,57 @@ export interface operations {
             };
             /** @description Possible codes: validation.failed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    check_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckRulesResult"];
+                };
+            };
+            /** @description Possible codes: history.unknown_aggregate_type, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: rule.subject_not_found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

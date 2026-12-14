@@ -8,10 +8,14 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 public sealed record SealNoteInput(Guid NoteId, string? Label = null);
 
 [Action("fixture_seal_note", "Test fixture: lock a note, guarded by business rules.")]
-public sealed class SealNote : IMutation<SealNoteInput, Note>, IGuardedByRules
+public sealed class SealNote : IMutation<SealNoteInput, Note>, ICheckRulesNow<Note>
 {
     public static IReadOnlyList<BusinessRule> Rules =>
         [NoteRules.DraftsStayOpen, NoteRules.FebruaryFreeze, NoteRules.ReservedLabelIsNotUsed];
+
+    /// <summary>Leaves out the rule about the label, which only the input holds.</summary>
+    public async Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx)
+        => await NoteFixture.FindNote(subjectId, ctx) is { } note ? RuleCheck.Of(note.CheckSeal(ctx.Time.GetUtcNow())) : null;
 
     public async Task<OneOf<Note, NoteNotFound>> Load(SealNoteInput input, ActionContext ctx)
         => await NoteFixture.FindNote(input.NoteId, ctx) is { } note ? note : new NoteNotFound(NoteId.From(input.NoteId));

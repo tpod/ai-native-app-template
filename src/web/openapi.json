@@ -1,6 +1,24 @@
 {
   "components": {
     "schemas": {
+      "ActionRulesDto": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleStateDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "rules"
+        ],
+        "type": "object"
+      },
       "AddTaskInput": {
         "properties": {
           "projectId": {
@@ -117,6 +135,41 @@
           "field",
           "before",
           "after"
+        ],
+        "type": "object"
+      },
+      "CheckRulesInput": {
+        "properties": {
+          "aggregateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "aggregateType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "aggregateType",
+          "aggregateId"
+        ],
+        "type": "object"
+      },
+      "CheckRulesResult": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionRulesDto"
+            },
+            "type": "array"
+          },
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkedAt",
+          "actions"
         ],
         "type": "object"
       },
@@ -847,6 +900,66 @@
           "link",
           "weight",
           "establishes"
+        ],
+        "type": "object"
+      },
+      "RuleState": {
+        "enum": [
+          "broken",
+          "ok",
+          "not_in_force",
+          "depends_on_input"
+        ]
+      },
+      "RuleStateDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retryAfter": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSource"
+            },
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RuleState"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RuleStrength"
+          },
+          "suggestion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "strength",
+          "statement",
+          "state",
+          "message",
+          "suggestion",
+          "retryAfter",
+          "sources"
         ],
         "type": "object"
       },
@@ -2196,6 +2309,67 @@
               }
             },
             "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/check_rules": {
+      "post": {
+        "description": "Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority. Possible error codes: history.unknown_aggregate_type, rule.subject_not_found.",
+        "operationId": "check_rules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRulesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckRulesResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, request.malformed."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: rule.subject_not_found."
           },
           "500": {
             "content": {
