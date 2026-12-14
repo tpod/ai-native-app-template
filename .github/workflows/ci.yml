@@ -53,6 +53,31 @@ jobs:
         env:
           DOCKER_HOST: unix:///var/run/docker.sock # the runner's Docker, instead of Podman
 
+      # Merges the coverage of every test project, so it runs only when all of them passed. For information only: there
+      # is no minimum, and a failure here never fails the job.
+      - name: Coverage report
+        id: coverage
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator \
+            "-reports:TestResults/*.cobertura.xml" "-targetdir:TestResults/coverage" \
+            "-reporttypes:Html;MarkdownSummaryGithub" "-title:Code coverage" -verbosity:Warning \
+            "-assemblyfilters:+AppTemplate.*;-*Tests" "-filefilters:-*/Migrations/*;-*/obj/*"
+          cat TestResults/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ steps.coverage.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: TestResults/coverage
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Web checks
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         run: scripts/verify.sh web
