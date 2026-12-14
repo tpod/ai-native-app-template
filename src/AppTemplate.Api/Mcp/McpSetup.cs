@@ -117,11 +117,12 @@ public static partial class McpSetup
         var pipeline = services.GetRequiredService<ActionPipeline>();
         try
         {
+            // ClientInfo is null under the stateless transport on protocol revisions that send it only in initialize.
+            var caller = ActionCaller.Mcp(request.Server.ClientInfo?.Name);
             var result = phase switch
             {
-                Phase.Preview => Widen(await pipeline.PreviewAsync(action, body, ct)),
-                // ClientInfo is null under the stateless transport on protocol revisions that send it only in initialize.
-                Phase.Execute => Widen(await pipeline.ExecuteAsync(action, body, ActionCaller.Mcp(request.Server.ClientInfo?.Name), ct)),
+                Phase.Preview => Widen(await pipeline.PreviewAsync(action, body, caller, ct)),
+                Phase.Execute => Widen(await pipeline.ExecuteAsync(action, body, caller, ct)),
                 _ => await pipeline.QueryAsync(action, body, ct),
             };
             return result.Match(ok => SuccessResult(ok, json), error => ErrorResult(error, tool, traceId, json));

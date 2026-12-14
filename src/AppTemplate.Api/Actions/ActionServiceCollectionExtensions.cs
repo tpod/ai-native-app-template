@@ -5,6 +5,7 @@ using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Actions.Webhooks;
+using AppTemplate.Api.Data;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -65,6 +66,7 @@ public static class ActionServiceCollectionExtensions
         services.TryAddSingleton<ActionMetrics>();
         services.TryAddSingleton<ActionPipeline>();
         services.TryAddSingleton<ActionRunner>();
+        services.TryAddScoped<RuleCountStore>();
         services.AddOutbox();
         services.TryAddSingleton<EventCatalog>();
         services.AddWebhooks();

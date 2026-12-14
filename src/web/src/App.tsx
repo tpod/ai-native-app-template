@@ -11,7 +11,10 @@ export default function App() {
           <Link to="/" className="hover:text-foreground">
             Projects
           </Link>
-          <Link to="/admin/webhooks" className="hover:text-foreground">
+          <Link to="/rules" className="hover:text-foreground">
+            Rules
+          </Link>
+          <Link to="/admin/webhooks"className="hover:text-foreground">
             Webhooks
           </Link>
         </nav>

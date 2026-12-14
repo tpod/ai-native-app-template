@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Data;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using Shouldly;
@@ -22,28 +23,23 @@ public sealed class StateChangeTests
         allowed.Count.ShouldBe(1, $"Expected exactly one save in ActionPipeline, found: {string.Join(", ", allowed.Select(a => a.Call))}");
         allowed[0].Call.ShouldBe("SaveChangesAsync");
 
-        var offenders = hits.Except(allowed).Where(h => h.Owner != OutboxStore).Select(h => $"{h.Method} calls {h.Call}").ToList();
+        var offenders = hits.Except(allowed).Where(h => !Bookkeeping.Contains(h.Owner)).Select(h => $"{h.Method} calls {h.Call}").ToList();
         offenders.ShouldBeEmpty(
             "Only ActionPipeline may change state. Call an action (ActionRunner for in-process code) instead:"
             + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
     /// <summary>
-    /// The one exception: <c>OutboxStore</c> claims and settles outbox delivery rows. They are delivery bookkeeping,
-    /// not business state, and no aggregate or history row is ever changed there.
+    /// The two exceptions: <c>OutboxStore</c> claims and settles outbox delivery rows, and <c>RuleCountStore</c> counts
+    /// refusals. Both are bookkeeping, not business state, and no aggregate or history row is ever changed there.
     /// </summary>
-    [Fact]
-    public void StateChanges_OnlyOutboxStoreBesidesPipeline()
-    {
-        var hits = Assemblies.SelectMany(StateChangingCalls).ToList();
+    [Theory]
+    [InlineData(nameof(OutboxStore))]
+    [InlineData(nameof(RuleCountStore))]
+    public void StateChanges_BookkeepingStore_IsSeenByTheGuard(string store)
+        => Assemblies.SelectMany(StateChangingCalls).ShouldContain(h => h.Owner == store);
 
-        var outboxStore = hits.Where(h => h.Owner == OutboxStore).ToList();
-
-        outboxStore.ShouldNotBeEmpty("OutboxStore claims and settles rows; the guard must see those calls.");
-        hits.Where(h => h.Owner is not (nameof(ActionPipeline) or OutboxStore)).ShouldBeEmpty();
-    }
-
-    private const string OutboxStore = "OutboxStore";
+    private static readonly string[] Bookkeeping = [nameof(OutboxStore), nameof(RuleCountStore)];
 
     /// <summary>Every call to a state-changing EF API in the assembly, outside migrations and the design-time factory.</summary>
     internal static IEnumerable<(string Owner, string Method, string Call)> StateChangingCalls(string assemblyPath)

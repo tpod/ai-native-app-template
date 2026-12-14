@@ -173,6 +173,31 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("RuleOverrides", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Api.Data.RuleRefusal", b =>
+                {
+                    b.Property<string>("RuleId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Channel")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RuleId", "Action", "Channel", "Day");
+
+                    b.ToTable("RuleRefusals", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")
