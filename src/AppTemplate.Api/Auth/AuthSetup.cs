@@ -1,0 +1,72 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
+
+namespace AppTemplate.Api.Auth;
+
+/// <summary>
+/// How a request is signed in. A web browser has the session cookie; other callers bring a scheme that announces itself
+/// through <see cref="RequestSchemeOptions"/>. All of them produce an <see cref="AppPrincipal"/>.
+/// </summary>
+public static class AuthSetup
+{
+    /// <summary>The default scheme. It only forwards to the scheme that fits the request.</summary>
+    public const string PolicyScheme = "App";
+
+    /// <summary>The web session. Holds the user id and nothing else.</summary>
+    public const string CookieScheme = "AppSession";
+
+    public const string CookieName = "app.session";
+
+    public static WebApplicationBuilder AddAppAuth(this WebApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.Services.AddOptions<RequestSchemeOptions>();
+        builder.Services.AddAuthentication(PolicyScheme)
+            .AddPolicyScheme(PolicyScheme, null, o => o.ForwardDefaultSelector = SelectScheme)
+            .AddCookie(CookieScheme, o =>
+            {
+                o.Cookie.Name = CookieName;
+                o.Cookie.HttpOnly = true;
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.ExpireTimeSpan = TimeSpan.FromHours(8);
+                o.SlidingExpiration = true;
+
+                // An API caller cannot use a login page, so answer with the status; status-code pages add the problem body.
+                o.Events.OnRedirectToLogin = static c => Answer(c, StatusCodes.Status401Unauthorized);
+                o.Events.OnRedirectToAccessDenied = static c => Answer(c, StatusCodes.Status403Forbidden);
+            });
+        builder.Services.AddAuthorization();
+        return builder;
+    }
+
+    /// <summary>
+    /// Call after <c>UseAppProblemDetails</c>: the origin check must refuse a foreign web page before anything signs it
+    /// in. Without this explicit call, <c>WebApplication</c> authenticates at the very start of the pipeline.
+    /// </summary>
+    public static WebApplication UseAppAuth(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        app.UseAuthentication();
+        app.UseAuthorization();
+        return app;
+    }
+
+    private static string SelectScheme(HttpContext http)
+        => http.RequestServices.GetRequiredService<IOptions<RequestSchemeOptions>>().Value.Selectors
+            .Select(select => select(http))
+            .FirstOrDefault(scheme => scheme is not null) ?? CookieScheme;
+
+    private static Task Answer(Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions> context, int status)
+    {
+        context.Response.StatusCode = status;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Lets a scheme claim a request that carries its credentials. The first selector that names a scheme wins; none means the session cookie.</summary>
+public sealed class RequestSchemeOptions
+{
+    public List<Func<HttpContext, string?>> Selectors { get; } = [];
+}

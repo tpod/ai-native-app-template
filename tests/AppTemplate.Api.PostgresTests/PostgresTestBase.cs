@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +32,8 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
         _connectionString = await postgres.CreateDatabaseAsync();
         _factory = new PostgresApiFactory(_connectionString, ConfigureServices);
         Client = _factory.CreateClient();
+        await using var db = NewContext();
+        TestAuth.SignIn(Client, TestUsers.Insert(db, TestUsers.AdminName, Role.Admin));
     }
 
     /// <summary>Registers extra services (for example a test event handler) before the host builds.</summary>

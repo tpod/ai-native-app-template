@@ -1,3 +1,4 @@
+using AppTemplate.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -7,7 +8,7 @@ namespace AppTemplate.Api.PostgresTests;
 
 /// <summary>
 /// The real app on a real Postgres database: Program's own <c>UseNpgsql</c> registration, no service replacement.
-/// Only the connection string, the preview signing key and optional extra services come from the test. The database
+/// Only the connection string, the preview signing key, the test sign-in and optional extra services come from the test. The database
 /// arrives already migrated (<see cref="PostgresContainerFixture.CreateDatabaseAsync"/> clones it from the run's
 /// template). The outbox worker stays idle so tests drain deterministically.
 /// </summary>
@@ -23,9 +24,10 @@ public sealed class PostgresApiFactory(string connectionString, Action<IServiceC
         builder.UseSetting("ConnectionStrings:appdb", connectionString);
         builder.UseSetting("Preview:SigningKey", SigningKey);
         builder.UseSetting("Outbox:WorkerEnabled", "false");
-        if (configureServices is not null)
+        builder.ConfigureTestServices(services =>
         {
-            builder.ConfigureTestServices(configureServices);
-        }
+            TestAuth.Register(services);
+            configureServices?.Invoke(services);
+        });
     }
 }

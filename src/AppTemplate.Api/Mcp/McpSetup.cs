@@ -84,12 +84,13 @@ public static partial class McpSetup
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapMcp(pattern);
+        endpoints.MapMcp(pattern).RequireAuthorization();
         endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Delete], static (HttpContext ctx) =>
             {
                 ctx.Response.Headers.Allow = HttpMethods.Post;
                 return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
             })
+            .AllowAnonymous()
             .ExcludeFromDescription();
         return endpoints;
     }

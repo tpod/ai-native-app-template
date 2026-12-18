@@ -47,7 +47,9 @@ public static class ActionEndpoints
     /// <summary>OpenAPI metadata: operationId, description, request body, 200 type and one problem response per status the action can return.</summary>
     private static void Describe(RouteHandlerBuilder route, ActionDescriptor action, string operationId, Type success)
     {
-        route.WithName(operationId)
+        // Who may call it is the pipeline's question; the endpoint only refuses callers without a user.
+        route.RequireAuthorization()
+            .WithName(operationId)
             .WithDescription(ToolDescriptions.For(action, operationId))
             .Accepts(action.InputType, "application/json")
             .Produces(StatusCodes.Status200OK, success, "application/json");

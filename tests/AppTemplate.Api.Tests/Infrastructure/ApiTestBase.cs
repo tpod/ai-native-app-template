@@ -24,8 +24,15 @@ public abstract class ApiTestBase : IAsyncLifetime
         Factory = CreateFactory();
         Factory.ConfigureTestServices += ConfigureServices;
         Client = Factory.CreateDefaultClient(new OutputDumpHandler(Factory.Activities));
+        SignInAs(Factory.AdminId);
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Makes every later request of <see cref="Client"/> come from this user. No scopes given means both. Tests start as an administrator.</summary>
+    protected void SignInAs(Guid userId, params string[] scopes) => TestAuth.SignIn(Client, userId, scopes);
+
+    /// <summary>Makes every later request of <see cref="Client"/> anonymous.</summary>
+    protected void SignOut() => TestAuth.SignOut(Client);
 
     public async ValueTask DisposeAsync()
     {
