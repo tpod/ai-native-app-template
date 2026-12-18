@@ -39,7 +39,7 @@ Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tas
 
 ## Rules that count other rows
 
-Two executes at the same moment can both read "2 calls so far" and both commit. The version check protects only the aggregates an execute changes. Where that matters, let the action also load and change the aggregate that owns the count, for example by keeping the count on it, so that the second execute becomes `preview.stale`.
+The save checks the `Version` of every aggregate an execute changed or ran a rule check on, so a rule subject that changes after the check gives `preview.stale`. Rows that no loaded aggregate owns are not checked: two executes at the same moment can both count "2 calls so far" and both commit. Where that matters, let the action also load and change the aggregate that owns the count, for example by keeping the count on it, so that the second execute becomes `preview.stale`.
 
 ## What the build checks
 

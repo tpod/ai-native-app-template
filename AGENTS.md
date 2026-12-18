@@ -122,7 +122,7 @@ A rule is something a person or an authority outside the code decided, with a so
 - **Listed by the action** through `IGuardedByRules.Rules`, which feeds the tool description and the catalogue. Enforcing a rule the action does not list fails as `internal.unexpected`.
 - **What applies now** is answered by `check_rules` (`aggregateType`, `aggregateId`): each rule of each guarded action as `broken`, `ok`, `not_in_force` or `depends_on_input`. The action implements `ICheckRulesNow<TSubject>`, which calls the same aggregate check. It covers business rules only, so it never says that an action is allowed; preview stays the authority.
 - **Shown** in the web app's `/rules` page, from `list_rules`. The `rule.id` span tag finds the calls a rule stopped.
-- The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`.
+- The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`. The save also checks the `Version` of each aggregate a rule was checked on, changed or not, so a write to it after the check gives reason `concurrent_write`.
 
 ## History
 

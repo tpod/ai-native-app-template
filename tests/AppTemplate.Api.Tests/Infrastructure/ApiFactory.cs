@@ -3,6 +3,7 @@ using AppTemplate.Api.Tests.Fixtures.Notes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,9 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         ["Outbox:WebhookConcurrency"] = "1",
     };
 
+    /// <summary>EF Core interceptors added to every context, for example to change a row just before a save.</summary>
+    public List<IInterceptor> Interceptors { get; } = [];
+
     /// <summary>Lets a later task register extra services (for example an <see cref="IModelContributor"/>) before the host builds.</summary>
     public Action<IServiceCollection>? ConfigureTestServices { get; set; }
 
@@ -65,7 +69,7 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
             services.RemoveAll<DbContextOptions<PostgresAppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<PostgresAppDbContext>>();
             services.RemoveAll<DbContextOptions>();
-            services.AddScoped(_ => new DbContextOptionsBuilder<SqliteAppDbContext>().UseSqlite(_database.Connection).Options);
+            services.AddScoped(_ => new DbContextOptionsBuilder<SqliteAppDbContext>().UseSqlite(_database.Connection).AddInterceptors(Interceptors).Options);
             services.AddScoped<DbContextOptions>(sp => sp.GetRequiredService<DbContextOptions<SqliteAppDbContext>>());
             services.AddScoped<AppDbContext, SqliteAppDbContext>();
 

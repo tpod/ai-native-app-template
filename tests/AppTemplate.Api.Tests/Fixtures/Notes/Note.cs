@@ -117,6 +117,11 @@ public sealed class Note : AggregateRoot<NoteId>
         return new Success();
     }
 
+    /// <summary>Enforces the draft rule on this note without changing it, for an action that changes another note.</summary>
+    internal RuleBlocked? EnforceNotDraft(DateTimeOffset now) => Enforce(RuleCheck.Of(
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first.")));
+
     /// <summary>Deliberately broken: ignores the block <c>Enforce</c> returns (see SignNoteIgnoringBlock).</summary>
     internal OneOf<Success, NoteLocked, RuleBlocked> SignIgnoringBlock(DateTimeOffset now)
     {

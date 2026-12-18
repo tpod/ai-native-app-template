@@ -247,6 +247,15 @@ public sealed partial class ActionPipeline(
             root.IncrementVersion();
         }
 
+        // A rule subject the execute did not change keeps its Version, but the save still checks it: rewriting the same
+        // Version makes EF guard the row with its concurrency token, so a write to the subject after the rule check
+        // gives preview.stale (concurrent_write) instead of committing a decision made on old facts.
+        foreach (var subject in db.ChangeTracker.Entries<IAggregateRoot>()
+            .Where(e => e.State == EntityState.Unchanged && e.Entity.RuleFindings.Count > 0))
+        {
+            subject.Property(nameof(IAggregateRoot.Version)).IsModified = true;
+        }
+
         // History rows are added after the change set is read and hashed, so they never appear in a response,
         // and they commit in the same SaveChanges as the aggregate.
         if (changes.Count > 0 || events.Count > 0)
