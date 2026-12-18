@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record CompleteTaskInput(Guid ProjectId, Guid TaskId);
 
-[Action("complete_task", "Mark an open task of an active project as done.")]
+[Action("complete_task", "Mark an open task of an active project as done.", Permission = "projects.write")]
 public sealed class CompleteTask : IMutation<CompleteTaskInput, Project>
 {
     public async Task<OneOf<Project, ProjectNotFound>> Load(CompleteTaskInput input, ActionContext ctx)

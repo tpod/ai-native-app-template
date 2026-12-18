@@ -10,7 +10,7 @@ public sealed record ListWebhookSubscriptionsInput;
 
 public sealed record WebhookSubscriptionDto(Guid Id, string Url, IReadOnlyList<string> Events, DateTimeOffset CreatedAt);
 
-[Query("list_webhook_subscriptions", "List active webhook subscriptions, oldest first. Signing secrets are never shown.")]
+[Query("list_webhook_subscriptions", "List active webhook subscriptions, oldest first. Signing secrets are never shown.", Permission = "webhooks.read")]
 public sealed class ListWebhookSubscriptions : IQuery<ListWebhookSubscriptionsInput, IReadOnlyList<WebhookSubscriptionDto>>
 {
     public async Task<OneOf<IReadOnlyList<WebhookSubscriptionDto>>> Run(ListWebhookSubscriptionsInput input, ActionContext ctx)

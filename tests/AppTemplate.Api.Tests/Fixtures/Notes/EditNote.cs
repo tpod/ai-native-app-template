@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 public sealed record EditNoteInput(Guid NoteId, string Text);
 
-[Action("fixture_edit_note", "Test fixture: replace the text of a note. Warns note.unchanged when the text is the same.")]
+[Action("fixture_edit_note", "Test fixture: replace the text of a note. Warns note.unchanged when the text is the same.", Permission = "notes.write")]
 public sealed class EditNote : IMutation<EditNoteInput, Note>
 {
     public async Task<OneOf<Note, NoteNotFound>> Load(EditNoteInput input, ActionContext ctx)

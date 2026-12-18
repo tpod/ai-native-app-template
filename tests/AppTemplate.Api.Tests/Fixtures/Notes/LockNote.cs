@@ -6,7 +6,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 public sealed record LockNoteInput(Guid NoteId);
 
-[Action("fixture_lock_note", "Test fixture: lock a note so it can no longer be edited.", Destructive = true)]
+[Action("fixture_lock_note", "Test fixture: lock a note so it can no longer be edited.", Destructive = true, Permission = "notes.write")]
 public sealed class LockNote : IMutation<LockNoteInput, Note>
 {
     public async Task<OneOf<Note, NoteNotFound>> Load(LockNoteInput input, ActionContext ctx)

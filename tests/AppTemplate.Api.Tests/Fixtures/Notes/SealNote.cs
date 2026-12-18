@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 public sealed record SealNoteInput(Guid NoteId, string? Label = null);
 
-[Action("fixture_seal_note", "Test fixture: lock a note, guarded by business rules.")]
+[Action("fixture_seal_note", "Test fixture: lock a note, guarded by business rules.", Permission = "notes.write")]
 public sealed class SealNote : IMutation<SealNoteInput, Note>, ICheckRulesNow<Note>
 {
     public static IReadOnlyList<BusinessRule> Rules =>

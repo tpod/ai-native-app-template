@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record CreateProjectInput(string Name);
 
-[Action("create_project", "Create an active project. Names are unique among active projects, ignoring case and surrounding spaces.")]
+[Action("create_project", "Create an active project. Names are unique among active projects, ignoring case and surrounding spaces.", Permission = "projects.write")]
 public sealed class CreateProject : IMutation<CreateProjectInput, Project>
 {
     public async Task<OneOf<Project, ProjectNameTaken, ValidationFailed>> Load(CreateProjectInput input, ActionContext ctx)

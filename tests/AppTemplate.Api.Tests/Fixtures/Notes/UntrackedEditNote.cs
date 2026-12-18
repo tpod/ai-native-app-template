@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 public sealed record UntrackedEditNoteInput(Guid NoteId, string Text);
 
 /// <summary>Deliberately broken: Load returns an untracked note, which the pipeline must reject, not silently skip.</summary>
-[Action("fixture_untracked_edit", "Test fixture: edit a note loaded with AsNoTracking (a handler bug).")]
+[Action("fixture_untracked_edit", "Test fixture: edit a note loaded with AsNoTracking (a handler bug).", Permission = "notes.write")]
 public sealed class UntrackedEditNote : IMutation<UntrackedEditNoteInput, Note>
 {
     public async Task<OneOf<Note, NoteNotFound>> Load(UntrackedEditNoteInput input, ActionContext ctx)

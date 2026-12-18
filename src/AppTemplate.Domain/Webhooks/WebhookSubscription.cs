@@ -8,6 +8,7 @@ namespace AppTemplate.Domain.Webhooks;
 /// An HTTP endpoint that receives committed events. Has no created timestamp: a time taken again at execute would
 /// make every create differ from its preview. The created event's history row holds the time.
 /// </summary>
+[ReadPermission("webhooks.read")]
 public sealed class WebhookSubscription : AggregateRoot<WebhookSubscriptionId>
 {
     // EF only.

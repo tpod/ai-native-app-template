@@ -9,7 +9,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 /// Deliberately broken: enforces rules it does not list. Not part of <see cref="NoteFixture.Register"/>; the test that
 /// needs it adds it to <see cref="ActionRegistryOptions.Types"/> itself.
 /// </summary>
-[Action("fixture_seal_note_undeclared", "Test fixture: lock a note, enforcing rules the action does not declare (a handler bug).")]
+[Action("fixture_seal_note_undeclared", "Test fixture: lock a note, enforcing rules the action does not declare (a handler bug).", Permission = "notes.write")]
 public sealed class SealNoteUndeclared : IMutation<SealNoteInput, Note>, IGuardedByRules
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen];

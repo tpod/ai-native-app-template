@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Features.Projects;
 /// <param name="Status">Only projects in this status; null or omitted lists every project.</param>
 public sealed record ListProjectsInput(ProjectStatus? Status = null);
 
-[Query("list_projects", "List projects ordered by name, optionally filtered by status (active or archived).")]
+[Query("list_projects", "List projects ordered by name, optionally filtered by status (active or archived).", Permission = "projects.read")]
 public sealed class ListProjects : IQuery<ListProjectsInput, IReadOnlyList<ProjectSummaryDto>>
 {
     public async Task<OneOf<IReadOnlyList<ProjectSummaryDto>>> Run(ListProjectsInput input, ActionContext ctx)

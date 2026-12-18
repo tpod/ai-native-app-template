@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 public sealed record CreateNoteInput(string Text);
 
-[Action("fixture_create_note", "Test fixture: create a note with the given text.")]
+[Action("fixture_create_note", "Test fixture: create a note with the given text.", Permission = "notes.write")]
 public sealed class CreateNote : IMutation<CreateNoteInput, Note>
 {
     public Task<OneOf<Note, ValidationFailed>> Load(CreateNoteInput input, ActionContext ctx)

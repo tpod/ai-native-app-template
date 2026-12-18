@@ -19,7 +19,7 @@ public static class SilentNoteFixtures
     public static readonly Type[] Types = [typeof(TouchNoteSilently), typeof(EditNoteUnnamed)];
 }
 
-[Action("fixture_touch_note_silently", "Test fixture: change a note's text without raising an event (a handler bug).")]
+[Action("fixture_touch_note_silently", "Test fixture: change a note's text without raising an event (a handler bug).", Permission = "notes.write")]
 public sealed class TouchNoteSilently : IMutation<SilentNoteInput, Note>
 {
     public async Task<OneOf<Note, NoteNotFound>> Load(SilentNoteInput input, ActionContext ctx)
@@ -36,7 +36,7 @@ public sealed class TouchNoteSilently : IMutation<SilentNoteInput, Note>
     public object ToResult(Note target) => NoteDto.From(target);
 }
 
-[Action("fixture_edit_note_unnamed", "Test fixture: change a note's text and raise an event without [Event] (a domain bug).")]
+[Action("fixture_edit_note_unnamed", "Test fixture: change a note's text and raise an event without [Event] (a domain bug).", Permission = "notes.write")]
 public sealed class EditNoteUnnamed : IMutation<SilentNoteInput, Note>
 {
     public async Task<OneOf<Note, NoteNotFound>> Load(SilentNoteInput input, ActionContext ctx)

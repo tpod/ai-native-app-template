@@ -8,6 +8,7 @@ namespace AppTemplate.Domain.Users;
 /// A person or agent the app knows. The sign-in provider says who they are (<see cref="Logins"/>); the app says what
 /// they may do (<see cref="Roles"/>).
 /// </summary>
+[ReadPermission("users.read")]
 public sealed class User : AggregateRoot<UserId>
 {
     private readonly List<UserLogin> _logins = [];

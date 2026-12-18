@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record GetProjectInput(Guid ProjectId);
 
-[Query("get_project", "Get one project with its tasks.")]
+[Query("get_project", "Get one project with its tasks.", Permission = "projects.read")]
 public sealed class GetProject : IQuery<GetProjectInput, ProjectDto>
 {
     public async Task<OneOf<ProjectDto, ProjectNotFound>> Run(GetProjectInput input, ActionContext ctx)

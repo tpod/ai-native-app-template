@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record ArchiveProjectInput(Guid ProjectId);
 
-[Action("archive_project", "Archive a project. An archived project is read-only, and its name becomes free for a new project.", Destructive = true)]
+[Action("archive_project", "Archive a project. An archived project is read-only, and its name becomes free for a new project.", Destructive = true, Permission = "projects.write")]
 public sealed class ArchiveProject : IMutation<ArchiveProjectInput, Project>, ICheckRulesNow<Project>
 {
     public static IReadOnlyList<BusinessRule> Rules => [ProjectRules.ArchiveNeedsTasksDone];

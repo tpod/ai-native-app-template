@@ -20,7 +20,8 @@ public sealed record CreatedWebhookDto(Guid Id, string Url, IReadOnlyList<string
     "create_webhook_subscription",
     "Subscribe an HTTPS endpoint to committed events, by event name (see list_webhook_events) or [\"*\"] for all. Each event is POSTed as JSON, signed per Standard Webhooks. "
     + "The execute result contains the signing secret, shown only once: store it, or delete and recreate the subscription to get a new one. "
-    + "The operator must have allowed the URL's host; webhooks are off otherwise.")]
+    + "The operator must have allowed the URL's host; webhooks are off otherwise.",
+    Permission = "webhooks.manage")]
 public sealed class CreateWebhookSubscription(IOptions<WebhookOptions> options, EventCatalog catalog, WebhookSecrets secrets)
     : IMutation<CreateWebhookSubscriptionInput, WebhookSubscription>
 {

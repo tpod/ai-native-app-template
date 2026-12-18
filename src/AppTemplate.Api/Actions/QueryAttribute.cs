@@ -11,4 +11,7 @@ public sealed class QueryAttribute(string name, string description) : Attribute
     public string Name { get; } = name;
 
     public string Description { get; } = description;
+
+    /// <summary>Required: the permission a caller's roles must grant, as <c>&lt;area&gt;.&lt;verb&gt;</c>, e.g. <c>projects.read</c>. Startup fails without it.</summary>
+    public string? Permission { get; init; }
 }

@@ -5,6 +5,7 @@ using OneOf.Types;
 
 namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
+[ReadPermission("notes.read")]
 public sealed class Note : AggregateRoot<NoteId>
 {
     // EF only.
