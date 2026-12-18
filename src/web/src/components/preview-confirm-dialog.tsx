@@ -57,7 +57,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   const [open, setOpen] = useState(false)
   // Taken when the dialog opens: what was previewed is what executes, whatever the caller's fields do meanwhile.
   const [previewed, setPreviewed] = useState(input)
-  const [acknowledgement, setAcknowledgement] = useState(nothingAcknowledged)
+  // Ticks count only for the preview they were given on: any new preview, also an automatic refetch, needs them again.
+  const [ticked, setTicked] = useState<{ token?: string; value: Acknowledgement }>({ value: nothingAcknowledged })
   const queryClient = useQueryClient()
 
   // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview".
@@ -92,7 +93,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     setOpen(next)
     if (next) {
       setPreviewed(input)
-      setAcknowledgement(nothingAcknowledged)
+      setTicked({ value: nothingAcknowledged })
       execute.reset()
     }
   }
@@ -107,13 +108,16 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   const loading = preview.isFetching
   const notes = previewData?.warnings.filter((w) => !w.rule) ?? []
   const rules = previewData?.warnings.flatMap((w) => w.rule ?? []) ?? []
+  const token = previewData?.previewToken
+  const acknowledgement: Acknowledgement =
+    ticked.token === token ? ticked.value : { ...ticked.value, acknowledgedRules: [] }
+  const setAcknowledgement = (value: Acknowledgement) => setTicked({ token, value })
   const acknowledged =
     rules.length === 0 ||
     (acknowledgement.reason.trim() !== '' && rules.every((r) => acknowledgement.acknowledgedRules.includes(r.id)))
   const repreview = () => {
     execute.reset()
-    // The new preview may show other rules, or other facts, so each must be accepted again.
-    setAcknowledgement((a) => ({ ...a, acknowledgedRules: [] }))
+    // The new preview has a new token, so its rules must be ticked again.
     void preview.refetch()
   }
 
