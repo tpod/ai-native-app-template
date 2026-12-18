@@ -204,6 +204,16 @@ public sealed class SoftRuleTests : RuleTestBase
         (await Preview("fixture_sign_note_ignoring_block", new { noteId = id })).ShouldFailWith("internal.unexpected", HttpStatusCode.InternalServerError);
     }
 
+    /// <summary>Raising an event is an effect too, even when no stored value changes.</summary>
+    [Fact]
+    public async Task Preview_AggregateOnlyRaisesEventDespiteBrokenHardRule_FailsAsUnexpected()
+    {
+        var id = await CreateNote("draft one");
+        (await PreviewAndExecute("fixture_lock_note", new { noteId = id })).execute.ShouldSucceed();
+
+        (await Preview("fixture_sign_note_ignoring_block", new { noteId = id })).ShouldFailWith("internal.unexpected", HttpStatusCode.InternalServerError);
+    }
+
     [Fact]
     public async Task ListTools_OnlySoftGuardedExecute_TakesAcknowledgedRules()
     {

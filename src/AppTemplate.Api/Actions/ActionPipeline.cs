@@ -423,7 +423,10 @@ public sealed partial class ActionPipeline(
                 + "on that aggregate. Every method that changes state must raise an event so the change is recorded in history.");
         }
 
-        foreach (var root in changedRoots.Where(r => r.Entity.RuleFindings.Any(f => f is { IsBroken: true, Rule: HardRule })))
+        // Raising an event is an effect too (history, outbox), even when no stored value changed.
+        var affectedRoots = roots.Where(r => changedRoots.Any(c => ReferenceEquals(c.Entity, r.Entity))
+            || events.Any(e => ReferenceEquals(e.Root, r.Entity)));
+        foreach (var root in affectedRoots.Where(r => r.Entity.RuleFindings.Any(f => f is { IsBroken: true, Rule: HardRule })))
         {
             throw new InvalidOperationException(
                 $"Action '{action.Name}' changed {root.Metadata.ClrType.Name} {ChangeSetReader.KeyOf(root)} although it broke a hard business rule. "
