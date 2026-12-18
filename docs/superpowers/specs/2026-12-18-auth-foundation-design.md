@@ -1,6 +1,6 @@
 # Auth foundation: design
 
-Date: 2026-12-18. Status: draft for approval.
+Date: 2026-12-18. Status: approved.
 
 ## Intent
 
