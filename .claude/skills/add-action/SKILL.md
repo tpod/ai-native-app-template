@@ -53,7 +53,7 @@ Add `public sealed class <ActionClass>InputValidator : AbstractValidator<<Action
 
 ### 4. The action or query class
 
-One file per action in `src/AppTemplate.Api/Features/<Aggregate>/`, holding its input record and handler, both `public`. A mutation's input must not declare a `reason` property: `reason` is the optional execute field stored in history, and registration fails if an input shadows it.
+One file per action in `src/AppTemplate.Api/Features/<Aggregate>/`, holding its input record and handler, both `public`. A mutation's input must not declare a property named `reason` or `acknowledgedRules`: they are optional execute fields, and registration fails if an input shadows them. If someone outside the code decided when the action is allowed, add that as a business rule: `skill:add-business-rule`.
 
 **Mutation** (shape of `src/AppTemplate.Api/Features/Projects/RenameProject.cs`):
 

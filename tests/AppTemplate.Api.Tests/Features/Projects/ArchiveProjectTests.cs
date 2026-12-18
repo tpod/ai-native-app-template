@@ -53,6 +53,21 @@ public sealed class ArchiveProjectTests : ProjectTestBase
     }
 
     [Fact]
+    [Covers("archive_project", "project.archive_needs_tasks_done")]
+    public async Task Preview_OpenTask_IsBlockedUntilTheTaskIsDone()
+    {
+        var id = await CreateProject("Alpha");
+        var taskId = await AddTask(id, "Write docs");
+
+        var p = await Preview("archive_project", new { projectId = id });
+
+        p.ShouldFailWith("rule.blocked", HttpStatusCode.Conflict);
+        p.Body.GetProperty("details").GetProperty("rules")[0].GetProperty("id").GetString().ShouldBe("project.archive_needs_tasks_done");
+        await CompleteTask(id, taskId);
+        await ArchiveProject(id);
+    }
+
+    [Fact]
     [Covers("archive_project", "validation.failed")]
     public async Task Preview_EmptyId_ReturnsNotEmpty()
         => (await Preview("archive_project", new { projectId = Guid.Empty }))

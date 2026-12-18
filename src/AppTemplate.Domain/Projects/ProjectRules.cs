@@ -1,0 +1,38 @@
+using AppTemplate.Domain.Common.Rules;
+
+namespace AppTemplate.Domain.Projects;
+
+/// <summary>The business rules of the example. They are made up, and so are their sources.</summary>
+public static class ProjectRules
+{
+    private const string Owner = "Project office";
+
+    private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public static readonly HardRule ArchiveNeedsTasksDone = new()
+    {
+        Id = "project.archive_needs_tasks_done",
+        Statement = "A project with open tasks cannot be archived.",
+        Owner = Owner,
+        ValidFrom = Start,
+        Sources =
+        [
+            new(SourceType.InternalDecision, "Example decision 1", Link: null, SourceWeight.Binding, "The whole rule"),
+        ],
+    };
+
+    public const int OpenTaskLimit = 10;
+
+    public static readonly SoftRule OpenTasksLimit = new()
+    {
+        Id = "project.open_tasks_limit",
+        Statement = $"A project has at most {OpenTaskLimit} open tasks.",
+        Owner = Owner,
+        ValidFrom = Start,
+        Sources =
+        [
+            new(SourceType.InternalDecision, "Example decision 2", Link: null, SourceWeight.Binding, $"The number {OpenTaskLimit}"),
+            new(SourceType.IndustryCode, "Example planning guide", new Uri("https://example.com/planning-guide"), SourceWeight.Background, "Why a project limits its open tasks"),
+        ],
+    };
+}

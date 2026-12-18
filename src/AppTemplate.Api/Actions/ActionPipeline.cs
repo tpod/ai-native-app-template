@@ -8,6 +8,7 @@ using AppTemplate.Api.Actions.Validation;
 using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +55,12 @@ public sealed partial class ActionPipeline(
     /// <summary>The optional execute envelope field stored on history rows. Reserved: no input record may declare it.</summary>
     public const string ReasonProperty = "reason";
 
+    /// <summary>The execute envelope field that names the soft rules the caller overrides. Reserved like <see cref="ReasonProperty"/>.</summary>
+    public const string AcknowledgedRulesProperty = "acknowledgedRules";
+
+    public const string AcknowledgedRulesDescription =
+        "The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule.";
+
     private JsonSerializerOptions Json => jsonOptions.Value.SerializerOptions;
 
     /// <summary>
@@ -85,6 +92,7 @@ public sealed partial class ActionPipeline(
         var loaded = await action.LoadAsync!(handler, input, ctx);
         if (loaded.Index != 0)
         {
+            InspectRules(action, db, activity, loaded.Value);
             return (AppError)loaded.Value;
         }
 
@@ -95,6 +103,7 @@ public sealed partial class ActionPipeline(
         var summary = action.Summarize!(handler, target, input);
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return (AppError)applied.Value;
@@ -102,7 +111,7 @@ public sealed partial class ActionPipeline(
 
         var (changes, events, _) = ReadChangeSet(action, db);
         var sideEffects = SideEffects(events, await LoadWebhooksAsync(db, events, ct));
-        IReadOnlyList<PreviewWarning> warnings = [.. ctx.Warnings];
+        var warnings = Warnings(ctx, BrokenSoftRules(db));
         var expiresAt = time.GetUtcNow() + action.PreviewLifetime;
         var token = signer.Sign(new PreviewTokenPayload(
             action.Name,
@@ -152,6 +161,11 @@ public sealed partial class ActionPipeline(
             return badReason;
         }
 
+        if (ReadAcknowledgedRules(body).TryPickT1(out var badRules, out var acknowledged))
+        {
+            return badRules;
+        }
+
         var tokenText = body.TryGetProperty("previewToken", out var tokenElement) && tokenElement.ValueKind == JsonValueKind.String
             ? tokenElement.GetString()
             : null;
@@ -193,6 +207,7 @@ public sealed partial class ActionPipeline(
 
         if (loaded.Index != 0)
         {
+            InspectRules(action, db, activity, loaded.Value);
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)loaded.Value));
         }
 
@@ -203,6 +218,7 @@ public sealed partial class ActionPipeline(
         }
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
@@ -210,9 +226,18 @@ public sealed partial class ActionPipeline(
 
         // The hash ignores subscribers, so webhooks are loaded only once the change set is known to match.
         var (changes, events, changedRoots) = ReadChangeSet(action, db);
-        if (!string.Equals(ChangeSetHasher.Hash(changes, SideEffects(events, webhooks: []), ctx.Warnings), token.ChangesHash, StringComparison.Ordinal))
+        var softRules = BrokenSoftRules(db);
+        if (!string.Equals(ChangeSetHasher.Hash(changes, SideEffects(events, webhooks: []), Warnings(ctx, softRules)), token.ChangesHash, StringComparison.Ordinal))
         {
             return Stale(action, StaleReasons.ChangesDiffer, cause: null);
+        }
+
+        // After the hash check, so nobody acknowledges a rule the preview did not show.
+        var inProcess = caller.Channel == ActionCaller.InProcess.Channel;
+        if (softRules.Count > 0 && (inProcess || reason is null || softRules.Any(f => !acknowledged.Contains(f.Rule.Id))))
+        {
+            TagRules(activity, softRules);
+            return new RuleAcknowledgementRequired(softRules, inProcess);
         }
 
         // Every aggregate the execute changed gets a new Version, so its concurrency token guards the save and other
@@ -222,12 +247,24 @@ public sealed partial class ActionPipeline(
             root.IncrementVersion();
         }
 
+        // A rule subject the execute did not change keeps its Version, but the save still checks it: rewriting the same
+        // Version makes EF guard the row with its concurrency token, so a write to the subject after the rule check
+        // gives preview.stale (concurrent_write) instead of committing a decision made on old facts.
+        foreach (var subject in db.ChangeTracker.Entries<IAggregateRoot>()
+            .Where(e => e.State == EntityState.Unchanged && e.Entity.RuleFindings.Count > 0))
+        {
+            subject.Property(nameof(IAggregateRoot.Version)).IsModified = true;
+        }
+
         // History rows are added after the change set is read and hashed, so they never appear in a response,
         // and they commit in the same SaveChanges as the aggregate.
         if (changes.Count > 0 || events.Count > 0)
         {
-            var historyRows = HistoryRows(action, events, caller, reason).ToList();
+            var occurredAt = time.GetUtcNow();
+            var executionId = Guid.CreateVersion7();
+            var historyRows = HistoryRows(action, events, caller, reason, occurredAt, executionId).ToList();
             db.History.AddRange(historyRows);
+            db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Rule.Statement, f.Message, occurredAt)));
 
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
@@ -366,8 +403,8 @@ public sealed partial class ActionPipeline(
     /// every aggregate root that owns at least one change: these are the roots whose <c>Version</c> the execute bumps.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// An event has no <c>[Event]</c>, an aggregate changed without raising an event of its own, or a change has no
-    /// tracked owning root. All are programming errors: history must be a complete record, so the call fails as
+    /// An event has no <c>[Event]</c>, an aggregate changed without raising an event of its own or despite a broken hard
+    /// rule, or a change has no tracked owning root. All are programming errors: history must be a complete record, so the call fails as
     /// <c>internal.unexpected</c> and nothing commits.
     /// </exception>
     private static (IReadOnlyList<Change> Changes, IReadOnlyList<RaisedEvent> Events, IReadOnlyList<IAggregateRoot> ChangedRoots)
@@ -393,6 +430,16 @@ public sealed partial class ActionPipeline(
             throw new InvalidOperationException(
                 $"Action '{action.Name}' changed {root.Metadata.ClrType.Name} {ChangeSetReader.KeyOf(root)} without raising a domain event "
                 + "on that aggregate. Every method that changes state must raise an event so the change is recorded in history.");
+        }
+
+        // Raising an event is an effect too (history, outbox), even when no stored value changed.
+        var affectedRoots = roots.Where(r => changedRoots.Any(c => ReferenceEquals(c.Entity, r.Entity))
+            || events.Any(e => ReferenceEquals(e.Root, r.Entity)));
+        foreach (var root in affectedRoots.Where(r => r.Entity.RuleFindings.Any(f => f is { IsBroken: true, Rule: HardRule })))
+        {
+            throw new InvalidOperationException(
+                $"Action '{action.Name}' changed {root.Metadata.ClrType.Name} {ChangeSetReader.KeyOf(root)} although it broke a hard business rule. "
+                + "The aggregate method must return what Enforce returns before it changes state.");
         }
 
         return (changes, events, [.. changedRoots.Select(r => r.Entity)]);
@@ -456,10 +503,9 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>One history row per raised event, all sharing the execute's time and execution id.</summary>
-    private IEnumerable<HistoryEntry> HistoryRows(ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason)
+    private IEnumerable<HistoryEntry> HistoryRows(
+        ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
     {
-        var occurredAt = time.GetUtcNow();
-        var executionId = Guid.CreateVersion7();
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
         {
@@ -505,6 +551,22 @@ public sealed partial class ActionPipeline(
         }
 
         return reason.Length == 0 ? null : reason;
+    }
+
+    /// <summary>The optional <c>acknowledgedRules</c> envelope field; absent and JSON null mean none. Ids of rules that are not broken are ignored.</summary>
+    private static OneOf<HashSet<string>, AppError> ReadAcknowledgedRules(JsonElement body)
+    {
+        if (!body.TryGetProperty(AcknowledgedRulesProperty, out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return new HashSet<string>();
+        }
+
+        if (element.ValueKind != JsonValueKind.Array || element.EnumerateArray().Any(e => e.ValueKind != JsonValueKind.String))
+        {
+            return new RequestMalformed($"The optional '{AcknowledgedRulesProperty}' must be a list of rule ids.", $"$.{AcknowledgedRulesProperty}");
+        }
+
+        return element.EnumerateArray().Select(e => e.GetString()!).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>A domain event together with the tracked root that raised it.</summary>
@@ -581,7 +643,45 @@ public sealed partial class ActionPipeline(
         activity.SetTag(ActionTelemetry.TagAggregateId, ChangeSetReader.KeyOf(entry));
     }
 
-    private static object CauseOf(AppError error) => new { code = error.Code, message = error.Message };
+    /// <summary>
+    /// Checks that the action declares every business rule its aggregates enforced, broken or not, and tags the span
+    /// with the rules that blocked the call.
+    /// </summary>
+    /// <param name="outcome">The value <c>Load</c> or <c>Apply</c> returned.</param>
+    /// <exception cref="InvalidOperationException">
+    /// An enforced rule is missing from <see cref="IGuardedByRules.Rules"/>. A programming error: the catalogue and the
+    /// coverage tests would not know that the rule guards this action.
+    /// </exception>
+    private static void InspectRules(ActionDescriptor action, AppDbContext db, Activity? activity, object outcome)
+    {
+        var blocked = (outcome as RuleBlocked)?.Findings ?? [];
+        var undeclared = db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Concat(blocked)
+            .Select(f => f.Rule).Distinct().Except(action.Rules).Select(r => r.Id).ToList();
+        if (undeclared.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Action '{action.Name}' enforced business rules it does not declare: {string.Join(", ", undeclared)}. "
+                + $"List them in {action.HandlerType.Name}.{nameof(IGuardedByRules.Rules)}.");
+        }
+
+        if (blocked.Count > 0)
+        {
+            TagRules(activity, blocked);
+        }
+    }
+
+    private static void TagRules(Activity? activity, IReadOnlyList<RuleFinding> findings)
+        => activity?.SetTag(ActionTelemetry.TagRuleId, string.Join(',', findings.Select(f => f.Rule.Id).Distinct(StringComparer.Ordinal)));
+
+    /// <summary>The soft rules the tracked aggregates found broken, in the order they were enforced.</summary>
+    private static List<RuleFinding> BrokenSoftRules(AppDbContext db)
+        => [.. db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Where(f => f is { IsBroken: true, Rule: SoftRule })];
+
+    /// <summary>The handler's notes, then one warning per broken soft rule. The token binds them, so execute sees the same rules.</summary>
+    private static IReadOnlyList<PreviewWarning> Warnings(ActionContext ctx, IReadOnlyList<RuleFinding> softRules)
+        => [.. ctx.Warnings, .. softRules.Select(f => new PreviewWarning(f.Rule.Id, f.Message, BrokenRule.From(f)))];
+
+    private static object CauseOf(AppError error) => new { code = error.Code, message = error.Message, details = error.Details };
 
     private PreviewStale Stale(ActionDescriptor action, string reason, object? cause)
     {

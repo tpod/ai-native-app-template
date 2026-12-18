@@ -1,4 +1,6 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 
 namespace AppTemplate.Api.Mcp;
 
@@ -26,9 +28,15 @@ public static class ToolDescriptions
             parts.Add($"Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for {d.Name}.");
         }
 
-        if (d.ErrorCodes.Count > 0)
+        if (d.Rules.Count > 0)
         {
-            parts.Add($"Possible error codes: {string.Join(", ", d.ErrorCodes)}.");
+            parts.Add($"Business rules: {string.Join(" ", d.Rules.Select(Describe))} list_rules shows their sources.");
+        }
+
+        var codes = d.ErrorCodes.Where(c => isExecute || c != ErrorMetadata.For(typeof(RuleAcknowledgementRequired)).Code).ToList();
+        if (codes.Count > 0)
+        {
+            parts.Add($"Possible error codes: {string.Join(", ", codes)}.");
         }
 
         if (isExecute)
@@ -38,4 +46,7 @@ public static class ToolDescriptions
 
         return string.Join(" ", parts);
     }
+
+    private static string Describe(BusinessRule rule)
+        => $"{rule.Id} ({(rule is SoftRule ? "soft, needs acknowledgedRules and a reason" : "hard, blocks")}): {rule.Statement}";
 }

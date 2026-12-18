@@ -22,6 +22,9 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     /// <summary>Append-only business history. Only the action pipeline adds rows.</summary>
     public DbSet<HistoryEntry> History => Set<HistoryEntry>();
 
+    /// <summary>The soft rules overridden by committed executes. Append-only, like <see cref="History"/>.</summary>
+    public DbSet<RuleOverride> RuleOverrides => Set<RuleOverride>();
+
     /// <summary>Outbox delivery rows. The pipeline adds them; only <c>OutboxStore</c> changes them afterwards.</summary>
     public DbSet<OutboxDelivery> OutboxDeliveries => Set<OutboxDelivery>();
 

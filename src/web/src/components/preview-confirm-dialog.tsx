@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import {
   executeAction,
   previewAction,
+  type Acknowledgement,
   type ActionInput,
   type ActionName,
   type PreviewInput,
@@ -12,6 +13,7 @@ import {
 } from '@/api/actions'
 import type { components } from '@/api/schema'
 import { ProblemAlert } from '@/components/problem-alert'
+import { RuleAcknowledgement } from '@/components/rule-acknowledgement'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -36,6 +38,8 @@ type Props<N extends ActionName & PreviewName> = {
 
 type Preview = components['schemas']['PreviewResponse']
 
+const nothingAcknowledged: Acknowledgement = { acknowledgedRules: [], reason: '' }
+
 const show = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v))
 
 /**
@@ -53,6 +57,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   const [open, setOpen] = useState(false)
   // Taken when the dialog opens: what was previewed is what executes, whatever the caller's fields do meanwhile.
   const [previewed, setPreviewed] = useState(input)
+  // Ticks count only for the preview they were given on: any new preview, also an automatic refetch, needs them again.
+  const [ticked, setTicked] = useState<{ token?: string; value: Acknowledgement }>({ value: nothingAcknowledged })
   const queryClient = useQueryClient()
 
   // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview".
@@ -67,7 +73,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   })
 
   const execute = useMutation({
-    mutationFn: (token: string) => executeAction(action, previewed, token),
+    mutationFn: (token: string) => executeAction(action, previewed, token, rules.length > 0 ? acknowledgement : undefined),
     onSuccess: async (result) => {
       if ('problem' in result) return
       // First: a refetch below may unmount the caller, and a result can hold something shown only once.
@@ -87,6 +93,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     setOpen(next)
     if (next) {
       setPreviewed(input)
+      setTicked({ value: nothingAcknowledged })
       execute.reset()
     }
   }
@@ -99,8 +106,18 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     (preview.error ? networkProblem(preview.error) : undefined) ??
     (execute.error ? networkProblem(execute.error) : undefined)
   const loading = preview.isFetching
+  const notes = previewData?.warnings.filter((w) => !w.rule) ?? []
+  const rules = previewData?.warnings.flatMap((w) => w.rule ?? []) ?? []
+  const token = previewData?.previewToken
+  const acknowledgement: Acknowledgement =
+    ticked.token === token ? ticked.value : { ...ticked.value, acknowledgedRules: [] }
+  const setAcknowledgement = (value: Acknowledgement) => setTicked({ token, value })
+  const acknowledged =
+    rules.length === 0 ||
+    (acknowledgement.reason.trim() !== '' && rules.every((r) => acknowledgement.acknowledgedRules.includes(r.id)))
   const repreview = () => {
     execute.reset()
+    // The new preview has a new token, so its rules must be ticked again.
     void preview.refetch()
   }
 
@@ -163,16 +180,17 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
                 </ul>
               </div>
             )}
-            {previewData.warnings.length > 0 && (
+            {notes.length > 0 && (
               <div>
                 <p className="font-medium text-destructive">Warnings</p>
                 <ul className="list-disc pl-5">
-                  {previewData.warnings.map((w) => (
+                  {notes.map((w) => (
                     <li key={w.code}>{w.message}</li>
                   ))}
                 </ul>
               </div>
             )}
+            {rules.length > 0 && <RuleAcknowledgement rules={rules} value={acknowledgement} onChange={setAcknowledgement} />}
           </div>
         )}
 
@@ -183,7 +201,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
           {!problem && (
             <Button
               variant={destructive ? 'destructive' : 'default'}
-              disabled={loading || !previewData || execute.isPending}
+              disabled={loading || !previewData || !acknowledged || execute.isPending}
               onClick={() => previewData && execute.mutate(previewData.previewToken)}
             >
               {execute.isPending ? 'Working…' : 'Confirm'}

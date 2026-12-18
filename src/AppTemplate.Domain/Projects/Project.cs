@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
 
@@ -60,12 +61,25 @@ public sealed class Project : AggregateRoot<ProjectId>
         return new Success();
     }
 
-    public OneOf<Success, ProjectIsArchived> AddTask(TaskItemId id, TaskTitle title)
+    /// <summary>The business rules that guard <see cref="AddTask"/>, evaluated now.</summary>
+    public RuleCheck CheckAddTask(DateTimeOffset now)
+    {
+        var open = _tasks.Count(t => !t.Done);
+        return RuleCheck.Of(ProjectRules.OpenTasksLimit.When(
+            now,
+            broken: open >= ProjectRules.OpenTaskLimit,
+            $"Project '{Name.Value}' already has {open} open tasks.",
+            "Complete an open task first; get_project lists them and complete_task completes one."));
+    }
+
+    public OneOf<Success, ProjectIsArchived> AddTask(TaskItemId id, TaskTitle title, DateTimeOffset now)
     {
         if (Status == ProjectStatus.Archived)
         {
             return new ProjectIsArchived(Id);
         }
+
+        Enforce(CheckAddTask(now)); // only soft rules, so it never blocks; the caller gets a warning to acknowledge
 
         _tasks.Add(new TaskItem(id, title));
         Raise(new TaskAdded(Id.Value, id.Value, title.Value));
@@ -95,11 +109,27 @@ public sealed class Project : AggregateRoot<ProjectId>
         return new Success();
     }
 
-    public OneOf<Success, ProjectIsArchived> Archive()
+    /// <summary>The business rules that guard <see cref="Archive"/>, evaluated now.</summary>
+    public RuleCheck CheckArchive(DateTimeOffset now)
+    {
+        var open = _tasks.Count(t => !t.Done);
+        return RuleCheck.Of(ProjectRules.ArchiveNeedsTasksDone.When(
+            now,
+            broken: open > 0,
+            $"Project '{Name.Value}' has {open} open task(s).",
+            "Complete the open tasks first; get_project lists them and complete_task completes one."));
+    }
+
+    public OneOf<Success, ProjectIsArchived, RuleBlocked> Archive(DateTimeOffset now)
     {
         if (Status == ProjectStatus.Archived)
         {
             return new ProjectIsArchived(Id);
+        }
+
+        if (Enforce(CheckArchive(now)) is { } blocked)
+        {
+            return blocked;
         }
 
         Status = ProjectStatus.Archived;

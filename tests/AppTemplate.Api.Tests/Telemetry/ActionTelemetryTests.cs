@@ -120,6 +120,8 @@ public sealed class ActionTelemetryTests : ApiTestBase
             {
                 "fixture_create_note" => new { text = "hi" },
                 "fixture_edit_note" => new { noteId, text = "edited" },
+                // "fixture_lock_note" sorts first and locks the seed note, so seal another one.
+                "fixture_seal_note" or "fixture_sign_note" => new { noteId = IdFromChanges(await CreateNote("other")) },
                 "fixture_lock_note" => new { noteId },
                 "fixture_get_note" => new { noteId },
                 "fixture_list_notes" => new { },

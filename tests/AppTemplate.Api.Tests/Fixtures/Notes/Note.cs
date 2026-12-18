@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
 
@@ -51,6 +52,80 @@ public sealed class Note : AggregateRoot<NoteId>
             return new NoteLocked(Id);
         }
 
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    /// <summary>The rules that depend only on the note.</summary>
+    public IReadOnlyList<RuleFinding> CheckSeal(DateTimeOffset now) =>
+    [
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first."),
+        NoteRules.FebruaryFreeze.When(now, broken: true,
+            "Sealing is frozen in February 2026.", "Wait until the freeze ends.", NoteRules.FebruaryFreeze.ValidTo),
+    ];
+
+    public RuleCheck CheckSeal(DateTimeOffset now, string? label) => RuleCheck.Of(
+    [
+        .. CheckSeal(now),
+        NoteRules.ReservedLabelIsNotUsed.When(now, label == NoteRules.ReservedLabel,
+            $"The label '{label}' is reserved.", "Choose another label."),
+    ]);
+
+    /// <summary>Locks the note, guarded by <see cref="NoteRules"/>.</summary>
+    public OneOf<Success, NoteLocked, RuleBlocked> Seal(DateTimeOffset now, string? label)
+    {
+        if (Locked)
+        {
+            return new NoteLocked(Id);
+        }
+
+        if (Enforce(CheckSeal(now, label)) is { } blocked)
+        {
+            return blocked;
+        }
+
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    public RuleCheck CheckSign(DateTimeOffset now) => RuleCheck.Of(
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first."),
+        NoteRules.LongNotesWait.When(now, Text.Value.Length > NoteRules.LongNoteLength,
+            $"Note {Id.Value} has {Text.Value.Length} characters.", "Shorten the text."),
+        NoteRules.AprilPause.When(now, broken: true,
+            "Signing is paused in April 2026.", "Wait until the pause ends.", NoteRules.AprilPause.ValidTo));
+
+    /// <summary>Locks the note, guarded by two soft rules and one hard rule.</summary>
+    public OneOf<Success, NoteLocked, RuleBlocked> Sign(DateTimeOffset now)
+    {
+        if (Locked)
+        {
+            return new NoteLocked(Id);
+        }
+
+        if (Enforce(CheckSign(now)) is { } blocked)
+        {
+            return blocked;
+        }
+
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    /// <summary>Enforces the draft rule on this note without changing it, for an action that changes another note.</summary>
+    internal RuleBlocked? EnforceNotDraft(DateTimeOffset now) => Enforce(RuleCheck.Of(
+        NoteRules.DraftsStayOpen.When(now, Text.Value.StartsWith("draft", StringComparison.Ordinal),
+            $"Note {Id.Value} is a draft.", "Edit the text first.")));
+
+    /// <summary>Deliberately broken: ignores the block <c>Enforce</c> returns (see SignNoteIgnoringBlock).</summary>
+    internal OneOf<Success, NoteLocked, RuleBlocked> SignIgnoringBlock(DateTimeOffset now)
+    {
+        Enforce(CheckSign(now));
         Locked = true;
         Raise(new NoteLockApplied(Id.Value));
         return new Success();

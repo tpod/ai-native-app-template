@@ -23,12 +23,14 @@ src/
   AppTemplate.ServiceDefaults/  # OpenTelemetry, health checks, resilience
   AppTemplate.Domain/           # aggregates, entities, value objects, errors, events. References only OneOf
     Common/                     # AggregateRoot, AppError, ErrorAttribute, IValueObject, IDomainEvent, ValidationFailed
+    Common/Rules/               # business rules: HardRule, SoftRule, RuleSource, RuleCheck, RuleBlocked
     Projects/                   # the example aggregate (remove with skill:remove-example)
     Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
     Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
+    Features/Rules/             # list_rules: the business rule catalogue; check_rules: what applies now
     Features/Webhooks/          # create, delete and list webhook subscriptions
     Data/                       # AppDbContext, EF configurations, ValueObjectConventions, Migrations/
     Mcp/                        # MCP wiring and server instructions; tools are generated from the registry
@@ -54,13 +56,14 @@ tests/
 8. **Behavior lives on the aggregate.** No public setters. Actions load data, including DB-dependent checks such as uniqueness, and pass it into the domain method. Every method that changes state raises a domain event with `[Event("<aggregate>.<verb>", 1)]`; a change without one fails as `internal.unexpected`.
 9. **Changing an action's input, output or error codes changes an MCP contract.** Follow `skill:change-action-contract`.
 10. **Every state change goes through an action.** Imports, scheduled jobs and admin tasks call an action through `ActionRunner`. They never change aggregates or call `SaveChanges` themselves. This is what keeps history, validation, stale checks and telemetry complete. A new project containing state-changing code must be added to `StateChangeTests`.
+11. **A business rule is declared once, with its source.** When someone outside the code decided it, it is a `HardRule` (blocks) or `SoftRule` (warns) in `<Aggregate>Rules.cs`, enforced by the aggregate and listed by the action. See "Business rules" and `skill:add-business-rule`.
 
-`tests/AppTemplate.Architecture.Tests` enforces these mechanically. It bans `ValidationException`, Mediator, MediatR, any `Result`/`Result<T>` type (including `OneOf.Types.Result`) and the EF InMemory provider. It also requires `IAggregateRoot.Version` to be a concurrency token, and checks layering, error codes, `[Event]` names, `[Covers]` coverage and that only `ActionPipeline` saves (`StateChangeTests`).
+`tests/AppTemplate.Architecture.Tests` enforces these mechanically. It bans `ValidationException`, Mediator, MediatR, any `Result`/`Result<T>` type (including `OneOf.Types.Result`) and the EF InMemory provider. It also requires `IAggregateRoot.Version` to be a concurrency token, and checks layering, error codes, `[Event]` names, `[Covers]` coverage, that every business rule has a source and guards an action (`BusinessRuleTests`), and that only `ActionPipeline` saves (`StateChangeTests`).
 
 **Test rules** (details in `.claude/rules/testing.md`):
 
 - Mark coverage with `[Covers("rename_project", "project.name_taken")]` or `[Covers("rename_project", Case.HappyPath)]` / `Case.Stale`. `Case` is globally aliased in `tests/AppTemplate.Api.Tests/GlobalUsings.cs` (Shouldly has its own `Case`).
-- `CoverageTests` fails unless every action has HappyPath, every declared error code (including `validation.failed` when a validator exists) and, for mutations, Stale.
+- `CoverageTests` fails unless every action has HappyPath, every declared error code (including `validation.failed` when a validator exists), every business rule by its id and, for mutations, Stale.
 - Shouldly only, names `Method_State_Expected`, and pass `TestContext.Current.CancellationToken` where the analyzer asks.
 - Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes` and never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
 
@@ -86,6 +89,7 @@ Skill map:
 | New action or query | `skill:add-action` |
 | New aggregate root | `skill:add-aggregate` |
 | Value objects, domain errors, events | `skill:domain-modeling` |
+| Business rules with a source | `skill:add-business-rule` |
 | EF mapping, migrations | `skill:ef-core` |
 | Tests first, `[Covers]` | `skill:tdd` |
 | Change an action's input, output or error codes | `skill:change-action-contract` |
@@ -106,7 +110,19 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 - A no-op mutation previews empty `changes` and does not bump `Version`.
 - An action may change several aggregates in one execute (prefer one; use more only when one rule spans them). Each changed aggregate gets a new `Version` and must raise its own event, or the call fails as `internal.unexpected`. A change to a child entity counts against the root it belongs to.
 - The UI follows the same flow through `<PreviewConfirmDialog>`.
-- Execute accepts an optional `reason` (string, at most 500 characters) beside `previewToken`. It is stored in history and not bound by the token. No input record may declare a `reason` property.
+- Execute accepts an optional `reason` (string, at most 500 characters) beside `previewToken`. It is stored in history and not bound by the token. An action with soft rules also accepts `acknowledgedRules` (see "Business rules"). No input record may declare a property named `reason` or `acknowledgedRules`.
+
+## Business rules
+
+A rule is something a person or an authority outside the code decided, with a source that can be named. Ordinary failures (a missing id, a format, a finished state) stay `AppError`s.
+
+- **Declared once** in the Domain as a `static readonly` field with id, statement, owner, validity and sources. Each source has a type, a weight and what it establishes, so an internal number is never shown as law. `list_rules` is the catalogue.
+- **Hard rules block**, and nobody can override them. The aggregate evaluates them in one check method and calls `Enforce` before it changes state, so every caller meets the same rule. The error is always `rule.blocked` (409); `details.rules[]` holds each broken rule with its sources, and `details.retryAfter` when it stops applying, if known.
+- **Soft rules warn**, and a caller can override them. The preview's warning carries the `rule`; execute then needs its id in `acknowledgedRules` plus a `reason`, or it fails with `rule.acknowledgement_required` (409, the same token still works). An agent asks the user first. In-process code can never override: `ActionRunner` returns the error with `RetryAfter`, and the caller waits or leaves it to a person. Each override is stored in `RuleOverrides` with the change, and `get_history` shows it as `overriddenRules`.
+- **Listed by the action** through `IGuardedByRules.Rules`, which feeds the tool description and the catalogue. Enforcing a rule the action does not list fails as `internal.unexpected`.
+- **What applies now** is answered by `check_rules` (`aggregateType`, `aggregateId`): each rule of each guarded action as `broken`, `ok`, `not_in_force` or `depends_on_input`. The action implements `ICheckRulesNow<TSubject>`, which calls the same aggregate check. It covers business rules only, so it never says that an action is allowed; preview stays the authority.
+- **Shown** in the web app's `/rules` page, from `list_rules`. The `rule.id` span tag finds the calls a rule stopped.
+- The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`. The save also checks the `Version` of each aggregate a rule was checked on, changed or not, so a write to it after the check gives reason `concurrent_write`.
 
 ## History
 
@@ -139,7 +155,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 - Codes match `^[a-z_]+\.[a-z_]+$` and are unique. Status comes from `ErrorKind`: Validation 422, NotFound 404, Conflict 409, Precondition 409, BadRequest 400, Forbidden 403, Unexpected 500.
 - `validation.failed` lists `details.fields[]` with `{ field, code, message, suggestion }`. Field codes come from the VO error (`project_name.too_long`) or `.WithErrorCode`.
 - A good `suggestion` is the next step an agent can take, and names a tool when one helps: "Choose a different name; list_projects shows existing names." It never just restates the error.
-- Framework codes: `request.malformed`, `request.not_found`, `request.forbidden_origin`, `internal.unexpected`, `preview.token_invalid`, `preview.token_mismatch`, `preview.expired`, `preview.stale`, `preview.already_executed`.
+- Framework codes: `request.malformed`, `request.not_found`, `request.forbidden_origin`, `internal.unexpected`, `preview.token_invalid`, `preview.token_mismatch`, `preview.expired`, `preview.stale`, `preview.already_executed`, `rule.acknowledgement_required`.
 
 ## Security
 
@@ -171,7 +187,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 Debug in this order (`skill:investigate`): error `code` → `traceId` → trace and logs in the Aspire dashboard or the `aspire` MCP server → the failing test's output. When an aggregate is in an unexpected state, start with `get_history`: it is the durable record, and each row's `traceId` leads to the trace while it is retained.
 
-- Every action phase is a span named `action {name} {phase}` (phase `preview`, `execute` or `query`) on the `AppTemplate.Actions` ActivitySource. Tags: `action.name`, `action.phase`, `action.outcome` (`success` or the error code), `aggregate.type`, `aggregate.id`, `preview.stale_reason`. The `AppTemplate.Actions` Meter counts calls and durations.
+- Every action phase is a span named `action {name} {phase}` (phase `preview`, `execute` or `query`) on the `AppTemplate.Actions` ActivitySource. Tags: `action.name`, `action.phase`, `action.outcome` (`success` or the error code), `aggregate.type`, `aggregate.id`, `preview.stale_reason`, `rule.id` (the business rules that stopped the call). The `AppTemplate.Actions` Meter counts calls and durations.
 - Integration tests write each request's spans and response body to the test output, shown when a test fails.
 - The app's own MCP server (`app` in `.mcp.json`) lets you try a feature as a runtime agent would, once the AppHost is running.
 

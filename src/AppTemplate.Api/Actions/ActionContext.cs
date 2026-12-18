@@ -1,9 +1,12 @@
 using AppTemplate.Api.Data;
+using AppTemplate.Domain.Common.Rules;
 
 namespace AppTemplate.Api.Actions;
 
 /// <summary>A non-blocking note attached to a preview, such as "this project already has 90 tasks".</summary>
-public sealed record PreviewWarning(string Code, string Message);
+/// <param name="Code">A stable code; the rule's id when <paramref name="Rule"/> is set.</param>
+/// <param name="Rule">The broken soft rule. Execute then needs its id in <c>acknowledgedRules</c> and a <c>reason</c>.</param>
+public sealed record PreviewWarning(string Code, string Message, BrokenRule? Rule = null);
 
 /// <summary>
 /// Per-call services handed to <c>Load</c>, <c>Apply</c> and <c>Run</c>. One instance per preview, execute or query.

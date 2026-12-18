@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["add_task"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed. */
         post: operations["preview_add_task"];
         delete?: never;
         options?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Possible error codes: project.archived, project.not_found, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["archive_project"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
         post: operations["preview_archive_project"];
         delete?: never;
         options?: never;
@@ -242,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/check_rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority. Possible error codes: history.unknown_aggregate_type, rule.subject_not_found. */
+        post: operations["check_rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/get_history": {
         parameters: {
             query?: never;
@@ -251,7 +268,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed. */
+        /** @description Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: history.unknown_aggregate_type, validation.failed. */
         post: operations["get_history"];
         delete?: never;
         options?: never;
@@ -310,6 +327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
+        post: operations["list_rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_webhook_events": {
         parameters: {
             query?: never;
@@ -348,6 +382,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActionRulesDto: {
+            action: string;
+            rules: components["schemas"]["RuleStateDto"][];
+        };
         AddTaskInput: {
             /** Format: uuid */
             projectId: string;
@@ -357,6 +395,17 @@ export interface components {
             /** Format: uuid */
             projectId: string;
         };
+        BrokenRule: {
+            id: string;
+            message: string;
+            owner: string;
+            /** Format: date-time */
+            retryAfter: null | string;
+            sources: components["schemas"]["RuleSource"][];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            suggestion: string;
+        };
         Change: {
             after: null | components["schemas"]["JsonNode"];
             before: null | components["schemas"]["JsonNode"];
@@ -364,6 +413,16 @@ export interface components {
             field: string;
             id: string;
             op: string;
+        };
+        CheckRulesInput: {
+            /** Format: uuid */
+            aggregateId: string;
+            aggregateType: string;
+        };
+        CheckRulesResult: {
+            actions: components["schemas"]["ActionRulesDto"][];
+            /** Format: date-time */
+            checkedAt: string;
         };
         CompleteTaskInput: {
             /** Format: uuid */
@@ -417,6 +476,7 @@ export interface components {
             id: number | string;
             /** Format: date-time */
             occurredAt: string;
+            overriddenRules: components["schemas"]["OverriddenRuleDto"][];
             payload: components["schemas"]["JsonElement"];
             reason: null | string;
             traceId: null | string;
@@ -435,6 +495,10 @@ export interface components {
         };
         ListProjectsInput: {
             status?: null | components["schemas"]["ProjectStatus"];
+        };
+        ListRulesInput: {
+            action?: null | string;
+            search?: null | string;
         };
         ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
@@ -460,6 +524,11 @@ export interface components {
         };
         /** @enum {unknown} */
         OutboxStatus: "pending" | "in_flight" | "done" | "dead";
+        OverriddenRuleDto: {
+            id: string;
+            message: string;
+            statement: string;
+        };
         PreviewResponse: {
             action: string;
             changes: components["schemas"]["Change"][];
@@ -473,6 +542,7 @@ export interface components {
         PreviewWarning: {
             code: string;
             message: string;
+            rule?: null | components["schemas"]["BrokenRule"];
         };
         ProblemDetails: {
             /** @description Stable machine-readable error code, for example validation.failed or preview.stale. */
@@ -516,12 +586,52 @@ export interface components {
             /** Format: uuid */
             projectId: string;
         };
+        RuleDto: {
+            actions: string[];
+            id: string;
+            inForce: boolean;
+            owner: string;
+            sources: components["schemas"]["RuleSource"][];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: null | string;
+        };
+        RuleSource: {
+            establishes: string;
+            /** Format: uri */
+            link: null | string;
+            reference: string;
+            type: components["schemas"]["SourceType"];
+            weight: components["schemas"]["SourceWeight"];
+        };
+        /** @enum {unknown} */
+        RuleState: "broken" | "ok" | "not_in_force" | "depends_on_input";
+        RuleStateDto: {
+            id: string;
+            message: null | string;
+            /** Format: date-time */
+            retryAfter: null | string;
+            sources: components["schemas"]["RuleSource"][];
+            state: components["schemas"]["RuleState"];
+            statement: string;
+            strength: components["schemas"]["RuleStrength"];
+            suggestion: null | string;
+        };
+        /** @enum {unknown} */
+        RuleStrength: "hard" | "soft";
         SideEffect: {
             event: string;
             eventType: string;
             payload: components["schemas"]["JsonNode"];
             subscribers: string[];
         };
+        /** @enum {unknown} */
+        SourceType: "law" | "regulation" | "authority_decision" | "industry_code" | "contract" | "internal_decision";
+        /** @enum {unknown} */
+        SourceWeight: "binding" | "guiding" | "background";
         TaskItemDto: {
             done: boolean;
             /** Format: uuid */
@@ -555,6 +665,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AddTaskInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
                     /** @description Token from the matching preview operation; authorizes this execute. */
                     previewToken: string;
                     /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
@@ -590,7 +702,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -733,7 +845,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -802,7 +914,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: project.archived. */
+            /** @description Possible codes: project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1519,6 +1631,57 @@ export interface operations {
             };
         };
     };
+    check_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckRulesResult"];
+                };
+            };
+            /** @description Possible codes: history.unknown_aggregate_type, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: rule.subject_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     get_history: {
         parameters: {
             query?: never;
@@ -1714,6 +1877,48 @@ export interface operations {
             };
             /** @description Possible codes: validation.failed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

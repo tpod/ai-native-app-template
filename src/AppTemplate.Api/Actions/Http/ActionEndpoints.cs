@@ -53,7 +53,7 @@ public static class ActionEndpoints
             .Produces(StatusCodes.Status200OK, success, "application/json");
 
         var errors = ActionErrorResponses.For(action, isExecute: action.Kind == ActionKind.Mutation && operationId == action.Name);
-        route.WithMetadata(errors);
+        route.WithMetadata(errors, action);
         foreach (var status in errors.CodesByStatus.Keys)
         {
             route.ProducesProblem(status);

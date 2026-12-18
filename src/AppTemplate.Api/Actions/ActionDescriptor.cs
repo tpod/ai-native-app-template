@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
 using OneOf;
 
 namespace AppTemplate.Api.Actions;
@@ -33,14 +34,28 @@ public sealed record ActionDescriptor(
     bool Destructive,
     TimeSpan PreviewLifetime)
 {
+    /// <summary>The business rules that guard a mutation, from <see cref="IGuardedByRules"/>; empty for every other action.</summary>
+    public IReadOnlyList<BusinessRule> Rules { get; init; } = [];
+
+    /// <summary>The aggregate <c>check_rules</c> is asked about: the subject of <see cref="ICheckRulesNow{TSubject}"/>, otherwise <see cref="AggregateType"/>.</summary>
+    public Type? RuleSubject { get; init; } = AggregateType;
+
+    /// <summary>Calls <see cref="ICheckRulesNow{TSubject}.CheckNow"/> as (handler, subjectId, ctx); null when the handler does not implement it.</summary>
+    internal Func<object, Guid, ActionContext, Task<RuleCheck?>>? CheckNowAsync { get; init; }
+
+    /// <summary>True when a caller may have to acknowledge a broken soft rule to execute the action.</summary>
+    public bool HasSoftRules => Rules.Any(r => r is SoftRule);
+
     /// <summary>
     /// Every error code the action can return: the codes of <see cref="ErrorTypes"/>, plus <c>validation.failed</c>
-    /// when <see cref="HasValidator"/>. Distinct and sorted ordinally. Framework errors such as <c>preview.stale</c> are not included.
+    /// when <see cref="HasValidator"/> and <c>rule.acknowledgement_required</c> (execute only) when
+    /// <see cref="HasSoftRules"/>. Distinct and sorted ordinally. Framework errors such as <c>preview.stale</c> are not included.
     /// </summary>
     public IReadOnlyList<string> ErrorCodes =>
     [
         .. ErrorTypes.Select(t => ErrorMetadata.For(t).Code)
             .Concat(HasValidator ? [ErrorMetadata.For(typeof(ValidationFailed)).Code] : [])
+            .Concat(HasSoftRules ? [ErrorMetadata.For(typeof(RuleAcknowledgementRequired)).Code] : [])
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal),
     ];
