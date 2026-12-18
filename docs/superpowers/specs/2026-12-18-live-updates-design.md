@@ -1,6 +1,6 @@
 # Live updates and client cache: design
 
-Date: 2026-12-18. Status: draft, awaiting approval. Nothing is built.
+Date: 2026-12-18. Status: approved. Nothing is built.
 
 Items marked **(user)** were decided by the user on 2026-12-18. Items marked **(my call)** were settled by the author and are open to correction.
 
