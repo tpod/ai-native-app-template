@@ -311,7 +311,7 @@ public sealed class PipelineTests : ApiTestBase
         var executeBody = JsonSerializer.SerializeToElement(new { noteId = id, text = "edited", previewToken = token });
 
         var preview = await Should.ThrowAsync<InvalidOperationException>(
-            () => pipeline.PreviewAsync(action, previewBody, ActionCaller.Http, TestContext.Current.CancellationToken));
+            () => pipeline.PreviewAsync(action, previewBody, TestContext.Current.CancellationToken));
         var execute = await Should.ThrowAsync<InvalidOperationException>(
             () => pipeline.ExecuteAsync(action, executeBody, ActionCaller.Http, TestContext.Current.CancellationToken));
 

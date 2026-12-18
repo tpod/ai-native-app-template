@@ -832,22 +832,8 @@
           "inForce": {
             "type": "boolean"
           },
-          "overrides": {
-            "format": "int32",
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ]
-          },
           "owner": {
             "type": "string"
-          },
-          "refusals": {
-            "items": {
-              "$ref": "#/components/schemas/RuleRefusalDto"
-            },
-            "type": "array"
           },
           "sources": {
             "items": {
@@ -882,33 +868,7 @@
           "validTo",
           "inForce",
           "sources",
-          "actions",
-          "refusals",
-          "overrides"
-        ],
-        "type": "object"
-      },
-      "RuleRefusalDto": {
-        "properties": {
-          "action": {
-            "type": "string"
-          },
-          "channel": {
-            "type": "string"
-          },
-          "count": {
-            "format": "int32",
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ]
-          }
-        },
-        "required": [
-          "action",
-          "channel",
-          "count"
+          "actions"
         ],
         "type": "object"
       },
@@ -2692,7 +2652,7 @@
     },
     "/api/queries/list_rules": {
       "post": {
-        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. refusals and overrides count the last 30 days; trying again counts again, so they are attempts, not cases.",
+        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.",
         "operationId": "list_rules",
         "requestBody": {
           "content": {

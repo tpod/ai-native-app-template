@@ -336,7 +336,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. refusals and overrides count the last 30 days; trying again counts again, so they are attempts, not cases. */
+        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
         post: operations["list_rules"];
         delete?: never;
         options?: never;
@@ -590,10 +590,7 @@ export interface components {
             actions: string[];
             id: string;
             inForce: boolean;
-            /** Format: int32 */
-            overrides: number | string;
             owner: string;
-            refusals: components["schemas"]["RuleRefusalDto"][];
             sources: components["schemas"]["RuleSource"][];
             statement: string;
             strength: components["schemas"]["RuleStrength"];
@@ -601,12 +598,6 @@ export interface components {
             validFrom: string;
             /** Format: date-time */
             validTo: null | string;
-        };
-        RuleRefusalDto: {
-            action: string;
-            channel: string;
-            /** Format: int32 */
-            count: number | string;
         };
         RuleSource: {
             establishes: string;

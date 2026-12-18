@@ -25,7 +25,7 @@ public static class ActionEndpoints
                 var previewName = ToolDescriptions.PreviewPrefix + action.Name;
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}/preview", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.PreviewAsync(action, body, ActionCaller.Http, ct))),
+                        => Handle(http, ct, body => pipeline.PreviewAsync(action, body, ct))),
                     action, previewName, typeof(PreviewResponse));
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)

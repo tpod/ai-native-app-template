@@ -34,7 +34,7 @@ public sealed class ActionRunner(ActionRegistry registry, ActionPipeline pipelin
 
         var json = jsonOptions.Value.SerializerOptions;
         var body = JsonSerializer.SerializeToNode(input, input.GetType(), json) as JsonObject ?? [];
-        var preview = await pipeline.PreviewAsync(descriptor, JsonSerializer.SerializeToElement(body, json), ActionCaller.InProcess, ct);
+        var preview = await pipeline.PreviewAsync(descriptor, JsonSerializer.SerializeToElement(body, json), ct);
         if (preview.TryPickT1(out var error, out var previewed))
         {
             return error;

@@ -185,31 +185,6 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("RuleOverrides", (string)null);
                 });
 
-            modelBuilder.Entity("AppTemplate.Api.Data.RuleRefusal", b =>
-                {
-                    b.Property<string>("RuleId")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Action")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Channel")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateOnly>("Day")
-                        .HasColumnType("date");
-
-                    b.Property<int>("Count")
-                        .HasColumnType("integer");
-
-                    b.HasKey("RuleId", "Action", "Channel", "Day");
-
-                    b.ToTable("RuleRefusals", (string)null);
-                });
-
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")

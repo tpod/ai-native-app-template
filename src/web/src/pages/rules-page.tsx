@@ -7,17 +7,11 @@ import { RuleSources } from '@/components/rule-sources'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { channelLabel, sentence } from '@/lib/labels'
+import { sentence } from '@/lib/labels'
 
 type Rule = QueryResult<'list_rules'>[number]
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
-
-const times = (count: number) => (count === 1 ? '1 time' : `${count} times`)
-
-const refused = (rule: Rule) => rule.refusals.reduce((sum, r) => sum + Number(r.count), 0)
-
-const hits = (rule: Rule) => refused(rule) + Number(rule.overrides)
 
 const columns: DataTableColumn<Rule>[] = [
   {
@@ -76,31 +70,9 @@ const columns: DataTableColumn<Rule>[] = [
       </div>
     ),
   },
-  {
-    id: 'counts',
-    header: 'Last 30 days',
-    accessorFn: hits,
-    cell: ({ row: { original: rule } }) => (
-      <div className="flex flex-col gap-2">
-        {hits(rule) === 0 && <p className="text-muted-foreground">None</p>}
-        {refused(rule) > 0 && (
-          <div>
-            <p>Stopped {times(refused(rule))}</p>
-            {rule.refusals.map((r) => (
-              <p key={`${r.action}-${r.channel}`} className="text-xs text-muted-foreground">
-                {rule.actions.length > 1 && `${sentence(r.action)}, `}
-                {channelLabel(r.channel)}: {r.count}
-              </p>
-            ))}
-          </div>
-        )}
-        {Number(rule.overrides) > 0 && <p>Overridden {times(Number(rule.overrides))}</p>}
-      </div>
-    ),
-  },
 ]
 
-/** The business rule catalogue: every rule in the code, where it comes from and how often it stopped someone. */
+/** The business rule catalogue: every rule in the code and where it comes from. */
 export default function RulesPage() {
   const [search, setSearch] = useState('')
   const { data, isPending, error } = useQuery({
@@ -114,7 +86,7 @@ export default function RulesPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Business rules</h1>
         <p className="text-sm text-muted-foreground">
-          What the app enforces, and who decided it. Trying the same thing twice counts twice.
+          What the app enforces, and who decided it.
         </p>
       </div>
       <Label htmlFor="rule-search" className="sr-only">

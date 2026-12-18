@@ -121,7 +121,7 @@ A rule is something a person or an authority outside the code decided, with a so
 - **Soft rules warn**, and a caller can override them. The preview's warning carries the `rule`; execute then needs its id in `acknowledgedRules` plus a `reason`, or it fails with `rule.acknowledgement_required` (409, the same token still works). An agent asks the user first. In-process code can never override: `ActionRunner` returns the error with `RetryAfter`, and the caller waits or leaves it to a person. Each override is stored in `RuleOverrides` with the change, and `get_history` shows it as `overriddenRules`.
 - **Listed by the action** through `IGuardedByRules.Rules`, which feeds the tool description and the catalogue. Enforcing a rule the action does not list fails as `internal.unexpected`.
 - **What applies now** is answered by `check_rules` (`aggregateType`, `aggregateId`): each rule of each guarded action as `broken`, `ok`, `not_in_force` or `depends_on_input`. The action implements `ICheckRulesNow<TSubject>`, which calls the same aggregate check. It covers business rules only, so it never says that an action is allowed; preview stays the authority.
-- **Counted.** `RuleRefusals` holds one counter per rule, action, channel and UTC day: blocked previews, executes that became blocked, and in-process calls refused by a soft rule. Repeated attempts count again. `list_rules` and the web app's `/rules` page show the last 30 days, with the overrides. Counting is best effort and never changes a response; the `rule.id` span tag leads to a single refusal.
+- **Shown** in the web app's `/rules` page, from `list_rules`. The `rule.id` span tag finds the calls a rule stopped.
 - The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`.
 
 ## History
@@ -145,7 +145,7 @@ Side effects of a committed action (in-process handlers, external publishers, we
 - **Failures.** A throw or a timeout (`Outbox:HandlerTimeout`, 30 s) retries after 10 s, doubling up to 1 h; after 10 attempts the row is `dead`, which unblocks the aggregate's later rows. An unknown subscriber, a deleted webhook, an unknown event version or an unreadable payload is dead at once. Dead rows are kept; done rows are deleted after 7 days. Settings live in the `Outbox` section (`OutboxOptions`).
 - **Seeing it.** `list_outbox_deliveries` (filters: `status`, `subscriber`, `aggregateType`, `aggregateId`; newest first, `beforeId` paging) shows dead or stuck rows. Each attempt is a span `outbox deliver {subscriber}` linked to the execute's trace.
 - **Tests.** The worker is off in tests (`Outbox:WorkerEnabled=false`). Call `await DrainOutboxAsync()` before asserting on a side effect, and advance `Factory.Time` to reach a retry.
-- **State changes.** Besides `ActionPipeline`, `StateChangeTests` lets only two classes change rows: `OutboxStore`, and `RuleCountStore` for the rule counters. Their rows are bookkeeping, not business state.
+- **State changes.** `OutboxStore` is the one class besides `ActionPipeline` that `StateChangeTests` lets change rows: outbox rows are delivery bookkeeping, not business state.
 
 ## Errors
 

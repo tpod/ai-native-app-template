@@ -67,16 +67,14 @@ public sealed partial class ActionPipeline(
     /// Load, Summarize and Apply without saving; returns the change set and a signed token that binds it.
     /// Domain events are reported as side effects, then cleared; a preview never dispatches them.
     /// </summary>
-    /// <param name="caller">The channel a blocked preview is counted under.</param>
-    public Task<OneOf<PreviewResponse, AppError>> PreviewAsync(ActionDescriptor action, JsonElement body, ActionCaller caller, CancellationToken ct)
+    public Task<OneOf<PreviewResponse, AppError>> PreviewAsync(ActionDescriptor action, JsonElement body, CancellationToken ct)
     {
         RequireKind(action, ActionKind.Mutation);
-        ArgumentNullException.ThrowIfNull(caller);
-        return InstrumentAsync(action, "preview", activity => PreviewCoreAsync(action, body, caller, activity, ct));
+        return InstrumentAsync(action, "preview", activity => PreviewCoreAsync(action, body, activity, ct));
     }
 
     private async Task<OneOf<PreviewResponse, AppError>> PreviewCoreAsync(
-        ActionDescriptor action, JsonElement body, ActionCaller caller, Activity? activity, CancellationToken ct)
+        ActionDescriptor action, JsonElement body, Activity? activity, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -94,7 +92,7 @@ public sealed partial class ActionPipeline(
         var loaded = await action.LoadAsync!(handler, input, ctx);
         if (loaded.Index != 0)
         {
-            await InspectRulesAsync(action, db, activity, loaded.Value, caller, ct);
+            InspectRules(action, db, activity, loaded.Value);
             return (AppError)loaded.Value;
         }
 
@@ -105,7 +103,7 @@ public sealed partial class ActionPipeline(
         var summary = action.Summarize!(handler, target, input);
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
-        await InspectRulesAsync(action, db, activity, applied.Value, caller, ct);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return (AppError)applied.Value;
@@ -209,7 +207,7 @@ public sealed partial class ActionPipeline(
 
         if (loaded.Index != 0)
         {
-            await InspectRulesAsync(action, db, activity, loaded.Value, caller, ct);
+            InspectRules(action, db, activity, loaded.Value);
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)loaded.Value));
         }
 
@@ -220,7 +218,7 @@ public sealed partial class ActionPipeline(
         }
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
-        await InspectRulesAsync(action, db, activity, applied.Value, caller, ct);
+        InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
@@ -239,12 +237,6 @@ public sealed partial class ActionPipeline(
         if (softRules.Count > 0 && (inProcess || reason is null || softRules.Any(f => !acknowledged.Contains(f.Rule.Id))))
         {
             TagRules(activity, softRules);
-            if (inProcess)
-            {
-                // Over HTTP or MCP the caller can still acknowledge with the same token, so that is not a refusal.
-                await CountRefusalsAsync(action, caller, softRules, ct);
-            }
-
             return new RuleAcknowledgementRequired(softRules, inProcess);
         }
 
@@ -640,16 +632,15 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>
-    /// Checks that the action declares every business rule its aggregates enforced, broken or not. Rules that blocked
-    /// the call are tagged on the span and counted.
+    /// Checks that the action declares every business rule its aggregates enforced, broken or not, and tags the span
+    /// with the rules that blocked the call.
     /// </summary>
     /// <param name="outcome">The value <c>Load</c> or <c>Apply</c> returned.</param>
     /// <exception cref="InvalidOperationException">
     /// An enforced rule is missing from <see cref="IGuardedByRules.Rules"/>. A programming error: the catalogue and the
     /// coverage tests would not know that the rule guards this action.
     /// </exception>
-    private async Task InspectRulesAsync(
-        ActionDescriptor action, AppDbContext db, Activity? activity, object outcome, ActionCaller caller, CancellationToken ct)
+    private static void InspectRules(ActionDescriptor action, AppDbContext db, Activity? activity, object outcome)
     {
         var blocked = (outcome as RuleBlocked)?.Findings ?? [];
         var undeclared = db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Concat(blocked)
@@ -664,29 +655,6 @@ public sealed partial class ActionPipeline(
         if (blocked.Count > 0)
         {
             TagRules(activity, blocked);
-            await CountRefusalsAsync(action, caller, blocked, ct);
-        }
-    }
-
-    /// <summary>
-    /// Counts one refusal per rule, in a scope of its own because the call's own context is thrown away. Best effort:
-    /// the counters are a statistic, so a failure is logged and never changes what the caller gets.
-    /// </summary>
-    private async Task CountRefusalsAsync(ActionDescriptor action, ActionCaller caller, IReadOnlyList<RuleFinding> findings, CancellationToken ct)
-    {
-        try
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            var store = scope.ServiceProvider.GetRequiredService<RuleCountStore>();
-            var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-            foreach (var ruleId in findings.Select(f => f.Rule.Id).Distinct(StringComparer.Ordinal))
-            {
-                await store.CountRefusalAsync(ruleId, action.Name, caller.Channel, today, ct);
-            }
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            ActionLog.RefusalNotCounted(logger, e, action.Name);
         }
     }
 
