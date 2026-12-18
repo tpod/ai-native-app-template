@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
@@ -155,7 +156,10 @@ public sealed partial class ActionRegistry
         RequireRecord(input, fail);
         foreach (var reserved in (string[])[ActionPipeline.ReasonProperty, ActionPipeline.AcknowledgedRulesProperty])
         {
-            if (input.GetProperties().Any(p => string.Equals(p.Name, reserved, StringComparison.OrdinalIgnoreCase)))
+            // The JSON name counts too: [JsonPropertyName("reason")] on another property would take the envelope field.
+            if (input.GetProperties().Any(p =>
+                    string.Equals(p.Name, reserved, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name, reserved, StringComparison.OrdinalIgnoreCase)))
             {
                 fail($"input {input.Name} must not declare a '{reserved}' property; '{reserved}' is reserved for the optional execute field stored in history.");
             }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Common;
@@ -196,6 +197,20 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, AcknowledgedInput input, ActionContext ctx) => ApplyOk();
 
         public string Summarize(SampleAgg target, AcknowledgedInput input) => "";
+
+        public object ToResult(SampleAgg target) => "";
+    }
+
+    public sealed record RenamedAcknowledgedInput(string Name, [property: JsonPropertyName("acknowledgedRules")] string Label);
+
+    [Action("renamed_acknowledged_input", "Mutation whose input is serialized under the reserved acknowledgedRules name.")]
+    public sealed class RenamedAcknowledgedInputMutation : IMutation<RenamedAcknowledgedInput, SampleAgg>
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(RenamedAcknowledgedInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, RenamedAcknowledgedInput input, ActionContext ctx) => ApplyOk();
+
+        public string Summarize(SampleAgg target, RenamedAcknowledgedInput input) => "";
 
         public object ToResult(SampleAgg target) => "";
     }
@@ -449,6 +464,7 @@ public sealed class ActionRegistryTests
     [InlineData(typeof(PreviewPrefixedMutation), "must not start with 'preview_'")]
     [InlineData(typeof(ReasonInputMutation), "'reason' is reserved")]
     [InlineData(typeof(AcknowledgedInputMutation), "'acknowledgedRules' is reserved")]
+    [InlineData(typeof(RenamedAcknowledgedInputMutation), "'acknowledgedRules' is reserved")]
     public void Build_InvalidType_ReportsSingleViolationNamingTypeAndRule(Type type, string rule)
     {
         var ex = Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([type], _ => false));
