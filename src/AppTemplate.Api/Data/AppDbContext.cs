@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Projects;
+using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -18,6 +19,8 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
+
+    public DbSet<User> Users => Set<User>();
 
     /// <summary>Append-only business history. Only the action pipeline adds rows.</summary>
     public DbSet<HistoryEntry> History => Set<HistoryEntry>();
