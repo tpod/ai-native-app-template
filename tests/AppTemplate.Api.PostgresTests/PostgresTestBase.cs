@@ -24,6 +24,9 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
 
     protected HttpClient Client { get; private set; } = null!;
 
+    /// <summary>The administrator <see cref="Client"/> is signed in as.</summary>
+    protected Guid AdminId { get; private set; }
+
     /// <summary>The app's services, for resolving outbox internals.</summary>
     protected IServiceProvider Services => _factory.Services;
 
@@ -33,7 +36,8 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
         _factory = new PostgresApiFactory(_connectionString, ConfigureServices);
         Client = _factory.CreateClient();
         await using var db = NewContext();
-        TestAuth.SignIn(Client, TestUsers.Insert(db, TestUsers.AdminName, Role.Admin));
+        AdminId = TestUsers.Insert(db, TestUsers.AdminName, Role.Admin);
+        TestAuth.SignIn(Client, AdminId);
     }
 
     /// <summary>Registers extra services (for example a test event handler) before the host builds.</summary>

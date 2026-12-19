@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using AppTemplate.Api.Actions;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
@@ -56,6 +57,32 @@ public sealed class UserConcurrencyTests(PostgresContainerFixture postgres) : Po
         results.ShouldAllBe(r => r.IsT0);
         results.Select(r => r.AsT0.Id).Distinct().Count().ShouldBe(1);
         results.Count(r => r.AsT0.Created).ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Each execute may keep only the administrator the other one removes. Called by the system, so that losing the
+    /// role does not also cost a caller the permission to execute.
+    /// </summary>
+    [Fact]
+    public async Task RevokeRole_BothAdminsInParallel_OneAdminStays()
+    {
+        Guid alice, bob;
+        await using (var setup = NewContext())
+        {
+            TestUsers.SetRoles(setup, AdminId);
+            alice = TestUsers.Insert(setup, "alice", Role.Admin);
+            bob = TestUsers.Insert(setup, "bob", Role.Admin);
+        }
+
+        var runner = Services.GetRequiredService<ActionRunner>();
+
+        var results = await Task.WhenAll(new[] { alice, bob }
+            .Select(id => Task.Run(() => runner.RunAsync("revoke_role", new { userId = id, role = "admin" }, "Test", Ct), Ct)));
+
+        results.Count(r => r.IsT0).ShouldBe(1);
+        (results.Single(r => r.IsT1).AsT1 is PreviewStale or UserLastAdmin).ShouldBeTrue();
+        await using var db = NewContext();
+        (await db.Users.CountAsync(u => u.Roles.Any(r => r.Role == Role.Admin), Ct)).ShouldBe(1);
     }
 
     private static string? ReasonOf(JsonElement stale) => stale.GetProperty("details").GetProperty("reason").GetString();
