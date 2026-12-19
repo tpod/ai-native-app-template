@@ -40,7 +40,7 @@ public sealed class DatabaseRegistrationTests
         config.GetConnectionString("appdb").ShouldBeNull("The AppHost supplies appdb; a file value would be a stale SQLite string or a guess.");
     }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AppTemplate.slnx")))

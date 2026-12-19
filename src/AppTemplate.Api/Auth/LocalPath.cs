@@ -11,7 +11,8 @@ public static class LocalPath
             && RedirectHttpResult.IsLocalUrl(returnUrl)
 
             // Browsers drop tabs and newlines and read a backslash as a slash, so "/<tab>/host" would leave this site.
-            && !returnUrl.Any(c => char.IsControl(c) || c == '\\')
+            // A Location header holds ASCII only; a browser's own address is already percent-encoded.
+            && !returnUrl.Any(c => char.IsControl(c) || c == '\\' || !char.IsAscii(c))
                 ? returnUrl
                 : "/";
 }

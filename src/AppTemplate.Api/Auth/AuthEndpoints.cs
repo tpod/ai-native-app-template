@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
+using AppTemplate.Api.Auth.Dev;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Users;
@@ -38,6 +39,7 @@ public static class AuthEndpoints
             .WithName("sign_out")
             .WithDescription("End the web session.");
 
+        app.MapDevAuth();
         return app;
     }
 

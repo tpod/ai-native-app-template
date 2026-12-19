@@ -22,5 +22,6 @@ public sealed class LocalPathTests
     [InlineData("/x\\evil.example")]
     [InlineData("/\t/evil.example")]
     [InlineData("/\n/evil.example")]
+    [InlineData("/pröjects")]
     public void OrRoot_AnythingElse_BecomesRoot(string? returnUrl) => LocalPath.OrRoot(returnUrl).ShouldBe("/");
 }

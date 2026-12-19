@@ -1,3 +1,4 @@
+using AppTemplate.Api.Auth.Dev;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 
@@ -59,6 +60,17 @@ public static class AuthSetup
             }
 
             throw new InvalidOperationException($"{ProviderSetting} is not set. Outside Development the app needs a sign-in provider.");
+        }
+
+        if (string.Equals(name, "Dev", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!builder.Environment.IsDevelopment())
+            {
+                throw new InvalidOperationException($"{ProviderSetting} is 'Dev', which is allowed only in the Development environment.");
+            }
+
+            builder.Services.AddDevAuth();
+            return;
         }
 
         throw new InvalidOperationException($"{ProviderSetting} is '{name}', which is not a known sign-in provider.");
