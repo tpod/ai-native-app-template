@@ -17,6 +17,9 @@ public sealed partial class ActionRegistry
 {
     private const string NameRule = "^[a-z][a-z0-9_]*$";
 
+    // \z, not $: in .NET $ also matches before a final newline.
+    private const string PermissionRule = @"^[a-z_]+\.[a-z_]+\z";
+
     /// <summary>Reserved: <c>preview_{name}</c> is the generated MCP preview tool of mutation <c>{name}</c>.</summary>
     public const string PreviewPrefix = "preview_";
 
@@ -100,6 +103,15 @@ public sealed partial class ActionRegistry
             if (string.IsNullOrWhiteSpace(description))
             {
                 Fail("description must be non-empty.");
+            }
+
+            if ((action?.Permission ?? query?.Permission) is not { } permission)
+            {
+                Fail("must declare a Permission, for example \"projects.write\".");
+            }
+            else if (!PermissionPattern().IsMatch(permission))
+            {
+                Fail($"permission '{permission}' must match {PermissionRule}.");
             }
 
             if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters || type.GetConstructors().Length == 0)
@@ -193,7 +205,8 @@ public sealed partial class ActionRegistry
             errors,
             hasValidator(input),
             attr.Destructive,
-            TimeSpan.FromSeconds(attr.PreviewLifetimeSeconds))
+            TimeSpan.FromSeconds(attr.PreviewLifetimeSeconds),
+            attr.Permission!)
         {
             Rules = rules,
             RuleSubject = subject ?? aggregate,
@@ -278,7 +291,8 @@ public sealed partial class ActionRegistry
             [.. run.Value.Errors.Distinct()],
             hasValidator(input),
             Destructive: false,
-            TimeSpan.Zero)
+            TimeSpan.Zero,
+            attr.Permission!)
         {
             RunAsync = Compile<Func<object, object, ActionContext, Task<IOneOf>>>(run.Value.Method),
         };
@@ -413,4 +427,7 @@ public sealed partial class ActionRegistry
 
     [GeneratedRegex(NameRule)]
     private static partial Regex NamePattern();
+
+    [GeneratedRegex(PermissionRule)]
+    private static partial Regex PermissionPattern();
 }

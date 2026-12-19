@@ -11,7 +11,7 @@ public sealed record NoteDto(Guid Id, string Text, bool Locked, int Version)
     public static NoteDto From(Note note) => new(note.Id.Value, note.Text.Value, note.Locked, note.Version);
 }
 
-[Query("fixture_get_note", "Test fixture: get one note by id.")]
+[Query("fixture_get_note", "Test fixture: get one note by id.", Permission = "notes.read")]
 public sealed class GetNote : IQuery<GetNoteInput, NoteDto>
 {
     public async Task<OneOf<NoteDto, NoteNotFound>> Run(GetNoteInput input, ActionContext ctx)

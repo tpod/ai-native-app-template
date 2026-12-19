@@ -26,7 +26,7 @@ public static class MultiNoteFixtures
     }
 }
 
-[Action("fixture_edit_two_notes", "Test fixture: set the same text on two notes in one execute.")]
+[Action("fixture_edit_two_notes", "Test fixture: set the same text on two notes in one execute.", Permission = "notes.write")]
 public sealed class EditTwoNotes : IMutation<EditTwoNotesInput, Note>
 {
     public Task<OneOf<Note, NoteNotFound>> Load(EditTwoNotesInput input, ActionContext ctx) => MultiNoteFixtures.LoadBoth(input, ctx);
@@ -49,7 +49,7 @@ public sealed class EditTwoNotes : IMutation<EditTwoNotesInput, Note>
     public object ToResult(Note target) => NoteDto.From(target);
 }
 
-[Action("fixture_edit_note_touch_other", "Test fixture: edit one note and change a second note without an event (a handler bug).")]
+[Action("fixture_edit_note_touch_other", "Test fixture: edit one note and change a second note without an event (a handler bug).", Permission = "notes.write")]
 public sealed class EditNoteTouchOther : IMutation<EditTwoNotesInput, Note>
 {
     public Task<OneOf<Note, NoteNotFound>> Load(EditTwoNotesInput input, ActionContext ctx) => MultiNoteFixtures.LoadBoth(input, ctx);

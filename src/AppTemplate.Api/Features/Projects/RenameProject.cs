@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record RenameProjectInput(Guid ProjectId, string Name);
 
-[Action("rename_project", "Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same.")]
+[Action("rename_project", "Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same.", Permission = "projects.write")]
 public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 {
     public async Task<OneOf<Project, ProjectNotFound>> Load(RenameProjectInput input, ActionContext ctx)

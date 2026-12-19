@@ -9,7 +9,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 /// Checks a rule on one note and changes another: the rule subject is not written. Not part of
 /// <see cref="NoteFixture.Register"/>; the test that needs it adds it to <see cref="ActionRegistryOptions.Types"/> itself.
 /// </summary>
-[Action("fixture_edit_note_if_other_final", "Test fixture: edit a note only while another note is not a draft.")]
+[Action("fixture_edit_note_if_other_final", "Test fixture: edit a note only while another note is not a draft.", Permission = "notes.write")]
 public sealed class EditNoteIfOtherFinal : IMutation<EditTwoNotesInput, Note>, IGuardedByRules
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen];

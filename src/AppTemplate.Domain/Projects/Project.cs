@@ -5,6 +5,7 @@ using OneOf.Types;
 
 namespace AppTemplate.Domain.Projects;
 
+[ReadPermission("projects.read")]
 public sealed class Project : AggregateRoot<ProjectId>
 {
     private readonly List<TaskItem> _tasks = [];

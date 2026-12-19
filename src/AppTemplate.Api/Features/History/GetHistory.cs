@@ -38,7 +38,8 @@ public sealed record OverriddenRuleDto(string Id, string Statement, string Messa
 
 [Query(
     "get_history",
-    "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.")]
+    "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.",
+    Permission = "history.read")]
 public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEntryDto>>
 {
     public const int DefaultLimit = 50;

@@ -75,7 +75,7 @@ public sealed class ActionRegistryTests
 
     // ---- Valid handlers ----
 
-    [Action("sample_do", "Does it.")]
+    [Action("sample_do", "Does it.", Permission = "sample.write")]
     public sealed class ValidMutation : IMutation<SampleInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx)
@@ -99,7 +99,7 @@ public sealed class ActionRegistryTests
         public object ToResult(SampleAgg target) => new SampleOutput(target.Name.Length);
     }
 
-    [Query("sample_list", "Lists samples.")]
+    [Query("sample_list", "Lists samples.", Permission = "sample.write")]
     public sealed class ValidQuery : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx)
@@ -108,7 +108,7 @@ public sealed class ActionRegistryTests
                 : Task.FromResult<OneOf<SampleOutput, SampleNotFound>>(new SampleOutput(input.Name.Length));
     }
 
-    [Action("sample_destroy", "Destroys it.", Destructive = true, PreviewLifetimeSeconds = 60)]
+    [Action("sample_destroy", "Destroys it.", Destructive = true, PreviewLifetimeSeconds = 60, Permission = "sample.write")]
     public sealed class DestructiveStructInputMutation : IMutation<SampleStructInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleStructInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -130,7 +130,7 @@ public sealed class ActionRegistryTests
 
     // ---- Invalid handlers: one rule each ----
 
-    [Action("non_error_arg", "Bad error arg.")]
+    [Action("non_error_arg", "Bad error arg.", Permission = "sample.write")]
     public sealed class NonErrorArg : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, string>> Load(SampleInput input, ActionContext ctx)
@@ -139,7 +139,7 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("Bad-Name", "Bad name.")]
+    [Action("Bad-Name", "Bad name.", Permission = "sample.write")]
     public sealed class BadName : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -147,7 +147,7 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("empty_description", "  ")]
+    [Action("empty_description", "  ", Permission = "sample.write")]
     public sealed class EmptyDescription : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -155,7 +155,43 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("class_input", "Class input.")]
+    [Action("missing_permission", "No permission.")]
+    public sealed class MissingPermission : SampleMutationBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
+    }
+
+    [Action("malformed_permission", "Bad permission.", Permission = "Sample.Write")]
+    public sealed class MalformedPermission : SampleMutationBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
+    }
+
+    [Action("newline_permission", "Permission ends with a newline.", Permission = "sample.write\n")]
+    public sealed class NewlinePermission : SampleMutationBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
+    }
+
+    [Query("query_missing_permission", "No permission.")]
+    public sealed class QueryMissingPermission : IQuery<SampleInput, SampleOutput>
+    {
+        public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
+    }
+
+    [Query("query_newline_permission", "Permission ends with a newline.", Permission = "sample.read\n")]
+    public sealed class QueryNewlinePermission : IQuery<SampleInput, SampleOutput>
+    {
+        public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
+    }
+
+    [Action("class_input", "Class input.", Permission = "sample.write")]
     public sealed class ClassInput : IMutation<SampleClassInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleClassInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -167,19 +203,19 @@ public sealed class ActionRegistryTests
         public object ToResult(SampleAgg target) => "";
     }
 
-    [Action("missing_apply", "No Apply.")]
+    [Action("missing_apply", "No Apply.", Permission = "sample.write")]
     public sealed class MissingApply : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
     }
 
-    [Query("preview_sample", "Shadows the preview tool of a mutation named sample.")]
+    [Query("preview_sample", "Shadows the preview tool of a mutation named sample.", Permission = "sample.write")]
     public sealed class PreviewPrefixedQuery : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
     }
 
-    [Action("preview_sample_do", "Mutation whose name collides with generated preview tools.")]
+    [Action("preview_sample_do", "Mutation whose name collides with generated preview tools.", Permission = "sample.write")]
     public sealed class PreviewPrefixedMutation : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -189,7 +225,7 @@ public sealed class ActionRegistryTests
 
     public sealed record AcknowledgedInput(string Name, string[] AcknowledgedRules);
 
-    [Action("acknowledged_input", "Mutation whose input shadows the reserved acknowledgedRules envelope field.")]
+    [Action("acknowledged_input", "Mutation whose input shadows the reserved acknowledgedRules envelope field.", Permission = "sample.write")]
     public sealed class AcknowledgedInputMutation : IMutation<AcknowledgedInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(AcknowledgedInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -203,7 +239,7 @@ public sealed class ActionRegistryTests
 
     public sealed record RenamedAcknowledgedInput(string Name, [property: JsonPropertyName("acknowledgedRules")] string Label);
 
-    [Action("renamed_acknowledged_input", "Mutation whose input is serialized under the reserved acknowledgedRules name.")]
+    [Action("renamed_acknowledged_input", "Mutation whose input is serialized under the reserved acknowledgedRules name.", Permission = "sample.write")]
     public sealed class RenamedAcknowledgedInputMutation : IMutation<RenamedAcknowledgedInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(RenamedAcknowledgedInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -217,7 +253,7 @@ public sealed class ActionRegistryTests
 
     public sealed record ReasonInput(string Name, string Reason);
 
-    [Action("reason_input", "Mutation whose input shadows the reserved reason envelope field.")]
+    [Action("reason_input", "Mutation whose input shadows the reserved reason envelope field.", Permission = "sample.write")]
     public sealed class ReasonInputMutation : IMutation<ReasonInput, SampleAgg>
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(ReasonInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -229,20 +265,20 @@ public sealed class ActionRegistryTests
         public object ToResult(SampleAgg target) => "";
     }
 
-    [Query("duplicate", "First.")]
+    [Query("duplicate", "First.", Permission = "sample.write")]
     public sealed class DuplicateA : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
     }
 
-    [Query("duplicate", "Second.")]
+    [Query("duplicate", "Second.", Permission = "sample.write")]
     public sealed class DuplicateB : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
     }
 
-    [Action("both_attributes", "Both.")]
-    [Query("both_attributes_query", "Both.")]
+    [Action("both_attributes", "Both.", Permission = "sample.write")]
+    [Query("both_attributes_query", "Both.", Permission = "sample.write")]
     public sealed class BothAttributes : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -250,13 +286,13 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("action_without_mutation", "No IMutation.")]
+    [Action("action_without_mutation", "No IMutation.", Permission = "sample.write")]
     public sealed class ActionWithoutMutation : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
     }
 
-    [Query("query_without_query", "No IQuery.")]
+    [Query("query_without_query", "No IQuery.", Permission = "sample.write")]
     public sealed class QueryWithoutQuery : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -264,7 +300,7 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("load_wrong_t0", "Load T0 is not the aggregate.")]
+    [Action("load_wrong_t0", "Load T0 is not the aggregate.", Permission = "sample.write")]
     public sealed class LoadWrongT0 : SampleMutationBase
     {
         public Task<OneOf<SampleId, SampleNotFound>> Load(SampleInput input, ActionContext ctx)
@@ -273,7 +309,7 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("apply_wrong_t0", "Apply T0 is not Success.")]
+    [Action("apply_wrong_t0", "Apply T0 is not Success.", Permission = "sample.write")]
     public sealed class ApplyWrongT0 : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -282,7 +318,7 @@ public sealed class ActionRegistryTests
             => Task.FromResult<OneOf<SampleAgg, SampleLocked>>(target);
     }
 
-    [Action("load_not_task", "Load is synchronous.")]
+    [Action("load_not_task", "Load is synchronous.", Permission = "sample.write")]
     public sealed class LoadNotTask : SampleMutationBase
     {
         public OneOf<SampleAgg, SampleNotFound> Load(SampleInput input, ActionContext ctx) => new SampleAgg(new SampleId(ctx.NewId()), input.Name);
@@ -290,17 +326,17 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Query("run_wrong_t0", "Run T0 is not the output.")]
+    [Query("run_wrong_t0", "Run T0 is not the output.", Permission = "sample.write")]
     public sealed class RunWrongT0 : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<string, SampleNotFound>> Run(SampleInput input, ActionContext ctx)
             => Task.FromResult<OneOf<string, SampleNotFound>>("x");
     }
 
-    [Query("missing_run", "No Run.")]
+    [Query("missing_run", "No Run.", Permission = "sample.write")]
     public sealed class MissingRun : IQuery<SampleInput, SampleOutput>;
 
-    [Action("undeclared_error", "Error without [Error].")]
+    [Action("undeclared_error", "Error without [Error].", Permission = "sample.write")]
     public sealed class UndeclaredError : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -309,7 +345,7 @@ public sealed class ActionRegistryTests
             => Task.FromResult<OneOf<Success, Undeclared>>(new Success());
     }
 
-    [Action("abstract_handler", "Abstract.")]
+    [Action("abstract_handler", "Abstract.", Permission = "sample.write")]
     public abstract class AbstractHandler : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -317,7 +353,7 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Action("open_generic_handler", "Open generic.")]
+    [Action("open_generic_handler", "Open generic.", Permission = "sample.write")]
     public sealed class OpenGenericHandler<T> : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -325,13 +361,13 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
-    [Query("open_generic_input", "Open generic input.")]
+    [Query("open_generic_input", "Open generic input.", Permission = "sample.write")]
     public sealed class OpenGenericInput<TInput> : IQuery<TInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(TInput input, ActionContext ctx) => RunOk();
     }
 
-    [Action("generic_load", "Generic Load.")]
+    [Action("generic_load", "Generic Load.", Permission = "sample.write")]
     public sealed class GenericLoad : SampleMutationBase
     {
         public Task<OneOf<SampleAgg, SampleNotFound>> Load<TExtra>(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
@@ -356,6 +392,7 @@ public sealed class ActionRegistryTests
     {
         var d = ActionRegistry.Build([typeof(ValidMutation)], _ => false).Find("sample_do").ShouldNotBeNull();
         d.Description.ShouldBe("Does it.");
+        d.Permission.ShouldBe("sample.write");
         d.HandlerType.ShouldBe(typeof(ValidMutation));
         d.InputType.ShouldBe(typeof(SampleInput));
         d.AggregateType.ShouldBe(typeof(SampleAgg));
@@ -448,6 +485,11 @@ public sealed class ActionRegistryTests
 
     [Theory]
     [InlineData(typeof(BothAttributes), "both [Action] and [Query]")]
+    [InlineData(typeof(MissingPermission), "must declare a Permission")]
+    [InlineData(typeof(QueryMissingPermission), "must declare a Permission")]
+    [InlineData(typeof(MalformedPermission), "permission 'Sample.Write' must match ^[a-z_]+\\.[a-z_]+\\z")]
+    [InlineData(typeof(NewlinePermission), "must match ^[a-z_]+\\.[a-z_]+\\z")]
+    [InlineData(typeof(QueryNewlinePermission), "must match ^[a-z_]+\\.[a-z_]+\\z")]
     [InlineData(typeof(ActionWithoutMutation), "IMutation<TInput, TAggregate>")]
     [InlineData(typeof(QueryWithoutQuery), "IQuery<TInput, TOutput>")]
     [InlineData(typeof(LoadWrongT0), "Load")]
@@ -558,14 +600,14 @@ public sealed class ActionRegistryTests
         public object ToResult(SampleAgg target) => target;
     }
 
-    [Action("sample_guarded", "Guarded")]
+    [Action("sample_guarded", "Guarded", Permission = "sample.write")]
     public sealed class Guarded : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
     {
         public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
         public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
     }
 
-    [Action("sample_same_id", "Same id, other rule")]
+    [Action("sample_same_id", "Same id, other rule", Permission = "sample.write")]
     public sealed class GuardedSameId : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
     {
         private static readonly HardRule Other = SampleRule("sample.one");
@@ -573,34 +615,34 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
     }
 
-    [Action("sample_no_rules", "Lists no rule")]
+    [Action("sample_no_rules", "Lists no rule", Permission = "sample.write")]
     public sealed class GuardedWithoutRules : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
     {
         public static IReadOnlyList<BusinessRule> Rules => [];
         public Task<OneOf<Success>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success>>(new Success());
     }
 
-    [Action("sample_twice", "Lists a rule twice")]
+    [Action("sample_twice", "Lists a rule twice", Permission = "sample.write")]
     public sealed class GuardedTwice : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
     {
         public static IReadOnlyList<BusinessRule> Rules => [RuleOne, RuleOne];
         public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
     }
 
-    [Action("sample_no_error", "Hard rule without its error")]
+    [Action("sample_no_error", "Hard rule without its error", Permission = "sample.write")]
     public sealed class GuardedWithoutError : GuardedBase, IMutation<SampleInput, SampleAgg>, IGuardedByRules
     {
         public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
         public Task<OneOf<Success>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success>>(new Success());
     }
 
-    [Action("sample_unguarded", "The error without a rule")]
+    [Action("sample_unguarded", "The error without a rule", Permission = "sample.write")]
     public sealed class BlockedWithoutRules : GuardedBase, IMutation<SampleInput, SampleAgg>
     {
         public Task<OneOf<Success, RuleBlocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => Task.FromResult<OneOf<Success, RuleBlocked>>(new Success());
     }
 
-    [Action("sample_two_subjects", "Asked about two kinds of subject")]
+    [Action("sample_two_subjects", "Asked about two kinds of subject", Permission = "sample.write")]
     public sealed class GuardedTwoSubjects : GuardedBase, IMutation<SampleInput, SampleAgg>, ICheckRulesNow<SampleAgg>, ICheckRulesNow<Fixtures.Notes.Note>
     {
         public static IReadOnlyList<BusinessRule> Rules => [RuleOne];
@@ -608,7 +650,7 @@ public sealed class ActionRegistryTests
         public Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx) => Task.FromResult<RuleCheck?>(null);
     }
 
-    [Query("sample_guarded_query", "Guarded query")]
+    [Query("sample_guarded_query", "Guarded query", Permission = "sample.write")]
     public sealed class GuardedQuery : IQuery<SampleInput, SampleOutput>, IGuardedByRules
     {
         public static IReadOnlyList<BusinessRule> Rules => [RuleOne];

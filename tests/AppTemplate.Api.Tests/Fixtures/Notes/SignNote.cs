@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
 public sealed record SignNoteInput(Guid NoteId);
 
-[Action("fixture_sign_note", "Test fixture: lock a note, guarded by two soft rules and one hard rule.")]
+[Action("fixture_sign_note", "Test fixture: lock a note, guarded by two soft rules and one hard rule.", Permission = "notes.write")]
 public sealed class SignNote : IMutation<SignNoteInput, Note>, ICheckRulesNow<Note>
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen, NoteRules.LongNotesWait, NoteRules.AprilPause];

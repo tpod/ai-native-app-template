@@ -21,6 +21,7 @@ public enum ActionKind { Mutation, Query }
 /// <param name="HasValidator">True when an <c>IValidator&lt;TInput&gt;</c> is registered.</param>
 /// <param name="Destructive">From <see cref="ActionAttribute.Destructive"/>; false for queries.</param>
 /// <param name="PreviewLifetime">How long a preview token is valid; <see cref="TimeSpan.Zero"/> for queries.</param>
+/// <param name="Permission">The permission the caller's roles must grant, e.g. <c>projects.write</c>.</param>
 public sealed record ActionDescriptor(
     string Name,
     string Description,
@@ -32,7 +33,8 @@ public sealed record ActionDescriptor(
     IReadOnlyList<Type> ErrorTypes,
     bool HasValidator,
     bool Destructive,
-    TimeSpan PreviewLifetime)
+    TimeSpan PreviewLifetime,
+    string Permission)
 {
     /// <summary>The business rules that guard a mutation, from <see cref="IGuardedByRules"/>; empty for every other action.</summary>
     public IReadOnlyList<BusinessRule> Rules { get; init; } = [];

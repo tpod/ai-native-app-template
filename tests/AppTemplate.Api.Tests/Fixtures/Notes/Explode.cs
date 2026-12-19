@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 public sealed record ExplodeInput;
 
 /// <summary>Throws from Apply, to prove exception text never reaches a response.</summary>
-[Action("fixture_explode", "Test fixture: always throws from Apply.")]
+[Action("fixture_explode", "Test fixture: always throws from Apply.", Permission = "notes.write")]
 public sealed class Explode : IMutation<ExplodeInput, Note>
 {
     public Task<OneOf<Note>> Load(ExplodeInput input, ActionContext ctx)

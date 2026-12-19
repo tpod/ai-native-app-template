@@ -9,7 +9,7 @@ namespace AppTemplate.Api.Features.Projects;
 
 public sealed record AddTaskInput(Guid ProjectId, string Title);
 
-[Action("add_task", "Add an open task to an active project.")]
+[Action("add_task", "Add an open task to an active project.", Permission = "projects.write")]
 public sealed class AddTask : IMutation<AddTaskInput, Project>, ICheckRulesNow<Project>
 {
     public static IReadOnlyList<BusinessRule> Rules => [ProjectRules.OpenTasksLimit];

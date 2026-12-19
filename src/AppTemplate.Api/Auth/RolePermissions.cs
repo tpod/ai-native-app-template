@@ -1,0 +1,20 @@
+using AppTemplate.Domain.Users;
+
+namespace AppTemplate.Api.Auth;
+
+/// <summary>
+/// What each role may do. To add a role, add a <see cref="Role"/> member and one row here. A user with several roles
+/// may do whatever any of them allows.
+/// </summary>
+public static class RolePermissions
+{
+    /// <summary><see cref="Role.Admin"/> has no row on purpose: it holds every permission, including ones added later.</summary>
+    public static IReadOnlyDictionary<Role, IReadOnlySet<string>> Table { get; } = new Dictionary<Role, IReadOnlySet<string>>
+    {
+        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "projects.write", "history.read", "rules.read" },
+        [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read" },
+    };
+
+    public static bool Grants(IEnumerable<Role> roles, string permission)
+        => roles.Any(r => r == Role.Admin || (Table.TryGetValue(r, out var granted) && granted.Contains(permission)));
+}

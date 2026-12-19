@@ -13,7 +13,8 @@ public sealed record DeletedWebhookDto(Guid Id);
 [Action(
     "delete_webhook_subscription",
     "Stop sending events to a webhook for good. Deliveries still waiting for it are marked dead, not sent.",
-    Destructive = true)]
+    Destructive = true,
+    Permission = "webhooks.manage")]
 public sealed class DeleteWebhookSubscription : IMutation<DeleteWebhookSubscriptionInput, WebhookSubscription>
 {
     public async Task<OneOf<WebhookSubscription, WebhookNotFound>> Load(DeleteWebhookSubscriptionInput input, ActionContext ctx)

@@ -38,7 +38,8 @@ public sealed record CheckRulesResult(DateTimeOffset CheckedAt, IReadOnlyList<Ac
 
 [Query(
     "check_rules",
-    "Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority.")]
+    "Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority.",
+    Permission = "rules.read")]
 public sealed class CheckRules(ActionRegistry registry, IServiceProvider services) : IQuery<CheckRulesInput, CheckRulesResult>
 {
     public async Task<OneOf<CheckRulesResult, UnknownAggregateType, RuleSubjectNotFound>> Run(CheckRulesInput input, ActionContext ctx)

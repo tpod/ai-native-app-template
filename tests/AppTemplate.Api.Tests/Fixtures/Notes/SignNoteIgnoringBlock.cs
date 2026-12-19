@@ -9,7 +9,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 /// Deliberately broken: its aggregate method ignores the block that <c>Enforce</c> returns. Not part of
 /// <see cref="NoteFixture.Register"/>; the test that needs it adds it to <see cref="ActionRegistryOptions.Types"/> itself.
 /// </summary>
-[Action("fixture_sign_note_ignoring_block", "Test fixture: lock a note although a hard rule is broken (an aggregate bug).")]
+[Action("fixture_sign_note_ignoring_block", "Test fixture: lock a note although a hard rule is broken (an aggregate bug).", Permission = "notes.write")]
 public sealed class SignNoteIgnoringBlock : IMutation<SignNoteInput, Note>, IGuardedByRules
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen, NoteRules.LongNotesWait, NoteRules.AprilPause];
