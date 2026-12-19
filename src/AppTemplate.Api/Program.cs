@@ -38,6 +38,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapDefaultEndpoints();
 app.MapActions();
+app.MapAppAuth();
 app.MapAppOpenApi();
 app.MapAppMcp("/mcp");
 

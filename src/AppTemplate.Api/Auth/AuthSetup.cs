@@ -17,6 +17,9 @@ public static class AuthSetup
 
     public const string CookieName = "app.session";
 
+    /// <summary>The configuration key that selects the <see cref="IAuthProvider"/>.</summary>
+    public const string ProviderSetting = "Auth:Provider";
+
     public static WebApplicationBuilder AddAppAuth(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -39,7 +42,26 @@ public static class AuthSetup
             });
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<UserProvisioning>();
+        AddProvider(builder);
         return builder;
+    }
+
+    /// <summary>Registers the provider that <c>Auth:Provider</c> names. A wrong setting stops the app here, at startup.</summary>
+    private static void AddProvider(WebApplicationBuilder builder)
+    {
+        var name = builder.Configuration[ProviderSetting];
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            // Without a provider nobody can sign in, so only a developer or a test can have any use for it.
+            if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+            {
+                return;
+            }
+
+            throw new InvalidOperationException($"{ProviderSetting} is not set. Outside Development the app needs a sign-in provider.");
+        }
+
+        throw new InvalidOperationException($"{ProviderSetting} is '{name}', which is not a known sign-in provider.");
     }
 
     /// <summary>
