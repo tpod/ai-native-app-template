@@ -17,7 +17,8 @@ public sealed partial class ActionRegistry
 {
     private const string NameRule = "^[a-z][a-z0-9_]*$";
 
-    private const string PermissionRule = @"^[a-z_]+\.[a-z_]+$";
+    // \z, not $: in .NET $ also matches before a final newline.
+    private const string PermissionRule = @"^[a-z_]+\.[a-z_]+\z";
 
     /// <summary>Reserved: <c>preview_{name}</c> is the generated MCP preview tool of mutation <c>{name}</c>.</summary>
     public const string PreviewPrefix = "preview_";

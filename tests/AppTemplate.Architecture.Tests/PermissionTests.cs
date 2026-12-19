@@ -72,6 +72,6 @@ public sealed partial class PermissionTests
         known.Where(p => RolePermissions.Grants([], p)).ShouldBeEmpty();
     }
 
-    [GeneratedRegex(@"^[a-z_]+\.[a-z_]+$")]
+    [GeneratedRegex(@"^[a-z_]+\.[a-z_]+\z")]
     private static partial Regex PermissionPattern();
 }
