@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Auth;
@@ -119,6 +120,21 @@ public sealed class AuthorizationTests : ApiTestBase
         SignInAs(Factory.CreateUser("victor", Role.Viewer));
 
         var r = await Preview(CreateNote, new { text = "" });
+
+        r.ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [InlineData($"/api/actions/{CreateNote}/preview", "{")]
+    [InlineData($"/api/actions/{CreateNote}", "{")]
+    [InlineData($"/api/queries/{ListNotes}", "{")]
+    [InlineData($"/api/queries/{ListNotes}", "")]
+    public async Task Call_ForbiddenWithUnreadableBody_ReturnsAuthErrorNotMalformed(string path, string raw)
+    {
+        SignInAs(Factory.CreateUser("victor", Role.Viewer));
+
+        using var content = new StringContent(raw, Encoding.UTF8, "application/json");
+        var r = await ApiResponse.From(await Client.PostAsync(path, content, Ct));
 
         r.ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
     }

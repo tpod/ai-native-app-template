@@ -342,6 +342,25 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>
+    /// The answer to a call whose body is not JSON: the caller is checked first, as on every call, so
+    /// <paramref name="malformed"/> is returned only to a caller who may call the action.
+    /// </summary>
+    public async Task<AppError> RejectUnreadableAsync(
+        ActionDescriptor action, string phase, ActionCaller caller, RequestMalformed malformed, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(malformed);
+        var result = await InstrumentAsync<object>(action, phase, caller, async _ =>
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            return (await AuthorizeAsync(action, caller, db, ct)).TryPickT1(out var refused, out var _) ? refused : malformed;
+        });
+        return result.AsT1;
+    }
+
+    /// <summary>
     /// Runs before the input is read, so a refused caller learns nothing from validation messages. The result is the
     /// calling user, or null for the system.
     /// </summary>
