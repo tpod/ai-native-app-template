@@ -131,7 +131,10 @@ cd src/web && npm run gen:api
 **8a. Create `home-page.tsx` in `src/web/src/pages/`**:
 
 ```tsx
+import { usePageTitle } from '@/hooks/use-page-title'
+
 export default function HomePage() {
+  usePageTitle('Home')
   return (
     <div className="space-y-2">
       <h1 className="text-2xl font-semibold">Home</h1>
@@ -157,7 +160,7 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 with `<Route index element={<HomePage />} />`, keeping the 12-space indentation. Keep the `rules` and `admin/webhooks` routes and their imports.
 
-**8c. Edit `src/web/src/App.tsx`.** Change the header link's text `Projects` to `Home`.
+**8c. Edit `src/web/src/App.tsx`.** Change the header link's text `Projects` to `Home`, and remove its `section="/projects/"`.
 
 Check the web app:
 

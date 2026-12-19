@@ -1,12 +1,15 @@
-import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
+import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
 import { RuleSources } from '@/components/rule-sources'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { sentence } from '@/lib/labels'
 
 type Rule = QueryResult<'list_rules'>[number]
@@ -74,8 +77,12 @@ const columns: DataTableColumn<Rule>[] = [
 
 /** The business rule catalogue: every rule in the code and where it comes from. */
 export default function RulesPage() {
-  const [search, setSearch] = useState('')
-  const { data, isPending, error } = useQuery({
+  usePageTitle('Business rules')
+  // In the URL, so going back to the list, reloading it and sharing it keep the search.
+  const [params, setParams] = useSearchParams()
+  const typed = params.get('search') ?? ''
+  const search = useDebouncedValue(typed)
+  const { data, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['rule-catalogue', search],
     queryFn: () => runQuery('list_rules', { search }),
     placeholderData: keepPreviousData,
@@ -96,19 +103,23 @@ export default function RulesPage() {
         id="rule-search"
         type="search"
         className="max-w-sm"
-        value={search}
+        value={typed}
         placeholder="Search rule, owner or source"
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => setParams(e.target.value ? { search: e.target.value } : {}, { replace: true })}
       />
-      {error ? (
-        <p className="text-destructive">{error.message}</p>
-      ) : isPending ? (
-        <p className="text-muted-foreground">Loading…</p>
+      {error && <LoadError error={error} onRetry={refetch} />}
+      {!data ? (
+        !error && <Loading />
       ) : 'problem' in data ? (
         <ProblemAlert problem={data.problem} />
       ) : (
-        <div className="[&_td]:py-4 [&_td]:align-top">
-          <DataTable columns={columns} data={data.data} emptyText={search ? 'No rule matches.' : 'No business rules yet.'} />
+        <div className="md:[&_td]:py-4 md:[&_td]:align-top">
+          <DataTable
+            columns={columns}
+            data={data.data}
+            emptyText={search ? 'No rule matches.' : 'No business rules yet.'}
+            stale={isPlaceholderData}
+          />
         </div>
       )}
     </div>
