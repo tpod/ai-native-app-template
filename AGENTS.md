@@ -120,7 +120,7 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 
 The sign-in provider answers *who is this*; the app answers *what may they do*. Users, roles and permissions live in the app's own code and database, so they work the same behind any provider.
 
-- **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP (only a body that is not JSON fails earlier), and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
+- **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP, and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
 - **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, and its name in `src/web/src/pages/users-page.tsx`.
 - **Reading by type.** `get_history` and `check_rules` take any aggregate, so they also need that root's `[ReadPermission]`.
 - **Scopes** limit what an agent may do for its user: `app.read` runs queries, `app.write` runs everything. A web session has both. A call needs the permission *and* the scope.
