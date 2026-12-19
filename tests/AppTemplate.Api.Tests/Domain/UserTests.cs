@@ -88,11 +88,16 @@ public sealed class UserTests
     {
         var user = NewUser();
 
-        user.GrantRole(Role.Member, new RoleChanger(Id, IsAdmin: true), Now).IsT1.ShouldBeTrue();
+        user.GrantRole(Role.Member, new RoleChanger(Id, IsAdmin: false), Now).IsT1.ShouldBeTrue();
 
         user.Roles.ShouldBeEmpty();
         user.DomainEvents.ShouldBeEmpty();
     }
+
+    /// <summary>An administrator may already do everything, so another role gives them nothing new.</summary>
+    [Fact]
+    public void CheckGrantRole_OwnUserByAdmin_BreaksNothing()
+        => BrokenIn(NewUser(Role.Admin).CheckGrantRole(Role.Member, new RoleChanger(Id, IsAdmin: true), Now)).ShouldBeEmpty();
 
     [Fact]
     public void CheckGrantRole_MemberRoleByNonAdmin_BreaksNothing()

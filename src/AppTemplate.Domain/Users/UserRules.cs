@@ -42,7 +42,7 @@ public static class UserRules
     public static readonly HardRule NoSelfGrant = new()
     {
         Id = "user.no_self_grant",
-        Statement = "Nobody grants a role to themselves.",
+        Statement = "Nobody except an administrator grants a role to themselves.",
         Owner = Owner,
         ValidFrom = Start,
         Sources =

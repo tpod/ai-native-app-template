@@ -55,9 +55,9 @@ public sealed class User : AggregateRoot<UserId>
     {
         var self = UserRules.NoSelfGrant.When(
             now,
-            broken: changer?.Id == Id,
-            "You cannot grant a role to yourself.",
-            "Ask another administrator to grant it; list_users shows who they are.");
+            broken: changer is { IsAdmin: false } && changer.Id == Id,
+            "You are not an administrator, so you cannot grant a role to yourself.",
+            "Ask an administrator to grant it; list_users shows who they are.");
         return role is { } chosen ? RuleCheck.Of(self, CheckAdminByAdmin(chosen, changer, now)) : RuleCheck.Of(self);
     }
 

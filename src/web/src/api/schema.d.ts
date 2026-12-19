@@ -217,7 +217,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Business rules: user.no_self_grant (hard, blocks): Nobody grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. Requires previewToken from preview_grant_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Business rules: user.no_self_grant (hard, blocks): Nobody except an administrator grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. Requires previewToken from preview_grant_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["grant_role"];
         delete?: never;
         options?: never;
@@ -234,7 +234,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for grant_role. Business rules: user.no_self_grant (hard, blocks): Nobody grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. */
+        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for grant_role. Business rules: user.no_self_grant (hard, blocks): Nobody except an administrator grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. */
         post: operations["preview_grant_role"];
         delete?: never;
         options?: never;

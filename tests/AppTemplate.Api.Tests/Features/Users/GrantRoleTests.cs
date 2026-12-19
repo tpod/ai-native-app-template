@@ -61,12 +61,25 @@ public sealed class GrantRoleTests : UserTestBase
 
     [Fact]
     [Covers("grant_role", "user.no_self_grant")]
-    public async Task Preview_OwnUser_IsBlocked()
+    public async Task Apply_OwnUserByNonAdmin_IsBlocked()
     {
-        var p = await Preview("grant_role", new { userId = Factory.AdminId, role = "member" });
+        var result = await AsManagerWhoIsNotAdmin(async ctx =>
+        {
+            var handler = new GrantRole();
+            var input = new GrantRoleInput(ctx.User!.Id.Value, Role.Viewer);
+            return (await handler.Apply((await handler.Load(input, ctx)).AsT0, input, ctx)).Value;
+        });
 
-        p.ShouldFailWith("rule.blocked", HttpStatusCode.Conflict);
-        BlockingRulesOf(p).ShouldBe(["user.no_self_grant"]);
+        result.ShouldBeOfType<RuleBlocked>().Findings.Where(f => f.IsBroken).ShouldHaveSingleItem().Rule.Id.ShouldBe("user.no_self_grant");
+    }
+
+    [Fact]
+    [Covers("grant_role", Case.HappyPath)]
+    public async Task PreviewAndExecute_OwnUserByAdmin_GrantsIt()
+    {
+        (await PreviewAndExecute("grant_role", new { userId = Factory.AdminId, role = "member" })).execute.ShouldSucceed();
+
+        RolesOf(await GetUser(Factory.AdminId)).ShouldBe(["admin", "member"]);
     }
 
     [Fact]
@@ -98,25 +111,24 @@ public sealed class GrantRoleTests : UserTestBase
 
     /// <summary>Whether a grant is to oneself is known before a role is chosen; who may grant admin is not.</summary>
     [Fact]
-    public async Task CheckRules_OwnAndOtherUser_TellsThemApart()
+    public async Task CheckRules_OwnUserByAdmin_IsOkAndAdminRuleDependsOnInput()
     {
-        var bob = Factory.CreateUser("bob");
+        var q = await Query("check_rules", new { aggregateType = "User", aggregateId = Factory.AdminId });
 
-        (await GrantRuleStates(Factory.AdminId)).ShouldBe(["user.no_self_grant broken", "user.admin_by_admin depends_on_input"]);
-        (await GrantRuleStates(bob)).ShouldBe(["user.no_self_grant ok", "user.admin_by_admin depends_on_input"]);
+        q.ShouldSucceed();
+        q.Body.GetProperty("actions").EnumerateArray()
+            .Where(a => a.GetProperty("action").GetString() == "grant_role").ShouldHaveSingleItem()
+            .GetProperty("rules").EnumerateArray()
+            .Select(r => $"{r.GetProperty("id").GetString()} {r.GetProperty("state").GetString()}")
+            .ShouldBe(["user.no_self_grant ok", "user.admin_by_admin depends_on_input"]);
     }
 
-    private async Task<List<string>> GrantRuleStates(Guid userId)
+    [Fact]
+    public async Task CheckNow_OwnUserByNonAdmin_IsBroken()
     {
-        var q = await Query("check_rules", new { aggregateType = "User", aggregateId = userId });
-        q.ShouldSucceed();
-        return
-        [
-            .. q.Body.GetProperty("actions").EnumerateArray()
-                .Where(a => a.GetProperty("action").GetString() == "grant_role").ShouldHaveSingleItem()
-                .GetProperty("rules").EnumerateArray()
-                .Select(r => $"{r.GetProperty("id").GetString()} {r.GetProperty("state").GetString()}"),
-        ];
+        var check = await AsManagerWhoIsNotAdmin(ctx => new GrantRole().CheckNow(ctx.User!.Id.Value, ctx));
+
+        check.ShouldNotBeNull().Findings.Where(f => f.IsBroken).ShouldHaveSingleItem().Rule.Id.ShouldBe("user.no_self_grant");
     }
 
     [Fact]

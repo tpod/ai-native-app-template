@@ -34,10 +34,6 @@ public abstract class UserTestBase : ApiTestBase
     protected static List<string?> WarningCodesOf(ApiResponse preview)
         => [.. preview.Body.GetProperty("warnings").EnumerateArray().Select(w => w.GetProperty("code").GetString())];
 
-    /// <summary>The ids in a <c>rule.blocked</c> error.</summary>
-    protected static List<string?> BlockingRulesOf(ApiResponse blocked)
-        => [.. blocked.Body.GetProperty("details").GetProperty("rules").EnumerateArray().Select(r => r.GetProperty("id").GetString())];
-
     /// <summary>
     /// Calls a handler for a user who may manage users without being an administrator. Only admin holds
     /// <c>users.manage</c> today, so over HTTP the permission check stops such a user first.
