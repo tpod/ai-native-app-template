@@ -22,7 +22,10 @@ internal static class UserLookup
             .Select(u => (UserId?)u.Id)
             .FirstOrDefaultAsync(ct);
 
-    /// <summary>Whether some user other than this one is an administrator.</summary>
-    public static Task<bool> AnotherAdminExists(UserId userId, ActionContext ctx)
-        => ctx.Db.Users.AsNoTracking().AnyAsync(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin), ctx.CancellationToken);
+    /// <summary>How many users other than this one are administrators.</summary>
+    public static Task<int> CountOtherAdmins(UserId userId, ActionContext ctx)
+        => ctx.Db.Users.CountAsync(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin), ctx.CancellationToken);
+
+    /// <summary>The caller, for the rules about who changes roles. Null when the system calls.</summary>
+    public static RoleChanger? ChangerOf(ActionContext ctx) => ctx.User is { } user ? new RoleChanger(user.Id, user.IsAdmin) : null;
 }

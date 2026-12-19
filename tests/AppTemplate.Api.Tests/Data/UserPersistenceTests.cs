@@ -19,8 +19,8 @@ public sealed class UserPersistenceTests
         using var db = new SqliteTestDatabase();
         db.Migrate();
         var user = NewUser("alice");
-        user.GrantRole(Role.Admin);
-        user.GrantRole(Role.Viewer);
+        user.GrantRole(Role.Admin, changer: null, DateTimeOffset.UnixEpoch);
+        user.GrantRole(Role.Viewer, changer: null, DateTimeOffset.UnixEpoch);
         await using (var c = db.NewContext())
         {
             c.Users.Add(user);

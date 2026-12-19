@@ -1,3 +1,4 @@
+using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Users;
 using Shouldly;
 
@@ -6,13 +7,17 @@ namespace AppTemplate.Api.Tests.Domain;
 public sealed class UserTests
 {
     private static readonly UserId Id = UserId.From(Guid.Parse("11111111-1111-7111-8111-111111111111"));
+    private static readonly UserId OtherId = UserId.From(Guid.Parse("22222222-2222-7222-8222-222222222222"));
+    private static readonly DateTimeOffset Now = new(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly RoleChanger OtherAdmin = new(OtherId, IsAdmin: true);
+    private static readonly RoleChanger OtherNonAdmin = new(OtherId, IsAdmin: false);
 
     private static User NewUser(params Role[] roles)
     {
         var user = Register(currentHolder: null).AsT0;
         foreach (var role in roles)
         {
-            user.GrantRole(role);
+            user.GrantRole(role, changer: null, Now);
         }
 
         user.ClearDomainEvents();
@@ -50,7 +55,7 @@ public sealed class UserTests
     {
         var user = NewUser();
 
-        user.GrantRole(Role.Member);
+        user.GrantRole(Role.Member, OtherAdmin, Now).IsT0.ShouldBeTrue();
 
         user.HasRole(Role.Member).ShouldBeTrue();
         user.DomainEvents.ShouldHaveSingleItem().ShouldBe(new UserRoleGranted(Id.Value, "member"));
@@ -61,7 +66,7 @@ public sealed class UserTests
     {
         var user = NewUser(Role.Member);
 
-        user.GrantRole(Role.Member);
+        user.GrantRole(Role.Member, OtherAdmin, Now).IsT0.ShouldBeTrue();
 
         user.DomainEvents.ShouldBeEmpty();
         user.Roles.Count.ShouldBe(1);
@@ -72,18 +77,33 @@ public sealed class UserTests
     {
         var user = NewUser(Role.Member);
 
-        user.GrantRole(Role.Viewer);
+        user.GrantRole(Role.Viewer, OtherAdmin, Now).IsT0.ShouldBeTrue();
 
         user.HasRole(Role.Member).ShouldBeTrue();
         user.HasRole(Role.Viewer).ShouldBeTrue();
     }
 
     [Fact]
+    public void GrantRole_Blocked_ChangesNothing()
+    {
+        var user = NewUser();
+
+        user.GrantRole(Role.Member, new RoleChanger(Id, IsAdmin: true), Now).IsT1.ShouldBeTrue();
+
+        user.Roles.ShouldBeEmpty();
+        user.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void CheckGrantRole_MemberRoleByNonAdmin_BreaksNothing()
+        => BrokenIn(NewUser().CheckGrantRole(Role.Member, OtherNonAdmin, Now)).ShouldBeEmpty();
+
+    [Fact]
     public void RevokeRole_LastAdmin_ReturnsLastAdmin()
     {
         var user = NewUser(Role.Admin);
 
-        var result = user.RevokeRole(Role.Admin, anotherAdminExists: false);
+        var result = user.RevokeRole(Role.Admin, otherAdmins: 0, OtherAdmin, Now);
 
         result.IsT1.ShouldBeTrue();
         user.HasRole(Role.Admin).ShouldBeTrue();
@@ -95,7 +115,7 @@ public sealed class UserTests
     {
         var user = NewUser(Role.Admin);
 
-        user.RevokeRole(Role.Admin, anotherAdminExists: true).IsT0.ShouldBeTrue();
+        user.RevokeRole(Role.Admin, otherAdmins: 1, OtherAdmin, Now).IsT0.ShouldBeTrue();
 
         user.HasRole(Role.Admin).ShouldBeFalse();
         user.DomainEvents.ShouldHaveSingleItem().ShouldBe(new UserRoleRevoked(Id.Value, "admin"));
@@ -106,7 +126,7 @@ public sealed class UserTests
     {
         var user = NewUser(Role.Admin, Role.Member);
 
-        user.RevokeRole(Role.Member, anotherAdminExists: false).IsT0.ShouldBeTrue();
+        user.RevokeRole(Role.Member, otherAdmins: 0, OtherAdmin, Now).IsT0.ShouldBeTrue();
 
         user.HasRole(Role.Member).ShouldBeFalse();
     }
@@ -116,9 +136,36 @@ public sealed class UserTests
     {
         var user = NewUser(Role.Viewer);
 
-        user.RevokeRole(Role.Admin, anotherAdminExists: false).IsT0.ShouldBeTrue();
+        user.RevokeRole(Role.Admin, otherAdmins: 0, OtherNonAdmin, Now).IsT0.ShouldBeTrue();
 
         user.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1, new[] { "user.two_admins" })]
+    [InlineData(2, new string[0])]
+    public void CheckRevokeRole_AdminRole_NeedsTwoLeft(int otherAdmins, string[] broken)
+        => BrokenIn(NewUser(Role.Admin).CheckRevokeRole(Role.Admin, otherAdmins, OtherAdmin, Now)).ShouldBe(broken);
+
+    /// <summary>Every revoke rule is about the admin role.</summary>
+    [Fact]
+    public void CheckRevokeRole_OwnMemberRoleByNonAdmin_BreaksNothing()
+        => BrokenIn(NewUser(Role.Member).CheckRevokeRole(Role.Member, otherAdmins: 1, new RoleChanger(Id, IsAdmin: false), Now)).ShouldBeEmpty();
+
+    /// <summary>The dev sign-in and jobs change roles without a user, and could never acknowledge a soft rule.</summary>
+    [Fact]
+    public void Checks_BySystem_BreakNothing()
+    {
+        var user = NewUser(Role.Admin);
+
+        BrokenIn(user.CheckGrantRole(Role.Admin, changer: null, Now)).ShouldBeEmpty();
+        BrokenIn(user.CheckRevokeRole(Role.Admin, otherAdmins: 1, changer: null, Now)).ShouldBeEmpty();
+    }
+
+    private static List<string> BrokenIn(RuleCheck check)
+    {
+        check.Findings.ShouldNotBeEmpty();
+        return [.. check.Findings.Where(f => f.IsBroken).Select(f => f.Rule.Id)];
     }
 
     [Theory]
