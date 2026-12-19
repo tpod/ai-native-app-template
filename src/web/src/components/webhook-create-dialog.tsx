@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { runQuery } from '@/api/actions'
+import { LoadError, Loading } from '@/components/load-state'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { fieldError } from '@/lib/problem'
 
 type Props = { onCreated: (secret: string) => void }
 
@@ -15,6 +17,8 @@ type Props = { onCreated: (secret: string) => void }
 export function WebhookCreateDialog({ onCreated }: Props) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState('')
+  const [urlError, setUrlError] = useState<string>()
+  const urlInput = useRef<HTMLInputElement>(null)
   const [every, setEvery] = useState(true)
   const [names, setNames] = useState<string[]>([])
   const events = useQuery({
@@ -29,6 +33,7 @@ export function WebhookCreateDialog({ onCreated }: Props) {
     onCreated((response as { result: { secret: string } }).result.secret)
     setOpen(false)
     setUrl('')
+    setUrlError(undefined)
     setEvery(true)
     setNames([])
   }
@@ -46,7 +51,24 @@ export function WebhookCreateDialog({ onCreated }: Props) {
         <form className="flex flex-col gap-4" onSubmit={(e: FormEvent) => e.preventDefault()}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="webhook-url">URL</Label>
-            <Input id="webhook-url" value={url} placeholder="https://hooks.example.com/path" onChange={(e) => setUrl(e.target.value)} />
+            <Input
+              ref={urlInput}
+              id="webhook-url"
+              inputMode="url"
+              value={url}
+              placeholder="https://hooks.example.com/path"
+              aria-invalid={urlError !== undefined}
+              aria-describedby={urlError && 'webhook-url-error'}
+              onChange={(e) => {
+                setUrl(e.target.value)
+                setUrlError(undefined)
+              }}
+            />
+            {urlError && (
+              <p id="webhook-url-error" className="text-sm wrap-anywhere text-destructive">
+                {urlError}
+              </p>
+            )}
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 font-medium">Events</legend>
@@ -56,9 +78,9 @@ export function WebhookCreateDialog({ onCreated }: Props) {
             </Label>
             {!every &&
               (events.error ? (
-                <p className="text-destructive">{events.error.message}</p>
+                <LoadError error={events.error} onRetry={events.refetch} />
               ) : events.isPending ? (
-                <p className="text-muted-foreground">Loading…</p>
+                <Loading />
               ) : 'problem' in events.data ? (
                 <ProblemAlert problem={events.data.problem} />
               ) : (
@@ -74,12 +96,20 @@ export function WebhookCreateDialog({ onCreated }: Props) {
             action="create_webhook_subscription"
             input={{ url, events: every ? ['*'] : names }}
             title="Create webhook"
+            done="Webhook created"
             trigger={
               <Button type="submit" disabled={url.trim() === '' || (!every && names.length === 0)}>
                 Review
               </Button>
             }
             onExecuted={handleExecuted}
+            onRefused={(problem) => {
+              const message = fieldError(problem, 'url')
+              setUrlError(message)
+              if (!message) return false
+              urlInput.current?.focus()
+              return true
+            }}
           />
         </form>
       </DialogContent>
