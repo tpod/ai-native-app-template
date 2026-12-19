@@ -38,6 +38,7 @@ public static class AuthSetup
                 o.Events.OnRedirectToAccessDenied = static c => Answer(c, StatusCodes.Status403Forbidden);
             });
         builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<UserProvisioning>();
         return builder;
     }
 

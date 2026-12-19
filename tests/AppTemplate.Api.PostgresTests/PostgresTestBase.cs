@@ -58,6 +58,13 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
     protected Task<(HttpStatusCode Status, JsonElement Body)> Preview(string action, object input)
         => Post($"/api/actions/{action}/preview", ToObject(input));
 
+    protected Task<(HttpStatusCode Status, JsonElement Body)> Execute(string action, object input, string? token)
+    {
+        var body = ToObject(input);
+        body["previewToken"] = token;
+        return Post($"/api/actions/{action}", body);
+    }
+
     protected Task<(HttpStatusCode Status, JsonElement Body)> Query(string name, object input)
         => Post($"/api/queries/{name}", ToObject(input));
 
@@ -70,9 +77,7 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
             throw new InvalidOperationException($"Preview of {action} returned {(int)previewStatus}: {preview}");
         }
 
-        var body = ToObject(input);
-        body["previewToken"] = preview.GetProperty("previewToken").GetString();
-        var (status, result) = await Post($"/api/actions/{action}", body);
+        var (status, result) = await Execute(action, input, preview.GetProperty("previewToken").GetString());
         return status == HttpStatusCode.OK
             ? result
             : throw new InvalidOperationException($"Execute of {action} returned {(int)status}: {result}");

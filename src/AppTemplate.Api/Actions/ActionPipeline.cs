@@ -295,12 +295,19 @@ public sealed partial class ActionPipeline(
             {
                 return Stale(action, StaleReasons.ConcurrentWrite, cause: null);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException e)
             {
                 // Two executes of one create token racing past the check above: the loser hits the key constraint.
                 if (await AnyCreatedAggregateExistsAsync(db, ct))
                 {
                     return new PreviewAlreadyExecuted(action.Name);
+                }
+
+                // Another execute took a unique value, such as a login or a name, after Load looked for it. A new
+                // preview finds that value and answers with the domain error.
+                if (UniqueViolation.Is(e))
+                {
+                    return Stale(action, StaleReasons.ConcurrentWrite, cause: null);
                 }
 
                 throw;
