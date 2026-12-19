@@ -134,6 +134,13 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         TestUsers.SetRoles(db, userId, roles);
     }
 
+    /// <summary>Gives the user a new version, as any committed change to them does.</summary>
+    public void BumpVersion(Guid userId)
+    {
+        using var db = _database.NewContext();
+        TestUsers.BumpVersion(db, userId);
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();

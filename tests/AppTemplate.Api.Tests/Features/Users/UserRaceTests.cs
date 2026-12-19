@@ -45,4 +45,24 @@ public sealed class UserRaceTests : UserTestBase
         RolesOf(await GetUser(bob)).ShouldBe(["member"]);
         (await GetUserHistory(bob)).GetArrayLength().ShouldBe(0);
     }
+
+    [Fact]
+    public async Task Execute_OtherAdminRevokedDuringSave_ReturnsStaleAndKeepsTheAdmin()
+    {
+        var bob = Factory.CreateUser("bob", Role.Admin);
+        var input = new { userId = Factory.AdminId, role = "admin" };
+        var p = await Preview("revoke_role", input);
+        _otherWriter.Run(() =>
+        {
+            Factory.SetRoles(bob);
+            Factory.BumpVersion(bob);
+        });
+
+        var e = await Execute("revoke_role", input, TokenOf(p));
+
+        _otherWriter.HasRun.ShouldBeTrue();
+        e.ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+        StaleReasonOf(e).ShouldBe("concurrent_write");
+        RolesOf(await GetUser(Factory.AdminId)).ShouldBe(["admin"]);
+    }
 }

@@ -22,7 +22,21 @@ internal static class UserLookup
             .Select(u => (UserId?)u.Id)
             .FirstOrDefaultAsync(ct);
 
-    /// <summary>Whether some user other than this one is an administrator.</summary>
-    public static Task<bool> AnotherAdminExists(UserId userId, ActionContext ctx)
-        => ctx.Db.Users.AsNoTracking().AnyAsync(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin), ctx.CancellationToken);
+    /// <summary>
+    /// Whether some user other than this one is an administrator. The save then depends on the one it found, so two
+    /// administrators who are revoked at the same moment cannot each count on the other.
+    /// </summary>
+    public static async Task<bool> AnotherAdminStays(UserId userId, ActionContext ctx)
+    {
+        var other = await ctx.Db.Users
+            .OrderBy(u => u.Id)
+            .FirstOrDefaultAsync(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin), ctx.CancellationToken);
+        if (other is null)
+        {
+            return false;
+        }
+
+        ctx.DependOn(other);
+        return true;
+    }
 }
