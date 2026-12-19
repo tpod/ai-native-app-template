@@ -24,6 +24,9 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
 
     protected HttpClient Client { get; private set; } = null!;
 
+    /// <summary>The administrator <see cref="Client"/> is signed in as.</summary>
+    protected Guid AdminId { get; private set; }
+
     /// <summary>The app's services, for resolving outbox internals.</summary>
     protected IServiceProvider Services => _factory.Services;
 
@@ -33,7 +36,8 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
         _factory = new PostgresApiFactory(_connectionString, ConfigureServices);
         Client = _factory.CreateClient();
         await using var db = NewContext();
-        TestAuth.SignIn(Client, TestUsers.Insert(db, TestUsers.AdminName, Role.Admin));
+        AdminId = TestUsers.Insert(db, TestUsers.AdminName, Role.Admin);
+        TestAuth.SignIn(Client, AdminId);
     }
 
     /// <summary>Registers extra services (for example a test event handler) before the host builds.</summary>
@@ -58,6 +62,13 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
     protected Task<(HttpStatusCode Status, JsonElement Body)> Preview(string action, object input)
         => Post($"/api/actions/{action}/preview", ToObject(input));
 
+    protected Task<(HttpStatusCode Status, JsonElement Body)> Execute(string action, object input, string? token)
+    {
+        var body = ToObject(input);
+        body["previewToken"] = token;
+        return Post($"/api/actions/{action}", body);
+    }
+
     protected Task<(HttpStatusCode Status, JsonElement Body)> Query(string name, object input)
         => Post($"/api/queries/{name}", ToObject(input));
 
@@ -70,9 +81,7 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
             throw new InvalidOperationException($"Preview of {action} returned {(int)previewStatus}: {preview}");
         }
 
-        var body = ToObject(input);
-        body["previewToken"] = preview.GetProperty("previewToken").GetString();
-        var (status, result) = await Post($"/api/actions/{action}", body);
+        var (status, result) = await Execute(action, input, preview.GetProperty("previewToken").GetString());
         return status == HttpStatusCode.OK
             ? result
             : throw new InvalidOperationException($"Execute of {action} returned {(int)status}: {result}");

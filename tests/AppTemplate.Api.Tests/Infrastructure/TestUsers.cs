@@ -1,4 +1,5 @@
 using AppTemplate.Api.Data;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,6 +46,15 @@ public static class TestUsers
             user.GrantRole(role);
         }
 
+        db.SaveChanges();
+    }
+
+    /// <summary>Gives the user a new version, as any committed change to them does.</summary>
+    public static void BumpVersion(AppDbContext db, Guid userId)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        var id = UserId.From(userId);
+        ((IAggregateRoot)db.Users.Single(u => u.Id == id)).IncrementVersion();
         db.SaveChanges();
     }
 }

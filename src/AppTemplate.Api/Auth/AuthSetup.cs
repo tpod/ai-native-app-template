@@ -1,3 +1,4 @@
+using AppTemplate.Api.Auth.Dev;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 
@@ -16,6 +17,9 @@ public static class AuthSetup
     public const string CookieScheme = "AppSession";
 
     public const string CookieName = "app.session";
+
+    /// <summary>The configuration key that selects the <see cref="IAuthProvider"/>.</summary>
+    public const string ProviderSetting = "Auth:Provider";
 
     public static WebApplicationBuilder AddAppAuth(this WebApplicationBuilder builder)
     {
@@ -38,7 +42,38 @@ public static class AuthSetup
                 o.Events.OnRedirectToAccessDenied = static c => Answer(c, StatusCodes.Status403Forbidden);
             });
         builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<UserProvisioning>();
+        AddProvider(builder);
         return builder;
+    }
+
+    /// <summary>Registers the provider that <c>Auth:Provider</c> names. A wrong setting stops the app here, at startup.</summary>
+    private static void AddProvider(WebApplicationBuilder builder)
+    {
+        var name = builder.Configuration[ProviderSetting];
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            // Without a provider nobody can sign in, so only a developer or a test can have any use for it.
+            if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+            {
+                return;
+            }
+
+            throw new InvalidOperationException($"{ProviderSetting} is not set. Outside Development the app needs a sign-in provider.");
+        }
+
+        if (string.Equals(name, "Dev", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!builder.Environment.IsDevelopment())
+            {
+                throw new InvalidOperationException($"{ProviderSetting} is 'Dev', which is allowed only in the Development environment.");
+            }
+
+            builder.Services.AddDevAuth();
+            return;
+        }
+
+        throw new InvalidOperationException($"{ProviderSetting} is '{name}', which is not a known sign-in provider.");
     }
 
     /// <summary>

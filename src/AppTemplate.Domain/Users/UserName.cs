@@ -28,6 +28,12 @@ public sealed record UserName : IValueObject<UserName, string>
                 $"Shorten the name to at most {MaxLength} characters.");
         }
 
+        // Postgres cannot store it.
+        if (trimmed.Contains('\0'))
+        {
+            return new ValidationError("user_name.invalid_character", "User name contains a NUL character.", "Remove the NUL character (U+0000).");
+        }
+
         return new UserName(trimmed);
     }
 
