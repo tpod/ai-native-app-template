@@ -32,7 +32,8 @@ public static class TestAuth
         ArgumentNullException.ThrowIfNull(client);
         SignOut(client);
         client.DefaultRequestHeaders.Add(UserHeader, userId.ToString());
-        client.DefaultRequestHeaders.Add(ScopesHeader, string.Join(' ', scopes.Length == 0 ? AppScopes.All : scopes));
+        IEnumerable<string> granted = scopes.Length == 0 ? AppScopes.All : scopes;
+        client.DefaultRequestHeaders.Add(ScopesHeader, string.Join(' ', granted));
     }
 
     public static void SignOut(HttpClient client)

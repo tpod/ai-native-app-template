@@ -1,3 +1,4 @@
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common.Rules;
 
@@ -30,6 +31,12 @@ public sealed class ActionContext
     }
 
     public AppDbContext Db { get; }
+
+    /// <summary>
+    /// The calling user, for rules about them such as "only the owner". Null when the system calls, through
+    /// <see cref="ActionRunner"/>. The action's permission is already checked.
+    /// </summary>
+    public CurrentUser? User { get; internal init; }
 
     public TimeProvider Time { get; }
 

@@ -6,6 +6,7 @@ using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Actions.Validation;
 using AppTemplate.Api.Actions.Webhooks;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
@@ -24,8 +25,9 @@ namespace AppTemplate.Api.Actions;
 /// <remarks>
 /// <para>
 /// Each call opens its own DI scope, so it gets a fresh <see cref="AppDbContext"/> and fresh handler instance.
-/// Every call first deserializes the body into the input record (<c>request.malformed</c> on failure) and runs the
-/// input's <c>IValidator&lt;TInput&gt;</c> when one is registered (<c>validation.failed</c>).
+/// Every call first checks the caller (<c>auth.required</c>, <c>auth.forbidden</c>, <c>auth.insufficient_scope</c>), then
+/// deserializes the body into the input record (<c>request.malformed</c> on failure) and runs the input's
+/// <c>IValidator&lt;TInput&gt;</c> when one is registered (<c>validation.failed</c>).
 /// </para>
 /// <para>
 /// Handler exceptions are not caught: they propagate to the host's exception handler, which answers
@@ -67,17 +69,24 @@ public sealed partial class ActionPipeline(
     /// Load, Summarize and Apply without saving; returns the change set and a signed token that binds it.
     /// Domain events are reported as side effects, then cleared; a preview never dispatches them.
     /// </summary>
-    public Task<OneOf<PreviewResponse, AppError>> PreviewAsync(ActionDescriptor action, JsonElement body, CancellationToken ct)
+    public Task<OneOf<PreviewResponse, AppError>> PreviewAsync(ActionDescriptor action, JsonElement body, ActionCaller caller, CancellationToken ct)
     {
         RequireKind(action, ActionKind.Mutation);
-        return InstrumentAsync(action, "preview", activity => PreviewCoreAsync(action, body, activity, ct));
+        ArgumentNullException.ThrowIfNull(caller);
+        return InstrumentAsync(action, "preview", caller, activity => PreviewCoreAsync(action, body, caller, activity, ct));
     }
 
     private async Task<OneOf<PreviewResponse, AppError>> PreviewCoreAsync(
-        ActionDescriptor action, JsonElement body, Activity? activity, CancellationToken ct)
+        ActionDescriptor action, JsonElement body, ActionCaller caller, Activity? activity, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AppDbContext>();
+
+        if ((await AuthorizeAsync(action, caller, db, ct)).TryPickT1(out var refused, out var user))
+        {
+            return refused;
+        }
 
         var parsed = await ReadInputAsync(action, body, services, ct);
         if (parsed.TryPickT1(out var invalid, out var input))
@@ -85,8 +94,7 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var db = services.GetRequiredService<AppDbContext>();
-        var ctx = new ActionContext(db, time, replayIds: null, ct);
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -130,18 +138,18 @@ public sealed partial class ActionPipeline(
     /// The body holds the input fields plus <c>previewToken</c>.
     /// </summary>
     /// <remarks>
-    /// Order: token signature, action and input hash, expiry, Load (replaying allocated ids), already-executed check,
+    /// Order: caller, input, token signature, action and input hash, expiry, Load (replaying allocated ids), already-executed check,
     /// version check, Apply, change-set hash, version bump (only when something changed), history and outbox rows,
     /// save (skipped when nothing changed and no event was raised), <c>ToResult</c>. History and outbox rows commit in
     /// the same SaveChanges as the aggregate; the outbox worker delivers the events to subscribers afterwards, at least
     /// once, so a subscriber failure never affects the execute's response.
     /// </remarks>
-    /// <param name="caller">The channel and client recorded on the history rows.</param>
+    /// <param name="caller">Who calls: checked first, and recorded on the history rows.</param>
     public Task<OneOf<ExecuteResponse, AppError>> ExecuteAsync(ActionDescriptor action, JsonElement body, ActionCaller caller, CancellationToken ct)
     {
         RequireKind(action, ActionKind.Mutation);
         ArgumentNullException.ThrowIfNull(caller);
-        return InstrumentAsync(action, "execute", activity => ExecuteCoreAsync(action, body, caller, activity, ct));
+        return InstrumentAsync(action, "execute", caller, activity => ExecuteCoreAsync(action, body, caller, activity, ct));
     }
 
     private async Task<OneOf<ExecuteResponse, AppError>> ExecuteCoreAsync(
@@ -149,6 +157,12 @@ public sealed partial class ActionPipeline(
     {
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AppDbContext>();
+
+        if ((await AuthorizeAsync(action, caller, db, ct)).TryPickT1(out var refused, out var user))
+        {
+            return refused;
+        }
 
         var parsed = await ReadInputAsync(action, body, services, ct);
         if (parsed.TryPickT1(out var invalid, out var input))
@@ -189,8 +203,7 @@ public sealed partial class ActionPipeline(
             return new PreviewExpired(token.ExpiresAt);
         }
 
-        var db = services.GetRequiredService<AppDbContext>();
-        var ctx = new ActionContext(db, time, token.AllocatedIds, ct);
+        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -292,16 +305,23 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>Runs a query in its own scope and returns its output.</summary>
-    public Task<OneOf<object, AppError>> QueryAsync(ActionDescriptor action, JsonElement body, CancellationToken ct)
+    public Task<OneOf<object, AppError>> QueryAsync(ActionDescriptor action, JsonElement body, ActionCaller caller, CancellationToken ct)
     {
         RequireKind(action, ActionKind.Query);
-        return InstrumentAsync(action, "query", _ => QueryCoreAsync(action, body, ct));
+        ArgumentNullException.ThrowIfNull(caller);
+        return InstrumentAsync(action, "query", caller, _ => QueryCoreAsync(action, body, caller, ct));
     }
 
-    private async Task<OneOf<object, AppError>> QueryCoreAsync(ActionDescriptor action, JsonElement body, CancellationToken ct)
+    private async Task<OneOf<object, AppError>> QueryCoreAsync(ActionDescriptor action, JsonElement body, ActionCaller caller, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<AppDbContext>();
+
+        if ((await AuthorizeAsync(action, caller, db, ct)).TryPickT1(out var refused, out var user))
+        {
+            return refused;
+        }
 
         var parsed = await ReadInputAsync(action, body, services, ct);
         if (parsed.TryPickT1(out var invalid, out var input))
@@ -309,10 +329,30 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(services.GetRequiredService<AppDbContext>(), time, replayIds: null, ct);
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
         var result = await action.RunAsync!(handler, input, ctx);
         return result.Index == 0 ? OneOf<object, AppError>.FromT0(result.Value) : (AppError)result.Value;
+    }
+
+    /// <summary>
+    /// Runs before the input is read, so a refused caller learns nothing from validation messages. The result is the
+    /// calling user, or null for the system.
+    /// </summary>
+    private static async Task<OneOf<CurrentUser?, AppError>> AuthorizeAsync(
+        ActionDescriptor action, ActionCaller caller, AppDbContext db, CancellationToken ct)
+    {
+        if (caller.IsSystem)
+        {
+            return (CurrentUser?)null;
+        }
+
+        if (caller.User is null || await CallerAuthorization.LoadAsync(db, caller.User, ct) is not { } user)
+        {
+            return new AuthRequired();
+        }
+
+        return CallerAuthorization.Check(action, user) is { } refused ? refused : user;
     }
 
     private async Task<OneOf<object, AppError>> ReadInputAsync(
@@ -577,11 +617,12 @@ public sealed partial class ActionPipeline(
     /// Unhandled exceptions are tagged <c>internal.unexpected</c> and rethrown; the host's exception handlers log them.
     /// </summary>
     private async Task<OneOf<T, AppError>> InstrumentAsync<T>(
-        ActionDescriptor action, string phase, Func<Activity?, Task<OneOf<T, AppError>>> run)
+        ActionDescriptor action, string phase, ActionCaller caller, Func<Activity?, Task<OneOf<T, AppError>>> run)
     {
         using var activity = ActionTelemetry.Source.StartActivity($"action {action.Name} {phase}");
         activity?.SetTag(ActionTelemetry.TagName, action.Name);
         activity?.SetTag(ActionTelemetry.TagPhase, phase);
+        activity?.SetTag(ActionTelemetry.TagUserId, caller.User?.UserId.Value.ToString());
         var started = Stopwatch.GetTimestamp();
         var outcome = ActionTelemetry.OutcomeUnexpected;
         try

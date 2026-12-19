@@ -1,3 +1,4 @@
+using AppTemplate.Api.Auth;
 using AppTemplate.Domain.Common;
 
 namespace AppTemplate.Api.Actions.Http;
@@ -5,8 +6,11 @@ namespace AppTemplate.Api.Actions.Http;
 /// <summary>Endpoint metadata: the error codes an operation can return, grouped by HTTP status. Read by the OpenAPI transformer.</summary>
 public sealed record ActionErrorResponses(IReadOnlyDictionary<int, IReadOnlyList<string>> CodesByStatus)
 {
-    // Every action endpoint can fail to read its body or throw.
-    private static readonly Type[] Always = [typeof(RequestMalformed), typeof(InternalUnexpected)];
+    // Every action endpoint can refuse its caller, fail to read its body or throw.
+    private static readonly Type[] Always =
+    [
+        typeof(AuthRequired), typeof(AuthForbidden), typeof(AuthInsufficientScope), typeof(RequestMalformed), typeof(InternalUnexpected),
+    ];
 
     // Execute additionally verifies the preview token.
     private static readonly Type[] ExecuteOnly =

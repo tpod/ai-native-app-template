@@ -10,7 +10,7 @@ namespace AppTemplate.Api.Actions;
 /// <summary>
 /// Runs a mutation from in-process code (imports, scheduled jobs, admin tasks): preview, then execute with the
 /// returned token, on the same pipeline as HTTP and MCP. Validation, stale checks, telemetry and history all apply,
-/// and the history rows record channel <c>in_process</c>.
+/// and the history rows record channel <c>in_process</c>. The run is the system's own: no user, every permission.
 /// </summary>
 /// <remarks>
 /// The confirmation step is skipped by design: the calling code is the trusted decision-maker. Every state change
@@ -34,7 +34,7 @@ public sealed class ActionRunner(ActionRegistry registry, ActionPipeline pipelin
 
         var json = jsonOptions.Value.SerializerOptions;
         var body = JsonSerializer.SerializeToNode(input, input.GetType(), json) as JsonObject ?? [];
-        var preview = await pipeline.PreviewAsync(descriptor, JsonSerializer.SerializeToElement(body, json), ct);
+        var preview = await pipeline.PreviewAsync(descriptor, JsonSerializer.SerializeToElement(body, json), ActionCaller.InProcess, ct);
         if (preview.TryPickT1(out var error, out var previewed))
         {
             return error;

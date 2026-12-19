@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Mcp;
 using AppTemplate.Domain.Common;
 using OneOf;
@@ -25,18 +26,18 @@ public static class ActionEndpoints
                 var previewName = ToolDescriptions.PreviewPrefix + action.Name;
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}/preview", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.PreviewAsync(action, body, ct))),
+                        => Handle(http, ct, body => pipeline.PreviewAsync(action, body, CallerOf(http), ct))),
                     action, previewName, typeof(PreviewResponse));
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.ExecuteAsync(action, body, ActionCaller.Http, ct))),
+                        => Handle(http, ct, body => pipeline.ExecuteAsync(action, body, CallerOf(http), ct))),
                     action, action.Name, typeof(ExecuteResponse));
             }
             else
             {
                 Describe(
                     app.MapPost($"/api/queries/{action.Name}", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.QueryAsync(action, body, ct))),
+                        => Handle(http, ct, body => pipeline.QueryAsync(action, body, CallerOf(http), ct))),
                     action, action.Name, action.OutputType!);
             }
         }
@@ -61,6 +62,8 @@ public static class ActionEndpoints
             route.ProducesProblem(status);
         }
     }
+
+    private static ActionCaller CallerOf(HttpContext http) => ActionCaller.Http(CallerIdentity.From(http.User));
 
     private static async Task<IResult> Handle<T>(HttpContext http, CancellationToken ct, Func<JsonElement, Task<OneOf<T, AppError>>> run)
         where T : notnull

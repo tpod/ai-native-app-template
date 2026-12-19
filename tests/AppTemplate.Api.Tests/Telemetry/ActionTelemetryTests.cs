@@ -28,6 +28,16 @@ public sealed class ActionTelemetryTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Span_SignedInCaller_HasUserId()
+    {
+        var p = await Preview("fixture_create_note", new { text = "x" });
+        var q = await Query("fixture_list_notes", new { });
+
+        Span(p, "action fixture_create_note preview").GetTagItem("user.id").ShouldBe(Factory.AdminId.ToString());
+        Span(q, "action fixture_list_notes query").GetTagItem("user.id").ShouldBe(Factory.AdminId.ToString());
+    }
+
+    [Fact]
     public async Task Execute_Stale_TagsOutcomeAndStaleReason()
     {
         var id = IdFromChanges(await CreateNote("hello"));
@@ -96,6 +106,7 @@ public sealed class ActionTelemetryTests : ApiTestBase
                 && (string?)c.Tags["action.phase"] == "preview" && (string?)c.Tags["action.outcome"] == "success" && c.Value == 1);
             calls.ShouldContain(c => (string?)c.Tags["action.name"] == "fixture_get_note"
                 && (string?)c.Tags["action.outcome"] == "note.not_found");
+            calls.ShouldAllBe(c => !c.Tags.ContainsKey("user.id"), "a user id has too many values for a metric tag");
         }
 
         lock (durations)

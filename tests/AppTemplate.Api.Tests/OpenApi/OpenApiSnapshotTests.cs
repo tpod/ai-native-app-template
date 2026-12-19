@@ -72,7 +72,7 @@ public sealed class OpenApiFrameworkErrorTests : ApiTestBase
         foreach (var (route, op) in operations)
         {
             var responses = op["responses"]!.AsObject();
-            foreach (var status in new[] { "400", "500" })
+            foreach (var status in new[] { "400", "401", "403", "500" })
             {
                 responses.ContainsKey(status).ShouldBeTrue($"{route} {status}");
             }
@@ -87,6 +87,9 @@ public sealed class OpenApiFrameworkErrorTests : ApiTestBase
             }
 
             responses["400"]!["description"]!.GetValue<string>().ShouldContain("request.malformed");
+            responses["401"]!["description"]!.GetValue<string>().ShouldContain("auth.required");
+            responses["403"]!["description"]!.GetValue<string>().ShouldContain("auth.forbidden");
+            responses["403"]!["description"]!.GetValue<string>().ShouldContain("auth.insufficient_scope");
             responses["500"]!["description"]!.GetValue<string>().ShouldContain("internal.unexpected");
 
             var problems = responses.Where(r => !r.Key.StartsWith('2')).ToList();
