@@ -171,8 +171,22 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
+    [Action("newline_permission", "Permission ends with a newline.", Permission = "sample.write\n")]
+    public sealed class NewlinePermission : SampleMutationBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
+    }
+
     [Query("query_missing_permission", "No permission.")]
     public sealed class QueryMissingPermission : IQuery<SampleInput, SampleOutput>
+    {
+        public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
+    }
+
+    [Query("query_newline_permission", "Permission ends with a newline.", Permission = "sample.read\n")]
+    public sealed class QueryNewlinePermission : IQuery<SampleInput, SampleOutput>
     {
         public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
     }
@@ -473,7 +487,9 @@ public sealed class ActionRegistryTests
     [InlineData(typeof(BothAttributes), "both [Action] and [Query]")]
     [InlineData(typeof(MissingPermission), "must declare a Permission")]
     [InlineData(typeof(QueryMissingPermission), "must declare a Permission")]
-    [InlineData(typeof(MalformedPermission), "permission 'Sample.Write' must match ^[a-z_]+\\.[a-z_]+$")]
+    [InlineData(typeof(MalformedPermission), "permission 'Sample.Write' must match ^[a-z_]+\\.[a-z_]+\\z")]
+    [InlineData(typeof(NewlinePermission), "must match ^[a-z_]+\\.[a-z_]+\\z")]
+    [InlineData(typeof(QueryNewlinePermission), "must match ^[a-z_]+\\.[a-z_]+\\z")]
     [InlineData(typeof(ActionWithoutMutation), "IMutation<TInput, TAggregate>")]
     [InlineData(typeof(QueryWithoutQuery), "IQuery<TInput, TOutput>")]
     [InlineData(typeof(LoadWrongT0), "Load")]
