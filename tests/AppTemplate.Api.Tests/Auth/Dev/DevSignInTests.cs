@@ -136,6 +136,15 @@ public sealed class DevSignInTests : DevTestBase
         (await ApiResponse.From(response)).ShouldFailWith("request.malformed", HttpStatusCode.BadRequest);
     }
 
+    /// <summary>The framework refuses to decode it, before the username is read.</summary>
+    [Fact]
+    public async Task Post_NulInForm_ReturnsMalformed()
+    {
+        using var response = await SubmitForm(NewBrowser(), "a\0b", ["Admin"]);
+
+        (await ApiResponse.From(response)).ShouldFailWith("request.malformed", HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Post_MarkupInUsernameOrReturnUrl_IsEncoded()
     {

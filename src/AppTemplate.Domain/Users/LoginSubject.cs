@@ -27,6 +27,15 @@ public sealed record LoginSubject : IValueObject<LoginSubject, string>
                 "Check that the value is the provider's subject and not a token.");
         }
 
+        // Postgres cannot store it.
+        if (raw.Contains('\0'))
+        {
+            return new ValidationError(
+                "login_subject.invalid_character",
+                "Login subject contains a NUL character.",
+                "Provide the subject exactly as the sign-in provider gives it.");
+        }
+
         return new LoginSubject(raw);
     }
 
