@@ -22,6 +22,8 @@ internal sealed class DevUsers(UserProvisioning provisioning, ActionRunner runne
     public const string Issuer = "dev";
     public const string Reason = "Dev sign-in";
 
+    private const int MaxAttempts = 3;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>The user <see cref="DevInput.AgentName"/>, created when absent and given back its admin role when that is gone.</summary>
@@ -77,14 +79,34 @@ internal sealed class DevUsers(UserProvisioning provisioning, ActionRunner runne
         ];
         foreach (var (action, input) in changes)
         {
-            var changed = await runner.RunAsync(action, input, Reason, CancellationToken.None);
-            if (changed.TryPickT1(out var refused, out _))
+            if (await ChangeRoleAsync(action, input) is { } refused)
             {
                 return OneOf<UserId, AppError>.FromT1(refused);
             }
         }
 
         return user.Id;
+    }
+
+    /// <summary>
+    /// Runs the change again when someone else changed the user at the same moment: giving up would leave a new user
+    /// registered without the roles that belong with it.
+    /// </summary>
+    private async Task<AppError?> ChangeRoleAsync(string action, object input)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var changed = await runner.RunAsync(action, input, Reason, CancellationToken.None);
+            if (!changed.TryPickT1(out var error, out _))
+            {
+                return null;
+            }
+
+            if (error is not PreviewStale || attempt == MaxAttempts)
+            {
+                return error;
+            }
+        }
     }
 
     private async Task<IReadOnlyList<Role>> RolesOfAsync(UserId id)
