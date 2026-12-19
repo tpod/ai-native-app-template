@@ -4,6 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
 using AppTemplate.Api.Auth;
+using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -96,11 +97,31 @@ public static partial class McpSetup
         return endpoints;
     }
 
-    private static ValueTask<ListToolsResult> ListToolsAsync(RequestContext<ListToolsRequestParams> request, CancellationToken ct)
+    /// <summary>
+    /// Only the tools the caller may use, so an agent does not plan with ones it would be refused. This is a courtesy:
+    /// the pipeline checks every call again, and a call to a tool left out here says which permission or scope is missing.
+    /// </summary>
+    private static async ValueTask<ListToolsResult> ListToolsAsync(RequestContext<ListToolsRequestParams> request, CancellationToken ct)
     {
         var services = ServicesOf(request);
-        var tools = McpToolFactory.Build(services.GetRequiredService<ActionRegistry>(), JsonOf(services));
-        return ValueTask.FromResult(new ListToolsResult { Tools = [.. tools] });
+        if (await LoadUserAsync(services, request, ct) is not { } user)
+        {
+            return new ListToolsResult { Tools = [] };
+        }
+
+        var allowed = services.GetRequiredService<ActionRegistry>().All.Where(a => CallerAuthorization.Check(a, user) is null);
+        return new ListToolsResult { Tools = [.. McpToolFactory.Build(allowed, JsonOf(services))] };
+    }
+
+    private static async Task<CurrentUser?> LoadUserAsync(IServiceProvider services, MessageContext request, CancellationToken ct)
+    {
+        if (CallerIdentity.From(request.User) is not { } identity)
+        {
+            return null;
+        }
+
+        await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        return await CallerAuthorization.LoadAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), identity, ct);
     }
 
     private static async ValueTask<CallToolResult> CallToolAsync(RequestContext<CallToolRequestParams> request, CancellationToken ct)
@@ -203,7 +224,7 @@ public static partial class McpSetup
     private static partial void LogUnexpected(ILogger logger, Exception exception, string tool, string code, string traceId);
 }
 
-/// <summary>A <c>tools/call</c> for a name that is not in <c>tools/list</c>.</summary>
+/// <summary>A <c>tools/call</c> for a name no tool has. A tool the caller may not use is refused as <c>auth.*</c> instead.</summary>
 [Error("request.not_found", ErrorKind.NotFound, "Tool not found")]
 public sealed record McpToolNotFound(string Tool) : AppError
 {

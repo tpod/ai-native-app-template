@@ -22,14 +22,15 @@ public static class McpToolFactory
     /// queries yield <c>{name}</c> (read-only). Input schemas come from <see cref="JsonSchemaExporter"/>; execute
     /// tools add a required string <c>previewToken</c> and an optional string <c>reason</c>.
     /// </summary>
+    /// <param name="actions">The actions the caller may use.</param>
     /// <param name="json">Serializer options with a <see cref="JsonSerializerOptions.TypeInfoResolver"/>.</param>
-    public static IReadOnlyList<Tool> Build(ActionRegistry registry, JsonSerializerOptions json)
+    public static IReadOnlyList<Tool> Build(IEnumerable<ActionDescriptor> actions, JsonSerializerOptions json)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(json);
 
         List<Tool> tools = [];
-        foreach (var d in registry.All)
+        foreach (var d in actions)
         {
             if (d.Kind == ActionKind.Mutation)
             {
