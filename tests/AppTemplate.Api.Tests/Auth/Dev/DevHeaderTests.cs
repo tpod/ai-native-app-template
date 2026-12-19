@@ -119,6 +119,21 @@ public sealed class DevHeaderTests : DevTestBase
         (await CountUsers()).ShouldBe(0);
     }
 
+    /// <summary>Anyone may ask who is signed in, but "nobody" would hide the mistake in the header.</summary>
+    [Fact]
+    public async Task Session_WrongHeader_ReturnsMalformedNamingIt()
+    {
+        Send("X-Dev-User", "alice");
+        Send("X-Dev-Roles", "Owner");
+
+        using var message = await Client.GetAsync("/api/auth/session", Ct);
+        var response = await ApiResponse.From(message);
+
+        response.ShouldFailWith("request.malformed", HttpStatusCode.BadRequest);
+        response.Body.GetProperty("details").GetProperty("path").GetString().ShouldBe("X-Dev-Roles");
+        (await CountUsers()).ShouldBe(0);
+    }
+
     /// <summary>A web page in the developer's browser can reach this port, so it must be stopped before the automatic sign-in.</summary>
     [Fact]
     public async Task Mcp_EvilOrigin_IsRefusedBeforeSignIn()

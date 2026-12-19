@@ -14,7 +14,7 @@ internal static class DevAuthSetup
         services.AddSingleton<DevAuthProvider>();
         services.AddSingleton<IAuthProvider>(sp => sp.GetRequiredService<DevAuthProvider>());
         services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, DevAuthHandler>(DevAuthHandler.SchemeName, null);
-        services.Configure<RequestSchemeOptions>(o => o.Selectors.Add(Select));
+        services.Configure<RequestSchemeOptions>(o => o.Selectors.Add(http => Claims(http) ? DevAuthHandler.SchemeName : null));
     }
 
     /// <summary>Maps the form's POST, only when the dev sign-in is registered.</summary>
@@ -32,9 +32,7 @@ internal static class DevAuthSetup
     /// A dev header says who calls, and wins over a cookie. An agent on <c>/mcp</c> needs no setup. <c>/api</c> without
     /// either is left signed out, so the web app goes through its real sign-in flow.
     /// </summary>
-    private static string? Select(HttpContext http)
+    public static bool Claims(HttpContext http)
         => http.Request.Headers.Keys.Any(k => k.StartsWith(DevAuthHandler.HeaderPrefix, StringComparison.OrdinalIgnoreCase))
-            || (IsMcp(http.Request) && !http.Request.Cookies.ContainsKey(AuthSetup.CookieName))
-                ? DevAuthHandler.SchemeName
-                : null;
+            || (IsMcp(http.Request) && !http.Request.Cookies.ContainsKey(AuthSetup.CookieName));
 }
