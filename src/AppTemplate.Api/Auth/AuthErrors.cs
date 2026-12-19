@@ -1,0 +1,46 @@
+using AppTemplate.Domain.Common;
+
+namespace AppTemplate.Api.Auth;
+
+/// <summary>No user, or a session whose user no longer exists.</summary>
+[Error("auth.required", ErrorKind.Unauthenticated, "Sign-in required")]
+public sealed record AuthRequired : AppError
+{
+    public override string Message => "This call needs a signed-in user.";
+    public override string Suggestion => "Sign in and send the call again.";
+}
+
+/// <summary>The user's roles do not grant the permission.</summary>
+/// <param name="Permission">The missing permission, or null when nothing declared one and only an administrator may.</param>
+/// <param name="CanListUsers">Whether to point the caller at <c>list_users</c>.</param>
+[Error("auth.forbidden", ErrorKind.Forbidden, "Not allowed")]
+public sealed record AuthForbidden(string? Permission, IReadOnlyList<string> Roles, bool CanListUsers) : AppError
+{
+    public static AuthForbidden For(string? permission, CurrentUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return new AuthForbidden(
+            permission,
+            [.. user.Roles.Select(r => r.ToString().ToLowerInvariant()).Order(StringComparer.Ordinal)],
+            user.Can("users.read"));
+    }
+
+    public override string Message => Permission is null
+        ? "Only an administrator may do this."
+        : $"This call needs the permission '{Permission}', which none of your roles grants.";
+
+    public override string Suggestion => Permission is null
+        ? "Ask an administrator; only the admin role may do this."
+        : $"Ask an administrator to grant a role with '{Permission}'." + (CanListUsers ? " list_users shows who has the admin role." : "");
+
+    public override object? Details => new { permission = Permission, roles = Roles };
+}
+
+/// <summary>The user may do this, but the agent was not given the scope for it.</summary>
+[Error("auth.insufficient_scope", ErrorKind.Forbidden, "Scope not granted")]
+public sealed record AuthInsufficientScope(string RequiredScope, IReadOnlyList<string> Scopes) : AppError
+{
+    public override string Message => $"This call needs the scope '{RequiredScope}', which this connection does not have.";
+    public override string Suggestion => $"Reconnect with the scope '{RequiredScope}'.";
+    public override object? Details => new { requiredScope = RequiredScope, scopes = Scopes };
+}

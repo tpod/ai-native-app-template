@@ -22,6 +22,7 @@ public sealed class ActionRunnerTests : ApiTestBase
         result.IsT0.ShouldBeTrue(result.IsT1 ? result.AsT1.Message : "");
         var row = (await Rows()).ShouldHaveSingleItem();
         row.Channel.ShouldBe("in_process");
+        row.UserId.ShouldBeNull();
         row.Reason.ShouldBe("nightly import");
         row.Action.ShouldBe("fixture_create_note");
     }

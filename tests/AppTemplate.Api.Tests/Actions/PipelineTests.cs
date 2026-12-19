@@ -5,6 +5,7 @@ using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Users;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -121,6 +122,48 @@ public sealed class PipelineTests : ApiTestBase
             .ShouldFailWith("preview.token_mismatch", HttpStatusCode.Conflict);
     }
 
+    [Theory]
+    [InlineData("hello")]
+    [InlineData("other input")] // the user is checked before the input
+    public async Task Execute_OtherUsersToken_ReturnsTokenMismatch(string text)
+    {
+        var p = await Preview("fixture_create_note", new { text = "hello" });
+        var otherAdmin = Factory.CreateUser("other-admin", Role.Admin);
+        SignInAs(otherAdmin);
+
+        var e = await Execute("fixture_create_note", new { text }, TokenOf(p));
+
+        e.ShouldFailWith("preview.token_mismatch", HttpStatusCode.Conflict);
+        e.Body.GetProperty("detail").GetString().ShouldBe("The preview was made by a different user.");
+        e.Body.GetProperty("suggestion").GetString().ShouldBe("Request a new preview and execute that one.");
+        e.Body.GetProperty("details").ValueKind.ShouldBe(JsonValueKind.Null);
+        var body = e.Body.GetRawText();
+        body.ShouldNotContain(Factory.AdminId.ToString());
+        body.ShouldNotContain(otherAdmin.ToString());
+        body.ShouldNotContain(TestUsers.AdminName);
+        body.ShouldNotContain("other-admin");
+    }
+
+    [Fact]
+    public async Task Execute_TokenWithoutUser_ReturnsTokenMismatchForUser()
+    {
+        // A token of the system, or one from before tokens carried a user.
+        var json = Factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var token = Factory.Services.GetRequiredService<PreviewTokenSigner>().Sign(new PreviewTokenPayload(
+            "fixture_create_note",
+            InputHasher.Hash(new CreateNoteInput("hello"), typeof(CreateNoteInput), json),
+            [],
+            "unused",
+            [Guid.CreateVersion7()],
+            Factory.Time.GetUtcNow().AddSeconds(300),
+            UserId: null));
+
+        var e = await Execute("fixture_create_note", new { text = "hello" }, token);
+
+        e.ShouldFailWith("preview.token_mismatch", HttpStatusCode.Conflict);
+        e.Body.GetProperty("detail").GetString().ShouldBe("The preview was made by a different user.");
+    }
+
     [Fact]
     public async Task Execute_After301Seconds_ReturnsExpired()
     {
@@ -173,7 +216,8 @@ public sealed class PipelineTests : ApiTestBase
             [],
             "not-the-real-hash",
             [Guid.CreateVersion7()],
-            Factory.Time.GetUtcNow().AddSeconds(300)));
+            Factory.Time.GetUtcNow().AddSeconds(300),
+            Factory.AdminId));
 
         var e = await Execute("fixture_create_note", new { text = "hello" }, token);
 
@@ -274,7 +318,8 @@ public sealed class PipelineTests : ApiTestBase
             [],
             "unused",
             [Guid.CreateVersion7()],
-            Factory.Time.GetUtcNow().AddSeconds(300)));
+            Factory.Time.GetUtcNow().AddSeconds(300),
+            Factory.AdminId));
         var e = await Execute("fixture_explode", new { }, token);
 
         e.ShouldFailWith("internal.unexpected", HttpStatusCode.InternalServerError);
@@ -306,14 +351,15 @@ public sealed class PipelineTests : ApiTestBase
             [],
             "unused",
             [],
-            Factory.Time.GetUtcNow().AddSeconds(300)));
+            Factory.Time.GetUtcNow().AddSeconds(300),
+            UserId: null));
         var previewBody = JsonSerializer.SerializeToElement(new { noteId = id, text = "edited" });
         var executeBody = JsonSerializer.SerializeToElement(new { noteId = id, text = "edited", previewToken = token });
 
         var preview = await Should.ThrowAsync<InvalidOperationException>(
-            () => pipeline.PreviewAsync(action, previewBody, TestContext.Current.CancellationToken));
+            () => pipeline.PreviewAsync(action, previewBody, ActionCaller.InProcess, TestContext.Current.CancellationToken));
         var execute = await Should.ThrowAsync<InvalidOperationException>(
-            () => pipeline.ExecuteAsync(action, executeBody, ActionCaller.Http, TestContext.Current.CancellationToken));
+            () => pipeline.ExecuteAsync(action, executeBody, ActionCaller.InProcess, TestContext.Current.CancellationToken));
 
         foreach (var e in new[] { preview, execute })
         {

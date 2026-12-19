@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Mcp;
 using AppTemplate.Domain.Common;
 using OneOf;
@@ -25,18 +26,18 @@ public static class ActionEndpoints
                 var previewName = ToolDescriptions.PreviewPrefix + action.Name;
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}/preview", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.PreviewAsync(action, body, ct))),
+                        => Handle(http, pipeline, action, "preview", (body, caller) => pipeline.PreviewAsync(action, body, caller, ct), ct)),
                     action, previewName, typeof(PreviewResponse));
                 Describe(
                     app.MapPost($"/api/actions/{action.Name}", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.ExecuteAsync(action, body, ActionCaller.Http, ct))),
+                        => Handle(http, pipeline, action, "execute", (body, caller) => pipeline.ExecuteAsync(action, body, caller, ct), ct)),
                     action, action.Name, typeof(ExecuteResponse));
             }
             else
             {
                 Describe(
                     app.MapPost($"/api/queries/{action.Name}", (HttpContext http, ActionPipeline pipeline, CancellationToken ct)
-                        => Handle(http, ct, body => pipeline.QueryAsync(action, body, ct))),
+                        => Handle(http, pipeline, action, "query", (body, caller) => pipeline.QueryAsync(action, body, caller, ct), ct)),
                     action, action.Name, action.OutputType!);
             }
         }
@@ -47,7 +48,9 @@ public static class ActionEndpoints
     /// <summary>OpenAPI metadata: operationId, description, request body, 200 type and one problem response per status the action can return.</summary>
     private static void Describe(RouteHandlerBuilder route, ActionDescriptor action, string operationId, Type success)
     {
-        route.WithName(operationId)
+        // Who may call it is the pipeline's question; the endpoint only refuses callers without a user.
+        route.RequireAuthorization()
+            .WithName(operationId)
             .WithDescription(ToolDescriptions.For(action, operationId))
             .Accepts(action.InputType, "application/json")
             .Produces(StatusCodes.Status200OK, success, "application/json");
@@ -60,16 +63,23 @@ public static class ActionEndpoints
         }
     }
 
-    private static async Task<IResult> Handle<T>(HttpContext http, CancellationToken ct, Func<JsonElement, Task<OneOf<T, AppError>>> run)
+    private static async Task<IResult> Handle<T>(
+        HttpContext http,
+        ActionPipeline pipeline,
+        ActionDescriptor action,
+        string phase,
+        Func<JsonElement, ActionCaller, Task<OneOf<T, AppError>>> run,
+        CancellationToken ct)
         where T : notnull
     {
+        var caller = ActionCaller.Http(CallerIdentity.From(http.User));
         var body = await ReadBodyAsync(http.Request, ct);
         if (body.TryPickT1(out var malformed, out var element))
         {
-            return AppErrorProblemDetails.ToResult(malformed, http);
+            return AppErrorProblemDetails.ToResult(await pipeline.RejectUnreadableAsync(action, phase, caller, malformed, ct), http);
         }
 
-        var result = await run(element);
+        var result = await run(element, caller);
         return result.Match(
             ok => TypedResults.Ok<object>(ok),
             error => AppErrorProblemDetails.ToResult(error, http));

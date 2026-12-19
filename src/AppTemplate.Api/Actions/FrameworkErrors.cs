@@ -11,11 +11,20 @@ public sealed record PreviewTokenInvalid : AppError
 }
 
 [Error("preview.token_mismatch", ErrorKind.Precondition, "Preview token does not match request")]
-public sealed record PreviewTokenMismatch(string Expected, string Actual) : AppError
+public sealed record PreviewTokenMismatch(string? Expected, string? Actual) : AppError
 {
-    public override string Message => $"The preview token was issued for '{Expected}' but the request is for '{Actual}'.";
-    public override string Suggestion => "Execute with the same action and input that were previewed.";
-    public override object? Details => new { expected = Expected, actual = Actual };
+    /// <summary>Someone else made the preview. It names neither user.</summary>
+    public static PreviewTokenMismatch OtherUser() => new(null, null);
+
+    public override string Message => Expected is null
+        ? "The preview was made by a different user."
+        : $"The preview token was issued for '{Expected}' but the request is for '{Actual}'.";
+
+    public override string Suggestion => Expected is null
+        ? "Request a new preview and execute that one."
+        : "Execute with the same action and input that were previewed.";
+
+    public override object? Details => Expected is null ? null : new { expected = Expected, actual = Actual };
 }
 
 [Error("preview.expired", ErrorKind.Precondition, "Preview expired")]

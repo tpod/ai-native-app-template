@@ -36,6 +36,7 @@ public sealed class HistoryRecordingTests : ApiTestBase
         row.AggregateVersion.ShouldBe(1);
         row.Action.ShouldBe("fixture_create_note");
         row.Channel.ShouldBe("http");
+        row.UserId.ShouldBe(Factory.AdminId);
         row.Reason.ShouldBeNull();
         JsonDocument.Parse(row.Payload).RootElement.GetProperty("text").GetString().ShouldBe("hello");
         row.OccurredAt.ShouldBe(Factory.Time.GetUtcNow());
@@ -136,7 +137,7 @@ public sealed class HistoryRecordingTests : ApiTestBase
     }
 
     [Fact]
-    public async Task Execute_McpCall_RecordsMcpChannel()
+    public async Task Execute_McpCall_RecordsMcpChannelAndUser()
     {
         await using var client = await ConnectAsync();
         var args = new Dictionary<string, object?> { ["text"] = "hello" };
@@ -146,7 +147,9 @@ public sealed class HistoryRecordingTests : ApiTestBase
 
         (await client.CallToolAsync("fixture_create_note", args, cancellationToken: Ct)).IsError.ShouldNotBe(true);
 
-        (await Rows()).ShouldHaveSingleItem().Channel.ShouldBe("mcp");
+        var row = (await Rows()).ShouldHaveSingleItem();
+        row.Channel.ShouldBe("mcp");
+        row.UserId.ShouldBe(Factory.AdminId);
     }
 
     private async Task<List<HistoryEntry>> Rows()
@@ -180,7 +183,8 @@ public sealed class HistoryRecordingTests : ApiTestBase
             [new AggregateVersion("Note", noteId, 1)],
             "unused",
             [],
-            Factory.Time.GetUtcNow().AddSeconds(300)));
+            Factory.Time.GetUtcNow().AddSeconds(300),
+            Factory.AdminId));
     }
 
     private Task<McpClient> ConnectAsync()

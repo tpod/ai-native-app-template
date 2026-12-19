@@ -20,6 +20,9 @@ public static class ActionTelemetry
     /// <summary>The ids of the business rules that stopped the call (blocked, or not acknowledged), comma-separated.</summary>
     public const string TagRuleId = "rule.id";
 
+    /// <summary>The app's id of the calling user. Spans only: it has too many values for a metric.</summary>
+    public const string TagUserId = "user.id";
+
     public const string OutcomeSuccess = "success";
     public const string OutcomeUnexpected = "internal.unexpected";
 }

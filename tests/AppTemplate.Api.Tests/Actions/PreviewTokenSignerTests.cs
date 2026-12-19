@@ -18,7 +18,8 @@ public sealed class PreviewTokenSignerTests
         [new AggregateVersion("Note", "n1", 3)],
         "def456",
         [Guid.Parse("11111111-1111-1111-1111-111111111111")],
-        new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
+        new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero),
+        Guid.Parse("22222222-2222-2222-2222-222222222222"));
 
     [Fact]
     public void Verify_SignedPayload_RoundTrips()
@@ -35,6 +36,7 @@ public sealed class PreviewTokenSignerTests
         back.AggregateVersions.ShouldBe(payload.AggregateVersions);
         back.AllocatedIds.ShouldBe(payload.AllocatedIds);
         back.ExpiresAt.ShouldBe(payload.ExpiresAt);
+        back.UserId.ShouldBe(payload.UserId);
     }
 
     [Fact]

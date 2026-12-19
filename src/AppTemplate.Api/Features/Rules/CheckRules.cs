@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Features.History;
 using AppTemplate.Domain.Common.Rules;
 using OneOf;
@@ -42,11 +43,11 @@ public sealed record CheckRulesResult(DateTimeOffset CheckedAt, IReadOnlyList<Ac
     Permission = "rules.read")]
 public sealed class CheckRules(ActionRegistry registry, IServiceProvider services) : IQuery<CheckRulesInput, CheckRulesResult>
 {
-    public async Task<OneOf<CheckRulesResult, UnknownAggregateType, RuleSubjectNotFound>> Run(CheckRulesInput input, ActionContext ctx)
+    public async Task<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, RuleSubjectNotFound>> Run(CheckRulesInput input, ActionContext ctx)
     {
-        if (AggregateTypes.Find(ctx.Db, input.AggregateType).TryPickT1(out var unknown, out var type))
+        if (!AggregateTypes.FindReadable(ctx, input.AggregateType).TryPickT0(out var type, out var error))
         {
-            return unknown;
+            return error.Match<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, RuleSubjectNotFound>>(unknown => unknown, forbidden => forbidden);
         }
 
         List<ActionRulesDto> actions = [];

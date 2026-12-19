@@ -31,6 +31,7 @@ public sealed class HistoryEntry
         string action,
         string channel,
         string? client,
+        Guid? userId,
         string? reason,
         string? traceId)
     {
@@ -45,6 +46,7 @@ public sealed class HistoryEntry
         Action = action;
         Channel = channel;
         Client = client;
+        UserId = userId;
         Reason = reason;
         TraceId = traceId;
     }
@@ -82,6 +84,12 @@ public sealed class HistoryEntry
 
     /// <summary>The MCP client name when known.</summary>
     public string? Client { get; init; }
+
+    /// <summary>
+    /// The user who made the change. Null for the system, and for rows from before users existed. Only the id, so
+    /// history collects no names.
+    /// </summary>
+    public Guid? UserId { get; init; }
 
     /// <summary>Why the caller says it made the change. Caller-supplied, not a domain fact.</summary>
     public string? Reason { get; init; }

@@ -1,5 +1,6 @@
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Fixtures.Notes;
+using AppTemplate.Domain.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,10 @@ namespace AppTemplate.Api.Tests.Infrastructure;
 
 /// <param name="includeFixtures">Registers the Notes fixture (handlers, validators, event recorder, model contributor). Off for hosts that must see only the real app.</param>
 /// <param name="webRoot">When set, the host serves static files and the SPA fallback from this directory.</param>
-public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = null) : WebApplicationFactory<Program>, IAsyncDisposable
+/// <param name="testSignIn">Adds the <see cref="TestAuth"/> scheme and the administrator <see cref="AdminId"/>. Off for hosts that must see only the app's own sign-in.</param>
+/// <param name="environment">The host environment. "Testing" keeps Program's Development-only Migrate from running; this factory owns migration.</param>
+public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = null, bool testSignIn = true, string environment = "Testing")
+    : WebApplicationFactory<Program>, IAsyncDisposable
 {
     public const string SigningKey = "test-signing-key-0123456789abcdef-0123";
 
@@ -39,6 +43,15 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         ["Outbox:WebhookConcurrency"] = "1",
     };
 
+    /// <summary>
+    /// Settings that Program reads while it starts, such as <c>Auth:Provider</c>; <see cref="Settings"/> arrive too late
+    /// for those. Change them before the host builds.
+    /// </summary>
+    public Dictionary<string, string> HostSettings { get; } = [];
+
+    /// <summary>The administrator every <see cref="ApiTestBase"/> test is signed in as. Set once the host is built.</summary>
+    public Guid AdminId { get; private set; }
+
     /// <summary>EF Core interceptors added to every context, for example to change a row just before a save.</summary>
     public List<IInterceptor> Interceptors { get; } = [];
 
@@ -47,8 +60,12 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // "Testing" keeps Program's Development-only Migrate from running; this factory owns migration.
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(environment);
+        foreach (var (key, value) in HostSettings)
+        {
+            builder.UseSetting(key, value);
+        }
+
         if (webRoot is not null)
         {
             builder.UseWebRoot(webRoot);
@@ -81,6 +98,11 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
                 NoteFixture.Register(services);
             }
 
+            if (testSignIn)
+            {
+                TestAuth.Register(services);
+            }
+
             ConfigureTestServices?.Invoke(services);
         });
     }
@@ -90,7 +112,26 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
         _database.Migrate(scope.ServiceProvider.GetServices<IModelContributor>());
+        if (testSignIn)
+        {
+            AdminId = CreateUser(TestUsers.AdminName, Role.Admin);
+        }
+
         return host;
+    }
+
+    /// <summary>Adds a user straight to the database. Sign in with <see cref="ApiTestBase.SignInAs"/>.</summary>
+    public Guid CreateUser(string name, params Role[] roles)
+    {
+        using var db = _database.NewContext();
+        return TestUsers.Insert(db, name, roles);
+    }
+
+    /// <summary>Gives the user exactly these roles.</summary>
+    public void SetRoles(Guid userId, params Role[] roles)
+    {
+        using var db = _database.NewContext();
+        TestUsers.SetRoles(db, userId, roles);
     }
 
     public override async ValueTask DisposeAsync()

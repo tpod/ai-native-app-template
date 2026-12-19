@@ -1,5 +1,9 @@
 using System.Net;
+using System.Text.Json;
+using AppTemplate.Api.Actions;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.History;
@@ -37,6 +41,60 @@ public sealed class GetHistoryTests : ApiTestBase
 
         q.ShouldFailWith("history.unknown_aggregate_type", HttpStatusCode.BadRequest);
         q.Body.GetProperty("details").GetProperty("known").EnumerateArray().Select(k => k.GetString()).ShouldContain("Note");
+    }
+
+    [Fact]
+    public async Task Query_EditedNote_ReturnsUserIdAndName()
+    {
+        var id = await CreateNote("hello");
+
+        var q = await Query("get_history", new { aggregateType = "Note", aggregateId = id });
+
+        q.ShouldSucceed();
+        q.Body[0].GetProperty("userId").GetGuid().ShouldBe(Factory.AdminId);
+        q.Body[0].GetProperty("userName").GetString().ShouldBe(TestUsers.AdminName);
+    }
+
+    [Fact]
+    public async Task Query_InProcessRow_ReturnsNullUser()
+    {
+        var run = await Factory.Services.GetRequiredService<ActionRunner>()
+            .RunAsync("fixture_create_note", new { text = "imported" }, null, TestContext.Current.CancellationToken);
+        var id = run.AsT0.Changes[0].Id;
+
+        var q = await Query("get_history", new { aggregateType = "Note", aggregateId = id });
+
+        q.ShouldSucceed();
+        q.Body.GetArrayLength().ShouldBe(1);
+        q.Body[0].GetProperty("channel").GetString().ShouldBe("in_process");
+        q.Body[0].GetProperty("userId").ValueKind.ShouldBe(JsonValueKind.Null);
+        q.Body[0].GetProperty("userName").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Theory]
+    [Covers("get_history", "auth.forbidden")]
+    [InlineData("Note", "notes.read")]
+    [InlineData("user", "users.read")]
+    [InlineData("USER", "users.read")]
+    public async Task Query_TypeCallerMayNotRead_ReturnsForbidden(string aggregateType, string permission)
+    {
+        SignInAs(Factory.CreateUser("victor", Role.Viewer));
+
+        var q = await Query("get_history", new { aggregateType, aggregateId = Factory.AdminId.ToString() });
+
+        q.ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
+        q.Body.GetProperty("details").GetProperty("permission").GetString().ShouldBe(permission);
+    }
+
+    [Fact]
+    public async Task Query_UnknownTypeAsViewer_ListsKnownTypes()
+    {
+        SignInAs(Factory.CreateUser("victor", Role.Viewer));
+
+        var q = await Query("get_history", new { aggregateType = "Invoice", aggregateId = "x" });
+
+        q.ShouldFailWith("history.unknown_aggregate_type", HttpStatusCode.BadRequest);
+        q.Body.GetProperty("details").GetProperty("known").EnumerateArray().Select(k => k.GetString()).ShouldContain("User");
     }
 
     [Fact]

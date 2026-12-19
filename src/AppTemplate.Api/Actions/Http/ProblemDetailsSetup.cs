@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using AppTemplate.Api.Auth;
 using AppTemplate.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -37,10 +38,23 @@ public static class ProblemDetailsSetup
         }
 
         // Framework-generated response (plain 404/405/415, ...): give it the same shape as an AppError.
-        IAppError error = context.ProblemDetails.Status == StatusCodes.Status404NotFound
-            ? new RequestNotFound(context.HttpContext.Request.Path.Value ?? "/")
-            : new RequestMalformed(
-                context.ProblemDetails.Title ?? "The request could not be processed.", Path: null);
+        IAppError error = context.ProblemDetails.Status switch
+        {
+            StatusCodes.Status404NotFound => new RequestNotFound(context.HttpContext.Request.Path.Value ?? "/"),
+            StatusCodes.Status401Unauthorized => new AuthRequired(),
+            _ => new RequestMalformed(context.ProblemDetails.Title ?? "The request could not be processed.", Path: null),
+        };
+        if (error is AuthRequired)
+        {
+            // The pipeline returns the same code, so a client sees one shape whichever of the two refused the call.
+            var full = AppErrorProblemDetails.ToProblemDetails(
+                error, TraceIdMiddleware.Resolve(context.HttpContext), context.HttpContext.Request.Path.Value ?? "/");
+            context.ProblemDetails.Type = full.Type;
+            context.ProblemDetails.Title = full.Title;
+            context.ProblemDetails.Detail = full.Detail;
+            context.ProblemDetails.Instance = full.Instance;
+        }
+
         extensions["code"] = error.Code;
         extensions.TryAdd("details", error.Details);
         extensions.TryAdd("suggestion", error.Suggestion);

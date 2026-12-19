@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Mcp;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddAppAuth();
 
 builder.Services.AddDbContext<AppDbContext, PostgresAppDbContext>(o => o.UseNpgsql(
     builder.Configuration.GetConnectionString("appdb") is { Length: > 0 } appdb
@@ -23,6 +25,7 @@ builder.Services.AddAppOpenApi();
 var app = builder.Build();
 
 app.UseAppProblemDetails();
+app.UseAppAuth();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -38,8 +41,10 @@ app.MapActions();
 app.MapAppOpenApi();
 app.MapAppMcp("/mcp");
 
-app.MapFallback("/api/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx));
-app.MapFallback("/mcp/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx));
+app.MapFallback("/api/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx))
+    .AllowAnonymous();
+app.MapFallback("/mcp/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx))
+    .AllowAnonymous();
 
 // Registered last so it only catches paths the /api and /mcp fallbacks above do not claim.
 app.MapFallbackToFile("index.html");

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AppTemplate.Api.Actions.Outbox;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
 
 namespace AppTemplate.Api.Tests.Infrastructure;
 
@@ -24,8 +25,15 @@ public abstract class ApiTestBase : IAsyncLifetime
         Factory = CreateFactory();
         Factory.ConfigureTestServices += ConfigureServices;
         Client = Factory.CreateDefaultClient(new OutputDumpHandler(Factory.Activities));
+        SignInAs(Factory.AdminId);
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Makes every later request of <see cref="Client"/> come from this user. No scopes given means both. Tests start as an administrator.</summary>
+    protected void SignInAs(Guid userId, params string[] scopes) => TestAuth.SignIn(Client, userId, scopes);
+
+    /// <summary>Makes every later request of <see cref="Client"/> anonymous.</summary>
+    protected void SignOut() => TestAuth.SignOut(Client);
 
     public async ValueTask DisposeAsync()
     {
@@ -68,6 +76,16 @@ public abstract class ApiTestBase : IAsyncLifetime
 
     /// <summary>POST /api/queries/{action} with the input as the body.</summary>
     protected Task<ApiResponse> Query(string action, object input) => Post($"/api/queries/{action}", ToObject(input));
+
+    /// <summary>An MCP client on <see cref="Client"/>, so it is signed in as the same user.</summary>
+    protected Task<McpClient> ConnectMcpAsync()
+        => McpClient.CreateAsync(
+            new HttpClientTransport(
+                new HttpClientTransportOptions { Endpoint = new Uri(Client.BaseAddress!, "/mcp"), TransportMode = HttpTransportMode.StreamableHttp },
+                Client,
+                loggerFactory: null,
+                ownsHttpClient: false),
+            cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Delivers every claimable outbox row now. Returns the rows claimed. Advance <c>Factory.Time</c> for retries.</summary>
     protected Task<int> DrainOutboxAsync()

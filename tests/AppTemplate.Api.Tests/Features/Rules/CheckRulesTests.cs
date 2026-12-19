@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Api.Tests.Rules;
+using AppTemplate.Domain.Users;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Rules;
@@ -66,6 +67,21 @@ public sealed class CheckRulesTests : RuleTestBase
     public async Task Query_UnknownType_ReturnsUnknownAggregateType()
         => (await Query("check_rules", new { aggregateType = "Invoice", aggregateId = Guid.NewGuid() }))
             .ShouldFailWith("history.unknown_aggregate_type", HttpStatusCode.BadRequest);
+
+    [Theory]
+    [Covers("check_rules", "auth.forbidden")]
+    [InlineData("Note", "notes.read")]
+    [InlineData("USER", "users.read")]
+    public async Task Query_TypeCallerMayNotRead_ReturnsForbidden(string aggregateType, string permission)
+    {
+        var id = await CreateNote("final");
+        SignInAs(Factory.CreateUser("victor", Role.Viewer));
+
+        var q = await Query("check_rules", new { aggregateType, aggregateId = id });
+
+        q.ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
+        q.Body.GetProperty("details").GetProperty("permission").GetString().ShouldBe(permission);
+    }
 
     [Fact]
     public async Task Query_TypeWithoutRules_ReturnsNoActions()
