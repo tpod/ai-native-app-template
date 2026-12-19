@@ -198,4 +198,16 @@ public sealed class UserTests
         LoginSubject.Create(new string('a', 256)).AsT1.Code.ShouldBe("login_subject.too_long");
         LoginSubject.Create(" ").AsT1.Code.ShouldBe("login_subject.empty");
     }
+
+    /// <summary>Postgres cannot store NUL in text: without this the save fails instead of the validation.</summary>
+    [Theory]
+    [InlineData("\0")]
+    [InlineData("\0a")]
+    [InlineData("a\0b")]
+    public void UserTexts_WithNul_AreRefused(string raw)
+    {
+        UserName.Create(raw).AsT1.Code.ShouldBe("user_name.invalid_character");
+        LoginIssuer.Create(raw).AsT1.Code.ShouldBe("login_issuer.invalid_character");
+        LoginSubject.Create(raw).AsT1.Code.ShouldBe("login_subject.invalid_character");
+    }
 }

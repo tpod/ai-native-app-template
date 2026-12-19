@@ -27,6 +27,15 @@ public sealed record LoginIssuer : IValueObject<LoginIssuer, string>
                 "Check that the value is the provider's issuer and not a token.");
         }
 
+        // Postgres cannot store it.
+        if (raw.Contains('\0'))
+        {
+            return new ValidationError(
+                "login_issuer.invalid_character",
+                "Login issuer contains a NUL character.",
+                "Provide the issuer exactly as the sign-in provider gives it.");
+        }
+
         return new LoginIssuer(raw);
     }
 

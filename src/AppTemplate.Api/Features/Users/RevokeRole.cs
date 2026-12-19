@@ -24,8 +24,9 @@ public sealed class RevokeRole : IMutation<RevokeRoleInput, User>, IGuardedByRul
             ctx.Warn("user.unchanged", "The user does not have this role; nothing will change.");
         }
 
-        return target.RevokeRole(
-            input.Role, await UserLookup.CountOtherAdmins(target.Id, ctx), UserLookup.ChangerOf(ctx), ctx.Time.GetUtcNow());
+        // Only revoking the admin role needs others who hold it.
+        var otherAdmins = input.Role == Role.Admin ? await UserLookup.CountAdminsWhoStay(target.Id, ctx) : 0;
+        return target.RevokeRole(input.Role, otherAdmins, UserLookup.ChangerOf(ctx), ctx.Time.GetUtcNow());
     }
 
     public string Summarize(User target, RevokeRoleInput input)

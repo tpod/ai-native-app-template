@@ -23,7 +23,17 @@ internal sealed class DevAuthProvider(DevUsers users) : IAuthProvider
             return AppErrorProblemDetails.ToResult(new RequestMalformed("Send the sign-in form.", Path: null), http);
         }
 
-        var form = await http.Request.ReadFormAsync(http.RequestAborted);
+        IFormCollection form;
+        try
+        {
+            form = await http.Request.ReadFormAsync(http.RequestAborted);
+        }
+        catch (InvalidDataException)
+        {
+            // A form the framework cannot decode, for example one with a NUL character.
+            return AppErrorProblemDetails.ToResult(new RequestMalformed("The sign-in form cannot be read.", Path: null), http);
+        }
+
         string username = form[DevSignInPage.UsernameField].ToString();
         string?[] ticked = [.. form[DevSignInPage.RoleField]];
         var returnUrl = LocalPath.OrRoot(form[DevSignInPage.ReturnUrlField]);

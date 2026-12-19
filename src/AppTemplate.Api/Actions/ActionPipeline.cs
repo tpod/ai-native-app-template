@@ -266,11 +266,11 @@ public sealed partial class ActionPipeline(
             root.IncrementVersion();
         }
 
-        // A rule subject the execute did not change keeps its Version, but the save still checks it: rewriting the same
-        // Version makes EF guard the row with its concurrency token, so a write to the subject after the rule check
-        // gives preview.stale (concurrent_write) instead of committing a decision made on old facts.
+        // A rule subject or a dependency the execute did not change keeps its Version, but the save still checks it:
+        // rewriting the same Version makes EF guard the row with its concurrency token, so a write to the subject after
+        // the check gives preview.stale (concurrent_write) instead of committing a decision made on old facts.
         foreach (var subject in db.ChangeTracker.Entries<IAggregateRoot>()
-            .Where(e => e.State == EntityState.Unchanged && e.Entity.RuleFindings.Count > 0))
+            .Where(e => e.State == EntityState.Unchanged && (e.Entity.RuleFindings.Count > 0 || ctx.Dependencies.Contains(e.Entity))))
         {
             subject.Property(nameof(IAggregateRoot.Version)).IsModified = true;
         }

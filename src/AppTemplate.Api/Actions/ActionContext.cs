@@ -1,6 +1,8 @@
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using Microsoft.EntityFrameworkCore;
 
 namespace AppTemplate.Api.Actions;
 
@@ -17,6 +19,7 @@ public sealed class ActionContext
     private readonly IReadOnlyList<Guid> _replayIds;
     private readonly List<Guid> _allocatedIds = [];
     private readonly List<PreviewWarning> _warnings = [];
+    private readonly List<IAggregateRoot> _dependencies = [];
 
     /// <param name="db">The scoped context. Handlers track changes on it; the pipeline decides whether to save.</param>
     /// <param name="time">The clock handlers must use instead of <see cref="DateTimeOffset.UtcNow"/>.</param>
@@ -56,6 +59,26 @@ public sealed class ActionContext
         var id = _allocatedIds.Count < _replayIds.Count ? _replayIds[_allocatedIds.Count] : Guid.CreateVersion7();
         _allocatedIds.Add(id);
         return id;
+    }
+
+    /// <summary>The aggregates passed to <see cref="DependOn"/>.</summary>
+    internal IReadOnlyCollection<IAggregateRoot> Dependencies => _dependencies;
+
+    /// <summary>
+    /// Says that the decision holds only while <paramref name="aggregate"/> stays as it was read. When someone changes
+    /// it before the save, execute returns <c>preview.stale</c> (<c>concurrent_write</c>). Use it for an aggregate the
+    /// action reads and does not change, such as the other administrator who makes a revoke safe.
+    /// </summary>
+    /// <param name="aggregate">Tracked by <see cref="Db"/>.</param>
+    public void DependOn(IAggregateRoot aggregate)
+    {
+        ArgumentNullException.ThrowIfNull(aggregate);
+        if (Db.Entry(aggregate).State == EntityState.Detached)
+        {
+            throw new InvalidOperationException("The aggregate is not tracked, so the save could not check it. Load it without AsNoTracking.");
+        }
+
+        _dependencies.Add(aggregate);
     }
 
     /// <summary>Records a warning shown with the preview. It does not stop the action.</summary>
