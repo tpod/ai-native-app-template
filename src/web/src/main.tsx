@@ -8,20 +8,29 @@ import { RequirePermission } from '@/components/require-permission'
 import { SessionGate } from '@/components/session-gate'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
 import ProjectsPage from '@/pages/projects-page'
 import RulesPage from '@/pages/rules-page'
 import UsersPage from '@/pages/users-page'
 import WebhooksPage from '@/pages/webhooks-page'
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // One retry hides a blip; more only keep "Loading…" up for seconds before the error and its "Try again" button.
+    // `always`: without it, an offline browser pauses a request instead of failing it.
+    queries: { retry: 1, networkMode: 'always' },
+    mutations: { networkMode: 'always' },
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <SessionGate>
-          <BrowserRouter>
+          {/* No transitions: an input whose value lives in the URL must update at once, or the caret jumps. */}
+          <BrowserRouter useTransitions={false}>
             <Routes>
               <Route element={<App />}>
                 <Route
@@ -64,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
                     </RequirePermission>
                   }
                 />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
           </BrowserRouter>

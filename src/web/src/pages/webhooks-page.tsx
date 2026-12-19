@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
+import { LoadError, Loading } from '@/components/load-state'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
@@ -11,7 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
 import { WebhookDeliveriesButton } from '@/components/webhook-deliveries-button'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
-import { relativeTime }from '@/lib/relative-time'
+import { usePageTitle } from '@/hooks/use-page-title'
+import { relativeTime } from '@/lib/relative-time'
 import { useCan } from '@/lib/session-context'
 
 type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
@@ -60,7 +62,7 @@ const columns: DataTableColumn<Webhook>[] = [
 function RowActions({ webhook }: { webhook: Webhook }) {
   const can = useCan()
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="flex items-center gap-2 md:justify-end">
       {can('outbox.read') && <WebhookDeliveriesButton subscriptionId={webhook.id} label={webhook.url} />}
       <HistoryButton aggregateType="WebhookSubscription" aggregateId={webhook.id} label={webhook.url} />
       {can('webhooks.manage') && (
@@ -68,9 +70,10 @@ function RowActions({ webhook }: { webhook: Webhook }) {
           action="delete_webhook_subscription"
           input={{ subscriptionId: webhook.id }}
           title="Delete webhook"
+          done="Webhook deleted"
           destructive
           trigger={
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outline" aria-label={`Delete ${webhook.url}`}>
               Delete
             </Button>
           }
@@ -82,10 +85,11 @@ function RowActions({ webhook }: { webhook: Webhook }) {
 
 /** Webhook subscriptions: where the app sends its events. */
 export default function WebhooksPage() {
+  usePageTitle('Webhooks')
   const can = useCan()
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
-  const { data, isPending, error } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: ['webhooks'],
     queryFn: () => runQuery('list_webhook_subscriptions', {}),
   })
@@ -97,10 +101,9 @@ export default function WebhooksPage() {
         {can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />}
       </div>
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
-      {error ? (
-        <p className="text-destructive">{error.message}</p>
-      ) : isPending ? (
-        <p className="text-muted-foreground">Loading…</p>
+      {error && <LoadError error={error} onRetry={refetch} />}
+      {!data ? (
+        !error && <Loading />
       ) : 'problem' in data ? (
         <ProblemAlert problem={data.problem} />
       ) : (

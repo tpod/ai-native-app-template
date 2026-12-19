@@ -2,10 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
+import { LoadError, Loading } from '@/components/load-state'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
 
 type User = QueryResult<'list_users'>[number]
@@ -47,6 +49,7 @@ function RoleCell({ user, role }: { user: User; role: Role }) {
           action="revoke_role"
           input={{ userId: user.id, role }}
           title={`Revoke ${name} from ${user.name}`}
+          done={`${name} revoked from ${user.name}`}
           destructive
           trigger={
             <Button size="sm" variant="outline" aria-label={`Revoke ${name} from ${user.name}`}>
@@ -60,6 +63,7 @@ function RoleCell({ user, role }: { user: User; role: Role }) {
           action="grant_role"
           input={{ userId: user.id, role }}
           title={`Grant ${name} to ${user.name}`}
+          done={`${name} granted to ${user.name}`}
           trigger={
             <Button size="sm" variant="ghost" aria-label={`Grant ${name} to ${user.name}`}>
               Grant
@@ -73,7 +77,8 @@ function RoleCell({ user, role }: { user: User; role: Role }) {
 
 /** Who can use the app, and as what. A user appears here on their first sign-in. */
 export default function UsersPage() {
-  const { data, isPending, error } = useQuery({
+  usePageTitle('Users')
+  const { data, error, refetch } = useQuery({
     queryKey: ['users'],
     queryFn: () => runQuery('list_users', {}),
   })
@@ -81,10 +86,9 @@ export default function UsersPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Users</h1>
-      {error ? (
-        <p className="text-destructive">{error.message}</p>
-      ) : isPending ? (
-        <p className="text-muted-foreground">Loading…</p>
+      {error && <LoadError error={error} onRetry={refetch} />}
+      {!data ? (
+        !error && <Loading />
       ) : 'problem' in data ? (
         <ProblemAlert problem={data.problem} />
       ) : (

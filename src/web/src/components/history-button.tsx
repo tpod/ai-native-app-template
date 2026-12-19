@@ -28,7 +28,7 @@ export function HistoryButton({ aggregateType, aggregateId, filter, label }: Pro
       <Tooltip>
         <TooltipTrigger asChild>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Business history">
+            <Button variant="ghost" size="icon-sm" aria-label={label ? `Business history of ${label}` : 'Business history'}>
               <History />
             </Button>
           </SheetTrigger>

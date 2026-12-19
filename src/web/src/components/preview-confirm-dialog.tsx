@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -25,15 +25,21 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { focusFallback, recoverFocus } from '@/lib/focus'
 
 type Props<N extends ActionName & PreviewName> = {
   action: N
   input: ActionInput<N>
   /** Rendered inside a DialogTrigger; the dialog owns its open state, so callers just pass a button. */
   trigger: ReactNode
+  /** What the action does, as a command: "Archive project". Titles the dialog and labels its confirm button. */
   title: string
+  /** What the success message says: "Project archived". */
+  done: string
   destructive?: boolean
   onExecuted?: (result: unknown) => void
+  /** Called when the dialog closes on a problem. Return true after moving focus, or the trigger gets it. */
+  onRefused?: (problem: Problem) => boolean
 }
 
 type Preview = components['schemas']['PreviewResponse']
@@ -51,10 +57,14 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   input,
   trigger,
   title,
+  done,
   destructive = false,
   onExecuted,
+  onRefused,
 }: Props<N>) {
   const [open, setOpen] = useState(false)
+  // Where focus goes if the action removes the trigger, as completing a task does.
+  const fallback = useRef<HTMLElement | null>(null)
   // Taken when the dialog opens: what was previewed is what executes, whatever the caller's fields do meanwhile.
   const [previewed, setPreviewed] = useState(input)
   // Ticks count only for the preview they were given on: any new preview, also an automatic refetch, needs them again.
@@ -80,7 +90,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
       onExecuted?.(result.data)
       // Any query may show data this action changed, so refetch them all; previews are single-use and never cached.
       await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'preview' })
-      toast.success(`${title} done`)
+      toast.success(done)
       setOpen(false)
     },
     // A result may hold a secret; don't keep it in the mutation cache.
@@ -92,6 +102,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     if (!next && execute.isPending) return
     setOpen(next)
     if (next) {
+      fallback.current = focusFallback()
       setPreviewed(input)
       setTicked({ value: nothingAcknowledged })
       execute.reset()
@@ -106,6 +117,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     (preview.error ? networkProblem(preview.error) : undefined) ??
     (execute.error ? networkProblem(execute.error) : undefined)
   const loading = preview.isFetching
+  // A no-op mutation previews no changes; confirming it would do nothing.
+  const noop = !problem && previewData?.changes.length === 0
   const notes = previewData?.warnings.filter((w) => !w.rule) ?? []
   const rules = previewData?.warnings.flatMap((w) => w.rule ?? []) ?? []
   const token = previewData?.previewToken
@@ -121,11 +134,23 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     void preview.refetch()
   }
 
+  const handleCloseAutoFocus = (event: Event) => {
+    if (problem && onRefused?.(problem)) {
+      event.preventDefault()
+      return
+    }
+    // After the dialog has tried its trigger, which may be gone.
+    queueMicrotask(() => recoverFocus(fallback.current))
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing Confirm off screen. */}
-      <DialogContent className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl">
+      {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing the buttons off screen. */}
+      <DialogContent
+        className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl"
+        onCloseAutoFocus={handleCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{loading ? 'Loading preview…' : (previewData?.summary ?? 'Preview')}</DialogDescription>
@@ -143,6 +168,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
 
         {!problem && previewData && (
           <div className="space-y-3 text-sm">
+            {noop && <p role="status">Nothing would change, so there is nothing to confirm.</p>}
             {previewData.changes.length > 0 && (
               <Table>
                 <TableHeader>
@@ -196,15 +222,15 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
 
         <DialogFooter>
           <Button variant="outline" disabled={execute.isPending} onClick={() => setOpen(false)}>
-            Cancel
+            {noop ? 'Close' : 'Cancel'}
           </Button>
-          {!problem && (
+          {!problem && !noop && (
             <Button
               variant={destructive ? 'destructive' : 'default'}
               disabled={loading || !previewData || !acknowledged || execute.isPending}
               onClick={() => previewData && execute.mutate(previewData.previewToken)}
             >
-              {execute.isPending ? 'Working…' : 'Confirm'}
+              {execute.isPending ? 'Working…' : title}
             </Button>
           )}
         </DialogFooter>

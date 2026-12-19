@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { recoverFocus } from '@/lib/focus'
 
 type Props = {
   /** The signing secret to show, or null when there is none. Held only in the caller's state. */
@@ -25,6 +26,8 @@ export function WebhookSecretDialog({ secret, onClose }: Props) {
         showCloseButton={false}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
+        // It has no trigger to return focus to.
+        onCloseAutoFocus={() => queueMicrotask(() => recoverFocus(null))}
       >
         {secret !== null && <SecretBody secret={secret} onClose={onClose} />}
       </DialogContent>
