@@ -120,18 +120,18 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 
 The sign-in provider answers *who is this*; the app answers *what may they do*. Users, roles and permissions live in the app's own code and database, so they work the same behind any provider.
 
-- **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it reads the input, the same way on HTTP and MCP, and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
+- **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP (only a body that is not JSON fails earlier), and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
 - **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, and its name in `src/web/src/pages/users-page.tsx`.
 - **Reading by type.** `get_history` and `check_rules` take any aggregate, so they also need that root's `[ReadPermission]`.
 - **Scopes** limit what an agent may do for its user: `app.read` runs queries, `app.write` runs everything. A web session has both. A call needs the permission *and* the scope.
-- **Errors**: `auth.required` (401), `auth.forbidden` (403; `details.permission` is the missing one) and `auth.insufficient_scope` (403). Any action can return them, so they are not declared per action and need no `[Covers]`.
+- **Errors**: `auth.required` (401), `auth.forbidden` (403; `details.permission` is the missing one) and `auth.insufficient_scope` (403). Any action can return them, so they are not declared per action and need no `[Covers]`, except where an action returns `AuthForbidden` itself, as `get_history` does.
 - **The caller in a handler** is `ctx.User` (id, roles, scopes). Use it for a rule about who is calling, never to repeat the permission check. It is null when the system calls.
 - **`ActionRunner` runs as the system**: no user, every permission. An event handler or a job that acts for a person must decide itself whether that person may.
-- **Users** are recognised by the provider's issuer and subject, never by name or email. First sign-in registers the user without roles. Administrators use `register_user`, `grant_role`, `revoke_role` and `list_users`, or the `/admin/users` page. The last administrator cannot lose that role.
+- **Users** are recognised by the provider's issuer and subject, never by name or email. First sign-in registers the user without roles. Administrators use `register_user`, `grant_role`, `revoke_role` and `list_users`, or the `/admin/users` page. The last administrator cannot lose that role, unless two administrators revoke each other at the same moment; then add a row to `UserRoles` by hand.
 - **Endpoints**: `GET /api/auth/session`, `GET /api/auth/sign-in?returnUrl=` and `POST /api/auth/sign-out`. The browser gets the cookie `app.session`: 8 hours, renewed by use, holding the user id only. Agents need no cookie.
 - **Adding a provider**: implement `IAuthProvider`, select it in `AuthSetup.AddProvider` by `Auth:Provider`, and register users through `UserProvisioning`. None ships yet.
 
-**The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name, roles and a scope, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
+**The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name and roles, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
 
 - Browser: the form at `/api/auth/sign-in`, which the web app opens by itself.
 - curl and scripts: `X-Dev-User: alice`, optionally `X-Dev-Roles: viewer` (comma-separated, sets exactly these roles; empty for none) and `X-Dev-Scope: app.read`. Any other `X-Dev-*` header is refused. Without a header, `/api` answers `auth.required`.
