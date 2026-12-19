@@ -9,11 +9,13 @@ import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
 
 export default function ProjectDetailPage() {
   const { id = '' } = useParams()
+  const canWrite = useCan()('projects.write')
   const { data, isPending, error } = useQuery({
     queryKey: ['project', id],
     queryFn: () => runQuery('get_project', { projectId: id }),
@@ -39,7 +41,7 @@ export default function ProjectDetailPage() {
               filter={{ key: 'taskId', value: row.original.id }}
               label={row.original.title}
             />
-            {!row.original.done && (
+            {canWrite && !row.original.done && (
               <PreviewConfirmDialog
                 action="complete_task"
                 input={{ projectId: id, taskId: row.original.id }}
@@ -51,7 +53,7 @@ export default function ProjectDetailPage() {
         ),
       },
     ],
-    [id],
+    [id, canWrite],
   )
 
   if (error) return <p className="text-destructive">{error.message}</p>
@@ -77,7 +79,7 @@ export default function ProjectDetailPage() {
           <HistoryButton aggregateType="Project" aggregateId={id} label={project.name} />
           <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>{project.status}</Badge>
         </div>
-        {project.status === 'active' && (
+        {canWrite && project.status === 'active' && (
           <PreviewConfirmDialog
             action="archive_project"
             input={{ projectId: id }}
@@ -87,23 +89,27 @@ export default function ProjectDetailPage() {
           />
         )}
       </div>
-      <InputActionForm
-        key={project.name}
-        action="rename_project"
-        label="Name"
-        initialValue={project.name}
-        submitLabel="Rename"
-        title="Rename project"
-        toInput={(name) => ({ projectId: id, name })}
-      />
-      <InputActionForm
-        action="add_task"
-        label="New task"
-        placeholder="Task title"
-        submitLabel="Add task"
-        title="Add task"
-        toInput={(title) => ({ projectId: id, title })}
-      />
+      {canWrite && (
+        <>
+          <InputActionForm
+            key={project.name}
+            action="rename_project"
+            label="Name"
+            initialValue={project.name}
+            submitLabel="Rename"
+            title="Rename project"
+            toInput={(name) => ({ projectId: id, name })}
+          />
+          <InputActionForm
+            action="add_task"
+            label="New task"
+            placeholder="Task title"
+            submitLabel="Add task"
+            title="Add task"
+            toInput={(title) => ({ projectId: id, title })}
+          />
+        </>
+      )}
       <DataTable columns={columns} data={project.tasks} emptyText="No tasks yet." />
     </div>
   )

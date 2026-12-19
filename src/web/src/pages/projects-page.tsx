@@ -7,6 +7,7 @@ import { InputActionForm } from '@/components/input-action-form'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useCan } from '@/lib/session-context'
 import { useState } from 'react'
 
 type Status = 'active' | 'archived' | null
@@ -45,6 +46,7 @@ const filters: { label: string; value: Status }[] = [
 
 export default function ProjectsPage() {
   const [status, setStatus] = useState<Status>(null)
+  const canWrite = useCan()('projects.write')
   const { data, isPending, error } = useQuery({
     queryKey: ['projects', status],
     queryFn: () => runQuery('list_projects', { status }),
@@ -54,14 +56,16 @@ export default function ProjectsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">Projects</h1>
-        <InputActionForm
-          action="create_project"
-          label="New project"
-          placeholder="Project name"
-          submitLabel="New project"
-          title="Create project"
-          toInput={(name) => ({ name })}
-        />
+        {canWrite && (
+          <InputActionForm
+            action="create_project"
+            label="New project"
+            placeholder="Project name"
+            submitLabel="New project"
+            title="Create project"
+            toInput={(name) => ({ name })}
+          />
+        )}
       </div>
       <div className="flex gap-2">
         {filters.map((f) => (
