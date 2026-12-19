@@ -2,16 +2,9 @@ import type { ReactNode } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import type { Problem } from '@/api/actions'
 import { RuleNotice, type BrokenRule } from '@/components/rule-notice'
+import { detailList, type FieldFailure } from '@/lib/problem'
 
 type Props = { problem: Problem; children?: ReactNode }
-
-type FieldFailure = { field: string; message: string; suggestion: string }
-
-/** A list member of `details`, such as `fields` of `validation.failed` or `rules` of `rule.blocked`; empty when absent. */
-function detailList<T>(details: unknown, member: string): T[] {
-  const list = (details as Record<string, unknown> | null | undefined)?.[member]
-  return Array.isArray(list) ? (list as T[]) : []
-}
 
 /**
  * Renders a ProblemDetails error: title, detail, each failed field, each broken business rule with its sources,

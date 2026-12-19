@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Copy } from 'lucide-react'
+import { toast } from 'sonner'
 import type { QueryResult } from '@/api/actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,16 @@ function payloadEntries(payload: Entry['payload']): [string, string][] {
 
 function isId(key: string) {
   return key === 'id' || key.endsWith('Id')
+}
+
+async function copyTraceId(traceId: string) {
+  try {
+    // Undefined on plain http away from localhost; that throws and lands below.
+    await navigator.clipboard.writeText(traceId)
+    toast.success('Trace id copied')
+  } catch {
+    toast.error('The browser blocked copying. Select the trace id and copy it manually.')
+  }
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -103,7 +114,7 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
                 variant="ghost"
                 size="icon-xs"
                 aria-label="Copy trace id"
-                onClick={() => void navigator.clipboard.writeText(entry.traceId ?? '')}
+                onClick={() => void copyTraceId(entry.traceId ?? '')}
               >
                 <Copy />
               </Button>

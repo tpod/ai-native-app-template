@@ -63,10 +63,11 @@
     --muted-foreground: oklch(0.556 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
+    /* Darker than shadcn's defaults: destructive text sits on a 10-20% tint of itself and needs 4.5:1, the ring 3:1. */
+    --destructive: oklch(0.495 0.205 27.5);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --ring: oklch(0.556 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -119,7 +120,11 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+    }
+  /* Links, sort buttons and summaries. shadcn controls draw their own ring and turn this off with `outline-none`. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2;
     }
   body {
     @apply bg-background text-foreground;
