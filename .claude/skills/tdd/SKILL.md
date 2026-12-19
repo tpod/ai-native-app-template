@@ -66,6 +66,9 @@ From `tests/AppTemplate.Api.Tests/Infrastructure/ApiTestBase.cs`:
 - `Preview(action, input)`, `Execute(action, input, token)`, `PreviewAndExecute(action, input)` (skips execute and returns the preview twice when the preview fails), `Query(action, input)`.
 - `TokenOf(preview)`, and `IdFromChanges(preview, "TaskItem")` for the id of an added entity.
 - Inputs are anonymous objects serialized as camelCase JSON: `new { projectId = id, name = "Beta" }`.
+- Every test starts signed in as an administrator (`Factory.AdminId`) with both scopes. `SignInAs(userId, params scopes)` and `SignOut()` change who the later requests come from. `Factory.CreateUser("vera", Role.Viewer)` adds a user and returns the id; `Factory.SetRoles(userId, …)` replaces their roles.
+
+The pipeline checks every action the same way, and the framework tests prove it, so `auth.*` codes need no `[Covers]` and no test per action. Test who may do something only when the action itself looks at `ctx.User`.
 
 From `tests/AppTemplate.Api.Tests/Infrastructure/ApiResponseShouldly.cs`:
 

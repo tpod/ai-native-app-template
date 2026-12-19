@@ -17,6 +17,8 @@ Replace `<Aggregate>` with the singular PascalCase name (`Invoice`), `<Aggregate
 | `<Aggregate>Errors.cs` | At least `[Error("<area>.not_found", ErrorKind.NotFound, "<Aggregate> not found")]` | `src/AppTemplate.Domain/Projects/ProjectErrors.cs` |
 | `<Aggregate>Events.cs` | `<Aggregate>Created` and other past-tense events implementing `IDomainEvent`, or `IWebhookEvent` when webhooks may receive them | `src/AppTemplate.Domain/Projects/ProjectEvents.cs` |
 
+Put `[ReadPermission("<area>.read")]` on the root. `get_history` and `check_rules` work on every aggregate, so they ask for this permission as well as their own. `AggregateRoots_AllDeclareWellFormedReadPermission` fails without it.
+
 The Domain project references only OneOf. Do not add packages to it.
 
 ## 2. Persistence: `src/AppTemplate.Api/Data/`
@@ -43,6 +45,8 @@ Read the generated `Up`: one `CreateTable` for the root, one per child entity, a
 | `Get<Aggregate>.cs` | A `[Query]` returning the DTO or `<area>.not_found`, so agents can read what they created | `src/AppTemplate.Api/Features/Projects/GetProject.cs` |
 
 Follow `skill:add-action` for each action. Nothing needs registering: the registry and the validator scan find them.
+
+Give the queries `Permission = "<area>.read"` and the mutations `Permission = "<area>.write"`. Only `admin` has a new permission, so decide with the user which other roles get it and add it to their rows in `src/AppTemplate.Api/Auth/RolePermissions.cs`.
 
 History is automatic: every committed event of the new aggregate is stored, and `get_history` accepts its CLR type name (`aggregateType: "<Aggregate>"`) at once. Its events need `[Event("<aggregate>.<verb>", 1)]` (`skill:domain-modeling`). Renaming the aggregate class later orphans its stored history, so pick the name with care.
 

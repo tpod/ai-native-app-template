@@ -60,7 +60,7 @@ One file per action in `src/AppTemplate.Api/Features/<Aggregate>/`, holding its 
 ```csharp
 public sealed record RenameProjectInput(Guid ProjectId, string Name);
 
-[Action("rename_project", "Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same.")]
+[Action("rename_project", "Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same.", Permission = "projects.write")]
 public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 {
     public async Task<OneOf<Project, ProjectNotFound>> Load(RenameProjectInput input, ActionContext ctx) => …;
@@ -72,6 +72,8 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 
 - Every input parameter without a default is required: omitting it, or sending `null` for a non-nullable one, returns `400 request.malformed` with the field path. Give optional fields a default (`ProjectStatus? Status = null`) so the MCP and OpenAPI schemas mark them optional.
 - The name is snake_case (`^[a-z][a-z0-9_]*$`), unique, and never starts with `preview_` (reserved for the generated preview tools). The description is written for an agent: what it does, the rules it enforces, and any warning codes.
+- `Permission` is required, as `<area>.<verb>`: `<area>.read` for queries and `<area>.write` for mutations, or a verb of its own for something fewer people may do (`users.manage`). Reuse the aggregate's existing ones first. Then decide who gets it: `admin` always has every permission; for any other role, add it to that role's row in `src/AppTemplate.Api/Auth/RolePermissions.cs`. If the user named nobody, ask who may do this.
+- The pipeline checks the permission before anything else. For a rule about the caller ("only the owner"), read `ctx.User`; it is null when the system calls through `ActionRunner`.
 - `Load` and `Apply` are convention methods named exactly that. The OneOf error arguments of `Load` plus `Apply` are the action's declared error codes. They appear in the MCP tool description and OpenAPI, and `CoverageTests` requires a `[Covers]` test for each.
 - `Load` finds the tracked aggregate (with `Include` for children) or returns `*NotFound`. A **create** builds the aggregate in `Load` instead, takes its id from `ctx.NewId()` and adds it to `ctx.Db`; `Apply` then returns `new Success()`. See `src/AppTemplate.Api/Features/Projects/CreateProject.cs`.
 - Never use `AsNoTracking()` in `Load`. The change set comes from the change tracker, so the pipeline throws (`internal.unexpected`) when `Load` returns an untracked aggregate rather than silently saving nothing.
@@ -81,7 +83,7 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 - `ToResult` returns the execute response body, usually the aggregate DTO.
 - Destructive mutations set `Destructive = true` (see `src/AppTemplate.Api/Features/Projects/ArchiveProject.cs`). `PreviewLifetimeSeconds` overrides the 300 s token lifetime.
 
-**Query** (shape of `src/AppTemplate.Api/Features/Projects/GetProject.cs` and `src/AppTemplate.Api/Features/Projects/ListProjects.cs`): `[Query("get_x", "…")]` on a class implementing `IQuery<TInput, TOutput>` with `public async Task<OneOf<TOutput, E1, …>> Run(TInput input, ActionContext ctx)`. Read with `AsNoTracking()` and project with `.Select(...)` into DTOs.
+**Query** (shape of `src/AppTemplate.Api/Features/Projects/GetProject.cs` and `src/AppTemplate.Api/Features/Projects/ListProjects.cs`): `[Query("get_x", "…", Permission = "<area>.read")]` on a class implementing `IQuery<TInput, TOutput>` with `public async Task<OneOf<TOutput, E1, …>> Run(TInput input, ActionContext ctx)`. Read with `AsNoTracking()` and project with `.Select(...)` into DTOs.
 
 The registry checks every rule above when the app starts and throws `ActionRegistrationException` listing each violation. `Registry_ApiAssembly_BuildsWithoutViolations` in `tests/AppTemplate.Architecture.Tests` runs the same check.
 
