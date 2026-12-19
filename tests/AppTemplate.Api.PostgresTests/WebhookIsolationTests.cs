@@ -46,12 +46,16 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : P
     [Fact]
     public async Task Worker_HangingReceiver_DoesNotDelayOtherWebhook()
     {
-        await CreateWebhook("https://hangs.example/hook");
+        // Hanging receivers on both sides, so delivering one row at a time fails whichever row comes first.
+        await CreateWebhook("https://hangs.example/first");
         await CreateWebhook("https://good.example/hook");
+        await CreateWebhook("https://hangs.example/last");
 
-        await CreateProjects();
+        // One project: its rows commit together, so one batch holds them all. An event from a later project could miss
+        // that batch and rightly wait for it, up to one 10 s timeout.
+        await CreateProject("P0");
 
-        await Eventually(() => _receiver.Answered.Count == Projects, "the healthy webhook did not receive every event");
+        await Eventually(() => _receiver.Answered.Count == 1, "the healthy webhook did not receive the event");
         _receiver.Hanging.ShouldNotBeEmpty();
     }
 
@@ -70,9 +74,11 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : P
     {
         for (var i = 0; i < Projects; i++)
         {
-            await PreviewAndExecute("create_project", new { name = $"P{i}" });
+            await CreateProject($"P{i}");
         }
     }
+
+    private Task CreateProject(string name) => PreviewAndExecute("create_project", new { name });
 
     private static async Task Eventually(Func<bool> condition, string because)
     {
