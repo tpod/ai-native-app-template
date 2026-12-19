@@ -127,7 +127,8 @@ public sealed partial class ActionPipeline(
             versions,
             ChangeSetHasher.Hash(changes, sideEffects, warnings),
             [.. ctx.AllocatedIds],
-            expiresAt));
+            expiresAt,
+            user?.Id.Value));
 
         // The scope is disposed without SaveChanges, so nothing is written.
         return new PreviewResponse(action.Name, summary, changes, sideEffects, warnings, token, expiresAt);
@@ -138,9 +139,9 @@ public sealed partial class ActionPipeline(
     /// The body holds the input fields plus <c>previewToken</c>.
     /// </summary>
     /// <remarks>
-    /// Order: caller, input, token signature, action and input hash, expiry, Load (replaying allocated ids), already-executed check,
-    /// version check, Apply, change-set hash, version bump (only when something changed), history and outbox rows,
-    /// save (skipped when nothing changed and no event was raised), <c>ToResult</c>. History and outbox rows commit in
+    /// Order: caller, input, token signature, the token's user, action and input hash, expiry, Load (replaying
+    /// allocated ids), already-executed check, version check, Apply, change-set hash, version bump (only when something
+    /// changed), history and outbox rows, save (skipped when nothing changed and no event was raised), <c>ToResult</c>. History and outbox rows commit in
     /// the same SaveChanges as the aggregate; the outbox worker delivers the events to subscribers afterwards, at least
     /// once, so a subscriber failure never affects the execute's response.
     /// </remarks>
@@ -186,6 +187,11 @@ public sealed partial class ActionPipeline(
         if (string.IsNullOrEmpty(tokenText) || signer.Verify(tokenText).TryPickT1(out _, out var token))
         {
             return new PreviewTokenInvalid();
+        }
+
+        if (token.UserId != user?.Id.Value)
+        {
+            return PreviewTokenMismatch.OtherUser();
         }
 
         if (!string.Equals(token.Action, action.Name, StringComparison.Ordinal))
@@ -562,6 +568,7 @@ public sealed partial class ActionPipeline(
                 action.Name,
                 caller.Channel,
                 caller.Client,
+                caller.User?.UserId.Value,
                 reason,
                 traceId);
         }

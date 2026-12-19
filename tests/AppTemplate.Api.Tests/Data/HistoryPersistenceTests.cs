@@ -15,6 +15,7 @@ public sealed class HistoryPersistenceTests
         db.Migrate();
         var occurredAt = new DateTimeOffset(2026, 11, 20, 10, 30, 0, TimeSpan.Zero);
         var executionId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var written = new HistoryEntry(
             aggregateType: "Project",
             aggregateId: "0f8fad5b-d9cb-469f-a165-70867728950e",
@@ -27,6 +28,7 @@ public sealed class HistoryPersistenceTests
             action: "rename_project",
             channel: "mcp",
             client: "claude-code",
+            userId: userId,
             reason: "customer asked",
             traceId: "4bf92f3577b34da6a3ce929d0e0e4736");
         await using (var c = db.NewContext())
@@ -50,6 +52,7 @@ public sealed class HistoryPersistenceTests
         read.Action.ShouldBe("rename_project");
         read.Channel.ShouldBe("mcp");
         read.Client.ShouldBe("claude-code");
+        read.UserId.ShouldBe(userId);
         read.Reason.ShouldBe("customer asked");
         read.TraceId.ShouldBe("4bf92f3577b34da6a3ce929d0e0e4736");
     }

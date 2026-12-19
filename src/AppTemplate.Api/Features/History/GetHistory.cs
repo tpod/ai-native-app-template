@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
+using AppTemplate.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
 
@@ -14,6 +16,8 @@ namespace AppTemplate.Api.Features.History;
 public sealed record GetHistoryInput(
     string AggregateType, string AggregateId, long? AfterId = null, int? Limit = null, bool? NewestFirst = null, long? BeforeId = null);
 
+/// <param name="UserId">Who made the change. Null for the system, and for changes from before the app had users.</param>
+/// <param name="UserName">The user's name now, which may differ from the name they had then.</param>
 /// <param name="Reason">Why the caller says it made the change. Caller-supplied, not a domain fact.</param>
 /// <param name="TraceId">Leads to the execute's trace and logs while telemetry is retained.</param>
 /// <param name="Payload">The event as recorded, e.g. <c>{ "oldName": "A", "newName": "B" }</c>.</param>
@@ -26,6 +30,8 @@ public sealed record HistoryEntryDto(
     string Action,
     string Channel,
     string? Client,
+    Guid? UserId,
+    string? UserName,
     string? Reason,
     string? TraceId,
     Guid ExecutionId,
@@ -38,18 +44,18 @@ public sealed record OverriddenRuleDto(string Id, string Statement, string Messa
 
 [Query(
     "get_history",
-    "Business history of one aggregate, oldest first: each committed event with its action, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.",
+    "Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.",
     Permission = "history.read")]
 public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEntryDto>>
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
 
-    public async Task<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType>> Run(GetHistoryInput input, ActionContext ctx)
+    public async Task<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden>> Run(GetHistoryInput input, ActionContext ctx)
     {
-        if (AggregateTypes.Find(ctx.Db, input.AggregateType).TryPickT1(out var unknown, out var aggregate))
+        if (!AggregateTypes.FindReadable(ctx, input.AggregateType).TryPickT0(out var aggregate, out var error))
         {
-            return unknown;
+            return error.Match<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden>>(unknown => unknown, forbidden => forbidden);
         }
 
         var type = aggregate.Name;
@@ -70,8 +76,13 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
                 .Where(o => executions.Contains(o.ExecutionId)).OrderBy(o => o.Id).ToListAsync(ctx.CancellationToken))
             .ToLookup(o => o.ExecutionId, o => new OverriddenRuleDto(o.RuleId, o.Statement, o.Message));
 
+        List<UserId> users = [.. rows.Select(h => h.UserId).OfType<Guid>().Distinct().Select(UserId.From)];
+        var names = await ctx.Db.Users.AsNoTracking()
+            .Where(u => users.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id.Value, u => u.Name.Value, ctx.CancellationToken);
+
         return rows.ConvertAll(h => new HistoryEntryDto(
-            h.Id, h.EventType, h.EventVersion, h.OccurredAt, h.AggregateVersion, h.Action, h.Channel, h.Client, h.Reason,
-            h.TraceId, h.ExecutionId, [.. overridden[h.ExecutionId]], JsonDocument.Parse(h.Payload).RootElement.Clone()));
+            h.Id, h.EventType, h.EventVersion, h.OccurredAt, h.AggregateVersion, h.Action, h.Channel, h.Client,
+            h.UserId, h.UserId is { } userId ? names.GetValueOrDefault(userId) : null, h.Reason, h.TraceId, h.ExecutionId, [.. overridden[h.ExecutionId]], JsonDocument.Parse(h.Payload).RootElement.Clone()));
     }
 }
