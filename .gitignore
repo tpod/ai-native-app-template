@@ -28,4 +28,5 @@ src/AppTemplate.Api/wwwroot/
 *.db-shm
 *.db-wal
 node_modules/
+__pycache__/
 .superpowers/
