@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { HistoryEntry } from '@/components/history-entry'
+import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Button } from '@/components/ui/button'
 
@@ -38,8 +39,11 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
     enabled,
   })
 
-  if (query.error) return <p className="text-destructive">{query.error.message}</p>
-  if (query.isPending) return <p className="text-muted-foreground">Loading…</p>
+  if (query.error) {
+    // After a failed "Load more", only the missing page is asked for again.
+    return <LoadError error={query.error} onRetry={query.isFetchNextPageError ? query.fetchNextPage : query.refetch} />
+  }
+  if (query.isPending) return <Loading />
 
   const problem = query.data.pages.find((p) => 'problem' in p)
   if (problem && 'problem' in problem) return <ProblemAlert problem={problem.problem} />

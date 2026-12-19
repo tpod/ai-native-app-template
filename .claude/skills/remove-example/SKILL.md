@@ -136,7 +136,10 @@ cd src/web && npm run gen:api
 **8a. Create `home-page.tsx` in `src/web/src/pages/`**:
 
 ```tsx
+import { usePageTitle } from '@/hooks/use-page-title'
+
 export default function HomePage() {
+  usePageTitle('Home')
   return (
     <div className="space-y-2">
       <h1 className="text-2xl font-semibold">Home</h1>
@@ -176,7 +179,7 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 with `<Route index element={<HomePage />} />`, keeping the 16-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
 
-**8c. Edit `src/web/src/App.tsx`.** Delete the line `{ to: '/', label: 'Projects', permission: 'projects.read' },` from `links`. The app name in the header already links to the home page.
+**8c. Edit `src/web/src/App.tsx`.** Delete the line `{ to: '/', label: 'Projects', permission: 'projects.read', section: '/projects/' },` from `links`. The app name in the header already links to the home page.
 
 Check the web app:
 

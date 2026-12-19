@@ -1,28 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
+import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
-import { useState } from 'react'
 
 type Status = 'active' | 'archived' | null
 type Summary = QueryResult<'list_projects'>[number]
 
+/** Passes the list's filter along, so the project page can link back to the same list. */
+function ProjectLink({ project }: { project: Summary }) {
+  const { search } = useLocation()
+  return (
+    <Link className="font-medium underline-offset-4 hover:underline" to={`/projects/${project.id}`} state={{ listSearch: search }}>
+      {project.name}
+    </Link>
+  )
+}
+
 const columns: DataTableColumn<Summary>[] = [
-  {
-    accessorKey: 'name',
-    header: 'Name',
-    cell: ({ row }) => (
-      <Link className="font-medium underline-offset-4 hover:underline" to={`/projects/${row.original.id}`}>
-        {row.original.name}
-      </Link>
-    ),
-  },
+  { accessorKey: 'name', header: 'Name', cell: ({ row }) => <ProjectLink project={row.original} /> },
   {
     accessorKey: 'status',
     header: 'Status',
@@ -45,11 +48,15 @@ const filters: { label: string; value: Status }[] = [
 ]
 
 export default function ProjectsPage() {
-  const [status, setStatus] = useState<Status>(null)
+  usePageTitle('Projects')
   const canWrite = useCan()('projects.write')
-  const { data, isPending, error } = useQuery({
+  // In the URL, so going back to the list, reloading it and sharing it keep the filter.
+  const [params, setParams] = useSearchParams()
+  const status = filters.find((f) => f.value === params.get('status'))?.value ?? null
+  const { data, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['projects', status],
     queryFn: () => runQuery('list_projects', { status }),
+    placeholderData: keepPreviousData,
   })
 
   return (
@@ -63,25 +70,37 @@ export default function ProjectsPage() {
             placeholder="Project name"
             submitLabel="New project"
             title="Create project"
+            done="Project created"
+            field="name"
             toInput={(name) => ({ name })}
           />
         )}
       </div>
-      <div className="flex gap-2">
+      <div role="group" aria-label="Filter by status" className="flex gap-2">
         {filters.map((f) => (
-          <Button key={f.label} size="sm" variant={f.value === status ? 'default' : 'outline'} onClick={() => setStatus(f.value)}>
+          <Button
+            key={f.label}
+            size="sm"
+            variant={f.value === status ? 'default' : 'outline'}
+            aria-pressed={f.value === status}
+            onClick={() => setParams(f.value ? { status: f.value } : {}, { replace: true })}
+          >
             {f.label}
           </Button>
         ))}
       </div>
-      {error ? (
-        <p className="text-destructive">{error.message}</p>
-      ) : isPending ? (
-        <p className="text-muted-foreground">Loading…</p>
+      {error && <LoadError error={error} onRetry={refetch} />}
+      {!data ? (
+        !error && <Loading />
       ) : 'problem' in data ? (
         <ProblemAlert problem={data.problem} />
       ) : (
-        <DataTable columns={columns} data={data.data} emptyText="No projects yet." />
+        <DataTable
+          columns={columns}
+          data={data.data}
+          emptyText={status ? `No ${status} projects.` : 'No projects yet.'}
+          stale={isPlaceholderData}
+        />
       )}
     </div>
   )

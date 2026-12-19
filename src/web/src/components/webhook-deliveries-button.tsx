@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
+import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ type Props = { subscriptionId: string; label: string }
 export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
   const [open, setOpen] = useState(false)
   // Reading dataUpdatedAt re-renders on every poll, even an unchanged one, so relative times stay current.
-  const { data, isPending, error, dataUpdatedAt } = useQuery({
+  const { data, isPending, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['deliveries', subscriptionId],
     queryFn: () => runQuery('list_outbox_deliveries', { subscriber: `webhook:${subscriptionId}`, limit: LIMIT }),
     enabled: open,
@@ -29,7 +30,7 @@ export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="outline" aria-label={`Deliveries to ${label}`}>
           Deliveries
         </Button>
       </SheetTrigger>
@@ -40,9 +41,9 @@ export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
         </SheetHeader>
         <div className="px-4 pb-4">
           {error ? (
-            <p className="text-destructive">{error.message}</p>
+            <LoadError error={error} onRetry={refetch} />
           ) : isPending ? (
-            <p className="text-muted-foreground">Loading…</p>
+            <Loading />
           ) : 'problem' in data ? (
             <ProblemAlert problem={data.problem} />
           ) : data.data.length === 0 ? (

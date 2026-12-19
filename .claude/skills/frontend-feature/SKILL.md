@@ -36,15 +36,27 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 ## 3. Reads with TanStack Query
 
 ```tsx
-const { data, isPending, error } = useQuery({
+const { data, error, refetch, isPlaceholderData } = useQuery({
   queryKey: ['projects', status],
   queryFn: () => runQuery('list_projects', { status }),
+  placeholderData: keepPreviousData, // only for a list with a filter or search
 })
+
+{error && <LoadError error={error} onRetry={refetch} />}
+{!data ? (
+  !error && <Loading />
+) : 'problem' in data ? (
+  <ProblemAlert problem={data.problem} />
+) : (
+  <DataTable columns={columns} data={data.data} emptyText="No projects yet." stale={isPlaceholderData} />
+)}
 ```
 
 Key queries by aggregate: `['<aggregates>', filters]` for lists and `['<aggregate>', id]` for detail. After a successful execute, `PreviewConfirmDialog` (`src/web/src/components/preview-confirm-dialog.tsx`) invalidates every query except previews, so your page refetches without any change to the dialog.
 
-Render the states in this order: `error` (network), `isPending`, `'problem' in data`, then the data.
+`<LoadError>` and `<Loading>` are in `src/web/src/components/load-state.tsx`. Show the error above data you already have, never instead of it: a failed background refetch must not unmount a form someone is typing in.
+
+Keep a list's filter or search in the URL with `useSearchParams` and `{ replace: true }`, so back, reload and sharing keep it. Pass typed text through `useDebouncedValue` (`src/web/src/hooks/use-debounced-value.ts`) before it goes into a query key.
 
 ## 4. Lists use `<DataTable>`
 
@@ -62,6 +74,8 @@ const columns: DataTableColumn<Summary>[] = [
 ```
 
 Every row needs a string `id`: rows are keyed by it, so a dialog opened from one row stays with that entity when the list changes. Keep `columns` stable: define it at module scope, or in `useMemo` when it needs props (row action buttons). A new array on every render rebuilds the table. Set `enableSorting: false` on action columns.
+
+Below the `md` breakpoint each row becomes a card: the first column is its title, the others get their header as a label. So put the name first, and check a new list at 375 px. A button that repeats per row needs an `aria-label` that starts with its visible text and names the row, e.g. `Complete ${task.title}`.
 
 ### Every entity gets a history button
 
@@ -86,14 +100,15 @@ Don't list rules on a detail page. `<PreviewConfirmDialog>` shows a rule and its
   action="archive_project"
   input={{ projectId: id }}
   title="Archive project"
+  done="Project archived"
   destructive
   trigger={<Button variant="destructive">Archive</Button>}
 />
 ```
 
-It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, executes with the preview token on Confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI.
+It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
 
-For an action whose input is one text value, use `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`). It wraps the dialog:
+For an action whose input is one text value, use `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`). It wraps the dialog and shows a validation error of `field` under the input:
 
 ```tsx
 <InputActionForm
@@ -102,13 +117,17 @@ For an action whose input is one text value, use `<InputActionForm>` (`src/web/s
   initialValue={project.name}
   submitLabel="Rename"
   title="Rename project"
+  done="Project renamed"
+  field="name"
   toInput={(name) => ({ projectId: id, name })}
 />
 ```
 
+In a larger form, pass `onRefused` to the dialog and read the message with `fieldError` (`src/web/src/lib/problem.ts`), as `src/web/src/components/webhook-create-dialog.tsx` does.
+
 ## 6. Page and route
 
-1. Create `src/web/src/pages/<aggregate>-page.tsx` (kebab-case) with a default export.
+1. Create `src/web/src/pages/<aggregate>-page.tsx` (kebab-case) with a default export that calls `usePageTitle` (`src/web/src/hooks/use-page-title.ts`).
 2. Add the route in `src/web/src/main.tsx`, inside the `<Route element={<App />}>` layout route, with the permission of the query the page runs:
 
    ```tsx
