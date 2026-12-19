@@ -29,7 +29,7 @@ public sealed partial class SkillLintTests
         "frontend-feature", "investigate", "remove-example", "rename-template", "event-storming", "add-business-rule",
     ];
 
-    private static readonly HashSet<string> VendoredSkills = new(StringComparer.Ordinal) { "shadcn" };
+    private static readonly HashSet<string> VendoredSkills = new(StringComparer.Ordinal) { "shadcn", "ui-ux-pro-max" };
 
     private static readonly string[] PathPrefixes = ["src/", "tests/", "scripts/", "docs/", ".claude/"];
 
