@@ -217,7 +217,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Possible error codes: user.not_found, validation.failed. Requires previewToken from preview_grant_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Business rules: user.no_self_grant (hard, blocks): Nobody except an administrator grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. Requires previewToken from preview_grant_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["grant_role"];
         delete?: never;
         options?: never;
@@ -234,7 +234,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for grant_role. Possible error codes: user.not_found, validation.failed. */
+        /** @description Give a user one more role. A user may do whatever any of their roles allows; admin may do everything. Warns user.unchanged when the user already has the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for grant_role. Business rules: user.no_self_grant (hard, blocks): Nobody except an administrator grants a role to themselves. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.not_found, validation.failed. */
         post: operations["preview_grant_role"];
         delete?: never;
         options?: never;
@@ -319,7 +319,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Take one role away from a user; it takes effect on their next call. The app's only admin cannot lose the admin role. Warns user.unchanged when the user does not have the role. Possible error codes: user.last_admin, user.not_found, validation.failed. Requires previewToken from preview_revoke_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Take one role away from a user; it takes effect on their next call. The app's only admin cannot lose the admin role. Warns user.unchanged when the user does not have the role. Business rules: user.two_admins (soft, needs acknowledgedRules and a reason): At least 2 users are administrators. user.own_admin_role (soft, needs acknowledgedRules and a reason): Administrators do not revoke their own admin role. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.acknowledgement_required, rule.blocked, user.last_admin, user.not_found, validation.failed. Requires previewToken from preview_revoke_role. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["revoke_role"];
         delete?: never;
         options?: never;
@@ -336,7 +336,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Take one role away from a user; it takes effect on their next call. The app's only admin cannot lose the admin role. Warns user.unchanged when the user does not have the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for revoke_role. Possible error codes: user.last_admin, user.not_found, validation.failed. */
+        /** @description Take one role away from a user; it takes effect on their next call. The app's only admin cannot lose the admin role. Warns user.unchanged when the user does not have the role. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for revoke_role. Business rules: user.two_admins (soft, needs acknowledgedRules and a reason): At least 2 users are administrators. user.own_admin_role (soft, needs acknowledgedRules and a reason): Administrators do not revoke their own admin role. user.admin_by_admin (hard, blocks): Only an administrator grants or revokes the admin role. list_rules shows their sources. Possible error codes: rule.blocked, user.last_admin, user.not_found, validation.failed. */
         post: operations["preview_revoke_role"];
         delete?: never;
         options?: never;
@@ -1940,7 +1940,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2020,6 +2020,15 @@ export interface operations {
             };
             /** @description Possible codes: user.not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: rule.blocked. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2397,6 +2406,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RevokeRoleInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
                     /** @description Token from the matching preview operation; authorizes this execute. */
                     previewToken: string;
                     /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
@@ -2450,7 +2461,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, user.last_admin. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, rule.acknowledgement_required, rule.blocked, user.last_admin. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2537,7 +2548,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: user.last_admin. */
+            /** @description Possible codes: rule.blocked, user.last_admin. */
             409: {
                 headers: {
                     [name: string]: unknown;

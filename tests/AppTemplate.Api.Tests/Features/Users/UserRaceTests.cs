@@ -46,16 +46,18 @@ public sealed class UserRaceTests : UserTestBase
         (await GetUserHistory(bob)).GetArrayLength().ShouldBe(0);
     }
 
+    /// <summary>Three administrators, so no rule warns: both others are needed to keep two.</summary>
     [Fact]
     public async Task Execute_OtherAdminRevokedDuringSave_ReturnsStaleAndKeepsTheAdmin()
     {
         var bob = Factory.CreateUser("bob", Role.Admin);
-        var input = new { userId = Factory.AdminId, role = "admin" };
+        var carol = Factory.CreateUser("carol", Role.Admin);
+        var input = new { userId = bob, role = "admin" };
         var p = await Preview("revoke_role", input);
         _otherWriter.Run(() =>
         {
-            Factory.SetRoles(bob);
-            Factory.BumpVersion(bob);
+            Factory.SetRoles(carol);
+            Factory.BumpVersion(carol);
         });
 
         var e = await Execute("revoke_role", input, TokenOf(p));
@@ -63,6 +65,6 @@ public sealed class UserRaceTests : UserTestBase
         _otherWriter.HasRun.ShouldBeTrue();
         e.ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
         StaleReasonOf(e).ShouldBe("concurrent_write");
-        RolesOf(await GetUser(Factory.AdminId)).ShouldBe(["admin"]);
+        RolesOf(await GetUser(bob)).ShouldBe(["admin"]);
     }
 }

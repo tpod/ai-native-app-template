@@ -100,7 +100,7 @@ Thirteen guards assert that the collection they check is non-empty, so an empty 
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
 | `BusinessRules_AreCompleteAndSourced`, `BusinessRuleIds_AreUniqueAndNoErrorCode`, `BusinessRules_EachGuardAnAction` | a Domain class declares a business rule as a static field (`DomainHasRules`) |
 
-After this skill, four guards report as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property) and the three business rule guards ("No business rule in the Domain yet; …"). The other nine keep running and pass on the framework's webhook and user aggregates and their operations. The first property you map with `IsCaseInsensitive()`, and your first rule, turn the skipped guards back on, and they must then pass.
+After this skill, one guard reports as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property). The other twelve keep running and pass on the framework's webhook and user aggregates, their operations and the rules in `src/AppTemplate.Domain/Users/UserRules.cs`. The first property you map with `IsCaseInsensitive()` turns the skipped guard back on, and it must then pass.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -204,7 +204,7 @@ The skills in `.claude/skills/` keep the Projects files as their worked examples
 scripts/verify.sh
 ```
 
-It must end with `VERIFY OK`. The `dotnet test` step reports 4 skipped tests (the self-skipping guards from step 4) and no failures.
+It must end with `VERIFY OK`. The `dotnet test` step reports 1 skipped test (the self-skipping guard from step 4) and no failures.
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 

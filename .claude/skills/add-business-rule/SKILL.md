@@ -20,7 +20,7 @@ Existing error codes are contracts: never turn one into a rule under a new code 
 
 ## Steps
 
-Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tasks_limit` (soft) in `src/AppTemplate.Domain/Projects/ProjectRules.cs`, `src/AppTemplate.Domain/Projects/Project.cs`, `src/AppTemplate.Api/Features/Projects/ArchiveProject.cs` and `src/AppTemplate.Api/Features/Projects/AddTask.cs`. Write the tests first (`skill:tdd`).
+Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tasks_limit` (soft) in `src/AppTemplate.Domain/Projects/ProjectRules.cs`, `src/AppTemplate.Domain/Projects/Project.cs`, `src/AppTemplate.Api/Features/Projects/ArchiveProject.cs` and `src/AppTemplate.Api/Features/Projects/AddTask.cs`. For rules about the caller, see `src/AppTemplate.Domain/Users/UserRules.cs`: the action passes the caller in as a fact, and null means the system. Write the tests first (`skill:tdd`).
 
 1. **Declare** the rule as a `static readonly` field in `<Aggregate>Rules.cs` next to the aggregate.
    - `Id`: `<aggregate>.<snake_case>`. Never rename it.

@@ -22,7 +22,7 @@ public static class TestUsers
             UserId.From(id), UserName.Create(name).AsT0, LoginIssuer.Create("test").AsT0, LoginSubject.Create(name).AsT0, null).AsT0;
         foreach (var role in roles)
         {
-            user.GrantRole(role);
+            user.GrantRole(role, changer: null, DateTimeOffset.UnixEpoch);
         }
 
         db.Users.Add(user);
@@ -38,12 +38,12 @@ public static class TestUsers
         var user = db.Users.Include(u => u.Roles).Single(u => u.Id == id);
         foreach (var role in user.Roles.Select(r => r.Role).Except(roles).ToList())
         {
-            user.RevokeRole(role, anotherAdminExists: true);
+            user.RevokeRole(role, otherAdmins: 1, changer: null, DateTimeOffset.UnixEpoch);
         }
 
         foreach (var role in roles)
         {
-            user.GrantRole(role);
+            user.GrantRole(role, changer: null, DateTimeOffset.UnixEpoch);
         }
 
         db.SaveChanges();

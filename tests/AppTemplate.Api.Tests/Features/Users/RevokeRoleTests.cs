@@ -1,5 +1,7 @@
 using System.Net;
+using AppTemplate.Api.Features.Users;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Users;
 using Shouldly;
 
@@ -53,13 +55,79 @@ public sealed class RevokeRoleTests : UserTestBase
 
     [Fact]
     [Covers("revoke_role", Case.HappyPath)]
-    public async Task PreviewAndExecute_AdminRoleWithSecondAdmin_RevokesIt()
+    public async Task PreviewAndExecute_AdminRoleLeavingTwoAdmins_RevokesItWithoutWarning()
     {
         var bob = Factory.CreateUser("bob", Role.Admin);
+        Factory.CreateUser("carol", Role.Admin);
 
-        (await PreviewAndExecute("revoke_role", new { userId = bob, role = "admin" })).execute.ShouldSucceed();
+        var (p, e) = await PreviewAndExecute("revoke_role", new { userId = bob, role = "admin" });
 
+        WarningCodesOf(p).ShouldBeEmpty();
+        e.ShouldSucceed();
         RolesOf(await GetUser(bob)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Covers("revoke_role", "user.two_admins")]
+    [Covers("revoke_role", "rule.acknowledgement_required")]
+    public async Task Execute_AdminRoleLeavingOneAdmin_NeedsAcknowledgementAndReason()
+    {
+        var bob = Factory.CreateUser("bob", Role.Admin);
+        var p = await Preview("revoke_role", new { userId = bob, role = "admin" });
+
+        var refused = await Execute("revoke_role", new { userId = bob, role = "admin" }, TokenOf(p));
+        var accepted = await Execute(
+            "revoke_role", new { userId = bob, role = "admin", acknowledgedRules = new[] { "user.two_admins" } }, TokenOf(p), "bob left");
+
+        WarningCodesOf(p).ShouldBe(["user.two_admins"]);
+        refused.ShouldFailWith("rule.acknowledgement_required", HttpStatusCode.Conflict);
+        accepted.ShouldSucceed();
+        RolesOf(await GetUser(bob)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Covers("revoke_role", "user.own_admin_role")]
+    public async Task Execute_OwnAdminRole_NeedsAcknowledgement()
+    {
+        Factory.CreateUser("bob", Role.Admin);
+        Factory.CreateUser("carol", Role.Admin);
+        var p = await Preview("revoke_role", new { userId = Factory.AdminId, role = "admin" });
+
+        var refused = await Execute("revoke_role", new { userId = Factory.AdminId, role = "admin" }, TokenOf(p));
+        var accepted = await Execute(
+            "revoke_role", new { userId = Factory.AdminId, role = "admin", acknowledgedRules = new[] { "user.own_admin_role" } }, TokenOf(p), "handed over");
+
+        WarningCodesOf(p).ShouldBe(["user.own_admin_role"]);
+        refused.ShouldFailWith("rule.acknowledgement_required", HttpStatusCode.Conflict);
+        accepted.ShouldSucceed();
+        RolesOf(ResultOf(accepted)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Covers("revoke_role", "user.admin_by_admin")]
+    public async Task Apply_AdminRoleByNonAdmin_IsBlocked()
+    {
+        var bob = Factory.CreateUser("bob", Role.Admin);
+        Factory.CreateUser("carol", Role.Admin);
+        var input = new RevokeRoleInput(bob, Role.Admin);
+
+        var result = await AsManagerWhoIsNotAdmin(async ctx =>
+        {
+            var handler = new RevokeRole();
+            return (await handler.Apply((await handler.Load(input, ctx)).AsT0, input, ctx)).Value;
+        });
+
+        result.ShouldBeOfType<RuleBlocked>().Findings.Where(f => f.IsBroken).ShouldHaveSingleItem().Rule.Id.ShouldBe("user.admin_by_admin");
+        RolesOf(await GetUser(bob)).ShouldBe(["admin"]);
+    }
+
+    /// <summary>Nothing changes, so there is nothing to acknowledge.</summary>
+    [Fact]
+    public async Task Preview_AdminRoleNotHeld_WarnsOnlyThatNothingChanges()
+    {
+        var bob = Factory.CreateUser("bob", Role.Viewer);
+
+        WarningCodesOf(await Preview("revoke_role", new { userId = bob, role = "admin" })).ShouldBe(["user.unchanged"]);
     }
 
     [Fact]

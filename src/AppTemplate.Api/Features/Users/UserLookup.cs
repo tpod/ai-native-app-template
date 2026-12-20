@@ -23,20 +23,25 @@ internal static class UserLookup
             .FirstOrDefaultAsync(ct);
 
     /// <summary>
-    /// Whether some user other than this one is an administrator. The save then depends on the one it found, so two
-    /// administrators who are revoked at the same moment cannot each count on the other.
+    /// How many users other than this one are administrators, counted up to <see cref="UserRules.MinimumAdmins"/>. The
+    /// save then depends on those it counted, so administrators who are revoked at the same moment cannot count on each
+    /// other.
     /// </summary>
-    public static async Task<bool> AnotherAdminStays(UserId userId, ActionContext ctx)
+    public static async Task<int> CountAdminsWhoStay(UserId userId, ActionContext ctx)
     {
-        var other = await ctx.Db.Users
+        var others = await ctx.Db.Users
+            .Where(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin))
             .OrderBy(u => u.Id)
-            .FirstOrDefaultAsync(u => u.Id != userId && u.Roles.Any(r => r.Role == Role.Admin), ctx.CancellationToken);
-        if (other is null)
+            .Take(UserRules.MinimumAdmins)
+            .ToListAsync(ctx.CancellationToken);
+        foreach (var other in others)
         {
-            return false;
+            ctx.DependOn(other);
         }
 
-        ctx.DependOn(other);
-        return true;
+        return others.Count;
     }
+
+    /// <summary>The caller, for the rules about who changes roles. Null when the system calls.</summary>
+    public static RoleChanger? ChangerOf(ActionContext ctx) => ctx.User is { } user ? new RoleChanger(user.Id, user.IsAdmin) : null;
 }

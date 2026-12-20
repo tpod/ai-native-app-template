@@ -1,5 +1,10 @@
 using System.Text.Json;
+using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
+using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Users;
@@ -24,6 +29,25 @@ public abstract class UserTestBase : ApiTestBase
         var q = await Query("list_users", new { });
         q.ShouldSucceed();
         return q.Body.EnumerateArray().Where(u => u.GetProperty("id").GetGuid() == userId).ShouldHaveSingleItem();
+    }
+
+    protected static List<string?> WarningCodesOf(ApiResponse preview)
+        => [.. preview.Body.GetProperty("warnings").EnumerateArray().Select(w => w.GetProperty("code").GetString())];
+
+    /// <summary>
+    /// Calls a handler for a user who may manage users without being an administrator. Only admin holds
+    /// <c>users.manage</c> today, so over HTTP the permission check stops such a user first.
+    /// </summary>
+    protected async Task<T> AsManagerWhoIsNotAdmin<T>(Func<ActionContext, Task<T>> call)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        var manager = UserId.From(Factory.CreateUser("manager", Role.Member));
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await call(new ActionContext(db, Factory.Time, replayIds: null, TestContext.Current.CancellationToken)
+        {
+            User = new CurrentUser(manager, new HashSet<Role> { Role.Member }, AppScopes.All),
+        });
     }
 
     /// <summary>The user's history rows, oldest first.</summary>
