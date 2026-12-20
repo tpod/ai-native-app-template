@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Auth.Dev;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,6 +20,9 @@ public static class AuthSetup
 
     public const string CookieName = "app.session";
 
+    /// <summary>A page sends this header with the value <c>1</c> on requests its user did not ask for. They do not renew the session.</summary>
+    public const string BackgroundHeader = "X-Background";
+
     /// <summary>The configuration key that selects the <see cref="IAuthProvider"/>.</summary>
     public const string ProviderSetting = "Auth:Provider";
 
@@ -37,6 +41,17 @@ public static class AuthSetup
                 o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 o.ExpireTimeSpan = TimeSpan.FromHours(8);
                 o.SlidingExpiration = true;
+
+                // An open page keeps itself up to date without anyone at the screen; that must not keep the session alive.
+                o.Events.OnCheckSlidingExpiration = static c =>
+                {
+                    if (IsBackground(c.Request))
+                    {
+                        c.ShouldRenew = false;
+                    }
+
+                    return Task.CompletedTask;
+                };
 
                 // An API caller cannot use a login page, so answer with the status; status-code pages add the problem body.
                 o.Events.OnRedirectToLogin = static c => Answer(c, StatusCodes.Status401Unauthorized);
@@ -90,6 +105,11 @@ public static class AuthSetup
         app.UseAuthorization();
         return app;
     }
+
+    /// <summary><c>EventSource</c> cannot send headers, so the change stream is known by its path.</summary>
+    private static bool IsBackground(HttpRequest request)
+        => request.Headers[BackgroundHeader] == "1"
+            || request.Path.StartsWithSegments(ChangeStreamEndpoint.Path, StringComparison.OrdinalIgnoreCase);
 
     private static string SelectScheme(HttpContext http)
         => http.RequestServices.GetRequiredService<IOptions<RequestSchemeOptions>>().Value.Selectors

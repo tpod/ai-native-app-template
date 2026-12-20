@@ -108,3 +108,44 @@ public sealed class OriginCheckConfiguredTests : ApiTestBase
         r.ShouldFailWith("request.forbidden_origin", HttpStatusCode.Forbidden);
     }
 }
+
+/// <summary>Several people signed in at once in one browser, each on their own <c>.localhost</c> name. Only while developing.</summary>
+public sealed class OriginCheckLocalhostNamesTests : ApiTestBase
+{
+    [Theory]
+    [InlineData("http://alice.localhost:5173")]
+    [InlineData("https://bob.localhost")]
+    public async Task Post_LocalhostNameOutsideDevelopment_Returns403(string origin)
+    {
+        var r = await OriginCheckTests.PostWithOrigin(Client, "/api/queries/fixture_list_notes", origin);
+
+        r.ShouldFailWith("request.forbidden_origin", HttpStatusCode.Forbidden);
+    }
+}
+
+public sealed class OriginCheckDevelopmentTests : Auth.Dev.DevTestBase
+{
+    [Theory]
+    [InlineData("http://alice.localhost:5173")]
+    [InlineData("https://bob.localhost")]
+    [InlineData("http://ALICE.LOCALHOST:5173")]
+    public async Task Post_LocalhostName_Passes(string origin)
+    {
+        Client.DefaultRequestHeaders.Add("X-Dev-User", "alice");
+
+        var r = await OriginCheckTests.PostWithOrigin(Client, "/api/queries/list_rules", origin);
+
+        r.ShouldSucceed();
+    }
+
+    [Theory]
+    [InlineData("http://alice.localhost.evil.example")]
+    [InlineData("http://evil-localhost")]
+    [InlineData("ftp://alice.localhost")]
+    public async Task Post_Lookalike_Returns403(string origin)
+    {
+        var r = await OriginCheckTests.PostWithOrigin(Client, "/api/queries/list_rules", origin);
+
+        r.ShouldFailWith("request.forbidden_origin", HttpStatusCode.Forbidden);
+    }
+}
