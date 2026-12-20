@@ -33,7 +33,8 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
 
     /// <summary>Configuration keys added to the host (in-memory, highest priority). Change them before the host builds.</summary>
     /// <remarks>
-    /// The outbox worker stays idle: tests deliver with <c>DrainOutboxAsync()</c>, deterministically. Webhooks go one
+    /// The background workers stay idle: tests deliver with <c>DrainOutboxAsync()</c> and poll the change feed themselves,
+    /// deterministically. Webhooks go one
     /// at a time, because every context here shares one SQLite connection.
     /// </remarks>
     public Dictionary<string, string?> Settings { get; } = new()
@@ -41,6 +42,7 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         ["Preview:SigningKey"] = SigningKey,
         ["Outbox:WorkerEnabled"] = "false",
         ["Outbox:WebhookConcurrency"] = "1",
+        ["LiveUpdates:WorkerEnabled"] = "false",
     };
 
     /// <summary>

@@ -6,6 +6,7 @@ namespace AppTemplate.Api.Auth;
 /// <summary>
 /// Which access groups a user belongs to. Register your own when the app gets its first <see cref="IAccessGrouped"/>
 /// aggregate; until then nobody is in any group, so only administrators see a grouped record.
+/// Register it as a singleton: the open live update streams hold on to it.
 /// </summary>
 public interface IAccessGroups
 {
