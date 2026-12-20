@@ -41,6 +41,14 @@ public sealed class ActionContext
     /// </summary>
     public CurrentUser? User { get; internal init; }
 
+    /// <summary>Which records the caller may see. A query over a grouped aggregate filters with <c>VisibleTo(ctx)</c>.</summary>
+    /// <remarks>Throws when the pipeline did not set it, instead of allowing everything.</remarks>
+    public RecordAccess Access
+    {
+        get => field ?? throw new InvalidOperationException("The caller's access is not loaded.");
+        internal init;
+    }
+
     public TimeProvider Time { get; }
 
     public CancellationToken CancellationToken { get; }

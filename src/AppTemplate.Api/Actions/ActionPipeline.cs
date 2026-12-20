@@ -94,10 +94,15 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user };
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
+        if (FindForbiddenRecord(db, ctx.Access) is { } forbidden)
+        {
+            return forbidden;
+        }
+
         if (loaded.Index != 0)
         {
             InspectRules(action, db, activity, loaded.Value);
@@ -111,6 +116,11 @@ public sealed partial class ActionPipeline(
         var summary = action.Summarize!(handler, target, input);
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        if (FindForbiddenRecord(db, ctx.Access) is { } alsoForbidden)
+        {
+            return alsoForbidden;
+        }
+
         InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
@@ -140,7 +150,7 @@ public sealed partial class ActionPipeline(
     /// </summary>
     /// <remarks>
     /// Order: caller, input, token signature, the token's user, action and input hash, expiry, Load (replaying
-    /// allocated ids), already-executed check, version check, Apply, change-set hash, version bump (only when something
+    /// allocated ids), record access, already-executed check, version check, Apply, record access again, change-set hash, version bump (only when something
     /// changed), history and outbox rows, save (skipped when nothing changed and no event was raised), <c>ToResult</c>. History and outbox rows commit in
     /// the same SaveChanges as the aggregate; the outbox worker delivers the events to subscribers afterwards, at least
     /// once, so a subscriber failure never affects the execute's response.
@@ -209,10 +219,15 @@ public sealed partial class ActionPipeline(
             return new PreviewExpired(token.ExpiresAt);
         }
 
-        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user };
+        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user, Access = await AccessOf(user, services, ct) };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
+        if (FindForbiddenRecord(db, ctx.Access) is { } forbidden)
+        {
+            return forbidden;
+        }
+
         if (loaded.Index == 0)
         {
             RequireTracked(action, db, loaded.Value);
@@ -237,6 +252,11 @@ public sealed partial class ActionPipeline(
         }
 
         var applied = await action.ApplyAsync!(handler, target, input, ctx);
+        if (FindForbiddenRecord(db, ctx.Access) is { } alsoForbidden)
+        {
+            return alsoForbidden;
+        }
+
         InspectRules(action, db, activity, applied.Value);
         if (applied.Index != 0)
         {
@@ -281,7 +301,7 @@ public sealed partial class ActionPipeline(
         {
             var occurredAt = time.GetUtcNow();
             var executionId = Guid.CreateVersion7();
-            var historyRows = HistoryRows(action, events, caller, reason, occurredAt, executionId).ToList();
+            var historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Rule.Statement, f.Message, occurredAt)));
 
@@ -342,7 +362,7 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user };
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
         var result = await action.RunAsync!(handler, input, ctx);
         return result.Index == 0 ? OneOf<object, AppError>.FromT0(result.Value) : (AppError)result.Value;
@@ -385,6 +405,33 @@ public sealed partial class ActionPipeline(
         }
 
         return CallerAuthorization.Check(action, user) is { } refused ? refused : user;
+    }
+
+    private static async Task<RecordAccess> AccessOf(CurrentUser? user, IServiceProvider services, CancellationToken ct)
+        => user is null ? RecordAccess.System : await services.GetRequiredService<RecordAccessLoader>().ForAsync(user, ct);
+
+    /// <summary>
+    /// The first loaded record in an access group the caller is not in. Checked after <c>Load</c> and again after
+    /// <c>Apply</c>, which can load more, and before anything else looks at the outcome: an error or a business rule
+    /// would tell the caller about the record. The group is the one the record had before this change, so a user may
+    /// move a record out of their own group.
+    /// </summary>
+    private static AuthRecordForbidden? FindForbiddenRecord(AppDbContext db, RecordAccess access)
+    {
+        if (access.Groups is null)
+        {
+            return null;
+        }
+
+        foreach (var entry in db.ChangeTracker.Entries<IAccessGrouped>().Where(e => e.State != EntityState.Added))
+        {
+            if (!access.CanSeeGroup(entry.Property(e => e.AccessGroup).OriginalValue.Value))
+            {
+                return new AuthRecordForbidden(entry.Metadata.ClrType.Name, ChangeSetReader.KeyOf(entry));
+            }
+        }
+
+        return null;
     }
 
     private async Task<OneOf<object, AppError>> ReadInputAsync(
@@ -576,12 +623,13 @@ public sealed partial class ActionPipeline(
 
     /// <summary>One history row per raised event, all sharing the execute's time and execution id.</summary>
     private IEnumerable<HistoryEntry> HistoryRows(
-        ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
+        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
     {
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
         {
             var name = EventNames.Of(raised.Event.GetType());
+            var (group, previousGroup) = AccessGroupsOf(db, raised.Root);
             yield return new HistoryEntry(
                 raised.AggregateType,
                 raised.AggregateId,
@@ -596,8 +644,24 @@ public sealed partial class ActionPipeline(
                 caller.Client,
                 caller.User?.UserId.Value,
                 reason,
-                traceId);
+                traceId,
+                group,
+                previousGroup);
         }
+    }
+
+    /// <summary>The root's access group, and the one it had before when this execute moves it.</summary>
+    private static (string? Group, string? Previous) AccessGroupsOf(AppDbContext db, IAggregateRoot root)
+    {
+        if (root is not IAccessGrouped grouped)
+        {
+            return (null, null);
+        }
+
+        var entry = db.Entry(grouped);
+        var group = entry.Property(e => e.AccessGroup);
+        var moved = entry.State != EntityState.Added && group.OriginalValue != group.CurrentValue;
+        return (group.CurrentValue.Value, moved ? group.OriginalValue.Value : null);
     }
 
     /// <summary>

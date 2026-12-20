@@ -387,7 +387,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority. Possible error codes: auth.forbidden, history.unknown_aggregate_type, rule.subject_not_found. */
+        /** @description Which business rules stand in the way for one aggregate right now, per action, before you try the action. state is broken, ok, not_in_force or depends_on_input (only a preview can tell). A broken hard rule blocks; a broken soft rule needs acknowledgedRules and a reason. This covers business rules only: an action without a broken rule can still fail for another reason, so preview stays the authority. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, rule.subject_not_found. */
         post: operations["check_rules"];
         delete?: never;
         options?: never;
@@ -404,7 +404,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed. */
+        /** @description Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, validation.failed. */
         post: operations["get_history"];
         delete?: never;
         options?: never;
@@ -893,7 +893,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -980,7 +980,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1072,7 +1072,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1159,7 +1159,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1251,7 +1251,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1338,7 +1338,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1430,7 +1430,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1508,7 +1508,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1591,7 +1591,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, webhook.host_not_allowed. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1669,7 +1669,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, webhook.host_not_allowed. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1752,7 +1752,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1839,7 +1839,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1922,7 +1922,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2009,7 +2009,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2101,7 +2101,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2179,7 +2179,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2262,7 +2262,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2349,7 +2349,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2443,7 +2443,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2530,7 +2530,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2655,7 +2655,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2724,7 +2724,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;

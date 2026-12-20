@@ -19,6 +19,8 @@ internal sealed class HistoryEntryConfiguration : IEntityTypeConfiguration<Histo
         builder.Property(h => h.Client).HasMaxLength(Actions.ActionCaller.ClientMaxLength);
         builder.Property(h => h.Reason).HasMaxLength(HistoryEntry.ReasonMaxLength);
         builder.Property(h => h.TraceId).HasMaxLength(64);
+        builder.Property(h => h.AccessGroup).HasMaxLength(Domain.Common.AccessGroup.MaxLength);
+        builder.Property(h => h.PreviousAccessGroup).HasMaxLength(Domain.Common.AccessGroup.MaxLength);
         builder.HasIndex(h => new { h.AggregateType, h.AggregateId, h.Id });
     }
 }

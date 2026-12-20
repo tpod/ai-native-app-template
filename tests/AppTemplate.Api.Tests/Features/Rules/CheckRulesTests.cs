@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Api.Tests.Rules;
 using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Rules;
@@ -10,6 +12,8 @@ namespace AppTemplate.Api.Tests.Features.Rules;
 /// <summary>check_rules answers from the same aggregate check that the action enforces.</summary>
 public sealed class CheckRulesTests : RuleTestBase
 {
+    protected override void ConfigureServices(IServiceCollection services) => GroupedNoteFixture.Register(services);
+
     [Fact]
     [Covers("check_rules", Case.HappyPath)]
     public async Task Query_DraftNote_ReportsEachRuleOfEachAction()
@@ -90,6 +94,21 @@ public sealed class CheckRulesTests : RuleTestBase
 
         q.ShouldSucceed();
         q.Body.GetProperty("actions").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    [Covers("check_rules", "auth.record_forbidden")]
+    public async Task Query_OtherGroupsRecord_ReturnsRecordForbidden()
+    {
+        var bob = Factory.CreateUser("bob", Role.Member);
+        Factory.Services.GetRequiredService<TestAccessGroups>().Set(bob, "team:b");
+        var (p, e) = await PreviewAndExecute("fixture_create_grouped_note", new { text = "x", group = "team:a" });
+        e.ShouldSucceed();
+        SignInAs(bob);
+
+        var q = await Query("check_rules", new { aggregateType = "GroupedNote", aggregateId = IdFromChanges(p, "GroupedNote") });
+
+        q.ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
     }
 
     private Task<ApiResponse> Check(string id) => Query("check_rules", new { aggregateType = "Note", aggregateId = id });

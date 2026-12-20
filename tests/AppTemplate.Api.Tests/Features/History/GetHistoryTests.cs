@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Data;
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,8 @@ namespace AppTemplate.Api.Tests.Features.History;
 /// </summary>
 public sealed class GetHistoryTests : ApiTestBase
 {
+    protected override void ConfigureServices(IServiceCollection services) => GroupedNoteFixture.Register(services);
+
     [Fact]
     [Covers("get_history", Case.HappyPath)]
     public async Task Query_EditedNote_ReturnsCreatedThenEdited()
@@ -191,6 +195,96 @@ public sealed class GetHistoryTests : ApiTestBase
 
         q.ShouldSucceed();
         q.Body.GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    [Covers("get_history", "auth.record_forbidden")]
+    public async Task Query_OtherGroupsRecord_ReturnsRecordForbidden()
+    {
+        var (alice, bob) = CreateTeams();
+        var id = await CreateGroupedNote("team:a");
+
+        (await HistoryAs(alice, id)).ShouldSucceed();
+        (await HistoryAs(bob, id)).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Query_RecordMovedAway_FollowsNewestGroup()
+    {
+        var (alice, bob) = CreateTeams();
+        var id = await CreateGroupedNote("team:a");
+        (await PreviewAndExecute("fixture_move_grouped_note", new { noteId = id, group = "team:b" })).execute.ShouldSucceed();
+
+        (await HistoryAs(alice, id)).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        var q = await HistoryAs(bob, id);
+        q.ShouldSucceed();
+        q.Body.GetArrayLength().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Query_DeletedGroupedRecord_StillChecksGroup()
+    {
+        var (alice, bob) = CreateTeams();
+        var id = await CreateGroupedNote("team:a");
+        (await PreviewAndExecute("fixture_delete_grouped_note", new { noteId = id })).execute.ShouldSucceed();
+
+        (await HistoryAs(alice, id)).ShouldSucceed();
+        (await HistoryAs(bob, id)).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Query_OtherGroupWithAfterId_StillRefused()
+    {
+        var (_, bob) = CreateTeams();
+        var id = await CreateGroupedNote("team:a");
+        SignInAs(bob);
+
+        (await Query("get_history", new { aggregateType = "GroupedNote", aggregateId = id, afterId = 1_000_000 }))
+            .ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        (await Query("get_history", new { aggregateType = "GroupedNote", aggregateId = id, beforeId = 0 }))
+            .ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>A type that gets access groups later has older rows without one. Nobody knows whose they are.</summary>
+    [Fact]
+    public async Task Query_GroupedTypeRowWithoutGroup_IsForAdministratorsOnly()
+    {
+        var (alice, _) = CreateTeams();
+        var id = Guid.NewGuid().ToString();
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.History.Add(new HistoryEntry(
+                "GroupedNote", id, 1, "grouped_note.created", 1, "{}", Factory.Time.GetUtcNow(), Guid.NewGuid(), "old", "http",
+                null, null, null, null, accessGroup: null, previousAccessGroup: null));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        (await HistoryAs(alice, id)).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        (await HistoryAs(Factory.AdminId, id)).ShouldSucceed();
+    }
+
+    private (Guid Alice, Guid Bob) CreateTeams()
+    {
+        var alice = Factory.CreateUser("alice", Role.Member);
+        var bob = Factory.CreateUser("bob", Role.Member);
+        var groups = Factory.Services.GetRequiredService<TestAccessGroups>();
+        groups.Set(alice, "team:a");
+        groups.Set(bob, "team:b");
+        return (alice, bob);
+    }
+
+    private Task<ApiResponse> HistoryAs(Guid user, string id)
+    {
+        SignInAs(user);
+        return Query("get_history", new { aggregateType = "GroupedNote", aggregateId = id });
+    }
+
+    private async Task<string> CreateGroupedNote(string group)
+    {
+        var (p, e) = await PreviewAndExecute("fixture_create_grouped_note", new { text = "hello", group });
+        e.ShouldSucceed();
+        return IdFromChanges(p, "GroupedNote");
     }
 
     private async Task<string> CreateNote(string text)

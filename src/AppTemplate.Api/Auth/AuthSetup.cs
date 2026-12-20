@@ -1,5 +1,6 @@
 using AppTemplate.Api.Auth.Dev;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace AppTemplate.Api.Auth;
@@ -43,6 +44,8 @@ public static class AuthSetup
             });
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<UserProvisioning>();
+        builder.Services.AddScoped<RecordAccessLoader>();
+        builder.Services.TryAddSingleton<IAccessGroups, NoAccessGroups>();
         AddProvider(builder);
         return builder;
     }
