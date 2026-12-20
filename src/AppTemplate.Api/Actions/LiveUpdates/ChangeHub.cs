@@ -55,6 +55,9 @@ public sealed class ChangeHub
         return subscription;
     }
 
+    /// <summary>Every open subscription, for the first poll, which cannot tell what changed before it.</summary>
+    internal IReadOnlyList<ChangeSubscription> All => [.. _subscriptions.Keys];
+
     /// <summary>The subscriptions whose user may see something else after these changes.</summary>
     public IReadOnlyList<ChangeSubscription> AffectedBy(IReadOnlyList<ChangeRow> rows)
         => [.. _subscriptions.Keys.Where(s => rows.Any(row => MayChangeAccess(row, s.Identity)))];

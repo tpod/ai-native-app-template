@@ -26,6 +26,13 @@ public sealed class ChangeFeedPoller(
             _cursor.Start(await store.ReadLatestIdsAsync(StartupIds, ct), time.GetUtcNow());
             _started = true;
 
+            // The rows just counted as seen never reach AffectedBy, so a role or membership change among them would
+            // leave a stream that opened earlier with access its user no longer has. A changed access sends Clear.
+            foreach (var subscription in hub.All)
+            {
+                await subscription.RefreshAccessAsync(ct);
+            }
+
             // These rows count as seen, but a browser that connected before this poll may have missed some of them.
             hub.ResetAll(LiveUpdateMetrics.Startup);
         }

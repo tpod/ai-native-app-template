@@ -57,6 +57,22 @@ public sealed class ChangeFeedPollerTests : LiveUpdateTestBase
         (await admin.ReadAsync(Heartbeat, Ct))!.Reset.ShouldBe(ResetKind.Keep);
     }
 
+    /// <summary>The first poll counts the revocation as already seen, so it must reload the access of open streams itself.</summary>
+    [Fact]
+    public async Task Poll_RoleRevokedBeforeFirstPoll_GivesResetClearAndStopsHints()
+    {
+        var alice = CreateMember("alice", "team:a");
+        using var subscription = await Subscribe(alice);
+        (await PreviewAndExecute("revoke_role", new { userId = alice, role = "member" })).execute.ShouldSucceed();
+
+        await Poll();
+
+        (await subscription.ReadAsync(Heartbeat, Ct))!.Reset.ShouldBe(ResetKind.Clear);
+        await CreateGroupedNote("team:a");
+        await Poll();
+        await ShouldBeSilent(subscription);
+    }
+
     [Fact]
     public async Task Poll_RoleRevoked_GivesResetClearAndStopsHints()
     {

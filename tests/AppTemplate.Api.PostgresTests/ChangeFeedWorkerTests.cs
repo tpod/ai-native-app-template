@@ -28,11 +28,13 @@ public sealed class ChangeFeedWorkerTests(PostgresContainerFixture postgres) : P
         if (batch.Reset == ResetKind.Keep)
         {
             // The subscription was there before the first poll, which resets it once. The next change is a normal one.
+            // Alice's row may not have been polled yet, so her hint can arrive in the same batch as Bob's.
             batch = await RegisterAndRead(admin, "bob");
         }
 
         batch.Reset.ShouldBe(ResetKind.None);
-        batch.Changes.ShouldHaveSingleItem().Type.ShouldBe("User");
+        batch.Changes.ShouldNotBeEmpty();
+        batch.Changes.ShouldAllBe(c => c.Type == "User");
     }
 
     private async Task<ChangeBatch> RegisterAndRead(ChangeSubscription subscription, string name)
