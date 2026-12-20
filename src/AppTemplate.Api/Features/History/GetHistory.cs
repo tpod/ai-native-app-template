@@ -62,11 +62,6 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
 
         // The change set writes Guid keys as lowercase "D"; accept any format an agent may have copied.
         var id = Guid.TryParse(input.AggregateId, out var guid) ? guid.ToString("D") : input.AggregateId;
-        if (await AggregateTypes.FindForbidden(ctx, aggregate, id) is { } recordForbidden)
-        {
-            return recordForbidden;
-        }
-
         var afterId = input.AfterId ?? 0;
         var beforeId = input.BeforeId ?? long.MaxValue;
 
@@ -75,6 +70,14 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
         var rows = await (input.NewestFirst == true ? matching.OrderByDescending(h => h.Id) : matching.OrderBy(h => h.Id))
             .Take(input.Limit ?? DefaultLimit)
             .ToListAsync(ctx.CancellationToken);
+
+        // Checked after the read, not before: each statement sees its own snapshot, so a move committed between a
+        // check and the read could hand the old group rows written after the move. Checked now, the newest row is at
+        // least as new as every row read, and history follows the newest row.
+        if (await AggregateTypes.FindForbidden(ctx, aggregate, id) is { } recordForbidden)
+        {
+            return recordForbidden;
+        }
 
         List<Guid> executions = [.. rows.Select(h => h.ExecutionId).Distinct()];
         var overridden = (await ctx.Db.RuleOverrides.AsNoTracking()
