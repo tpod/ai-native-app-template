@@ -32,7 +32,8 @@ public static class McpInstructions
         tools/list shows only the tools your user and scopes allow. auth.required means the call has no signed-in
         user. auth.forbidden means the user's roles lack a permission: tell the user which one (details.permission)
         and that an administrator can grant a role. auth.insufficient_scope means this connection lacks a scope
-        (details.requiredScope): reconnecting with it helps, retrying does not.
+        (details.requiredScope): reconnecting with it helps, retrying does not. auth.record_forbidden means the user
+        may not access that one record.
 
         Successful results are always a JSON object in structuredContent (and the same JSON in the text block).
         A tool that returns a list puts it under "items", for example {"items": [...]}; a tool that returns a

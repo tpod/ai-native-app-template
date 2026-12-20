@@ -36,6 +36,15 @@ public sealed record AuthForbidden(string? Permission, IReadOnlyList<string> Rol
     public override object? Details => new { permission = Permission, roles = Roles };
 }
 
+/// <summary>The user may do this to other records of the type, but this one is in an access group they are not in.</summary>
+[Error("auth.record_forbidden", ErrorKind.Forbidden, "Record not accessible")]
+public sealed record AuthRecordForbidden(string AggregateType, string AggregateId) : AppError
+{
+    public override string Message => $"You do not have access to this {AggregateType}.";
+    public override string Suggestion => "Ask an administrator for access to this record, or choose another one.";
+    public override object? Details => new { aggregateType = AggregateType, aggregateId = AggregateId };
+}
+
 /// <summary>The user may do this, but the agent was not given the scope for it.</summary>
 [Error("auth.insufficient_scope", ErrorKind.Forbidden, "Scope not granted")]
 public sealed record AuthInsufficientScope(string RequiredScope, IReadOnlyList<string> Scopes) : AppError

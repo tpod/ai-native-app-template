@@ -46,6 +46,8 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
         {
             contributor.Configure(modelBuilder);
         }
+
+        AccessGroupMapping.Apply(modelBuilder);
     }
 
     private sealed class ContributorModelCacheKeyFactory : IModelCacheKeyFactory

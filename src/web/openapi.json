@@ -1303,7 +1303,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1404,7 +1404,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1526,7 +1526,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1627,7 +1627,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1749,7 +1749,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1850,7 +1850,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -1972,7 +1972,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -2063,7 +2063,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -2175,7 +2175,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, webhook.host_not_allowed."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
           },
           "409": {
             "content": {
@@ -2266,7 +2266,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, webhook.host_not_allowed."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
           },
           "409": {
             "content": {
@@ -2378,7 +2378,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -2479,7 +2479,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -2591,7 +2591,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -2692,7 +2692,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -2814,7 +2814,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -2905,7 +2905,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -3017,7 +3017,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -3118,7 +3118,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -3247,7 +3247,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -3348,7 +3348,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {

@@ -23,6 +23,12 @@ public sealed record ActionErrorResponses(IReadOnlyDictionary<int, IReadOnlyList
     {
         IEnumerable<Type> types = action.HasValidator ? [.. action.ErrorTypes, typeof(ValidationFailed)] : action.ErrorTypes;
         types = types.Concat(Always);
+        if (action.Kind == ActionKind.Mutation)
+        {
+            // A query declares it when it can return it.
+            types = types.Append(typeof(AuthRecordForbidden));
+        }
+
         if (isExecute)
         {
             types = types.Concat(ExecuteOnly).Concat(action.HasSoftRules ? [typeof(RuleAcknowledgementRequired)] : []);
