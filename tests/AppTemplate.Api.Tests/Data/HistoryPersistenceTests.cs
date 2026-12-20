@@ -31,8 +31,8 @@ public sealed class HistoryPersistenceTests
             userId: userId,
             reason: "customer asked",
             traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
-            accessGroup: "team:b",
-            previousAccessGroup: "team:a");
+            accessGroups: "team:b team:c",
+            previousAccessGroups: "team:a");
         await using (var c = db.NewContext())
         {
             c.History.Add(written);
@@ -57,7 +57,7 @@ public sealed class HistoryPersistenceTests
         read.UserId.ShouldBe(userId);
         read.Reason.ShouldBe("customer asked");
         read.TraceId.ShouldBe("4bf92f3577b34da6a3ce929d0e0e4736");
-        read.AccessGroup.ShouldBe("team:b");
-        read.PreviousAccessGroup.ShouldBe("team:a");
+        read.AccessGroups.ShouldBe("team:b team:c");
+        read.PreviousAccessGroups.ShouldBe("team:a");
     }
 }

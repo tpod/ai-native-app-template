@@ -110,17 +110,98 @@ public sealed class GroupedAccessTests : ApiTestBase
     }
 
     [Fact]
-    public void Model_GroupedEntity_IsRequiredIndexedAndLimited()
+    public async Task List_RecordSharedWithOwnGroup_ReturnsIt()
+    {
+        var (_, b) = await Arrange();
+        await AsAdmin(() => Share(b, "team:a"));
+
+        (await ListTexts()).ShouldBe(["note a", "note b"]);
+    }
+
+    [Fact]
+    public async Task Preview_RecordSharedWithOwnGroup_Succeeds()
+    {
+        var (_, b) = await Arrange();
+        await AsAdmin(() => Share(b, "team:a"));
+
+        (await PreviewAndExecute("fixture_edit_grouped_note", new { noteId = b, text = "x" })).execute.ShouldSucceed();
+    }
+
+    [Fact]
+    public async Task Execute_UnsharedSincePreview_ReturnsRecordForbidden()
+    {
+        var (_, b) = await Arrange();
+        await AsAdmin(() => Share(b, "team:a"));
+        var p = await Preview("fixture_edit_grouped_note", new { noteId = b, text = "x" });
+        p.ShouldSucceed();
+        await AsAdmin(() => Unshare(b, "team:a"));
+
+        var e = await Execute("fixture_edit_grouped_note", new { noteId = b, text = "x" }, TokenOf(p));
+
+        e.ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Preview_RecordWithoutGroups_ReturnsRecordForbidden()
+    {
+        var (a, _) = await Arrange();
+        await AsAdmin(() => Unshare(a, "team:a"));
+
+        var p = await Preview("fixture_edit_grouped_note", new { noteId = a, text = "x" });
+
+        p.ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        (await ListTexts()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Preview_UnshareOwnGroup_Succeeds()
+    {
+        var (a, _) = await Arrange();
+
+        (await PreviewAndExecute("fixture_unshare_grouped_note", new { noteId = a, group = "team:a" })).execute.ShouldSucceed();
+
+        (await ListTexts()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Preview_Share_ListsGroupsAsArrays()
+    {
+        var (a, _) = await Arrange();
+
+        var p = await Preview("fixture_share_grouped_note", new { noteId = a, group = "team:b" });
+
+        p.ShouldSucceed();
+        var change = p.Body.GetProperty("changes").EnumerateArray()
+            .Single(c => c.GetProperty("field").GetString() == "accessGroups");
+        change.GetProperty("before").EnumerateArray().Select(g => g.GetString()).ShouldBe(["team:a"]);
+        change.GetProperty("after").EnumerateArray().Select(g => g.GetString()).ShouldBe(["team:a", "team:b"]);
+    }
+
+    [Fact]
+    public void Model_GroupedEntity_IsRequiredPrimitiveCollection()
     {
         using var scope = Factory.Services.CreateScope();
         var model = scope.ServiceProvider.GetRequiredService<AppDbContext>().GetService<IDesignTimeModel>().Model;
         var entity = model.FindEntityType(typeof(GroupedNote)).ShouldNotBeNull();
-        var property = entity.FindProperty(nameof(IAccessGrouped.AccessGroup)).ShouldNotBeNull();
+        var property = entity.FindProperty(nameof(IAccessGrouped.AccessGroups)).ShouldNotBeNull();
 
+        property.IsPrimitiveCollection.ShouldBeTrue();
         property.IsNullable.ShouldBeFalse();
-        property.GetMaxLength().ShouldBe(AccessGroup.MaxLength);
-        entity.GetIndexes().Count(i => i.Properties.SequenceEqual([property])).ShouldBe(1);
+        property.GetElementType().ShouldNotBeNull().GetMaxLength().ShouldBe(AccessGroup.MaxLength);
     }
+
+    private async Task AsAdmin(Func<Task> act)
+    {
+        SignInAs(Factory.AdminId);
+        await act();
+        SignInAs(_alice);
+    }
+
+    private async Task Share(string noteId, string group)
+        => (await PreviewAndExecute("fixture_share_grouped_note", new { noteId, group })).execute.ShouldSucceed();
+
+    private async Task Unshare(string noteId, string group)
+        => (await PreviewAndExecute("fixture_unshare_grouped_note", new { noteId, group })).execute.ShouldSucceed();
 
     private Guid _alice;
 

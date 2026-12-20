@@ -23,7 +23,8 @@ public static class GroupedNoteFixture
         services.Configure<ActionRegistryOptions>(o => o.Types.AddRange(
         [
             typeof(CreateGroupedNote), typeof(EditGroupedNote), typeof(EditGroupedNoteReadingOther),
-            typeof(MoveGroupedNote), typeof(DeleteGroupedNote), typeof(ListGroupedNotes),
+            typeof(MoveGroupedNote), typeof(ShareGroupedNote), typeof(UnshareGroupedNote), typeof(DeleteGroupedNote),
+            typeof(ListGroupedNotes),
         ]));
         services.AddSingleton<IModelContributor, GroupedNoteModelContributor>();
         if (memberships)
@@ -78,12 +79,12 @@ public sealed class GroupedNoteModelContributor : IModelContributor
         CREATE TABLE "GroupedNotes" (
             "Id" TEXT NOT NULL CONSTRAINT "PK_GroupedNotes" PRIMARY KEY,
             "Text" TEXT NOT NULL,
-            "AccessGroup" TEXT NOT NULL,
+            "AccessGroups" TEXT NOT NULL,
             "Version" INTEGER NOT NULL
         );
         """;
 
-    // AccessGroup is left out on purpose: the model convention maps it.
+    // AccessGroups is left out on purpose: the model convention maps it.
     public void Configure(ModelBuilder modelBuilder)
         => modelBuilder.Entity<GroupedNote>(b =>
         {

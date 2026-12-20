@@ -19,8 +19,26 @@ public sealed class RecordAccessTests
     [InlineData("history.read", "team:b", "team:a", true)]
     [InlineData("history.read", "team:b", "team:c", false)]
     [InlineData(null, null, null, false)]
-    public void CanSee_PermissionAndGroup_BothNeeded(string? permission, string? group, string? previousGroup, bool expected)
-        => Access([Role.Viewer], "team:a").CanSee(permission, group, previousGroup).ShouldBe(expected);
+    [InlineData("history.read", "team:b team:a", null, true)]
+    [InlineData("history.read", "team:b team:c", null, false)]
+    [InlineData("history.read", "", null, false)]
+    [InlineData("history.read", "", "team:a", true)]
+    [InlineData("history.read", "team:b", "team:c team:a", true)]
+    public void CanSee_PermissionAndGroup_BothNeeded(string? permission, string? groups, string? previousGroups, bool expected)
+        => Access([Role.Viewer], "team:a").CanSee(permission, groups, previousGroups).ShouldBe(expected);
+
+    [Fact]
+    public void CanSee_AdminAndRecordWithoutGroups_IsTrue()
+        => new RecordAccess(new CurrentUser(Id, new HashSet<Role> { Role.Admin }, AppScopes.All), Groups: null)
+            .CanSee("history.read", "").ShouldBeTrue();
+
+    [Fact]
+    public void CanSeeAny_OneOfSeveral_IsTrue()
+        => Access([Role.Viewer], "team:a").CanSeeAny([Group("team:b"), Group("team:a")]).ShouldBeTrue();
+
+    [Fact]
+    public void CanSeeAny_None_IsFalse()
+        => Access([Role.Viewer], "team:a").CanSeeAny([]).ShouldBeFalse();
 
     [Fact]
     public void CanSee_Admin_SeesEveryGroup()
@@ -55,4 +73,6 @@ public sealed class RecordAccessTests
         => new(User(roles), groups.Select(g => AccessGroup.Create(g).AsT0).ToHashSet());
 
     private static CurrentUser User(params Role[] roles) => new(Id, roles.ToHashSet(), AppScopes.All);
+
+    private static AccessGroup Group(string value) => AccessGroup.Create(value).AsT0;
 }

@@ -23,8 +23,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("AccessGroup")
-                        .HasMaxLength(100)
+                    b.Property<string>("AccessGroups")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Action")
@@ -72,8 +71,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PreviousAccessGroup")
-                        .HasMaxLength(100)
+                    b.Property<string>("PreviousAccessGroups")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Reason")

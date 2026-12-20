@@ -34,8 +34,8 @@ public sealed class HistoryEntry
         Guid? userId,
         string? reason,
         string? traceId,
-        string? accessGroup,
-        string? previousAccessGroup)
+        string? accessGroups,
+        string? previousAccessGroups)
     {
         AggregateType = aggregateType;
         AggregateId = aggregateId;
@@ -51,8 +51,8 @@ public sealed class HistoryEntry
         UserId = userId;
         Reason = reason;
         TraceId = traceId;
-        AccessGroup = accessGroup;
-        PreviousAccessGroup = previousAccessGroup;
+        AccessGroups = accessGroups;
+        PreviousAccessGroups = previousAccessGroups;
     }
 
     /// <summary>Store-generated and monotonic: the global order of history. Agents cite it as evidence.</summary>
@@ -101,9 +101,12 @@ public sealed class HistoryEntry
     /// <summary>Trace id of the execute span; null when no trace was recorded.</summary>
     public string? TraceId { get; init; }
 
-    /// <summary>The root's access group after the execute. Null when the root has none.</summary>
-    public string? AccessGroup { get; init; }
+    /// <summary>
+    /// The root's access groups after the execute, as <c>AccessGroupList</c> writes them: sorted and separated by a space.
+    /// Empty when the root has no group; null when its type has no access groups, or had none when the row was written.
+    /// </summary>
+    public string? AccessGroups { get; init; }
 
-    /// <summary>The group the root had before the execute, only when the execute changed it.</summary>
-    public string? PreviousAccessGroup { get; init; }
+    /// <summary>The groups the root had before the execute, only when the execute changed them.</summary>
+    public string? PreviousAccessGroups { get; init; }
 }

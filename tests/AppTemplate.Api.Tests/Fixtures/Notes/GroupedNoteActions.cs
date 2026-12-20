@@ -7,9 +7,10 @@ using OneOf.Types;
 
 namespace AppTemplate.Api.Tests.Fixtures.Notes;
 
-public sealed record GroupedNoteDto(Guid Id, string Text, string Group, int Version)
+public sealed record GroupedNoteDto(Guid Id, string Text, IReadOnlyList<string> Groups, int Version)
 {
-    public static GroupedNoteDto From(GroupedNote note) => new(note.Id.Value, note.Text.Value, note.AccessGroup.Value, note.Version);
+    public static GroupedNoteDto From(GroupedNote note)
+        => new(note.Id.Value, note.Text.Value, [.. note.AccessGroups.Select(g => g.Value)], note.Version);
 }
 
 public sealed record CreateGroupedNoteInput(string Text, string Group);
@@ -94,6 +95,42 @@ public sealed class MoveGroupedNote : IMutation<MoveGroupedNoteInput, GroupedNot
     }
 
     public string Summarize(GroupedNote target, MoveGroupedNoteInput input) => $"Move note to {input.Group}";
+
+    public object ToResult(GroupedNote target) => GroupedNoteDto.From(target);
+}
+
+public sealed record ShareGroupedNoteInput(Guid NoteId, string Group);
+
+[Action("fixture_share_grouped_note", "Test fixture: let one more access group see a note.", Permission = "history.read")]
+public sealed class ShareGroupedNote : IMutation<ShareGroupedNoteInput, GroupedNote>
+{
+    public Task<OneOf<GroupedNote, NoteNotFound>> Load(ShareGroupedNoteInput input, ActionContext ctx) => GroupedNoteFixture.Find(input.NoteId, ctx);
+
+    public Task<OneOf<Success>> Apply(GroupedNote target, ShareGroupedNoteInput input, ActionContext ctx)
+    {
+        target.Share(AccessGroup.Create(input.Group).AsT0);
+        return Task.FromResult<OneOf<Success>>(new Success());
+    }
+
+    public string Summarize(GroupedNote target, ShareGroupedNoteInput input) => $"Share note with {input.Group}";
+
+    public object ToResult(GroupedNote target) => GroupedNoteDto.From(target);
+}
+
+public sealed record UnshareGroupedNoteInput(Guid NoteId, string Group);
+
+[Action("fixture_unshare_grouped_note", "Test fixture: take one access group off a note.", Permission = "history.read")]
+public sealed class UnshareGroupedNote : IMutation<UnshareGroupedNoteInput, GroupedNote>
+{
+    public Task<OneOf<GroupedNote, NoteNotFound>> Load(UnshareGroupedNoteInput input, ActionContext ctx) => GroupedNoteFixture.Find(input.NoteId, ctx);
+
+    public Task<OneOf<Success>> Apply(GroupedNote target, UnshareGroupedNoteInput input, ActionContext ctx)
+    {
+        target.Unshare(AccessGroup.Create(input.Group).AsT0);
+        return Task.FromResult<OneOf<Success>>(new Success());
+    }
+
+    public string Summarize(GroupedNote target, UnshareGroupedNoteInput input) => $"Unshare note from {input.Group}";
 
     public object ToResult(GroupedNote target) => GroupedNoteDto.From(target);
 }

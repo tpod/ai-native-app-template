@@ -87,6 +87,6 @@ public sealed class ChangeFeedTests(PostgresContainerFixture postgres) : Postgre
         userId: null,
         reason: null,
         traceId: null,
-        accessGroup: null,
-        previousAccessGroup: null);
+        accessGroups: null,
+        previousAccessGroups: null);
 }

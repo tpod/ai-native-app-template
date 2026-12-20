@@ -411,10 +411,10 @@ public sealed partial class ActionPipeline(
         => user is null ? RecordAccess.System : await services.GetRequiredService<RecordAccessLoader>().ForAsync(user, ct);
 
     /// <summary>
-    /// The first loaded record in an access group the caller is not in. Checked after <c>Load</c> and again after
+    /// The first loaded record that is in none of the caller's access groups. Checked after <c>Load</c> and again after
     /// <c>Apply</c>, which can load more, and before anything else looks at the outcome: an error or a business rule
-    /// would tell the caller about the record. The group is the one the record had before this change, so a user may
-    /// move a record out of their own group.
+    /// would tell the caller about the record. The groups are those the record had before this change, so a user may
+    /// move a record out of their own group, or unshare it from them.
     /// </summary>
     private static AuthRecordForbidden? FindForbiddenRecord(AppDbContext db, RecordAccess access)
     {
@@ -425,7 +425,7 @@ public sealed partial class ActionPipeline(
 
         foreach (var entry in db.ChangeTracker.Entries<IAccessGrouped>().Where(e => e.State != EntityState.Added))
         {
-            if (!access.CanSeeGroup(entry.Property(e => e.AccessGroup).OriginalValue.Value))
+            if (!access.CanSeeAny(entry.Property(e => e.AccessGroups).OriginalValue))
             {
                 return new AuthRecordForbidden(entry.Metadata.ClrType.Name, ChangeSetReader.KeyOf(entry));
             }
@@ -629,7 +629,7 @@ public sealed partial class ActionPipeline(
         foreach (var raised in events)
         {
             var name = EventNames.Of(raised.Event.GetType());
-            var (group, previousGroup) = AccessGroupsOf(db, raised.Root);
+            var (groups, previousGroups) = AccessGroupsOf(db, raised.Root);
             yield return new HistoryEntry(
                 raised.AggregateType,
                 raised.AggregateId,
@@ -645,13 +645,16 @@ public sealed partial class ActionPipeline(
                 caller.User?.UserId.Value,
                 reason,
                 traceId,
-                group,
-                previousGroup);
+                groups,
+                previousGroups);
         }
     }
 
-    /// <summary>The root's access group, and the one it had before when this execute moves it.</summary>
-    private static (string? Group, string? Previous) AccessGroupsOf(AppDbContext db, IAggregateRoot root)
+    /// <summary>
+    /// The root's access groups, and those it had before when this execute changes them, as <see cref="AccessGroupList"/>
+    /// writes them.
+    /// </summary>
+    private static (string? Groups, string? Previous) AccessGroupsOf(AppDbContext db, IAggregateRoot root)
     {
         if (root is not IAccessGrouped grouped)
         {
@@ -659,9 +662,10 @@ public sealed partial class ActionPipeline(
         }
 
         var entry = db.Entry(grouped);
-        var group = entry.Property(e => e.AccessGroup);
-        var moved = entry.State != EntityState.Added && group.OriginalValue != group.CurrentValue;
-        return (group.CurrentValue.Value, moved ? group.OriginalValue.Value : null);
+        var groups = entry.Property(e => e.AccessGroups);
+        var now = AccessGroupList.Format(groups.CurrentValue);
+        var before = entry.State == EntityState.Added ? now : AccessGroupList.Format(groups.OriginalValue);
+        return (now, before == now ? null : before);
     }
 
     /// <summary>
