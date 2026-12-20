@@ -1,13 +1,13 @@
 ---
 name: add-access-groups
-description: Use when users may see or change only some records of a type, such as those of their own team, customer or department, or when an existing type must become limited that way. Also for "row-level security", "multi-tenant", "per-record access", teams and memberships, IAccessGrouped, IAccessGroups, VisibleTo or auth.record_forbidden.
+description: Use when users may see or change only some records of a type, such as those of their own team, customer or department, or when an existing type must become limited that way. Also for "row-level security", "multi-tenant", "per-record access", sharing a record with other teams or people, teams and memberships, IAccessGrouped, IAccessGroups, VisibleTo or auth.record_forbidden.
 ---
 
 # Limit records to access groups
 
-A permission says what a user may do with a whole type. An access group says with which records. Each grouped record names one `AccessGroup` (`team:7f3a…`), and the app says which users belong to it. Read "Access per record" in `AGENTS.md` first; this skill is the procedure.
+A permission says what a user may do with a whole type. An access group says with which records. Each grouped record holds a set of `AccessGroups` (`team:7f3a…`), the app says which users belong to each group, and a user in any of a record's groups may see it. Read "Access per record" in `AGENTS.md` first; this skill is the procedure.
 
-The worked example is `Team` as the holder of memberships and `Project` as the type that becomes grouped. The template ships neither the team nor a grouped project. Replace the names with your own.
+The worked example is `Team` as the holder of memberships and `Project` as the type that becomes grouped: each project belongs to one team and can be shared with others. The template ships neither the team nor a grouped project. Replace the names with your own.
 
 **The framework checks** mutations (records loaded as tracked entities), `get_history`, `check_rules` and live update hints. **You must handle** queries, lookups that project, groups that come from input, and webhooks. Nothing fails by itself when you forget one of these, so step 5 tests each.
 
@@ -17,26 +17,28 @@ The worked example is `Team` as the holder of memberships and `Project` as the t
 |---|---|
 | Everyone with a role may see every record | Permissions only. Stop here |
 | Users see the records of their own team, customer or department | Access groups |
-| One record is shared with several groups, or with single people | Not supported: a record has exactly one group. Agree on a design with the user before you build anything |
+| One record is shared with several teams | Access groups: the record holds each team's group |
+| One record is shared with single people | Access groups: `IAccessGroups` also gives each user a personal group, `user:<id>`, and the record holds it |
 | Only some fields are secret | Not supported. Use a separate aggregate or query with its own permission |
 
-Administrators and the system always see every group.
+Administrators and the system always see every group. A record with no groups is for them only.
 
 **Ask the user, before writing code:**
 
 1. Which type becomes grouped, and what does a group stand for?
 2. Who manages groups and memberships? By default only administrators.
-3. Who may move a record to another group? The new group can then read the record's whole history, including what happened in the old group.
-4. Is a unique name unique within its group, or everywhere? Everywhere tells users that a hidden record exists.
-5. Which group do existing records get? See step 3.
-6. May webhooks send the type's events? Webhook receivers get them whatever the group.
+3. Does a record have one owning team, and may it be shared with others? Who may share and unshare: any member of a team that sees it, or only the owning team?
+4. Who may move a record to another team, or share it? Every group it gains can read its whole history, including what happened before.
+5. Is a unique name unique within the owning team, or everywhere? Everywhere tells users that a hidden record exists.
+6. Which groups do existing records get? See step 3.
+7. May webhooks send the type's events? Webhook receivers get them whatever the groups.
 
 ## 1. The aggregate that holds the memberships
 
 Build `Team` with `skill:add-aggregate` and `skill:add-action`. Skip this when the app already has such a type.
 
 - **Domain:** `Team` has a name and a `_members` list of `TeamMember(UserId)`. `User` with its `UserRole` children is the pattern to copy (`src/AppTemplate.Domain/Users/User.cs`, `src/AppTemplate.Api/Data/UserConfiguration.cs`). `AddMember` and `RemoveMember` each raise an event; without one, open pages keep the old access.
-- **The group of a team** is defined once, on the id: `public AccessGroup ToAccessGroup() => AccessGroup.FromTrusted($"team:{Value:D}");`.
+- **The group of a team** is defined once, on the id: `public AccessGroup ToAccessGroup() => AccessGroup.FromTrusted($"team:{Value:D}");`, with `static TeamId? FromAccessGroup(AccessGroup group)` as its inverse (null for a group of another kind). DTOs use it to name the teams a record is shared with.
 - **Actions:** `create_team`, `add_team_member`, `remove_team_member`, with the permission `teams.manage`. **Queries:** `list_teams` with `teams.read`, and `list_my_teams` for pickers.
 - `list_my_teams` returns the teams of `ctx.User`, or every team for an administrator. Give it the read permission of the grouped type (`projects.read`), so everyone who needs the picker may call it.
 - An `add_team_member` input names a user by id. Check that the user exists.
@@ -64,34 +66,41 @@ internal sealed class TeamAccessGroups : IAccessGroups
 }
 ```
 
+For sharing with single people, add the user's own group to the set: `AccessGroup.FromTrusted($"user:{userId.Value:D}")`. It needs no query and no `ChangedBy` entry.
+
 Register it in `src/AppTemplate.Api/Auth/AuthSetup.cs` in place of `NoAccessGroups`, as a singleton. It must not hold a `DbContext`; it gets one per call. Add an index on the member's user id.
 
 ## 3. Make the type grouped
 
-**Domain.** The root implements `IAccessGrouped`. Keep the typed id beside the group, for joins and DTOs, and set both in one private method so they cannot differ:
+**Domain.** The root implements `IAccessGrouped`. Keep the owning team's typed id beside the groups, for joins, filters and DTOs. Replace the list in every method that changes it, never change it in place, and keep each group once:
 
 ```csharp
 public TeamId TeamId { get; private set; }
 
-public AccessGroup AccessGroup { get; private set; }
+public IReadOnlyList<AccessGroup> AccessGroups { get; private set; } = [];
 
 private void AssignTo(TeamId team)
 {
+    var shared = AccessGroups.Where(g => g != TeamId?.ToAccessGroup() && g != team.ToAccessGroup());
     TeamId = team;
-    AccessGroup = team.ToAccessGroup();
+    AccessGroups = [team.ToAccessGroup(), .. shared];
 }
 ```
 
-`Create` takes the team. `MoveTo(TeamId)` is the only other method that changes it, does nothing when the team is the same, and raises `project.moved` with the old and new team id. Adding the team to the `project.created` payload is an event version bump (see "History" in `AGENTS.md`).
+- `Create` takes the team and calls `AssignTo`.
+- `MoveTo(TeamId)` calls `AssignTo`, does nothing when the team is the same, and raises `project.moved` with the old and new team id.
+- `ShareWith(TeamId)` adds the team's group, does nothing when it is already there, and raises `project.shared`.
+- `Unshare(TeamId)` removes it and raises `project.unshared`. Refuse to unshare the owning team with an error of the aggregate; a move is the way to change owner.
+- Adding the team to the `project.created` payload is an event version bump (see "History" in `AGENTS.md`).
 
-**EF.** `AccessGroup` is mapped by convention, with its length and an index. Do not configure it.
+**EF.** `AccessGroups` is mapped by convention, as a required primitive collection: a `varchar(100)[]` array on Postgres, JSON text on SQLite. Do not configure it. History stores the groups at each change as sorted, space-separated text.
 
-**Migration of an existing type.** The column is required, so old rows need a value. `scripts/add-migration.sh <Name>` scaffolds an empty string, which is not a valid group. Edit both migrations to one of these:
+**Migration of an existing type.** The column is required, so old rows need a value. Check what `scripts/add-migration.sh <Name>` scaffolds as the default, and edit both migrations to one of these:
 
 | Choice | How | Effect |
 |---|---|---|
-| No group yet (default) | `defaultValue: "legacy:unassigned"`, and the typed id nullable | Only administrators see old records until they move each one. Every move goes through the action, so history is complete |
-| A known group per row | Backfill with `migrationBuilder.Sql(...)` from data that already exists | Members see their records at once, but their history only after the next change of each record |
+| No groups yet (default) | An empty set: `defaultValueSql: "'{}'"` on Postgres, `defaultValue: "[]"` on SQLite; the typed id nullable | Only administrators see old records until they move each one to a team. Every move goes through the action, so history is complete |
+| A known team per row | Backfill with `migrationBuilder.Sql(...)` from data that already exists: `ARRAY['team:' \|\| "TeamId"::text]` on Postgres, `json_array('team:' \|\| lower("TeamId"))` on SQLite | Members see their records at once, but their history only after the next change of each record |
 
 Guids are stored as `uuid` on Postgres, and as uppercase text on SQLite. A backfill that builds a group from an id needs `lower(...)` on SQLite, or it never matches `ToAccessGroup()`.
 
@@ -104,14 +113,17 @@ Go through **every** action and query of the type, not only the new ones. List t
 | Code | Needs |
 |---|---|
 | A list, a count or any other query | `.VisibleTo(ctx)` before `.Select(...)` |
-| A query for one record | When `ctx.Access.CanSeeGroup(record.AccessGroup.Value)` is false, return `AuthRecordForbidden`, and declare it in the OneOf |
-| Create, and the target of a move | Load the team, and check `ctx.Access.CanSeeGroup(team.ToAccessGroup().Value)`. Return the same error for a missing team and for one the caller is not in, such as `project.team_not_available` |
-| A lookup for a unique name | Unique within the group: filter on the group. Unique everywhere: the error must not name or identify a record in another group |
+| A query for one record | When `ctx.Access.CanSeeAny(record.AccessGroups)` is false, return `AuthRecordForbidden`, and declare it in the OneOf |
+| Create, the target of a move, and the team to share with | Load the team, and check `ctx.Access.CanSeeGroup(team.ToAccessGroup().Value)`. Return the same error for a missing team and for one the caller is not in, such as `project.team_not_available` |
+| Unshare | Whatever question 3 decided. The pipeline has already checked that the caller sees the record |
+| A lookup for a unique name | Unique within the owning team: filter on `TeamId`. Unique everywhere: the error must not name or identify a record the caller cannot see |
 | Other mutations | Nothing: the pipeline answers `auth.record_forbidden` |
 
 An administrator passes `CanSeeGroup` for any group, also one that does not exist. That is why the team must be loaded.
 
-The DTOs get `teamId` and `teamName`. Changing inputs, outputs and error codes is a contract change: `skill:change-action-contract`.
+Sharing with a person by `user:<id>` needs the same care: check that the user exists, and decide whether the caller may share with anyone or only with people they already work with.
+
+The DTOs get `teamId`, `teamName` and the shared teams (`TeamId.FromAccessGroup` over `AccessGroups`). Changing inputs, outputs and error codes is a contract change: `skill:change-action-contract`.
 
 ## 5. Tests
 
@@ -129,8 +141,9 @@ As `bob`, test:
 - [ ] each list and count leaves out ann's project, and still returns bob's own;
 - [ ] each query for one record gives `auth.record_forbidden` (`[Covers]`);
 - [ ] one mutation, `get_history` and `check_rules` on ann's project give `auth.record_forbidden`;
-- [ ] creating in ann's team, and moving a project there, is refused with the same error as a team that does not exist;
+- [ ] creating in ann's team, moving a project there and sharing one with it are refused with the same error as a team that does not exist;
 - [ ] the taken-name error says nothing about ann's project;
+- [ ] after ann shares the project with bob's team, bob's lists and queries return it; after she unshares it, they no longer do;
 - [ ] after `remove_team_member`, bob's next query no longer returns the project.
 
 Put a test of the backfill in `tests/AppTemplate.Api.PostgresTests` when the migration has one. `VisibleTo` itself is already tested there.
@@ -144,11 +157,11 @@ Follow `skill:frontend-feature`. Access groups add:
 | New page `/admin/teams` | Create teams, add and remove members, with `<HistoryButton>`. Behind `teams.read`; the buttons behind `teams.manage` |
 | Create form | A team picker from `list_my_teams`. With one team, select it. A form with two fields needs its own dialog: `src/web/src/components/webhook-create-dialog.tsx` is the pattern |
 | List | A team column, and a team filter in the URL. The filter only narrows the list; the Api decides what is visible |
-| Detail page | The team's name, and a "Move to team" button that opens `<PreviewConfirmDialog>` |
+| Detail page | The owning team, the teams it is shared with, a "Move to team" button and "Share with team" / "Stop sharing" buttons, each through `<PreviewConfirmDialog>` |
 | User without a team | Say so in place of the empty list and the create form: "You are not in any team yet. Ask an administrator to add you." |
 | Record the user lost access to | Nothing: the page shows `auth.record_forbidden` through `<ProblemAlert>` |
 
-Put the filter in the query key: `['projects', { status, team }]`. Live updates need no work. When a membership changes, open pages of that user drop their cache and fetch again.
+Put the filter in the query key: `['projects', { status, team }]`. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop their cache and fetch again.
 
 ## 7. Verify
 
@@ -160,13 +173,14 @@ cd src/web && npm run gen:api
 `scripts/verify.sh` must print `VERIFY OK`. Then run the AppHost and sign in as two members of different teams, for example on `http://ann.localhost:<port>` and `http://bob.localhost:<port>`:
 
 1. Ann creates a project: bob's list does not change.
-2. An administrator adds bob to ann's team: the project appears in bob's open list without a reload.
-3. An administrator removes bob while he has the project open: his page shows that he has no access.
+2. Ann shares it with bob's team: the project appears in bob's open list without a reload.
+3. Ann stops sharing it while bob has it open: his page shows that he has no access.
+4. An administrator adds bob to ann's team: the project appears again.
 
 ## Done when
 
 - [ ] Every place the `grep` of step 4 finds is filtered, checked or known to be safe, and the summary to the user says which.
 - [ ] Every test of step 5 exists and was seen failing without its check.
-- [ ] No migration gives rows an empty group.
-- [ ] The user knows what happens to old records, to their history and to webhooks.
+- [ ] No migration gives rows a group that is not of the form `kind:id`. An empty set is valid and means administrators only.
+- [ ] The user knows what happens to old records, to their history, to sharing and to webhooks.
 - [ ] `scripts/verify.sh` printed `VERIFY OK`.

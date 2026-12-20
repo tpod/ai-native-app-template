@@ -15,7 +15,7 @@ Work in this order and stop as soon as the cause is clear. Each step narrows the
 
 1. The `/api/changes` request in the browser's network tab. It must be open, with a `ping` every 20 seconds. Closed, or no events at all: a proxy buffers it, or the browser has used its 6 HTTP/1.1 connections for this host on other tabs.
 2. `get_history` for the aggregate. No row means no commit, or a change outside the pipeline.
-3. The user's access: the type's `[ReadPermission]` and, for a grouped type, the `AccessGroup` of the newest `History` row. A hint never reaches a user who may not see the record.
+3. The user's access: the type's `[ReadPermission]` and, for a grouped type, the `AccessGroups` of the newest `History` row (space-separated; empty means administrators only). A hint never reaches a user who may not see the record.
 4. The meter `live_updates.lag` and the log line `Reading changes for live updates failed`. Lag near `LateCommitWindow` (5 s) means slow transactions; a commit that takes longer is missed.
 
 ## 1. Read the error `code` (and `details`, `suggestion`)
@@ -26,7 +26,7 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 |---|---|---|
 | `auth.required` | No signed-in user; checked before the input is read | No cookie or `X-Dev-User` header on `/api`, an expired session, or a session whose user is gone (the database was reset). `GET /api/auth/session` says who the caller is |
 | `auth.forbidden` | The user's roles do not grant the permission | `details.permission` and `details.roles`; the table is `src/AppTemplate.Api/Auth/RolePermissions.cs`, and `get_history` with `aggregateType: "User"` shows who changed the roles. `get_history` and `check_rules` also need the aggregate's `[ReadPermission]` |
-| `auth.record_forbidden` | The user may do this to other records, but is not in this record's access group | `IAccessGroups` for the user, and the record's `AccessGroup`. With the default `IAccessGroups`, only administrators are let in |
+| `auth.record_forbidden` | The user may do this to other records, but is in none of this record's access groups | `IAccessGroups` for the user, and the record's `AccessGroups` (none means administrators only). With the default `IAccessGroups`, only administrators are let in |
 | `auth.insufficient_scope` | The roles are enough, but the agent's connection has too few scopes | `details.requiredScope`; in Development, the `X-Dev-Scope` header |
 | `request.malformed` | JSON body did not bind to the input record | `details.path` is the JSON path that failed (a non-GUID string for a `Guid`, an array body, an empty body), or the name of a wrong `X-Dev-*` header |
 | `request.not_found` | No such route or tool | The action name is wrong or not registered; check the `[Action]`/`[Query]` name and that the app started without `ActionRegistrationException` |

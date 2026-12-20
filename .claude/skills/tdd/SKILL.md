@@ -80,7 +80,7 @@ Per-aggregate base class: one per aggregate, like `ProjectTestBase`. It override
 
 For framework tests of access groups and live updates:
 
-- `GroupedNoteFixture.Register(services)` (`tests/AppTemplate.Api.Tests/Fixtures/Notes/GroupedNoteFixture.cs`) adds an aggregate in access groups. `TestAccessGroups.Set(userId, "team:a")` sets the memberships; a change to any `Note` counts as a change of memberships.
+- `GroupedNoteFixture.Register(services)` (`tests/AppTemplate.Api.Tests/Fixtures/Notes/GroupedNoteFixture.cs`) adds an aggregate in access groups, with actions to move, share and unshare a note. `TestAccessGroups.Set(userId, "team:a")` sets the memberships; a change to any `Note` counts as a change of memberships.
 - `LiveUpdateTestBase` (`tests/AppTemplate.Api.Tests/LiveUpdates/LiveUpdateTestBase.cs`) has `Poll()`, one turn of the change feed. `ChangeStreamClient.OpenAsync(Factory, userId)` (`tests/AppTemplate.Api.Tests/Infrastructure/ChangeStreamClient.cs`) reads `GET /api/changes` event by event. Poll once before opening it, or the first event after `hello` is the reset of a feed that just started.
 
 `ApiFactory` gives every test its own in-memory SQLite database, the fixed signing key `test-signing-key-0123456789abcdef-0123` and a `FakeTimeProvider` (`Factory.Time`). Use `Factory.Time.Advance(TimeSpan.FromSeconds(301))` to test `preview.expired`.

@@ -43,7 +43,7 @@ Auth uses the word "scope" for `app.read` and `app.write`. Per-record access is 
 - Offline editing. Every write still needs preview, confirm and execute on the server.
 - Searching or joining across all records in the browser. That is the point to adopt PowerSync or Electric instead.
 - Presence, live cursors or co-editing.
-- Sharing one record with one user. A record has exactly one access group.
+- ~~Sharing one record with one user. A record has exactly one access group.~~ Changed on 2026-12-20 **(user)**: a record holds a set of access groups, and a user in any of them may see it. This allows sharing with other teams, and with single people through a personal group per user. See "Access groups".
 - Managing who belongs to which group. An app built from the template adds that with its first grouped aggregate.
 
 ## Anti-goals
@@ -74,7 +74,7 @@ Choices within A:
 An access group says which users may see a record, for example `team:42`.
 
 - `AccessGroup` is a value object in `src/AppTemplate.Domain/Common`, implementing `IValueObject<AccessGroup, string>`. Format: `^[a-z_]+:[A-Za-z0-9-]+$`, at most 100 characters.
-- An aggregate with per-record access implements `IAccessGrouped { AccessGroup AccessGroup { get; } }`, a mapped, required, indexed column. The aggregate sets it in its factory and in the domain method that moves the record.
+- An aggregate with per-record access implements `IAccessGrouped { IReadOnlyList<AccessGroup> AccessGroups { get; } }`, a required primitive collection: a `varchar(100)[]` array on Postgres, JSON text on SQLite. The aggregate sets it in its factory and replaces it in the domain methods that move, share or unshare the record. A user in any of the groups may see the record; a record with none is for administrators and the system. (2026-12-20; it was one `AccessGroup` column before.)
 - Any other aggregate has access per type only. `Project`, `WebhookSubscription` and `User` stay that way. The Notes fixture gets a grouped aggregate for the framework tests.
 
 `IAccessGroups` answers which groups a user belongs to, and names the aggregate types whose changes can alter that answer, such as a future `Team`. The shipped implementation returns no groups, so a grouped record stays hidden until the app says who may see it. Administrators and the system caller see every group. **(my call)**
@@ -94,8 +94,8 @@ One migration, for both providers, adds two nullable columns:
 
 | Column | Meaning |
 |---|---|
-| `AccessGroup` | The root's group after the execute; null when the root is not grouped |
-| `PreviousAccessGroup` | The root's group before the execute, only when the execute changed it |
+| `AccessGroups` | The root's groups after the execute, sorted and space-separated (empty for none); null when the root is not grouped |
+| `PreviousAccessGroups` | The root's groups before the execute, only when the execute changed them |
 
 The pipeline reads both from the EF entry (`CurrentValue` and `OriginalValue`) before saving. A hint goes to users in either group, so users who just lost a moved record are told to drop it. `get_history` does not return these columns.
 
