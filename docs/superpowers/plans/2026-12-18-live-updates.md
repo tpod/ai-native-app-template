@@ -12,9 +12,27 @@
 
 ## Before starting
 
-The auth plan must be merged. Rebase on that `main` and confirm these names exist in `src/AppTemplate.Api/Auth/`: `CallerIdentity.From`, `CurrentUser.Can`, `CallerAuthorization.LoadAsync`, `AuthSetup.CookieScheme`, `AuthRequired`, `AuthForbidden`, `AuthInsufficientScope`; and in the tests `ApiFactory.CreateUser`, `ApiFactory.SetRoles`, `ApiTestBase.SignInAs`. If one was renamed during that work, use the new name. If one is missing, stop and report it.
+Checked on 2026-12-20 against `main` at `19cf41f`, where auth and business rules are merged. Every name this plan takes from the auth plan exists unchanged. What the merge changed here:
 
-If `feat/business-rules` is merged too, `list_rules` and `check_rules` need no change here unless they read a grouped aggregate.
+1. **`check_rules` reads any aggregate, like `get_history`.** It therefore needs the same record check, or it would tell an outsider about a grouped record (Task 2).
+2. **The type check is already shared** by both queries in `Features/History/AggregateTypes.cs`. The record check goes beside it. `AggregateReadPermissions` still exists for the stream, which has the model but no action context, and `AggregateTypes` uses it, so the permission is looked up in one place.
+3. **The pipeline inspects business rules after `Load` and `Apply`.** The record check runs before that, so a refused caller learns nothing from a rule.
+4. **`SessionGate` already starts again when the session's user changes.** `onOtherUser` reloads the page as planned; nothing else is needed.
+
+## Delivery
+
+Commits are cut so that each builds and passes its tests, and the branch can become stacked pull requests at these points:
+
+| PR | Tasks | Useful alone |
+|---|---|---|
+| 1 | Design and plan documents | yes |
+| 2 | 1 and 2: access groups | yes, per-record access works without live updates |
+| 3 | 3 and 4: feed and stream | yes, for any SSE client |
+| 4 | 5: sessions and local hosts | yes |
+| 5 | 6: the browser follows the stream | needs 3 and 4 |
+| 6 | 7: docs and skills | needs all |
+
+A task may have several commits. The commit messages below name the last one of each task.
 
 ## Decisions that refine the spec
 
@@ -38,7 +56,7 @@ If `feat/business-rules` is merged too, `list_rules` and `check_rules` need no c
 - Framework tests never reference the Projects example. `member` and `viewer` hold no `notes.*` permission, so the grouped fixture uses `history.read`, which both hold.
 - User ids, aggregate ids and groups are never metric tags, and never logged at Information or above.
 - Add migrations only with `scripts/add-migration.sh <Name>`. After a contract change run `scripts/update-openapi.sh`, then `npm run gen:api` in `src/web`, and commit both files.
-- Every task ends with `scripts/verify.sh` printing `VERIFY OK` and one Conventional Commit. Do not push.
+- Every task ends with `scripts/verify.sh` printing `VERIFY OK` and at least one Conventional Commit. Do not push.
 
 ## Review Focus
 
@@ -162,7 +180,7 @@ Run: `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualified
 - `AccessGroupMapping.Apply` runs last in `OnModelCreating`, after the contributors, over every entity type assignable to `IAccessGrouped`.
 - `VisibleTo` filters with `EF.Property<AccessGroup>(x, nameof(IAccessGrouped.AccessGroup))`, so it does not depend on translating an interface member. Null groups return the source unchanged.
 - The pipeline sets `ActionContext.Access` right after authorization, using `ForAsync`, or `System` for the system caller.
-- The pipeline checks tracked `IAccessGrouped` roots twice, after `Load` and after `Apply`, because `Apply` can load more. It uses the entry's `OriginalValue` and skips `Added` entries. The check comes before any domain error is returned, so a refused caller learns nothing about the record's state.
+- The pipeline checks tracked `IAccessGrouped` roots twice, after `Load` and after `Apply`, because `Apply` can load more. It uses the entry's `OriginalValue` and skips `Added` entries. The check comes before any domain error is returned and before rules are inspected, so a refused caller learns nothing about the record's state.
 - `ActionErrorResponses` lists `auth.record_forbidden` on preview and execute, not on queries.
 - `AddAppAuth` registers the loader as scoped and the empty `IAccessGroups` with `TryAddSingleton`, so an app can replace it.
 - Add to the auth paragraph in `McpInstructions`: "auth.record_forbidden means the user may not access that one record."
@@ -180,10 +198,10 @@ Run: `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualified
 ### Task 2: History knows the access group
 
 **Files:**
-- Modify: `src/AppTemplate.Api/Data/HistoryEntry.cs`, `HistoryEntryConfiguration.cs`, `src/AppTemplate.Api/Actions/ActionPipeline.cs` (`HistoryRows`), `src/AppTemplate.Api/Features/History/GetHistory.cs`, the regenerated OpenAPI files
+- Modify: `src/AppTemplate.Api/Data/HistoryEntry.cs`, `HistoryEntryConfiguration.cs`, `src/AppTemplate.Api/Actions/ActionPipeline.cs` (`HistoryRows`), `src/AppTemplate.Api/Features/History/GetHistory.cs` and `AggregateTypes.cs`, `src/AppTemplate.Api/Features/Rules/CheckRules.cs`, the regenerated OpenAPI files
 - Create: `src/AppTemplate.Api/Auth/AggregateReadPermissions.cs`
 - Create by script: migration `AddHistoryAccessGroups`
-- Test: `HistoryRecordingTests.cs`, `HistoryPersistenceTests.cs`, `GetHistoryTests.cs`
+- Test: `HistoryRecordingTests.cs`, `HistoryPersistenceTests.cs`, `GetHistoryTests.cs`, `CheckRulesTests.cs`
 
 **Interfaces:**
 - Consumes: `IAccessGrouped`, `RecordAccess`, `AuthRecordForbidden`, the grouped fixture (Task 1)
@@ -214,6 +232,7 @@ public static class AggregateReadPermissions
 | `Query_DeletedGroupedRecord_StillChecksGroup` | alice succeeds, bob is refused |
 | `Query_OtherGroupWithAfterId_StillRefused` | paging past the newest row does not skip the check |
 | `Query_UnknownId_ReturnsEmptyList` | unchanged behaviour |
+| `CheckRulesTests.Query_OtherGroupsRecord_ReturnsRecordForbidden` with `[Covers("check_rules", "auth.record_forbidden")]` | bob asks about alice's note |
 
 - [ ] **Step 2: Run them, expect failures**
 
@@ -222,7 +241,7 @@ Run: `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualified
 - [ ] **Step 3: Implement**
 
 - `HistoryRows` reads both values from the root's EF entry. `PreviousAccessGroup` is set only when the entry is `Modified` and the value differs.
-- `get_history` takes the permission from `AggregateReadPermissions`, then reads the newest row of the aggregate without paging filters and checks its group. No row means no check.
+- `AggregateTypes.CheckRecord(ctx, type, id)` reads the newest `History` row of the aggregate and checks its group. No row means no check. `get_history` and `check_rules` both call it after `FindReadable`, and both declare `auth.record_forbidden`.
 
 - [ ] **Step 4: Run `scripts/add-migration.sh AddHistoryAccessGroups`.** Expected: two nullable columns per provider, nothing else.
 
