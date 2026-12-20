@@ -11,6 +11,13 @@ Work in this order and stop as soon as the cause is clear. Each step narrows the
 
 **A side effect did not happen (a handler or publisher never ran, a webhook never arrived)?** Query `list_outbox_deliveries` with the aggregate's `aggregateType` and `aggregateId`. `pending` with a future `nextAttemptAt` is retrying (read `lastError`); `dead` gave up (read `lastError`, then fix and re-trigger through an action); `pending` with `attempts` 0 behind an earlier row of the same aggregate is waiting its turn. No row at all means the event had no subscriber when it committed: check the `AddEventHandler` / `AddEventPublisher` registration and `get_history` for the event. For a webhook (`webhook:<subscription id>`), check that `list_webhook_subscriptions` shows it with a matching event, that `Webhooks:AllowedHosts` is not empty, and that the event's record implements `IWebhookEvent` (`list_webhook_events` lists those that do); no webhook receives any other. A webhook row's `lastError` is `Webhook answered {status}.` when the receiver refused it (only 2xx counts; redirects are not followed). It is dead at once when the subscription was deleted or does not exist, or when its host is no longer in `Webhooks:AllowedHosts`. Each attempt's span, `outbox deliver {subscriber}`, links to the execute's `traceId`.
 
+**An open page does not show a change until it is reloaded?** Check in this order:
+
+1. The `/api/changes` request in the browser's network tab. It must be open, with a `ping` every 20 seconds. Closed, or no events at all: a proxy buffers it, or the browser has used its 6 HTTP/1.1 connections for this host on other tabs.
+2. `get_history` for the aggregate. No row means no commit, or a change outside the pipeline.
+3. The user's access: the type's `[ReadPermission]` and, for a grouped type, the `AccessGroup` of the newest `History` row. A hint never reaches a user who may not see the record.
+4. The meter `live_updates.lag` and the log line `Reading changes for live updates failed`. Lag near `LateCommitWindow` (5 s) means slow transactions; a commit that takes longer is missed.
+
 ## 1. Read the error `code` (and `details`, `suggestion`)
 
 Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on MCP (`isError: true`), with `code`, `details`, `suggestion` and `traceId`. The code tells you which layer failed:
@@ -19,6 +26,7 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 |---|---|---|
 | `auth.required` | No signed-in user; checked before the input is read | No cookie or `X-Dev-User` header on `/api`, an expired session, or a session whose user is gone (the database was reset). `GET /api/auth/session` says who the caller is |
 | `auth.forbidden` | The user's roles do not grant the permission | `details.permission` and `details.roles`; the table is `src/AppTemplate.Api/Auth/RolePermissions.cs`, and `get_history` with `aggregateType: "User"` shows who changed the roles. `get_history` and `check_rules` also need the aggregate's `[ReadPermission]` |
+| `auth.record_forbidden` | The user may do this to other records, but is not in this record's access group | `IAccessGroups` for the user, and the record's `AccessGroup`. With the default `IAccessGroups`, only administrators are let in |
 | `auth.insufficient_scope` | The roles are enough, but the agent's connection has too few scopes | `details.requiredScope`; in Development, the `X-Dev-Scope` header |
 | `request.malformed` | JSON body did not bind to the input record | `details.path` is the JSON path that failed (a non-GUID string for a `Guid`, an array body, an empty body), or the name of a wrong `X-Dev-*` header |
 | `request.not_found` | No such route or tool | The action name is wrong or not registered; check the `[Action]`/`[Query]` name and that the app started without `ActionRegistrationException` |

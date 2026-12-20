@@ -68,7 +68,7 @@ From `tests/AppTemplate.Api.Tests/Infrastructure/ApiTestBase.cs`:
 - Inputs are anonymous objects serialized as camelCase JSON: `new { projectId = id, name = "Beta" }`.
 - Every test starts signed in as an administrator (`Factory.AdminId`) with both scopes. `SignInAs(userId, params scopes)` and `SignOut()` change who the later requests come from. `Factory.CreateUser("vera", Role.Viewer)` adds a user and returns the id; `Factory.SetRoles(userId, …)` replaces their roles.
 
-The pipeline checks every action the same way, and the framework tests prove it, so `auth.*` codes need no `[Covers]` and no test per action. The exception is an action that returns `AuthForbidden` itself, as `get_history` and `check_rules` do: it declares `auth.forbidden`, so cover it. Test who may do something only when the action itself looks at `ctx.User`.
+The pipeline checks every action the same way, and the framework tests prove it, so `auth.*` codes need no `[Covers]` and no test per action. The exception is an action that returns `AuthForbidden` itself, as `get_history` and `check_rules` do: it declares `auth.forbidden`, so cover it. The same goes for `auth.record_forbidden` in a query over a grouped aggregate (`skill:add-action`). Test who may do something only when the action itself looks at `ctx.User`.
 
 From `tests/AppTemplate.Api.Tests/Infrastructure/ApiResponseShouldly.cs`:
 
@@ -77,6 +77,11 @@ From `tests/AppTemplate.Api.Tests/Infrastructure/ApiResponseShouldly.cs`:
 - `ShouldHaveFieldError(field, code)`: `validation.failed` with that entry in `details.fields`.
 
 Per-aggregate base class: one per aggregate, like `ProjectTestBase`. It overrides `CreateFactory() => new(includeFixtures: false)` so only the real app's actions are registered, and holds arrange steps that run real actions (`CreateProject`, `AddTask`, `ArchiveProject`) plus `ResultOf` and `StaleReasonOf`. Arrange through actions, not by writing to the database, so arrange and act use the same path.
+
+For framework tests of access groups and live updates:
+
+- `GroupedNoteFixture.Register(services)` (`tests/AppTemplate.Api.Tests/Fixtures/Notes/GroupedNoteFixture.cs`) adds an aggregate in access groups. `TestAccessGroups.Set(userId, "team:a")` sets the memberships; a change to any `Note` counts as a change of memberships.
+- `LiveUpdateTestBase` (`tests/AppTemplate.Api.Tests/LiveUpdates/LiveUpdateTestBase.cs`) has `Poll()`, one turn of the change feed. `ChangeStreamClient.OpenAsync(Factory, userId)` (`tests/AppTemplate.Api.Tests/Infrastructure/ChangeStreamClient.cs`) reads `GET /api/changes` event by event. Poll once before opening it, or the first event after `hello` is the reset of a feed that just started.
 
 `ApiFactory` gives every test its own in-memory SQLite database, the fixed signing key `test-signing-key-0123456789abcdef-0123` and a `FakeTimeProvider` (`Factory.Time`). Use `Factory.Time.Advance(TimeSpan.FromSeconds(301))` to test `preview.expired`.
 

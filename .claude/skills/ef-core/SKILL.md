@@ -34,6 +34,8 @@ Where the kit agrees, follow it: `IEntityTypeConfiguration<T>`, no lazy loading,
 
 **Single-value VOs** implementing `IValueObject<TSelf, TValue>` (`ProjectName`, `ProjectId`) need nothing: `ValueObjectConventions.Apply` registers a converter (`v => v.Value`, `FromTrusted`) for every one in the Domain assembly. Configure only the column: `builder.Property(p => p.Name).IsRequired().HasMaxLength(ProjectName.MaxLength);`. Reuse the VO's constants for lengths.
 
+**`AccessGroup`** of an `IAccessGrouped` root is mapped by its own convention, with its length and an index. Do not configure it. Filter with `.VisibleTo(ctx)`, never by comparing the column yourself.
+
 **Multi-value VOs** (no `IValueObject`) map as an EF complex type: `builder.ComplexProperty(o => o.ShippingAddress, a => { a.Property(x => x.City).HasMaxLength(100); });`. Check the complex-type API for the installed EF Core version on Microsoft Learn first. Complex types need a parameterless (private) constructor for materialization, like entities.
 
 **Enums** are stored as strings: `builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);`. Renaming an enum member is then a data change: it needs a migration that updates the rows.

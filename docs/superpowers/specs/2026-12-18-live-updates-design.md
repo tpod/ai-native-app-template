@@ -1,6 +1,6 @@
 # Live updates and client cache: design
 
-Date: 2026-12-18. Status: approved. Nothing is built.
+Date: 2026-12-18. Status: approved. Phase 1 is implemented; phase 2 is not.
 
 Items marked **(user)** were decided by the user on 2026-12-18. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -149,7 +149,7 @@ The feed itself reads every type, whatever browsers subscribe to. When it finds 
 The session ends after 8 idle hours. Background traffic does not count as activity **(user)**:
 
 - The cookie's `OnCheckSlidingExpiration` sets `ShouldRenew` to false for `/api/changes` and for requests with the header `X-Background: 1`.
-- The web client sends that header on refetches caused by hints, resets or timers. A request caused by navigation or a click does not have it.
+- The web client sends that header on every request once nobody has touched the page for a minute. The first design marked only refetches caused by hints, resets or timers, but a retry or the second page of a list cannot tell who started it.
 - A fully cached screen sends no request, so an active user could look idle. On navigation, the client refetches the session when the last foreground request is more than 5 minutes old. **(my call)**
 
 ### Hosting

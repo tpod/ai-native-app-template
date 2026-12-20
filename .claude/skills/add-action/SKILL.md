@@ -85,6 +85,10 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 
 **Query** (shape of `src/AppTemplate.Api/Features/Projects/GetProject.cs` and `src/AppTemplate.Api/Features/Projects/ListProjects.cs`): `[Query("get_x", "…", Permission = "<area>.read")]` on a class implementing `IQuery<TInput, TOutput>` with `public async Task<OneOf<TOutput, E1, …>> Run(TInput input, ActionContext ctx)`. Read with `AsNoTracking()` and project with `.Select(...)` into DTOs.
 
+When the aggregate implements `IAccessGrouped`, the pipeline checks the tracked records of a mutation. The action itself must do two more things: a lookup that projects, such as a check for a unique name, must not return the id or name of a record in another group; and a group from the input needs `ctx.Access.CanSeeGroup(group)`, else refuse with an error of the aggregate, such as `<area>.group_not_yours`.
+
+A query over such an aggregate gets no check from the pipeline. A list adds `.VisibleTo(ctx)` (`src/AppTemplate.Api/Data/AccessGroupMapping.cs`) before `.Select(...)`. A query for one record checks `ctx.Access.CanSeeGroup(record.AccessGroup.Value)` and returns `AuthRecordForbidden`, declared in its OneOf. Test both with a user outside the group.
+
 The registry checks every rule above when the app starts and throws `ActionRegistrationException` listing each violation. `Registry_ApiAssembly_BuildsWithoutViolations` in `tests/AppTemplate.Architecture.Tests` runs the same check.
 
 ### 5. EF mapping and migration (`skill:ef-core`)
