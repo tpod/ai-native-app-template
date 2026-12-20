@@ -38,7 +38,8 @@ The action registry turns that class into HTTP endpoints, an MCP tool, an OpenAP
 | **Two projects: Domain + Api** | Domain references only OneOf. Clean Architecture's four layers add ceremony without value here. |
 | **Fast integration tests on in-memory SQLite, provider tests on Postgres** | The fast suite needs no container and no EF InMemory; a small Testcontainers project covers what differs on Postgres, cloning one migrated template database per test. Every action needs tests for its happy path, each of its error codes and the stale case. |
 | **Architecture tests enforce the rules** | Layering, banned types, error-code format and test coverage fail the build, not a code review. |
-| **Auth deferred** | v1 runs on localhost behind an origin check. Add auth before exposing it. |
+| **The sign-in provider says who; the app says what they may do** | Every action names the permission it needs, and the app's own database says who has which roles. People and agents meet the same check, and changing the provider never touches a permission. |
+| **Development signs in without a password** | Type a name, pick roles, and you are in; an agent on `/mcp` needs nothing at all. It exists only in Development: the app refuses to start with it anywhere else. Real providers come next, so until then the app does not start in production. |
 
 ## Quick start
 

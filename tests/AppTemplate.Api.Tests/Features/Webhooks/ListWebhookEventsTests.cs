@@ -15,6 +15,7 @@ public sealed class ListWebhookEventsTests : WebhookTestBase
         var names = q.Body.EnumerateArray().Select(n => n.GetString()!).ToList();
         names.ShouldContain("note.created");
         names.ShouldNotContain(n => n.StartsWith("webhook_subscription.", StringComparison.Ordinal));
+        names.ShouldNotContain(n => n.StartsWith("user.", StringComparison.Ordinal));
         names.ShouldBe(names.Order(StringComparer.Ordinal));
     }
 }

@@ -18,6 +18,7 @@ Every `[Action]`/`[Query]` is published three ways from the same class: MCP tool
 | Error codes | the OneOf error arguments of `Load` + `Apply` (or `Run`), plus `validation.failed` when a validator exists |
 | Field error codes | VO `ValidationError` codes and `.WithErrorCode(...)` values inside `validation.failed` |
 | Hints | `Destructive = true` sets MCP `destructiveHint`; queries are `readOnlyHint` |
+| Who can call it | `Permission`, and the roles that grant it in `src/AppTemplate.Api/Auth/RolePermissions.cs`. MCP lists the tool only to those callers |
 
 The OpenAPI snapshot `src/web/openapi.json` shows all of this except the MCP tool descriptions. Its diff is the review artifact for every contract change.
 
@@ -37,6 +38,8 @@ The OpenAPI snapshot `src/web/openapi.json` shows all of this except the MCP too
 | Change a field's meaning or units | **Breaking** | New field name |
 | Change an enum's values | **Breaking** | Add values; never rename or remove one |
 | Make a non-destructive action destructive, or change what a no-op does | **Breaking** in behavior | New action |
+| Change an action's `Permission`, or take a permission from a role | **Breaking** for callers who lose access | Name the roles that lose it in the commit message. Their agents stop seeing the tool, and a call fails with `auth.forbidden` |
+| Give a role a permission it did not have | Additive, but a security decision | Ask the user; it applies to everyone with that role from their next call |
 | Change an error code string | **Breaking** | Never. Codes are stable identifiers |
 | Rename an event's `[Event]` name | **Breaking** for history | Never. Stored rows keep the old name forever |
 | Remove, rename or retype a field of an event | **Breaking** for history | Bump the `[Event]` version, so readers can tell old rows from new ones |

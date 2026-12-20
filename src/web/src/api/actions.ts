@@ -1,5 +1,6 @@
 import { api } from './client'
 import type { paths } from './schema'
+import { redirectToSignIn } from './session'
 
 export type Problem = {
   type: string
@@ -59,7 +60,11 @@ type RawPost = (
 async function post<T>(path: string, body: unknown): Promise<Result<T>> {
   const { data, error, response } = await (api.POST as unknown as RawPost)(path, { body })
   if (response.ok) return { data: data as T }
-  if (isProblem(error)) return { problem: error }
+  if (isProblem(error)) {
+    // The session ended while the app was open.
+    if (error.code === 'auth.required') redirectToSignIn()
+    return { problem: error }
+  }
   return {
     problem: {
       type: 'about:blank',

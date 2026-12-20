@@ -14,7 +14,7 @@ namespace AppTemplate.Api.Auth.Dev;
 /// </summary>
 internal sealed class DevAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, DevUsers users)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder), IAuthenticationRequestHandler
 {
     public const string SchemeName = "Dev";
     public const string HeaderPrefix = "X-Dev-";
@@ -24,7 +24,7 @@ internal sealed class DevAuthHandler(
 
     private static readonly HashSet<string> Known = new(StringComparer.OrdinalIgnoreCase) { UserHeader, RolesHeader, ScopeHeader };
 
-    /// <summary>Why the call was refused. The handler lives as long as the request, so the challenge can still say it.</summary>
+    /// <summary>Why the call was refused, for <see cref="HandleRequestAsync"/> to answer with.</summary>
     private AppError? _refusal;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -84,15 +84,25 @@ internal sealed class DevAuthHandler(
             Refuse);
     }
 
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    /// <summary>
+    /// Answers a refused call before any endpoint runs. A challenge would come too late: endpoints that anyone may call,
+    /// such as the session, never send one, and would treat the caller as signed out.
+    /// </summary>
+    public async Task<bool> HandleRequestAsync()
     {
-        if (_refusal is not null)
+        if (!DevAuthSetup.Claims(Context))
         {
-            return AppErrorProblemDetails.ToResult(_refusal, Context).ExecuteAsync(Context);
+            return false;
         }
 
-        Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return Task.CompletedTask;
+        await AuthenticateAsync();
+        if (_refusal is null)
+        {
+            return false;
+        }
+
+        await AppErrorProblemDetails.ToResult(_refusal, Context).ExecuteAsync(Context);
+        return true;
     }
 
     private AuthenticateResult Refuse(string header, ValidationError error)

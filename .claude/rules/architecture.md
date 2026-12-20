@@ -36,7 +36,7 @@ public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }
 
 ```csharp
 // DO: one action class; HTTP, MCP and preview come from the registry
-[Action("rename_project", "Rename an active project. …")]
+[Action("rename_project", "Rename an active project. …", Permission = "projects.write")]
 public sealed class RenameProject : IMutation<RenameProjectInput, Project> { /* Load, Apply, Summarize, ToResult */ }
 
 // DON'T: hand-written endpoint or MCP tool

@@ -128,8 +128,32 @@ In a larger form, pass `onRefused` to the dialog and read the message with `fiel
 ## 6. Page and route
 
 1. Create `src/web/src/pages/<aggregate>-page.tsx` (kebab-case) with a default export that calls `usePageTitle` (`src/web/src/hooks/use-page-title.ts`).
-2. Add the route in `src/web/src/main.tsx`, inside the `<Route element={<App />}>` layout route: `<Route path="invoices/:id" element={<InvoiceDetailPage />} />`.
-3. Add a link to the layout header in `src/web/src/App.tsx` if the page is top-level.
+2. Add the route in `src/web/src/main.tsx`, inside the `<Route element={<App />}>` layout route, with the permission of the query the page runs:
+
+   ```tsx
+   <Route
+     path="invoices/:id"
+     element={
+       <RequirePermission permission="invoices.read">
+         <InvoiceDetailPage />
+       </RequirePermission>
+     }
+   />
+   ```
+
+3. Add a line to `links` in `src/web/src/App.tsx`, with the same permission, if the page is top-level.
+
+### Hide what the user may not do
+
+`useCan()` (`src/web/src/lib/session-context.ts`) says whether the signed-in user has a permission. Put every button and form that starts an action behind its action's permission:
+
+```tsx
+const canWrite = useCan()('projects.write')
+
+{canWrite && <PreviewConfirmDialog action="archive_project" … />}
+```
+
+In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed button ends in `auth.forbidden`. `<HistoryButton>` hides itself. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
 
 ## 7. Components and styling
 
@@ -145,4 +169,4 @@ In a larger form, pass `onRefused` to the dialog and read the message with `fiel
 cd src/web && npm run typecheck && npm run lint && npm run build
 ```
 
-Then `scripts/verify.sh` must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Vite proxies `/api` and `/mcp` to the Api.
+Then `scripts/verify.sh` must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.

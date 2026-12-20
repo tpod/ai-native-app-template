@@ -25,12 +25,15 @@ src/
     Common/                     # AggregateRoot, AppError, ErrorAttribute, IValueObject, IDomainEvent, ValidationFailed
     Common/Rules/               # business rules: HardRule, SoftRule, RuleSource, RuleCheck, RuleBlocked
     Projects/                   # the example aggregate (remove with skill:remove-example)
+    Users/                      # users, their sign-in identities and their roles (framework; stays)
     Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
     Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/
+    Auth/                       # sign-in and session, scopes, the role table; Dev/ is the development sign-in
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
     Features/Rules/             # list_rules: the business rule catalogue; check_rules: what applies now
+    Features/Users/             # register and list users, grant and revoke roles
     Features/Webhooks/          # create, delete and list webhook subscriptions
     Data/                       # AppDbContext, EF configurations, ValueObjectConventions, Migrations/
     Mcp/                        # MCP wiring and server instructions; tools are generated from the registry
@@ -46,25 +49,26 @@ tests/
 
 ## Golden rules
 
-1. **Define each action once** with `[Action("snake_name", "description")]` + `IMutation<TInput, TAggregate>`, or `[Query(...)]` + `IQuery<TInput, TOutput>`, in `src/AppTemplate.Api/Features/<Aggregate>/`. The OneOf error arguments of `Load`/`Apply`/`Run` are the declared error codes. Names never start with `preview_`, which is reserved for the generated preview tools. Recipe: `skill:add-action`.
+1. **Define each action once** with `[Action("snake_name", "description", Permission = "<area>.<verb>")]` + `IMutation<TInput, TAggregate>`, or `[Query(...)]` + `IQuery<TInput, TOutput>`, in `src/AppTemplate.Api/Features/<Aggregate>/`. `Permission` is required: the app does not start without it (see "Auth"). The OneOf error arguments of `Load`/`Apply`/`Run` are the declared error codes. Names never start with `preview_`, which is reserved for the generated preview tools. Recipe: `skill:add-action`.
 2. **OneOf only.** Domain methods and actions return `OneOf<…>`. Never introduce a C# `Result`/`Result<T>` type.
 3. **Value objects own their rules.** Private constructor, `static Create(...)` returning `OneOf<TVo, ValidationError>`. Single-value VOs implement `IValueObject<TSelf, TValue>` and are mapped by convention (`ValueObjectConventions`). See `skill:domain-modeling`.
 4. **Every action gets a `{ActionClass}Tests` class with `[Covers]`** for the happy path, each error code and, for mutations, the stale case. See `skill:tdd`.
 5. **Never hand-write endpoints or MCP tools** for actions. No controllers, `MapPost`, `IEndpointGroup` or `[McpServerTool]`.
 6. **No provider-specific SQL in domain or feature code.** Provider details stay in `src/AppTemplate.Api/Data`. See `skill:ef-core`.
 7. **Validation never throws.** FluentValidation `AbstractValidator<TInput>` in the Api, using `RuleFor(x => x.Name).MustBeValid(ProjectName.Create)`, `.WithSuggestion("…")` and `.WithErrorCode("…")`. Never `ValidateAndThrow` or `ValidationException`.
-8. **Behavior lives on the aggregate.** No public setters. Actions load data, including DB-dependent checks such as uniqueness, and pass it into the domain method. Every method that changes state raises a domain event with `[Event("<aggregate>.<verb>", 1)]`; a change without one fails as `internal.unexpected`.
+8. **Behavior lives on the aggregate.** No public setters. Actions load data, including DB-dependent checks such as uniqueness, and pass it into the domain method. Every method that changes state raises a domain event with `[Event("<aggregate>.<verb>", 1)]`; a change without one fails as `internal.unexpected`. Every aggregate root names who may read it with `[ReadPermission("<area>.read")]`.
 9. **Changing an action's input, output or error codes changes an MCP contract.** Follow `skill:change-action-contract`.
 10. **Every state change goes through an action.** Imports, scheduled jobs and admin tasks call an action through `ActionRunner`. They never change aggregates or call `SaveChanges` themselves. This is what keeps history, validation, stale checks and telemetry complete. A new project containing state-changing code must be added to `StateChangeTests`.
 11. **A business rule is declared once, with its source.** When someone outside the code decided it, it is a `HardRule` (blocks) or `SoftRule` (warns) in `<Aggregate>Rules.cs`, enforced by the aggregate and listed by the action. See "Business rules" and `skill:add-business-rule`.
 
-`tests/AppTemplate.Architecture.Tests` enforces these mechanically. It bans `ValidationException`, Mediator, MediatR, any `Result`/`Result<T>` type (including `OneOf.Types.Result`) and the EF InMemory provider. It also requires `IAggregateRoot.Version` to be a concurrency token, and checks layering, error codes, `[Event]` names, `[Covers]` coverage, that every business rule has a source and guards an action (`BusinessRuleTests`), and that only `ActionPipeline` saves (`StateChangeTests`).
+`tests/AppTemplate.Architecture.Tests` enforces these mechanically. It bans `ValidationException`, Mediator, MediatR, any `Result`/`Result<T>` type (including `OneOf.Types.Result`) and the EF InMemory provider. It also requires `IAggregateRoot.Version` to be a concurrency token, and checks layering, error codes, `[Event]` names, `[Covers]` coverage, that every business rule has a source and guards an action (`BusinessRuleTests`), that every aggregate root has a `[ReadPermission]` and the role table names only known permissions (`PermissionTests`), and that only `ActionPipeline` saves (`StateChangeTests`).
 
 **Test rules** (details in `.claude/rules/testing.md`):
 
 - Mark coverage with `[Covers("rename_project", "project.name_taken")]` or `[Covers("rename_project", Case.HappyPath)]` / `Case.Stale`. `Case` is globally aliased in `tests/AppTemplate.Api.Tests/GlobalUsings.cs` (Shouldly has its own `Case`).
 - `CoverageTests` fails unless every action has HappyPath, every declared error code (including `validation.failed` when a validator exists), every business rule by its id and, for mutations, Stale.
 - Shouldly only, names `Method_State_Expected`, and pass `TestContext.Current.CancellationToken` where the analyzer asks.
+- Tests run as an administrator. To test who may call, use `Factory.CreateUser(name, roles)` or `Factory.SetRoles`, then `SignInAs(userId, scopes)` or `SignOut()`.
 - Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes` and never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
 
 ## Adding a feature
@@ -74,7 +78,7 @@ Detail: `skill:add-action`. Write the tests first (`skill:tdd`).
 1. Value object(s) in `src/AppTemplate.Domain/<Aggregate>/`: private constructor, `Create` returning OneOf.
 2. Aggregate behavior returning OneOf, plus its `AppError` records with `[Error]`.
 3. Validator in `<Aggregate>Validators.cs`: `MustBeValid(Vo.Create)` plus input-only rules.
-4. The `[Action]` or `[Query]` class in `src/AppTemplate.Api/Features/<Aggregate>/`.
+4. The `[Action]` or `[Query]` class in `src/AppTemplate.Api/Features/<Aggregate>/`, with its `Permission`. Add a new permission to the roles that get it in `src/AppTemplate.Api/Auth/RolePermissions.cs`.
 5. EF mapping in `src/AppTemplate.Api/Data/` and a migration (see Commands).
 6. `{ActionClass}Tests` in `tests/AppTemplate.Api.Tests/Features/<Aggregate>/` with `[Covers]` for HappyPath, each error code and Stale.
 7. `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api`.
@@ -104,13 +108,35 @@ Every mutation is previewed first. Over MCP: `preview_<name>` → show the user 
 
 MCP `structuredContent` is always a JSON object: a list result arrives as `{ "items": [...] }` and a scalar as `{ "value": x }`. HTTP returns the bare value.
 
-- A preview saves nothing. The token binds the input, the loaded aggregate versions and the change set. It lasts 300 s by default (`PreviewLifetimeSeconds` on `[Action]`) and works once.
+- A preview saves nothing. The token binds the user, the input, the loaded aggregate versions and the change set, so another user's token gives `preview.token_mismatch`. It lasts 300 s by default (`PreviewLifetimeSeconds` on `[Action]`) and works once.
 - `preview.stale` or `preview.expired` → call the preview again and show the new result. `details.reason` on stale is `version_changed`, `domain_error`, `changes_differ` or `concurrent_write`.
 - `preview.already_executed` (a create whose id already exists) → don't retry; query to confirm.
 - A no-op mutation previews empty `changes` and does not bump `Version`.
+- An action whose decision rests on an aggregate it only reads calls `ctx.DependOn(aggregate)`. The save then checks that aggregate's `Version` too, and a write to it in between gives reason `concurrent_write`. `RevokeRole` does this for the administrator who stays.
 - An action may change several aggregates in one execute (prefer one; use more only when one rule spans them). Each changed aggregate gets a new `Version` and must raise its own event, or the call fails as `internal.unexpected`. A change to a child entity counts against the root it belongs to.
 - The UI follows the same flow through `<PreviewConfirmDialog>`.
 - Execute accepts an optional `reason` (string, at most 500 characters) beside `previewToken`. It is stored in history and not bound by the token. An action with soft rules also accepts `acknowledgedRules` (see "Business rules"). No input record may declare a property named `reason` or `acknowledgedRules`.
+
+## Auth
+
+The sign-in provider answers *who is this*; the app answers *what may they do*. Users, roles and permissions live in the app's own code and database, so they work the same behind any provider.
+
+- **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP, and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
+- **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, and its name in `src/web/src/pages/users-page.tsx`.
+- **Reading by type.** `get_history` and `check_rules` take any aggregate, so they also need that root's `[ReadPermission]`.
+- **Scopes** limit what an agent may do for its user: `app.read` runs queries, `app.write` runs everything. A web session has both. A call needs the permission *and* the scope.
+- **Errors**: `auth.required` (401), `auth.forbidden` (403; `details.permission` is the missing one) and `auth.insufficient_scope` (403). Any action can return them, so they are not declared per action and need no `[Covers]`, except where an action returns `AuthForbidden` itself, as `get_history` does.
+- **The caller in a handler** is `ctx.User` (id, roles, scopes). Use it for a rule about who is calling, never to repeat the permission check. It is null when the system calls.
+- **`ActionRunner` runs as the system**: no user, every permission. An event handler or a job that acts for a person must decide itself whether that person may.
+- **Users** are recognised by the provider's issuer and subject, never by name or email. First sign-in registers the user without roles. Administrators use `register_user`, `grant_role`, `revoke_role` and `list_users`, or the `/admin/users` page. The last administrator cannot lose that role, also when two administrators are revoked at the same moment.
+- **Endpoints**: `GET /api/auth/session`, `GET /api/auth/sign-in?returnUrl=` and `POST /api/auth/sign-out`. The browser gets the cookie `app.session`: 8 hours, renewed by use, holding the user id only. Agents need no cookie.
+- **Adding a provider**: implement `IAuthProvider`, select it in `AuthSetup.AddProvider` by `Auth:Provider`, and register users through `UserProvisioning`. None ships yet.
+
+**The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name and roles, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
+
+- Browser: the form at `/api/auth/sign-in`, which the web app opens by itself.
+- curl and scripts: `X-Dev-User: alice`, optionally `X-Dev-Roles: viewer` (comma-separated, sets exactly these roles; empty for none) and `X-Dev-Scope: app.read`. Any other `X-Dev-*` header is refused. Without a header, `/api` answers `auth.required`.
+- MCP: a client that sends no header is the user `dev-agent`, an administrator. Add the same headers to the client's configuration to be someone else.
 
 ## Business rules
 
@@ -126,7 +152,7 @@ A rule is something a person or an authority outside the code decided, with a so
 
 ## History
 
-Every committed execute stores each domain event it raised as an append-only row in the `History` table, in the same transaction as the aggregate change. A row holds the event's `[Event]` name and version, the payload, the aggregate type, id and version, the action, the channel (`http`, `mcp` or `in_process`), the MCP client when known, the caller's `reason` and the `traceId`.
+Every committed execute stores each domain event it raised as an append-only row in the `History` table, in the same transaction as the aggregate change. A row holds the event's `[Event]` name and version, the payload, the aggregate type, id and version, the action, the channel (`http`, `mcp` or `in_process`), the MCP client when known, the user who did it, the caller's `reason` and the `traceId`. `get_history` returns the user as `userId` and `userName` (the name they have now); both are null when the system made the change.
 
 - Read it with the `get_history` query (`aggregateType`, `aggregateId`, optional `limit`), oldest first paged with `afterId`, or `newestFirst: true` paged back with `beforeId`.
 - Event names are the history contract: never rename one; bump its version when the payload changes. `EventNameTests` checks they are unique and well formed. Drain the outbox before deploying a version bump: a pending handler delivery of the old version is marked dead, never decoded best-effort.
@@ -152,7 +178,7 @@ Side effects of a committed action (in-process handlers, external publishers, we
 Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JSON on HTTP and on MCP (`isError: true`): `type`, `title`, `status`, `detail`, `instance`, plus `code`, `details`, `suggestion` and `traceId`. Every response carries an `X-Trace-Id` header.
 
 - Define errors as `sealed record`s deriving from `AppError` with `[Error("area.snake_case", ErrorKind.X, "Stable title")]`. See `src/AppTemplate.Domain/Projects/ProjectErrors.cs`.
-- Codes match `^[a-z_]+\.[a-z_]+$` and are unique. Status comes from `ErrorKind`: Validation 422, NotFound 404, Conflict 409, Precondition 409, BadRequest 400, Forbidden 403, Unexpected 500.
+- Codes match `^[a-z_]+\.[a-z_]+$` and are unique. Status comes from `ErrorKind`: Validation 422, NotFound 404, Conflict 409, Precondition 409, BadRequest 400, Unauthenticated 401, Forbidden 403, Unexpected 500.
 - `validation.failed` lists `details.fields[]` with `{ field, code, message, suggestion }`. Field codes come from the VO error (`project_name.too_long`) or `.WithErrorCode`.
 - A good `suggestion` is the next step an agent can take, and names a tool when one helps: "Choose a different name; list_projects shows existing names." It never just restates the error.
 - Framework codes: `auth.required`, `auth.forbidden`, `auth.insufficient_scope`, `request.malformed`, `request.not_found`, `request.forbidden_origin`, `internal.unexpected`, `preview.token_invalid`, `preview.token_mismatch`, `preview.expired`, `preview.stale`, `preview.already_executed`, `rule.acknowledgement_required`.
@@ -161,8 +187,10 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 - **Origin check (DNS-rebinding protection).** `OriginCheckMiddleware` (`src/AppTemplate.Api/Actions/Http/OriginCheckMiddleware.cs`) guards `/api` and `/mcp`. A request with an `Origin` header passes only from a loopback origin (`http(s)://localhost`, `127.0.0.1` or `[::1]`, any port) or an origin listed in `Security:AllowedOrigins`. Anything else gets `403 request.forbidden_origin`. Requests without `Origin` (agents, MCP clients, curl) pass. The Vite dev proxy forwards the browser's localhost `Origin`, so the dev UI passes.
 - **Production.** Add the app's public origin, for example `https://app.example.com`, to `Security:AllowedOrigins` (env `Security__AllowedOrigins__0`), or the deployed UI gets 403. Set `AllowedHosts` to the real host names. Development already restricts it to `localhost;127.0.0.1` in `appsettings.Development.json`.
-- **Webhooks** are off until `Webhooks:AllowedHosts` (env `Webhooks__AllowedHosts__0`) lists a host; `Webhooks:SigningKey` (at least 32 bytes) is then required, and the AppHost generates it. While auth is deferred, anyone who can call the Api can send every event's data to any listed host, so list only hosts you control. Entries are exact host names on any port, without wildcards; http works only for loopback hosts, which must be listed too. A host name resolves through DNS at delivery, so the allowlist trusts its DNS. The web app's `/admin/webhooks` page manages them and, despite its name, has no access control. Changing `Webhooks:SigningKey` changes every subscription's secret.
-- Auth is deferred in v1. Don't expose the Api beyond localhost without adding it.
+- **Webhooks** are off until `Webhooks:AllowedHosts` (env `Webhooks__AllowedHosts__0`) lists a host; `Webhooks:SigningKey` (at least 32 bytes) is then required, and the AppHost generates it. Anyone with `webhooks.manage` (by default only `admin`) can send every event's data to any listed host, so list only hosts you control. Entries are exact host names on any port, without wildcards; http works only for loopback hosts, which must be listed too. A host name resolves through DNS at delivery, so the allowlist trusts its DNS. The web app's `/admin/webhooks` page manages them. Changing `Webhooks:SigningKey` changes every subscription's secret.
+- **Sign-in.** The only provider so far is the development sign-in, so the app does not start outside Development until you add a real one (see "Auth"). Anyone who can reach a development instance is an administrator: keep it on localhost.
+- **Start production with an empty database.** Users that the development sign-in created are ordinary rows, some of them administrators.
+- **The session cookie** is encrypted with ASP.NET Core Data Protection keys. Persist and share them when the app runs in a container or as several instances; otherwise a restart signs everyone out and instances refuse each other's cookies.
 
 ## Commands
 
@@ -187,7 +215,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 Debug in this order (`skill:investigate`): error `code` → `traceId` → trace and logs in the Aspire dashboard or the `aspire` MCP server → the failing test's output. When an aggregate is in an unexpected state, start with `get_history`: it is the durable record, and each row's `traceId` leads to the trace while it is retained.
 
-- Every action phase is a span named `action {name} {phase}` (phase `preview`, `execute` or `query`) on the `AppTemplate.Actions` ActivitySource. Tags: `action.name`, `action.phase`, `action.outcome` (`success` or the error code), `aggregate.type`, `aggregate.id`, `preview.stale_reason`, `rule.id` (the business rules that stopped the call). The `AppTemplate.Actions` Meter counts calls and durations.
+- Every action phase is a span named `action {name} {phase}` (phase `preview`, `execute` or `query`) on the `AppTemplate.Actions` ActivitySource. Tags: `action.name`, `action.phase`, `action.outcome` (`success` or the error code), `aggregate.type`, `aggregate.id`, `preview.stale_reason`, `rule.id` (the business rules that stopped the call), `user.id` (the caller, when signed in). The `AppTemplate.Actions` Meter counts calls and durations.
 - Integration tests write each request's spans and response body to the test output, shown when a test fails.
 - The app's own MCP server (`app` in `.mcp.json`) lets you try a feature as a runtime agent would, once the AppHost is running.
 
@@ -195,6 +223,7 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 
 - Add components with `npx shadcn@latest add <component>`, run from `src/web`. Never edit `src/web/src/components/ui/*`; compose on top.
 - Tailwind tokens only. No custom CSS.
+- Wrap each page's route in `<RequirePermission>` (`src/web/src/components/require-permission.tsx`), give its header link the same permission, and show a mutation's button only when `useCan()` (`src/web/src/lib/session-context.ts`) allows it. This only hides what would fail; the Api decides.
 - Lists use `<DataTable>` (`src/web/src/components/data-table.tsx`). Every mutation goes through `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`); errors render with `<ProblemAlert>`, and a query that got no answer with `<LoadError>` (`src/web/src/components/load-state.tsx`).
 - Every page calls `usePageTitle`. Filters and searches live in the URL. A button that repeats per row gets an `aria-label` naming its row.
 - Every entity a page shows gets a `<HistoryButton>` (`src/web/src/components/history-button.tsx`). A child entity passes its root's type and id plus a `filter` on its own id key, e.g. `{ key: 'taskId', value: task.id }`.
@@ -231,7 +260,7 @@ dotnet-claude-kit is the base. Where it conflicts with this file, this file wins
 | `/dotnet-init` to set up a project | **Never run `/dotnet-init`.** It overwrites `CLAUDE.md`, which must stay `@AGENTS.md` |
 | (official `aspire` plugin) run `aspire agent init` | **Never run `aspire agent init`.** It writes hooks into user-level `~/.claude/settings.json`. The Aspire MCP server is already in `.mcp.json` |
 | Async suffix on every async method; one type per file; `internal` by default | Action convention methods are named exactly `Load`, `Apply` and `Run`. An action file holds its input record and handler; validators are grouped in `<Aggregate>Validators.cs`. Handlers, inputs, validators and errors are `public` |
-| `[Authorize]`/`[AllowAnonymous]` on every endpoint; `dotnet add package Mediator…` examples | Auth is deferred in v1, and endpoints are generated. Never add Mediator or MediatR |
+| `[Authorize]`/`[AllowAnonymous]` on every endpoint; `dotnet add package Mediator…` examples | Endpoints are generated, and the pipeline checks each action's `Permission` (see "Auth"). Never add Mediator or MediatR |
 | HTTPS everywhere, no exceptions | Local dev runs over http through the AppHost's `http` profile (`ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`). Production must terminate TLS |
 | Branch prefixes `feature/`, `fix/`, `refactor/` | Conventional Commit types as branch prefixes: `feat/…`, `fix/…`, `refactor/…` |
 | `/verify` or `dotnet build` + `dotnet test` before a PR | `scripts/verify.sh` is required: it also checks client drift and the web build |

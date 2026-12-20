@@ -32,6 +32,9 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
 | Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
 | Business rules (`RuleOverrides` table, `list_rules`, `check_rules`, the `/rules` page) | `src/AppTemplate.Domain/Common/Rules/`, `src/AppTemplate.Api/Features/Rules/`, `src/AppTemplate.Api/Data/Rule*.cs`, `tests/AppTemplate.Api.Tests/Rules/`, `tests/AppTemplate.Api.Tests/Features/Rules/`, `src/web/src/components/rule-*.tsx`, `src/web/src/pages/rules-page.tsx` | keep; framework, tested on the Notes fixture |
+| Users (`Users`, `UserLogins` and `UserRoles` tables, four operations, the `/admin/users` page) | `src/AppTemplate.Domain/Users/`, `src/AppTemplate.Api/Features/Users/`, `src/AppTemplate.Api/Data/User*.cs`, `tests/AppTemplate.Api.Tests/Features/Users/`, `src/web/src/pages/users-page.tsx` | keep; framework |
+| Auth (sign-in, session, scopes, the dev sign-in) | `src/AppTemplate.Api/Auth/`, `tests/AppTemplate.Api.Tests/Auth/`, `src/web/src/api/session.ts` | keep; framework |
+| What the roles may do with Projects | `src/AppTemplate.Api/Auth/RolePermissions.cs` | edit (step 2) |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
@@ -60,6 +63,8 @@ Three changes:
 2. Delete the line `public DbSet<Project> Projects => Set<Project>();` and the blank line after it.
 3. In `ConfigureConventions`, replace `typeof(Project).Assembly` with `typeof(IAggregateRoot).Assembly`. It must still point at the Domain assembly, so VOs you add later are mapped by convention.
 
+Then take `"projects.read"` and `"projects.write"` out of both rows in `src/AppTemplate.Api/Auth/RolePermissions.cs`. `RolePermissions_Table_NamesOnlyKnownPermissions` fails while a role has a permission that nothing declares. `member` and `viewer` then both hold `history.read` and `rules.read`; they differ again once your own aggregate adds its permissions.
+
 ## 3. Replace `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs`
 
 Its other tests exercise `Project`. Keep only the check that the migrations match the model. Write the whole file as:
@@ -86,16 +91,16 @@ public sealed class PersistenceTests
 
 ## 4. Nothing to do for the architecture guards
 
-Twelve guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
+Thirteen guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
 
 | Guard | Runs when |
 |---|---|
-| `DomainEntities_HaveNoPublicSetters`, `ValueObjects_AreSealedWithoutPublicParameterizedConstructors`, `AggregateRoots_VersionIsConcurrencyToken`, `DomainEvents_AllHaveEventAttribute`, `EventNames_AreUniqueAndWellFormed` | the Domain assembly has a concrete subclass of `AggregateRoot<>` (`DomainHasAggregate`) |
+| `DomainEntities_HaveNoPublicSetters`, `ValueObjects_AreSealedWithoutPublicParameterizedConstructors`, `AggregateRoots_VersionIsConcurrencyToken`, `AggregateRoots_AllDeclareWellFormedReadPermission`, `DomainEvents_AllHaveEventAttribute`, `EventNames_AreUniqueAndWellFormed` | the Domain assembly has a concrete subclass of `AggregateRoot<>` (`DomainHasAggregate`) |
 | `CaseInsensitiveText_IsMappedOnBothProviders` | a property in the model uses `IsCaseInsensitive()` (`ModelHasCaseInsensitiveText`) |
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
 | `BusinessRules_AreCompleteAndSourced`, `BusinessRuleIds_AreUniqueAndNoErrorCode`, `BusinessRules_EachGuardAnAction` | a Domain class declares a business rule as a static field (`DomainHasRules`) |
 
-After this skill, four guards report as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property) and the three business rule guards ("No business rule in the Domain yet; …"). The other eight keep running and pass on the framework's webhook aggregate and its operations. The first property you map with `IsCaseInsensitive()`, and your first rule, turn the skipped guards back on, and they must then pass.
+After this skill, four guards report as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property) and the three business rule guards ("No business rule in the Domain yet; …"). The other nine keep running and pass on the framework's webhook and user aggregates and their operations. The first property you map with `IsCaseInsensitive()`, and your first rule, turn the skipped guards back on, and they must then pass.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -106,7 +111,7 @@ scripts/add-migration.sh InitialCreate
 
 The build must report `0 Warning(s)` and `0 Error(s)`; it also proves steps 2 to 4 compile. Do not skip it: in a fresh clone the projects are not restored yet, and dotnet-ef then fails with `NETSDK1004: Assets file … project.assets.json not found`.
 
-Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the framework tables `History`, `OutboxDeliveries`, `RuleOverrides` and `WebhookSubscriptions`. That is correct: the first aggregate's tables come with your first aggregate's migration.
+Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Each of `src/AppTemplate.Api/Data/Migrations/Postgres/` and `src/AppTemplate.Api/Data/Migrations/Sqlite/` gets three new files (`<timestamp>_InitialCreate.cs`, its `.Designer.cs` and `PostgresAppDbContextModelSnapshot.cs` or `SqliteAppDbContextModelSnapshot.cs`). `Up` creates only the framework tables `History`, `OutboxDeliveries`, `RuleOverrides`, `UserLogins`, `UserRoles`, `Users` and `WebhookSubscriptions`. That is correct: the first aggregate's tables come with your first aggregate's migration.
 
 ## 6. Regenerate the OpenAPI snapshot
 
@@ -114,7 +119,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and `src/web/openapi.json` has ten paths left: `/api/queries/check_rules`, `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription` and `delete_webhook_subscription`.
+Expected: the test run passes, and `src/web/openapi.json` has 19 paths left: `/api/auth/session`, `/api/auth/sign-out`, `/api/queries/check_rules`, `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_users`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription`, `delete_webhook_subscription`, `grant_role`, `register_user` and `revoke_role`.
 
 ## 7. Regenerate the TypeScript client
 
@@ -154,13 +159,27 @@ import ProjectsPage from '@/pages/projects-page'
 with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 ```tsx
-            <Route index element={<ProjectsPage />} />
-            <Route path="projects/:id" element={<ProjectDetailPage />} />
+                <Route
+                  index
+                  element={
+                    <RequirePermission permission="projects.read">
+                      <ProjectsPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="projects/:id"
+                  element={
+                    <RequirePermission permission="projects.read">
+                      <ProjectDetailPage />
+                    </RequirePermission>
+                  }
+                />
 ```
 
-with `<Route index element={<HomePage />} />`, keeping the 12-space indentation. Keep the `rules` and `admin/webhooks` routes and their imports.
+with `<Route index element={<HomePage />} />`, keeping the 16-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
 
-**8c. Edit `src/web/src/App.tsx`.** Change the header link's text `Projects` to `Home`, and remove its `section="/projects/"`.
+**8c. Edit `src/web/src/App.tsx`.** Delete the line `{ to: '/', label: 'Projects', permission: 'projects.read', section: '/projects/' },` from `links`. The app name in the header already links to the home page.
 
 Check the web app:
 

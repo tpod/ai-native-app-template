@@ -9,6 +9,7 @@ import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { useCan } from '@/lib/session-context'
 
 type Status = 'active' | 'archived' | null
 type Summary = QueryResult<'list_projects'>[number]
@@ -48,6 +49,7 @@ const filters: { label: string; value: Status }[] = [
 
 export default function ProjectsPage() {
   usePageTitle('Projects')
+  const canWrite = useCan()('projects.write')
   // In the URL, so going back to the list, reloading it and sharing it keep the filter.
   const [params, setParams] = useSearchParams()
   const status = filters.find((f) => f.value === params.get('status'))?.value ?? null
@@ -61,16 +63,18 @@ export default function ProjectsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">Projects</h1>
-        <InputActionForm
-          action="create_project"
-          label="New project"
-          placeholder="Project name"
-          submitLabel="New project"
-          title="Create project"
-          done="Project created"
-          field="name"
-          toInput={(name) => ({ name })}
-        />
+        {canWrite && (
+          <InputActionForm
+            action="create_project"
+            label="New project"
+            placeholder="Project name"
+            submitLabel="New project"
+            title="Create project"
+            done="Project created"
+            field="name"
+            toInput={(name) => ({ name })}
+          />
+        )}
       </div>
       <div role="group" aria-label="Filter by status" className="flex gap-2">
         {filters.map((f) => (

@@ -17,12 +17,15 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 
 | Code | Layer | Where to look |
 |---|---|---|
-| `request.malformed` | JSON body did not bind to the input record | `details.path` is the JSON path that failed (a non-GUID string for a `Guid`, an array body, an empty body) |
+| `auth.required` | No signed-in user; checked before the input is read | No cookie or `X-Dev-User` header on `/api`, an expired session, or a session whose user is gone (the database was reset). `GET /api/auth/session` says who the caller is |
+| `auth.forbidden` | The user's roles do not grant the permission | `details.permission` and `details.roles`; the table is `src/AppTemplate.Api/Auth/RolePermissions.cs`, and `get_history` with `aggregateType: "User"` shows who changed the roles. `get_history` and `check_rules` also need the aggregate's `[ReadPermission]` |
+| `auth.insufficient_scope` | The roles are enough, but the agent's connection has too few scopes | `details.requiredScope`; in Development, the `X-Dev-Scope` header |
+| `request.malformed` | JSON body did not bind to the input record | `details.path` is the JSON path that failed (a non-GUID string for a `Guid`, an array body, an empty body), or the name of a wrong `X-Dev-*` header |
 | `request.not_found` | No such route or tool | The action name is wrong or not registered; check the `[Action]`/`[Query]` name and that the app started without `ActionRegistrationException` |
 | `validation.failed` | The input's `AbstractValidator` | `details.fields[]` lists `{ field, code, message, suggestion }`; the field code names the VO rule (`project_name.too_long`) or validator (`project_id.not_empty`) |
 | `<area>.<code>` (for example `project.name_taken`) | Domain rule, returned from `Load`/`Apply`/`Run` | The `AppError` record with that code in `src/AppTemplate.Domain/`; `git grep -n '"project.name_taken"'` finds it |
 | `preview.token_invalid` | Token signature | Token edited or truncated, or the signing key changed (AppHost parameter `preview-signing-key`, config `Preview:SigningKey`) |
-| `preview.token_mismatch` | Token was issued for another action or other input | Execute must send exactly the previewed input plus `previewToken` |
+| `preview.token_mismatch` | Token was issued for another action, other input or another user | Execute must send exactly the previewed input plus `previewToken`, signed in as the user who previewed |
 | `preview.expired` | Token older than its lifetime (300 s default) | Preview again |
 | `preview.stale` | Execute no longer matches the preview | `details.reason`, below |
 | `preview.already_executed` | A create token was executed twice | Not a bug in the caller's data; query to confirm the first execute |
@@ -35,11 +38,11 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 | `version_changed` | The aggregate's `Version` moved since the preview | Someone else changed it; preview again. If nobody did, check that `Version` is a concurrency token and not modified by your code |
 | `domain_error` | `Load` or `Apply` now returns an error | `details.cause` holds `{ code, message }` of that error |
 | `changes_differ` | Same versions, but `Apply` produced a different change set, side effects or warnings | Non-determinism in the handler or domain: `DateTime.UtcNow`, `Guid.NewGuid()`, unordered collections. Use `ctx.Time` and `ctx.NewId()` |
-| `concurrent_write` | `SaveChanges` threw `DbUpdateConcurrencyException` | A real race between two executes; preview again |
+| `concurrent_write` | `SaveChanges` threw `DbUpdateConcurrencyException`, or hit a unique index | A real race between two executes; preview again |
 
 ## 2. Take the `traceId`
 
-The body's `traceId` equals the `X-Trace-Id` response header, which every HTTP response carries, including successes. In the UI, `<ProblemAlert>` shows it as "trace …". For a successful but wrong result, read the header: `curl -si -X POST http://localhost:5180/api/queries/list_projects -H 'Content-Type: application/json' -d '{}' | grep -i x-trace-id`.
+The body's `traceId` equals the `X-Trace-Id` response header, which every HTTP response carries, including successes. In the UI, `<ProblemAlert>` shows it as "trace …". For a successful but wrong result, read the header: `curl -si -X POST http://localhost:5180/api/queries/list_projects -H 'X-Dev-User: alice' -H 'Content-Type: application/json' -d '{}' | grep -i x-trace-id`.
 
 ## 3. Find the trace
 
@@ -58,6 +61,7 @@ Each action phase is one span on ActivitySource `AppTemplate.Actions`, named `ac
 | `aggregate.type` | CLR type of the loaded aggregate (`Project`); missing when `Load` failed |
 | `aggregate.id` | its key |
 | `preview.stale_reason` | only on `preview.stale` |
+| `user.id` | the calling user; missing when nobody is signed in or the system calls |
 
 An exception sets span status `Error` and outcome `internal.unexpected`. EF Core child spans show the SQL that ran. The `AppTemplate.Actions` Meter records `app.actions.calls` and `app.actions.duration`, tagged with `action.name`, `action.phase` and `action.outcome`. Use it to see whether a failure is new or frequent.
 

@@ -55,6 +55,8 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
       <div className="flex flex-col gap-0.5">
         <span className="text-base font-medium">{eventLabel(entry.eventType)}</span>
         <span className="text-xs text-muted-foreground">
+          {/* No name: the system, which the channel says, or a change from before the app had users. */}
+          {entry.userName && `${entry.userName} · `}
           {channelLabel(entry.channel)}
           {entry.client && ` (${entry.client})`} ·{' '}
           <Tooltip>

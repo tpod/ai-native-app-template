@@ -14,6 +14,7 @@ import { WebhookDeliveriesButton } from '@/components/webhook-deliveries-button'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { relativeTime } from '@/lib/relative-time'
+import { useCan } from '@/lib/session-context'
 
 type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
 
@@ -54,30 +55,38 @@ const columns: DataTableColumn<Webhook>[] = [
     id: 'actions',
     header: '',
     enableSorting: false,
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2 md:justify-end">
-        <WebhookDeliveriesButton subscriptionId={row.original.id} label={row.original.url} />
-        <HistoryButton aggregateType="WebhookSubscription" aggregateId={row.original.id} label={row.original.url} />
+    cell: ({ row }) => <RowActions webhook={row.original} />,
+  },
+]
+
+function RowActions({ webhook }: { webhook: Webhook }) {
+  const can = useCan()
+  return (
+    <div className="flex items-center gap-2 md:justify-end">
+      {can('outbox.read') && <WebhookDeliveriesButton subscriptionId={webhook.id} label={webhook.url} />}
+      <HistoryButton aggregateType="WebhookSubscription" aggregateId={webhook.id} label={webhook.url} />
+      {can('webhooks.manage') && (
         <PreviewConfirmDialog
           action="delete_webhook_subscription"
-          input={{ subscriptionId: row.original.id }}
+          input={{ subscriptionId: webhook.id }}
           title="Delete webhook"
           done="Webhook deleted"
           destructive
           trigger={
-            <Button size="sm" variant="outline" aria-label={`Delete ${row.original.url}`}>
+            <Button size="sm" variant="outline" aria-label={`Delete ${webhook.url}`}>
               Delete
             </Button>
           }
         />
-      </div>
-    ),
-  },
-]
+      )}
+    </div>
+  )
+}
 
-/** Webhook subscriptions. Not access-controlled while auth is deferred: anyone who can reach the app can use it. */
+/** Webhook subscriptions: where the app sends its events. */
 export default function WebhooksPage() {
   usePageTitle('Webhooks')
+  const can = useCan()
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
   const { data, error, refetch } = useQuery({
@@ -89,7 +98,7 @@ export default function WebhooksPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">Webhooks</h1>
-        <WebhookCreateDialog onCreated={setSecret} />
+        {can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />}
       </div>
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
       {error && <LoadError error={error} onRetry={refetch} />}

@@ -31,14 +31,4 @@ public sealed class ListUsersTests : UserTestBase
 
         (await Query("list_users", new { })).ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
     }
-
-    [Fact]
-    public async Task RoleEvents_AreNotWebhookEvents()
-    {
-        var q = await Query("list_webhook_events", new { });
-
-        q.ShouldSucceed();
-        q.Body.GetArrayLength().ShouldBeGreaterThan(0);
-        q.Body.EnumerateArray().Select(n => n.GetString()!).ShouldNotContain(n => n.StartsWith("user.", StringComparison.Ordinal));
-    }
 }

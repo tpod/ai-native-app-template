@@ -11,6 +11,7 @@ import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
 
@@ -24,6 +25,8 @@ export default function ProjectDetailPage() {
   const project = data && 'data' in data ? data.data : undefined
   // The domain refuses every change to an archived project, so the page offers none.
   const active = project?.status === 'active'
+  const canWrite = useCan()('projects.write')
+  const canChange = active && canWrite
   usePageTitle(project?.name)
 
   const columns = useMemo<DataTableColumn<Task>[]>(
@@ -46,7 +49,7 @@ export default function ProjectDetailPage() {
               filter={{ key: 'taskId', value: row.original.id }}
               label={row.original.title}
             />
-            {active && !row.original.done && (
+            {canChange && !row.original.done && (
               <PreviewConfirmDialog
                 action="complete_task"
                 input={{ projectId: id, taskId: row.original.id }}
@@ -63,7 +66,7 @@ export default function ProjectDetailPage() {
         ),
       },
     ],
-    [id, active],
+    [id, canChange],
   )
 
   if (!data) return error ? <LoadError error={error} onRetry={refetch} /> : <Loading />
@@ -89,7 +92,7 @@ export default function ProjectDetailPage() {
           <HistoryButton aggregateType="Project" aggregateId={id} label={name} />
           <Badge variant={active ? 'default' : 'secondary'}>{status}</Badge>
         </div>
-        {active && (
+        {canChange && (
           <PreviewConfirmDialog
             action="archive_project"
             input={{ projectId: id }}
@@ -100,7 +103,7 @@ export default function ProjectDetailPage() {
           />
         )}
       </div>
-      {active ? (
+      {canChange && (
         <>
           <InputActionForm
             key={name}
@@ -124,9 +127,8 @@ export default function ProjectDetailPage() {
             toInput={(title) => ({ projectId: id, title })}
           />
         </>
-      ) : (
-        <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>
       )}
+      {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
       <DataTable columns={columns} data={tasks} emptyText="No tasks yet." />
     </div>
   )
