@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchSession, redirectToSignIn } from '@/api/session'
 import { Button } from '@/components/ui/button'
-import { SessionContext } from '@/lib/session-context'
+import { SessionContext, type SignedIn } from '@/lib/session-context'
 
 /**
  * Shows the app to a signed-in user and sends anyone else to sign in. The query is refetched after every action and
@@ -24,13 +24,24 @@ export function SessionGate({ children }: { children: ReactNode }) {
       <Loading />
     )
   }
-  if (data.user) return <SessionContext value={{ provider: data.provider, user: data.user }}>{children}</SessionContext>
+  if (data.user) return <SignedInApp session={{ provider: data.provider, user: data.user }}>{children}</SignedInApp>
   if (data.provider) return <ToSignIn />
   return (
     <Centered>
       <p>No sign-in provider is configured. Set Auth:Provider.</p>
     </Centered>
   )
+}
+
+/** Another tab can sign in as someone else. Then this one starts again, so nothing the first user saw stays in memory. */
+function SignedInApp({ session, children }: { session: SignedIn; children: ReactNode }) {
+  const [startedAs] = useState(session.user.id)
+  return session.user.id === startedAs ? <SessionContext value={session}>{children}</SessionContext> : <StartAgain />
+}
+
+function StartAgain() {
+  useEffect(() => window.location.reload(), [])
+  return <Loading />
 }
 
 function ToSignIn() {
