@@ -1,4 +1,3 @@
-using System.Reflection;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
@@ -35,7 +34,7 @@ internal static class AggregateTypes
         }
 
         // Checked on the type that was found, so the casing of the name cannot get around it. The system reads everything.
-        var permission = type.GetCustomAttribute<ReadPermissionAttribute>()?.Permission;
+        var permission = AggregateReadPermissions.Of(type);
         return ctx.User is { } user && !user.Can(permission) ? AuthForbidden.For(permission, user) : type;
     }
 

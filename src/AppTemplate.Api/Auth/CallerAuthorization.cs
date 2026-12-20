@@ -34,9 +34,18 @@ public static class CallerAuthorization
             return AuthForbidden.For(action.Permission, user);
         }
 
-        var required = action.Kind == ActionKind.Query ? AppScopes.Read : AppScopes.Write;
-        return user.Scopes.Contains(required) || user.Scopes.Contains(AppScopes.Write)
+        return action.Kind == ActionKind.Query ? CheckReadScope(user) : CheckScope(user, AppScopes.Write);
+    }
+
+    /// <summary>Null when the user's scopes allow reading, for what is not an action but still shows something.</summary>
+    public static AppError? CheckReadScope(CurrentUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return CheckScope(user, AppScopes.Read);
+    }
+
+    private static AuthInsufficientScope? CheckScope(CurrentUser user, string required)
+        => user.Scopes.Contains(required) || user.Scopes.Contains(AppScopes.Write)
             ? null
             : new AuthInsufficientScope(required, [.. user.Scopes.Order(StringComparer.Ordinal)]);
-    }
 }

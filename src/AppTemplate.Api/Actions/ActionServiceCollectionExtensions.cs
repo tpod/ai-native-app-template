@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AppTemplate.Api.Actions.Events;
+using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Actions.Telemetry;
@@ -68,6 +69,7 @@ public static class ActionServiceCollectionExtensions
         services.AddOutbox();
         services.TryAddSingleton<EventCatalog>();
         services.AddWebhooks();
+        services.AddLiveUpdates();
 
         // One JSON configuration for request bodies, responses and the input hash.
         // A missing constructor parameter without a default, or null for a non-nullable one, fails deserialization

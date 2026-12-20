@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
+using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Mcp;
@@ -39,6 +40,7 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapActions();
 app.MapAppAuth();
+app.MapLiveUpdates();
 app.MapAppOpenApi();
 app.MapAppMcp("/mcp");
 

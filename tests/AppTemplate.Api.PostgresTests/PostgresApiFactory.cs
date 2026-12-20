@@ -10,7 +10,7 @@ namespace AppTemplate.Api.PostgresTests;
 /// The real app on a real Postgres database: Program's own <c>UseNpgsql</c> registration, no service replacement.
 /// Only the connection string, the preview signing key, the test sign-in and optional extra services come from the test. The database
 /// arrives already migrated (<see cref="PostgresContainerFixture.CreateDatabaseAsync"/> clones it from the run's
-/// template). The outbox worker stays idle so tests drain deterministically.
+/// template). The background workers stay idle so tests drain and poll deterministically.
 /// </summary>
 public sealed class PostgresApiFactory(string connectionString, Action<IServiceCollection>? configureServices = null)
     : WebApplicationFactory<Program>
@@ -24,6 +24,7 @@ public sealed class PostgresApiFactory(string connectionString, Action<IServiceC
         builder.UseSetting("ConnectionStrings:appdb", connectionString);
         builder.UseSetting("Preview:SigningKey", SigningKey);
         builder.UseSetting("Outbox:WorkerEnabled", "false");
+        builder.UseSetting("LiveUpdates:WorkerEnabled", "false");
         builder.ConfigureTestServices(services =>
         {
             TestAuth.Register(services);
