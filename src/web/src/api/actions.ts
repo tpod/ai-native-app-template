@@ -1,4 +1,5 @@
-import { api } from './client'
+import { isBackground } from '@/lib/background'
+import { api, backgroundHeaders } from './client'
 import type { paths } from './schema'
 import { redirectToSignIn } from './session'
 
@@ -54,11 +55,14 @@ export type QueryResult<N extends QueryName> = JsonOk<PostOp<`/api/queries/${N}`
 // the exported signatures above are what callers see.
 type RawPost = (
   path: string,
-  init: { body: unknown },
+  init: { body: unknown; headers?: Record<string, string> },
 ) => Promise<{ data?: unknown; error?: unknown; response: Response }>
 
 async function post<T>(path: string, body: unknown): Promise<Result<T>> {
-  const { data, error, response } = await (api.POST as unknown as RawPost)(path, { body })
+  const { data, error, response } = await (api.POST as unknown as RawPost)(path, {
+    body,
+    headers: isBackground() ? backgroundHeaders : undefined,
+  })
   if (response.ok) return { data: data as T }
   if (isProblem(error)) {
     // The session ended while the app was open.

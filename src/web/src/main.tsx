@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import './index.css'
 import App from './App.tsx'
+import { LiveUpdates } from '@/components/live-updates'
 import { RequirePermission } from '@/components/require-permission'
 import { SessionGate } from '@/components/session-gate'
 import { Toaster } from '@/components/ui/sonner'
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <SessionGate>
+          <LiveUpdates />
           {/* No transitions: an input whose value lives in the URL must update at once, or the caret jumps. */}
           <BrowserRouter useTransitions={false}>
             <Routes>

@@ -68,9 +68,10 @@ web() {
     exit 1
   fi
 
-  echo "==> web typecheck, lint, build"
+  echo "==> web typecheck, lint, test, build"
   npm run typecheck
   npm run lint
+  npm run test
   npm run build
 }
 
