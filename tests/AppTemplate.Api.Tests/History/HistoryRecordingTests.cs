@@ -20,7 +20,10 @@ public sealed class HistoryRecordingTests : ApiTestBase
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     protected override void ConfigureServices(IServiceCollection services)
-        => services.Configure<ActionRegistryOptions>(o => o.Types.AddRange(SilentNoteFixtures.Types));
+    {
+        services.Configure<ActionRegistryOptions>(o => o.Types.AddRange(SilentNoteFixtures.Types));
+        GroupedNoteFixture.Register(services);
+    }
 
     [Fact]
     public async Task Execute_CreateNote_WritesOneRowWithEveryColumn()
@@ -150,6 +153,63 @@ public sealed class HistoryRecordingTests : ApiTestBase
         var row = (await Rows()).ShouldHaveSingleItem();
         row.Channel.ShouldBe("mcp");
         row.UserId.ShouldBe(Factory.AdminId);
+    }
+
+    [Fact]
+    public async Task Execute_UngroupedRoot_WritesNullGroups()
+    {
+        await CreateNote("hello");
+
+        GroupsOf((await Rows()).ShouldHaveSingleItem()).ShouldBe((null, null));
+    }
+
+    [Fact]
+    public async Task Execute_CreateGrouped_WritesGroupOnly()
+    {
+        await CreateGroupedNote("team:a");
+
+        GroupsOf((await Rows()).ShouldHaveSingleItem()).ShouldBe(("team:a", null));
+    }
+
+    [Fact]
+    public async Task Execute_EditGrouped_WritesGroupOnly()
+    {
+        var id = await CreateGroupedNote("team:a");
+
+        (await PreviewAndExecute("fixture_edit_grouped_note", new { noteId = id, text = "x" })).execute.ShouldSucceed();
+
+        GroupsOf((await Rows())[^1]).ShouldBe(("team:a", null));
+    }
+
+    [Fact]
+    public async Task Execute_MoveGrouped_WritesBothGroups()
+    {
+        var id = await CreateGroupedNote("team:a");
+
+        (await PreviewAndExecute("fixture_move_grouped_note", new { noteId = id, group = "team:b" })).execute.ShouldSucceed();
+
+        GroupsOf((await Rows())[^1]).ShouldBe(("team:b", "team:a"));
+    }
+
+    [Fact]
+    public async Task Execute_DeleteGrouped_KeepsGroup()
+    {
+        var id = await CreateGroupedNote("team:a");
+
+        (await PreviewAndExecute("fixture_delete_grouped_note", new { noteId = id })).execute.ShouldSucceed();
+
+        var row = (await Rows())[^1];
+        row.EventType.ShouldBe("grouped_note.deleted");
+        GroupsOf(row).ShouldBe(("team:a", null));
+    }
+
+    private static (string? Group, string? Previous) GroupsOf(HistoryEntry row) => (row.AccessGroup, row.PreviousAccessGroup);
+
+    private async Task<string> CreateGroupedNote(string group)
+    {
+        var (p, e) = await PreviewAndExecute("fixture_create_grouped_note", new { text = "hello", group });
+        e.ShouldSucceed();
+        return IdFromChanges(p, "GroupedNote");
     }
 
     private async Task<List<HistoryEntry>> Rows()

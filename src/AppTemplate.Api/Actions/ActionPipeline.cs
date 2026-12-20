@@ -301,7 +301,7 @@ public sealed partial class ActionPipeline(
         {
             var occurredAt = time.GetUtcNow();
             var executionId = Guid.CreateVersion7();
-            var historyRows = HistoryRows(action, events, caller, reason, occurredAt, executionId).ToList();
+            var historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Rule.Statement, f.Message, occurredAt)));
 
@@ -623,12 +623,13 @@ public sealed partial class ActionPipeline(
 
     /// <summary>One history row per raised event, all sharing the execute's time and execution id.</summary>
     private IEnumerable<HistoryEntry> HistoryRows(
-        ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
+        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
     {
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
         {
             var name = EventNames.Of(raised.Event.GetType());
+            var (group, previousGroup) = AccessGroupsOf(db, raised.Root);
             yield return new HistoryEntry(
                 raised.AggregateType,
                 raised.AggregateId,
@@ -643,8 +644,24 @@ public sealed partial class ActionPipeline(
                 caller.Client,
                 caller.User?.UserId.Value,
                 reason,
-                traceId);
+                traceId,
+                group,
+                previousGroup);
         }
+    }
+
+    /// <summary>The root's access group, and the one it had before when this execute moves it.</summary>
+    private static (string? Group, string? Previous) AccessGroupsOf(AppDbContext db, IAggregateRoot root)
+    {
+        if (root is not IAccessGrouped grouped)
+        {
+            return (null, null);
+        }
+
+        var entry = db.Entry(grouped);
+        var group = entry.Property(e => e.AccessGroup);
+        var moved = entry.State != EntityState.Added && group.OriginalValue != group.CurrentValue;
+        return (group.CurrentValue.Value, moved ? group.OriginalValue.Value : null);
     }
 
     /// <summary>

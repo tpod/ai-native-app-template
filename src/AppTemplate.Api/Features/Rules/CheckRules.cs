@@ -43,11 +43,16 @@ public sealed record CheckRulesResult(DateTimeOffset CheckedAt, IReadOnlyList<Ac
     Permission = "rules.read")]
 public sealed class CheckRules(ActionRegistry registry, IServiceProvider services) : IQuery<CheckRulesInput, CheckRulesResult>
 {
-    public async Task<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, RuleSubjectNotFound>> Run(CheckRulesInput input, ActionContext ctx)
+    public async Task<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, AuthRecordForbidden, RuleSubjectNotFound>> Run(CheckRulesInput input, ActionContext ctx)
     {
         if (!AggregateTypes.FindReadable(ctx, input.AggregateType).TryPickT0(out var type, out var error))
         {
-            return error.Match<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, RuleSubjectNotFound>>(unknown => unknown, forbidden => forbidden);
+            return error.Match<OneOf<CheckRulesResult, UnknownAggregateType, AuthForbidden, AuthRecordForbidden, RuleSubjectNotFound>>(unknown => unknown, forbidden => forbidden);
+        }
+
+        if (await AggregateTypes.FindForbidden(ctx, type, input.AggregateId.ToString("D")) is { } recordForbidden)
+        {
+            return recordForbidden;
         }
 
         List<ActionRulesDto> actions = [];

@@ -33,7 +33,9 @@ public sealed class HistoryEntry
         string? client,
         Guid? userId,
         string? reason,
-        string? traceId)
+        string? traceId,
+        string? accessGroup,
+        string? previousAccessGroup)
     {
         AggregateType = aggregateType;
         AggregateId = aggregateId;
@@ -49,6 +51,8 @@ public sealed class HistoryEntry
         UserId = userId;
         Reason = reason;
         TraceId = traceId;
+        AccessGroup = accessGroup;
+        PreviousAccessGroup = previousAccessGroup;
     }
 
     /// <summary>Store-generated and monotonic: the global order of history. Agents cite it as evidence.</summary>
@@ -96,4 +100,10 @@ public sealed class HistoryEntry
 
     /// <summary>Trace id of the execute span; null when no trace was recorded.</summary>
     public string? TraceId { get; init; }
+
+    /// <summary>The root's access group after the execute. Null when the root has none.</summary>
+    public string? AccessGroup { get; init; }
+
+    /// <summary>The group the root had before the execute, only when the execute changed it.</summary>
+    public string? PreviousAccessGroup { get; init; }
 }

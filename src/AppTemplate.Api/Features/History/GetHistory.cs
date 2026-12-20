@@ -51,17 +51,22 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
 
-    public async Task<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden>> Run(GetHistoryInput input, ActionContext ctx)
+    public async Task<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden, AuthRecordForbidden>> Run(GetHistoryInput input, ActionContext ctx)
     {
         if (!AggregateTypes.FindReadable(ctx, input.AggregateType).TryPickT0(out var aggregate, out var error))
         {
-            return error.Match<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden>>(unknown => unknown, forbidden => forbidden);
+            return error.Match<OneOf<IReadOnlyList<HistoryEntryDto>, UnknownAggregateType, AuthForbidden, AuthRecordForbidden>>(unknown => unknown, forbidden => forbidden);
         }
 
         var type = aggregate.Name;
 
         // The change set writes Guid keys as lowercase "D"; accept any format an agent may have copied.
         var id = Guid.TryParse(input.AggregateId, out var guid) ? guid.ToString("D") : input.AggregateId;
+        if (await AggregateTypes.FindForbidden(ctx, aggregate, id) is { } recordForbidden)
+        {
+            return recordForbidden;
+        }
+
         var afterId = input.AfterId ?? 0;
         var beforeId = input.BeforeId ?? long.MaxValue;
 
