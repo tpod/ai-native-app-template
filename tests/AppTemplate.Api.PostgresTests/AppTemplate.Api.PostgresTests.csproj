@@ -12,6 +12,7 @@
 
   <!-- The test sign-in is the same in both suites. -->
   <ItemGroup>
+    <Compile Include="..\AppTemplate.Api.Tests\Infrastructure\ChangeStreamClient.cs" Link="Infrastructure\ChangeStreamClient.cs" />
     <Compile Include="..\AppTemplate.Api.Tests\Infrastructure\TestAuth.cs" Link="Infrastructure\TestAuth.cs" />
     <Compile Include="..\AppTemplate.Api.Tests\Infrastructure\TestUsers.cs" Link="Infrastructure\TestUsers.cs" />
   </ItemGroup>

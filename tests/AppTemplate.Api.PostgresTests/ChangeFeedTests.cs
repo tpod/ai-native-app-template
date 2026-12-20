@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,7 +48,29 @@ public sealed class ChangeFeedTests(PostgresContainerFixture postgres) : Postgre
         late.Id.ShouldBeLessThan(registeredRow.Id);
     }
 
-    private Task Poll() => Services.GetRequiredService<ChangeFeedPoller>().PollOnceAsync(Ct);
+    [Fact]
+    public async Task Change_OnOneHost_ReachesStreamsOnBoth()
+    {
+        var second = CreateSecondHost();
+        await Poll();
+        await Poll(second);
+        await using var here = await ChangeStreamClient.OpenAsync(Host, AdminId);
+        await using var there = await ChangeStreamClient.OpenAsync(second, AdminId);
+        (await here.NextAsync()).EventType.ShouldBe("hello");
+        (await there.NextAsync()).EventType.ShouldBe("hello");
+
+        await PreviewAndExecute("register_user", new { name = "Alice", issuer = "idp", subject = "alice-1" });
+        await Poll();
+        await Poll(second);
+
+        var hint = await here.NextChangeAsync();
+        hint.EventType.ShouldBe("changes");
+        hint.Data.ShouldContain("\"type\":\"User\"");
+        (await there.NextChangeAsync()).Data.ShouldBe(hint.Data);
+    }
+
+    private Task Poll(PostgresApiFactory? host = null)
+        => (host ?? Host).Services.GetRequiredService<ChangeFeedPoller>().PollOnceAsync(Ct);
 
     private static HistoryEntry LateEntry() => new(
         aggregateType: "User",

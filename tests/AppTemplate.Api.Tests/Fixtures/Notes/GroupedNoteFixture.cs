@@ -53,13 +53,23 @@ public sealed class TestAccessGroups : IAccessGroups
     /// <summary>While set, loading this user's groups fails, as when the database is down.</summary>
     public Guid? FailFor { get; set; }
 
+    /// <summary>Runs before anyone's groups are read, to make something happen at exactly that moment.</summary>
+    public Func<Task>? OnLoad { get; set; }
+
     public void Set(Guid userId, params string[] groups)
         => _groups[userId] = groups.Select(g => AccessGroup.Create(g).AsT0).ToHashSet();
 
-    public Task<IReadOnlySet<AccessGroup>> LoadAsync(AppDbContext db, CurrentUser user, CancellationToken ct)
-        => user.Id.Value == FailFor
+    public async Task<IReadOnlySet<AccessGroup>> LoadAsync(AppDbContext db, CurrentUser user, CancellationToken ct)
+    {
+        if (OnLoad is { } onLoad)
+        {
+            await onLoad();
+        }
+
+        return user.Id.Value == FailFor
             ? throw new InvalidOperationException("The groups cannot be read.")
-            : Task.FromResult(_groups.GetValueOrDefault(user.Id.Value, new HashSet<AccessGroup>()));
+            : _groups.GetValueOrDefault(user.Id.Value, new HashSet<AccessGroup>());
+    }
 }
 
 public sealed class GroupedNoteModelContributor : IModelContributor

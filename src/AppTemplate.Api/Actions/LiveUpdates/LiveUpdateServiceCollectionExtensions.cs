@@ -13,6 +13,7 @@ internal static class LiveUpdateServiceCollectionExtensions
         services.TryAddSingleton<LiveUpdateMetrics>();
         services.TryAddSingleton<ChangeHub>();
         services.TryAddSingleton<ChangeFeedPoller>();
+        services.TryAddSingleton<ChangeStream>();
         services.AddHostedService<ChangeFeedWorker>();
         return services;
     }

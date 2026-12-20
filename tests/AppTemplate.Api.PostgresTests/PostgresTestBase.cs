@@ -18,7 +18,7 @@ namespace AppTemplate.Api.PostgresTests;
 public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsyncLifetime
 {
     private string _connectionString = null!;
-    private PostgresApiFactory _factory = null!;
+    private readonly List<PostgresApiFactory> _moreHosts = [];
 
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -28,13 +28,15 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
     protected Guid AdminId { get; private set; }
 
     /// <summary>The app's services, for resolving outbox internals.</summary>
-    protected IServiceProvider Services => _factory.Services;
+    protected IServiceProvider Services => Host.Services;
+
+    protected PostgresApiFactory Host { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
     {
         _connectionString = await postgres.CreateDatabaseAsync();
-        _factory = new PostgresApiFactory(_connectionString, ConfigureServices);
-        Client = _factory.CreateClient();
+        Host = new PostgresApiFactory(_connectionString, ConfigureServices);
+        Client = Host.CreateClient();
         await using var db = NewContext();
         AdminId = TestUsers.Insert(db, TestUsers.AdminName, Role.Admin);
         TestAuth.SignIn(Client, AdminId);
@@ -45,13 +47,26 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
     {
     }
 
+    /// <summary>Another instance of the app on the same database, as behind a load balancer.</summary>
+    protected PostgresApiFactory CreateSecondHost()
+    {
+        var host = new PostgresApiFactory(_connectionString, ConfigureServices);
+        _moreHosts.Add(host);
+        return host;
+    }
+
     /// <summary>Delivers every claimable outbox row now; the background worker is off in these tests.</summary>
     protected Task<int> DrainOutboxAsync() => Services.GetRequiredService<OutboxProcessor>().DrainAsync(Ct);
 
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await _factory.DisposeAsync();
+        foreach (var host in _moreHosts)
+        {
+            await host.DisposeAsync();
+        }
+
+        await Host.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 
