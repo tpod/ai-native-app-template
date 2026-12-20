@@ -92,6 +92,7 @@ Skill map:
 | Discover or model a domain before building it (EventStorming) | `skill:event-storming` |
 | New action or query | `skill:add-action` |
 | New aggregate root | `skill:add-aggregate` |
+| Users may see only some records of a type (teams, customers) | `skill:add-access-groups` |
 | Value objects, domain errors, events | `skill:domain-modeling` |
 | Business rules with a source | `skill:add-business-rule` |
 | EF mapping, migrations | `skill:ef-core` |

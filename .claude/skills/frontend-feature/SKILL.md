@@ -157,6 +157,8 @@ const canWrite = useCan()('projects.write')
 
 In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed button ends in `auth.forbidden`. `<HistoryButton>` hides itself. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
 
+When the records of a type belong to access groups, the page also needs a group picker, a filter and an empty state: see the web app step of `skill:add-access-groups`.
+
 ## 7. Components and styling
 
 - Check what is installed in `src/web/src/components/ui/` first. Add a missing component with `npx shadcn@latest add <component>`, run from `src/web`. Never edit files in `src/web/src/components/ui/`; compose on top in `src/web/src/components/`.

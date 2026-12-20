@@ -19,12 +19,7 @@ Replace `<Aggregate>` with the singular PascalCase name (`Invoice`), `<Aggregate
 
 Put `[ReadPermission("<area>.read")]` on the root. `get_history` and `check_rules` work on every aggregate, so they ask for this permission as well as their own. `AggregateRoots_AllDeclareWellFormedReadPermission` fails without it.
 
-**Who may see a record?** Ask the user. Usually everyone with `<area>.read` sees every record, and nothing more is needed. When users may see only some records, such as those of their own team:
-
-1. The root implements `IAccessGrouped`. Set its `AccessGroup` in `Create`, and change it only in a method that moves the record and raises an event (`project.moved`). EF maps the column by convention.
-2. The app has one `IAccessGroups`, registered as a singleton with `services.AddSingleton<IAccessGroups, …>()`. If it is the first grouped aggregate, write it: `LoadAsync` returns the caller's groups with one small query, and `ChangedBy` names the aggregate type that holds the memberships (`Team`). Without it, only administrators see the records.
-3. Every query over the type filters with `.VisibleTo(ctx)`, and the actions that create or move a record check that the caller is in the target group (`skill:add-action`). Decide with the user whether a unique name is unique within its group or everywhere; everywhere tells users that a hidden record exists.
-4. Making an existing type grouped needs a migration that gives the old rows a group. Their history stays readable for administrators only, until the next change of each record.
+**Who may see a record?** Ask the user. Usually everyone with `<area>.read` sees every record, and nothing more is needed. When users may see only some records, such as those of their own team, follow `skill:add-access-groups` beside this skill: it changes the root, the queries, the create action and the page.
 
 The Domain project references only OneOf. Do not add packages to it.
 
