@@ -26,7 +26,7 @@ window.addEventListener('pageshow', (event) => {
 /** Leaves for the sign-in page, which returns here. Several calls can fail at once, so only the first one navigates. */
 export function redirectToSignIn() {
   if (leaving) return
-  const here = window.location.pathname + window.location.search
+  const here = window.location.pathname + window.location.search + window.location.hash
   leaveTo(`/api/auth/sign-in?returnUrl=${encodeURIComponent(here)}`)
 }
 
