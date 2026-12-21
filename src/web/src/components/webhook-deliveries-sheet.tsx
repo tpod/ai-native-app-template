@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { DialogControl } from '@/hooks/use-action-preview'
 import { focusOnClose } from '@/lib/focus'
-import { relativeTime } from '@/lib/relative-time'
+import { RelativeTime } from '@/components/relative-time'
 
 type Delivery = QueryResult<'list_outbox_deliveries'>[number]
 
@@ -69,8 +69,18 @@ function DeliveryItem({ delivery: d, now }: { delivery: Delivery; now: number })
       </div>
       <p className="text-xs text-muted-foreground">
         id {d.id} · {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
-        {d.completedAt && ` · delivered ${relativeTime(d.completedAt, now)}`}
-        {retrying && ` · next attempt ${relativeTime(d.nextAttemptAt, now)}`}
+        {d.completedAt && (
+          <>
+            {' · delivered '}
+            <RelativeTime iso={d.completedAt} now={now} />
+          </>
+        )}
+        {retrying && (
+          <>
+            {' · next attempt '}
+            <RelativeTime iso={d.nextAttemptAt} now={now} />
+          </>
+        )}
       </p>
       {d.lastError && <p className="text-sm break-words text-destructive">{d.lastError}</p>}
     </li>

@@ -85,6 +85,19 @@ test('remembers a hidden column, and never hides the first one', async ({ page, 
   await expect(page.getByRole('columnheader', { name: 'Events' })).toHaveCount(0)
 })
 
+test('shows the whole value of a shortened cell when it gets focus', async ({ page, api }) => {
+  const url = `https://hooks.example.com/${'a'.repeat(120)}`
+  api.onQuery('list_webhook_subscriptions', [{ id: people[0].id, url, events: ['*'], createdAt: '2026-01-02T03:04:05Z' }])
+  await page.goto('/admin/webhooks')
+
+  await page.getByRole('cell', { name: url, exact: true }).getByText(url).focus()
+  await expect(page.getByRole('tooltip', { name: url })).toBeVisible()
+  await page.getByRole('cell').getByText(/ago$/).focus()
+
+  const exact = await page.evaluate(() => new Date('2026-01-02T03:04:05Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }))
+  await expect(page.getByRole('tooltip', { name: exact })).toBeVisible()
+})
+
 test('works with the keyboard', async ({ page, api }) => {
   await openUsers(page, api)
   const role = page.getByRole('button', { name: 'Role' })

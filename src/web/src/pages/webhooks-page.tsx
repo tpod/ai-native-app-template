@@ -11,13 +11,13 @@ import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { RelativeTime } from '@/components/relative-time'
+import { TruncatedText } from '@/components/truncated-text'
 import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
 import { WebhookDeliveriesSheet } from '@/components/webhook-deliveries-sheet'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
-import { relativeTime } from '@/lib/relative-time'
 import { useCan } from '@/lib/session-context'
 
 type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
@@ -26,16 +26,7 @@ const columns: DataTableColumn<Webhook>[] = [
   {
     accessorKey: 'url',
     header: 'URL',
-    cell: ({ row }) => (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="block max-w-64 truncate" tabIndex={0}>
-            {row.original.url}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent className="break-all">{row.original.url}</TooltipContent>
-      </Tooltip>
-    ),
+    cell: ({ row }) => <TruncatedText>{row.original.url}</TruncatedText>,
   },
   {
     accessorKey: 'events',
@@ -54,7 +45,7 @@ const columns: DataTableColumn<Webhook>[] = [
         </div>
       ),
   },
-  { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => relativeTime(row.original.createdAt) },
+  { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => <RelativeTime iso={row.original.createdAt} /> },
   {
     id: 'actions',
     header: '',
