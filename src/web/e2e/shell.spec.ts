@@ -22,6 +22,7 @@ test('shows the page for the address', async ({ page }) => {
 test('shows a change by another user without a reload', async ({ page, api }) => {
   await page.goto('/admin/users')
   await expect(page.getByText('No users yet.')).toBeVisible()
+  await api.connected()
 
   api.onQuery('list_users', [{ id: bobId, name: 'bob', roles: [] }])
   await page.waitForTimeout(500)

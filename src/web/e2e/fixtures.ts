@@ -10,6 +10,8 @@ export type MockApi = {
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(name: N, result: QueryResult<N>): void
+  /** Waits until the page follows the change stream. It refetches once then, so replace an answer only after this. */
+  connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
   change(type: string, id: string): Promise<void>
 }
@@ -47,7 +49,9 @@ function mockStream(userId: () => string) {
 
   return {
     answer: (route: Route) => (deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })),
-    send: (event: string, data: unknown) =>
+    // React's strict mode opens the stream twice. A third request is a reconnect, so the page has handled a `hello`.
+    connected: () => expect.poll(() => position).toBeGreaterThanOrEqual(3),
+    send:(event: string, data: unknown) =>
       new Promise<void>((resolve) => {
         deliver = async (route) => {
           deliver = undefined
@@ -88,6 +92,7 @@ export const test = base.extend<{ api: MockApi }>({
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
         onQuery: (name, result) => results.set(name, result),
+        connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
       })
 

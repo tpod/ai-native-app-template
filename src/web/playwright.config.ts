@@ -9,6 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Enough for a suite of this size, and a browser per core would not fit in a small machine's memory.
   workers: 2,
+  // The first page waits for Vite to prepare every module, which takes longer than the default 5 s on a busy machine.
+  expect: { timeout: 15_000 },
   reporter: 'list',
   use: { baseURL: url, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
