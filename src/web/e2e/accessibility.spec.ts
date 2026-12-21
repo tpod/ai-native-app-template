@@ -44,6 +44,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await check(page, '/admin/webhooks', 'https://hooks.example.com/orders')
     })
 
+    test('an address without a page', async ({ page }) => {
+      await check(page, '/no/such/page', 'There is no page at this address.')
+    })
+
     test('rules', async ({ page, api }) => {
       api.onQuery('list_rules', [
         {
