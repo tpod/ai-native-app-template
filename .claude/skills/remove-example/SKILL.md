@@ -40,7 +40,8 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
-| Routes and the header's Projects link | `src/web/src/main.tsx`, `src/web/src/App.tsx` | edit (step 8) |
+| Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay |
+| Routes and the sidebar's Projects link | `src/web/src/main.tsx`, `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
 
 No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`), `src/AppTemplate.Api/Program.cs`, `src/AppTemplate.AppHost/AppHost.cs`, or the framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`), which use the Notes fixture. `tests/AppTemplate.Api.Tests/Http/SpaFallbackTests.cs` and `tests/AppTemplate.Api.Tests/Domain/AppErrorTests.cs` contain the strings `/projects/123` and `project_name.empty` as plain test data; leave them.
@@ -50,7 +51,7 @@ No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`)
 ```bash
 git rm -r -q src/AppTemplate.Domain/Projects src/AppTemplate.Api/Features/Projects src/AppTemplate.Api/Data/ProjectConfiguration.cs
 git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs
-git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx
+git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/e2e/projects.spec.ts
 git rm -r -q src/AppTemplate.Api/Data/Migrations
 git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs
 ```
@@ -138,16 +139,12 @@ cd src/web && npm run gen:api
 **8a. Create `home-page.tsx` in `src/web/src/pages/`**:
 
 ```tsx
+import { PageHeader } from '@/components/page-header'
 import { usePageTitle } from '@/hooks/use-page-title'
 
 export default function HomePage() {
   usePageTitle('Home')
-  return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold">Home</h1>
-      <p className="text-muted-foreground">No features yet. Add an aggregate, its actions and a page for them.</p>
-    </div>
-  )
+  return <PageHeader title="Home" description="No features yet. Add an aggregate, its actions and a page for them." />
 }
 ```
 
@@ -161,35 +158,43 @@ import ProjectsPage from '@/pages/projects-page'
 with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 ```tsx
-                <Route
-                  index
-                  element={
-                    <RequirePermission permission="projects.read">
-                      <ProjectsPage />
-                    </RequirePermission>
-                  }
-                />
-                <Route
-                  path="projects/:id"
-                  element={
-                    <RequirePermission permission="projects.read">
-                      <ProjectDetailPage />
-                    </RequirePermission>
-                  }
-                />
+                  <Route
+                    index
+                    element={
+                      <RequirePermission permission="projects.read">
+                        <ProjectsPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="projects/:id"
+                    element={
+                      <RequirePermission permission="projects.read">
+                        <ProjectDetailPage />
+                      </RequirePermission>
+                    }
+                  />
 ```
 
-with `<Route index element={<HomePage />} />`, keeping the 16-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
+with `<Route index element={<HomePage />} />`, keeping the 18-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
 
-**8c. Edit `src/web/src/App.tsx`.** Delete the line `{ to: '/', label: 'Projects', permission: 'projects.read', section: '/projects/' },` from `links`. The app name in the header already links to the home page.
+**8c. Edit `src/web/src/lib/nav.ts`.** Delete the line `{ to: '/', label: 'Projects', icon: FolderIcon, group: 'main', permission: 'projects.read', section: '/projects/' },` from `navItems`, and `FolderIcon` from the import. The app name in the sidebar already links to the home page. Then delete the test `finds the page of a project`, with the comment above it, from `src/web/src/lib/nav.test.ts`.
+
+**8d. Check the home page in both themes.** Every page gets a browser test. Add this test inside the `for (const colorScheme …)` block of `src/web/e2e/accessibility.spec.ts`, next to the others:
+
+```ts
+    test('home', async ({ page }) => {
+      await check(page, '/', 'No features yet.')
+    })
+```
 
 Check the web app:
 
 ```bash
-cd src/web && npm run typecheck && npm run lint
+cd src/web && npm run typecheck && npm run lint && npm run test && npm run test:e2e
 ```
 
-Both must exit 0 with no output beyond the script banners.
+All four must exit 0.
 
 ## 9. Update `AGENTS.md`
 

@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { LoadError, Loading } from '@/components/load-state'
+import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
@@ -17,7 +18,6 @@ type Task = QueryResult<'get_project'>['tasks'][number]
 
 export default function ProjectDetailPage() {
   const { id = '' } = useParams()
-  const listSearch = (useLocation().state as { listSearch?: string } | null)?.listSearch ?? ''
   const { data, error, refetch } = useQuery({
     queryKey: ['project', id],
     queryFn: () => runQuery('get_project', { projectId: id }),
@@ -35,7 +35,7 @@ export default function ProjectDetailPage() {
       {
         accessorKey: 'done',
         header: 'Done',
-        cell: ({ row }) => (row.original.done ? <Badge variant="secondary">done</Badge> : <Badge variant="outline">open</Badge>),
+        cell: ({ row: { original: { done } } }) => <StatusBadge tone={done ? 'success' : 'neutral'}>{done ? 'done' : 'open'}</StatusBadge>,
       },
       {
         id: 'actions',
@@ -70,39 +70,30 @@ export default function ProjectDetailPage() {
   )
 
   if (!data) return error ? <LoadError error={error} onRetry={refetch} /> : <Loading />
-  if ('problem' in data) {
-    return (
-      <div className="space-y-4">
-        <ProblemAlert problem={data.problem} />
-        <Link className="underline" to={`/${listSearch}`}>Back to projects</Link>
-      </div>
-    )
-  }
+  if ('problem' in data) return <ProblemAlert problem={data.problem} />
   const { name, status, tasks } = data.data
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {error && <LoadError error={error} onRetry={refetch} />}
-      <Link className="text-sm text-muted-foreground underline-offset-4 hover:underline" to={`/${listSearch}`}>
-        ← Projects
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold wrap-anywhere">{name}</h1>
-          <HistoryButton aggregateType="Project" aggregateId={id} label={name} />
-          <Badge variant={active ? 'default' : 'secondary'}>{status}</Badge>
-        </div>
-        {canChange && (
-          <PreviewConfirmDialog
-            action="archive_project"
-            input={{ projectId: id }}
-            title="Archive project"
-            done="Project archived"
-            destructive
-            trigger={<Button variant="destructive">Archive</Button>}
-          />
-        )}
-      </div>
+      <PageHeader
+        title={name}
+        actions={
+          canChange && (
+            <PreviewConfirmDialog
+              action="archive_project"
+              input={{ projectId: id }}
+              title="Archive project"
+              done="Project archived"
+              destructive
+              trigger={<Button variant="destructive">Archive</Button>}
+            />
+          )
+        }
+      >
+        <StatusBadge tone={active ? 'success' : 'neutral'}>{status}</StatusBadge>
+        <HistoryButton aggregateType="Project" aggregateId={id} label={name} />
+      </PageHeader>
       {canChange && (
         <>
           <InputActionForm

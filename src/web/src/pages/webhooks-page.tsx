@@ -4,6 +4,7 @@ import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
 import { LoadError, Loading } from '@/components/load-state'
+import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
@@ -95,11 +96,8 @@ export default function WebhooksPage() {
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Webhooks</h1>
-        {can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />}
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Webhooks" actions={can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />} />
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
       {error && <LoadError error={error} onRetry={refetch} />}
       {!data ? (

@@ -45,11 +45,11 @@ jobs:
         run: scripts/verify.sh build
 
       - name: Architecture and API tests
-        run: scripts/verify.sh test
+        run: scripts/verify.sh api
 
       - name: Postgres tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: scripts/verify.sh test-postgres
+        run: scripts/verify.sh db
         env:
           DOCKER_HOST: unix:///var/run/docker.sock # the runner's Docker, instead of Podman
 
@@ -81,3 +81,7 @@ jobs:
       - name: Web checks
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         run: scripts/verify.sh web
+
+      - name: Browser tests
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: scripts/verify.sh e2e

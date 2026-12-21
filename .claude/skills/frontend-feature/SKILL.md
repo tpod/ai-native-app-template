@@ -69,7 +69,13 @@ type Summary = QueryResult<'list_projects'>[number]
 
 const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'status', header: 'Status', cell: ({ row }) => <Badge>{row.original.status}</Badge> },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row: { original: { status } } }) => (
+      <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>
+    ),
+  },
 ]
 
 <DataTable columns={columns} data={data.data} emptyText="No projects yet." />
@@ -143,7 +149,18 @@ In a larger form, pass `onRefused` to the dialog and read the message with `fiel
    />
    ```
 
-3. Add a line to `links` in `src/web/src/App.tsx`, with the same permission, if the page is top-level.
+3. If the page is top-level, add a line to `navItems` in `src/web/src/lib/nav.ts`, with the same permission, a lucide icon and a group. The sidebar and the breadcrumbs read it. A page with record pages below it also sets `section`, such as `/invoices/`: the link then stays marked on those pages, and they get a breadcrumb back to it.
+4. Start the page with `<PageHeader>` (`src/web/src/components/page-header.tsx`). It holds the only `<h1>`; children go beside the title, `actions` at the other end of the row. Show a status with `<StatusBadge>` (`src/web/src/components/status-badge.tsx`). A record page needs no back link.
+
+   ```tsx
+   usePageTitle(invoice?.number ?? 'Invoice') // names the tab and the last breadcrumb
+
+   <PageHeader title={invoice.number} actions={canWrite && <VoidInvoice id={invoice.id} />}>
+     <StatusBadge tone="success">paid</StatusBadge>
+   </PageHeader>
+   ```
+
+5. In a list that filters through the URL, pass the search along on links to a record, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
 
 ### Hide what the user may not do
 
@@ -169,8 +186,26 @@ When the records of a type belong to access groups, the page also needs a group 
 
 ## 8. Verify
 
+Write a browser test for the page in `src/web/e2e/<aggregate>.spec.ts`; `src/web/e2e/projects.spec.ts` is the worked example. Import `test` and `expect` from `src/web/e2e/fixtures.ts`, not from Playwright: that `test` mocks the Api, signs in `alice` as an administrator, and fails on a request without a mock or an error in the console.
+
+```ts
+test('the list is accessible', async ({ page, api }) => {
+  api.onQuery('list_invoices', [{ id, number: 'INV-1', status: 'paid' }])
+
+  await page.goto('/invoices')
+
+  await expect(page.getByRole('link', { name: 'INV-1' })).toBeVisible()
+  await expectAccessible(page)
+})
+```
+
+Run the check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. A violation is a fault in the page: fix it there, and never exclude it from the check.
+
+While you work, from the repository root (the commands above run in `src/web`):
+
 ```bash
-cd src/web && npm run typecheck && npm run lint && npm run test && npm run build
+scripts/verify.sh web       # types, lint, unit tests, build
+scripts/verify.sh e2e       # browser tests
 ```
 
 Then `scripts/verify.sh` must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.
