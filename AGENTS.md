@@ -221,8 +221,8 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 | Task | Command |
 |---|---|
-| Is it green? Run before claiming done | `scripts/verify.sh` (must print `VERIFY OK`) |
-| Is it green, without Postgres (prints `POSTGRES TESTS SKIPPED`) | `VERIFY_POSTGRES=0 scripts/verify.sh` |
+| Is it green? Always the final check | `scripts/verify.sh` (must print `VERIFY OK`) |
+| Quick feedback while you work | `scripts/verify.sh <stage>` (see "Which verify to run") |
 | Run everything (dashboard, Postgres `appdb` on Podman, `api`, Vite `web`) | `dotnet run --project src/AppTemplate.AppHost` |
 | Full test suite (the Postgres project needs `DOCKER_HOST`, see "Databases") | `dotnet test --solution AppTemplate.slnx` |
 | Postgres tests only | `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock dotnet test --project tests/AppTemplate.Api.PostgresTests` |
@@ -232,10 +232,22 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test` and `npm run build` in `src/web`. `scripts/verify.sh <stage>` runs one stage (`build`, `test`, `test-postgres` or `web`) and never prints `VERIFY OK`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test` and `npm run build` in `src/web`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.
+
+### Which verify to run
+
+| Command | Use it while working on |
+|---|---|
+| `scripts/verify.sh build` | Any C# change, as a quick check |
+| `scripts/verify.sh api` | Actions, domain, auth, live updates on the server, `AGENTS.md`, skills |
+| `scripts/verify.sh db` | Migrations, EF mappings, locking, outbox or change feed storage |
+| `scripts/verify.sh web` | Anything in `src/web`, including the live-update client in `src/web/src/lib/` |
+| `scripts/verify.sh` | **Always, as the final check** |
+
+A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it.
 
 ## Observability and debugging
 
@@ -331,7 +343,7 @@ Postgres is the only runtime database: `Program.cs` registers `PostgresAppDbCont
 - Each provider has its own migration set (`Data/Migrations/Postgres`, `Data/Migrations/Sqlite`). Add both with `scripts/add-migration.sh <Name>`; `ProviderModelTests` fails if one is missing or the two models differ.
 - Configurations stay provider-neutral. Case-insensitive text is `.IsCaseInsensitive()`: `citext` on Postgres, `NOCASE` on SQLite (`src/AppTemplate.Api/Data/CaseInsensitiveText.cs`).
 - Tests: almost everything belongs in the fast SQLite suite (`tests/AppTemplate.Api.Tests`). Put a test in `tests/AppTemplate.Api.PostgresTests` only when it checks behaviour that differs by provider: migrations, collations and column types, locking, concurrency. It uses one container per run; the migrations run once into a template database, and each test gets its own database cloned from it (`CREATE DATABASE … TEMPLATE`, `PostgresContainerFixture.CreateDatabaseAsync`). A test of the migrations themselves uses `CreateEmptyDatabaseAsync`.
-- `scripts/verify.sh` runs the Postgres tests by default and fails with the setup command when no container runtime answers. `VERIFY_POSTGRES=0` skips them and prints `POSTGRES TESTS SKIPPED`.
+- `scripts/verify.sh` runs the Postgres tests by default and fails with the setup command when no container runtime answers. `VERIFY_POSTGRES=0` skips them, and the run ends with `VERIFY INCOMPLETE: POSTGRES TESTS SKIPPED` instead of `VERIFY OK`.
 
 **Podman setup, once per machine.** The AppHost (`ASPIRE_CONTAINER_RUNTIME=podman` in its launch profiles) and Testcontainers both use rootless Podman:
 

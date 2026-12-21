@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Single "is it green" command. Without arguments it runs every stage and prints VERIFY OK.
-# With one stage name it runs only that stage; CI uses this to show each stage as its own step
-# (.github/workflows/ci.yml). A new stage goes in the case at the bottom, in "all" and in the workflow.
+# Single "is it green" command. Without arguments it runs every stage and prints VERIFY OK: the final check of any work.
+# With one stage name it runs only that stage, for quick feedback; AGENTS.md says when to use which. CI uses this to show
+# each stage as its own step (.github/workflows/ci.yml). A new stage goes in the case at the bottom, in "all" and in the
+# workflow.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -24,17 +25,18 @@ build() {
 }
 
 # The test stages build what they test (incremental, a few seconds), so one run alone never tests stale binaries.
-run_tests() {
+api() {
   echo "==> dotnet test (sqlite)"
   dotnet test --project tests/AppTemplate.Architecture.Tests "${test_args[@]}"
   dotnet test --project tests/AppTemplate.Api.Tests "${test_args[@]}"
 }
 
 # Postgres tests run by default on a container runtime (rootless Podman here). VERIFY_POSTGRES=0 skips them,
-# loudly: a skip is printed, never silent.
-run_postgres_tests() {
+# loudly: a skip is printed, never silent, and the run does not count as a full verify.
+db() {
   if [ "${VERIFY_POSTGRES:-1}" = "0" ]; then
-    echo "POSTGRES TESTS SKIPPED"
+    skipped="POSTGRES TESTS SKIPPED"
+    echo "$skipped"
     return
   fi
 
@@ -50,14 +52,10 @@ run_postgres_tests() {
   dotnet test --project tests/AppTemplate.Api.PostgresTests "${test_args[@]}"
 }
 
-# Leaves the shell in src/web, so it runs last.
-web() {
+# In a subshell, so that the next stage starts at the repo root again.
+web() (
   cd src/web
-
-  if [ ! -d node_modules ]; then
-    echo "==> npm ci"
-    npm ci
-  fi
+  npm_install
 
   echo "==> client drift check"
   tmp="$(mktemp)"
@@ -73,23 +71,42 @@ web() {
   npm run lint
   npm run test
   npm run build
+)
+
+npm_install() {
+  if [ ! -d node_modules ]; then
+    echo "==> npm ci"
+    npm ci
+  fi
 }
 
+skipped=""
+stage="${1:-all}"
+
 # Call the stages plainly, never with && or || or inside an if: bash would then ignore their failures.
-case "${1:-all}" in
+case "$stage" in
   build) build ;;
-  test) run_tests ;;
-  test-postgres) run_postgres_tests ;;
+  api) api ;;
+  db) db ;;
   web) web ;;
   all)
     build
-    run_tests
-    run_postgres_tests
+    api
+    db
     web
-    echo "VERIFY OK"
     ;;
   *)
-    echo "Unknown stage '$1'. Usage: scripts/verify.sh [build|test|test-postgres|web]" >&2
+    echo "Unknown stage '$stage'. Usage: scripts/verify.sh [build|api|db|web]" >&2
     exit 2
     ;;
 esac
+
+if [ "$stage" != "all" ]; then
+  if [ -z "$skipped" ]; then
+    echo "STAGE OK: $stage. Not a full verify: run scripts/verify.sh before you finish."
+  fi
+elif [ -n "$skipped" ]; then
+  echo "VERIFY INCOMPLETE: $skipped"
+else
+  echo "VERIFY OK"
+fi
