@@ -28,5 +28,12 @@ describe('currentNav', () => {
   it('finds the page of a project', () => {
     expect(currentNav('/')).toMatchObject({ item: { label: 'Projects' }, exact: true })
     expect(currentNav('/projects/1')).toMatchObject({ item: { label: 'Projects' }, exact: false })
+    // The router ignores case, but a section still ends at its slash.
+    expect(currentNav('/PROJECTS/1')).toMatchObject({ item: { label: 'Projects' }, exact: false })
+    expect(currentNav('/projectsX')).toBeUndefined()
+  })
+
+  it('ignores case, as the router does', () => {
+    expect(currentNav('/Admin/Users')).toMatchObject({ item: { label: 'Users' }, exact: true })
   })
 })

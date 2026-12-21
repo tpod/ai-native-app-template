@@ -32,6 +32,8 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
 
 /** The page an address belongs to, and whether it is that page itself or a record below it. */
 export function currentNav(pathname: string): { item: NavItem; exact: boolean } | undefined {
-  const item = navItems.find(({ to, section }) => pathname === to || (section && pathname.startsWith(section)))
-  return item && { item, exact: pathname === item.to }
+  // The router matches paths without regard to case, so this does too.
+  const path = pathname.toLowerCase()
+  const item = navItems.find(({ to, section }) => path === to || (section && path.startsWith(section)))
+  return item && { item, exact: path === item.to }
 }
