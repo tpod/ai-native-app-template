@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { LoadError, Loading } from '@/components/load-state'
+import { PageHeader } from '@/components/page-header'
 import { ProblemAlert } from '@/components/problem-alert'
 import { RuleSources } from '@/components/rule-sources'
 import { Badge } from '@/components/ui/badge'
@@ -90,12 +91,7 @@ export default function RulesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Business rules</h1>
-        <p className="text-sm text-muted-foreground">
-          What the app enforces, and who decided it.
-        </p>
-      </div>
+      <PageHeader title="Business rules" description="What the app enforces, and who decided it." />
       <Label htmlFor="rule-search" className="sr-only">
         Search rules
       </Label>

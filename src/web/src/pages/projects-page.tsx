@@ -5,6 +5,7 @@ import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { LoadError, Loading } from '@/components/load-state'
+import { PageHeader } from '@/components/page-header'
 import { ProblemAlert } from '@/components/problem-alert'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
@@ -60,22 +61,24 @@ export default function ProjectsPage() {
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Projects</h1>
-        {canWrite && (
-          <InputActionForm
-            action="create_project"
-            label="New project"
-            placeholder="Project name"
-            submitLabel="New project"
-            title="Create project"
-            done="Project created"
-            field="name"
-            toInput={(name) => ({ name })}
-          />
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Projects"
+        actions={
+          canWrite && (
+            <InputActionForm
+              action="create_project"
+              label="New project"
+              placeholder="Project name"
+              submitLabel="New project"
+              title="Create project"
+              done="Project created"
+              field="name"
+              toInput={(name) => ({ name })}
+            />
+          )
+        }
+      />
       <div role="group" aria-label="Filter by status" className="flex gap-2">
         {filters.map((f) => (
           <Button

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { PageHeader } from '@/components/page-header'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
 
@@ -9,5 +10,5 @@ export function RequirePermission({ permission, children }: { permission: string
 
 function NoAccess() {
   usePageTitle('No access')
-  return <p className="text-muted-foreground">You do not have access to this page.</p>
+  return <PageHeader title="No access" description="You do not have access to this page." />
 }

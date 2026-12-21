@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
 import { TopBar } from '@/components/top-bar'
 import { Button } from '@/components/ui/button'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { MAIN_ID, focusMain } from '@/lib/focus'
+import { PageTitleContext } from '@/lib/page-title-context'
 import { useSession } from '@/lib/session-context'
 import { sidebarWasOpen } from '@/lib/sidebar-state'
 
@@ -41,6 +42,7 @@ function SkipLink() {
 /** The shell around every page. */
 export default function App() {
   const { user } = useSession()
+  const [pageTitle, setPageTitle] = useState<string>()
   useFocusOnNavigation()
   return (
     <SidebarProvider defaultOpen={sidebarWasOpen(document.cookie)}>
@@ -48,13 +50,15 @@ export default function App() {
       <AppSidebar />
       {/* Not shadcn's SidebarInset: it is a <main> itself, and the top bar does not belong in one. */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        <TopBar pageTitle={pageTitle} />
         <main id={MAIN_ID} tabIndex={-1} className="flex-1 outline-none">
           <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
             {user.roles.length === 0 ? (
               <p className="text-muted-foreground">You have no access yet. Ask an administrator for a role.</p>
             ) : (
-              <Outlet />
+              <PageTitleContext value={setPageTitle}>
+                <Outlet />
+              </PageTitleContext>
             )}
           </div>
         </main>
