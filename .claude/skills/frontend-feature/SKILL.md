@@ -69,7 +69,13 @@ type Summary = QueryResult<'list_projects'>[number]
 
 const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'status', header: 'Status', cell: ({ row }) => <Badge>{row.original.status}</Badge> },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row: { original: { status } } }) => (
+      <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>
+    ),
+  },
 ]
 
 <DataTable columns={columns} data={data.data} emptyText="No projects yet." />
