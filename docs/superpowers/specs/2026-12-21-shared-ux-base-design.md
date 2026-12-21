@@ -1,6 +1,6 @@
 # Shared UX base: design
 
-Date: 2026-12-21. Status: awaiting approval.
+Date: 2026-12-21. Status: approved. Not implemented.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -93,6 +93,15 @@ Rules:
 - History moves into the menu where there is one. The rule "every entity gets a `<HistoryButton>`" becomes "every entity offers its history, in its menu or as a button".
 - An item the user has no permission for is left out. An item the record's state forbids is left out too, as today.
 
+## Create and edit dialogs
+
+- An action that needs input uses one dialog with two steps **(user)**: fill in the form, then review the preview and confirm. Today the form and the preview are two dialogs, one after the other.
+- "Back" returns to the form with everything still filled in. A validation error returns to the form by itself and focuses the field.
+- The preview protocol does not change: the second step is what `PreviewConfirmDialog` shows today, with the same handling of warnings, rules, and stale or expired previews. Both share that code, so there is still one way to change data.
+- An action without input, such as archive, opens at the preview.
+- "Add task" stays inline and opens at the preview.
+- Closing the dialog discards the form. While an action executes, it cannot be closed, as today.
+
 ## Command menu
 
 - `Ctrl/Cmd+K` or the top bar button opens it. It holds actions, pages and projects.
@@ -137,7 +146,7 @@ A role added to the Api must still fail the type check until it has a name.
 Three pull requests, each complete and green:
 
 1. **Shell and theme:** `nav.ts`, sidebar, top bar, user menu, dark mode, tokens, `PageHeader`.
-2. **Lists and states:** list state, toolbar, action menu, `QueryView`, empty states and skeletons, with all pages moved over.
+2. **Lists and states:** list state, toolbar, action menu, two-step dialogs, `QueryView`, empty states and skeletons, with all pages moved over.
 3. **Command menu and motion.**
 
 Each one updates what it changes in `AGENTS.md` ("Frontend rules"), `skill:frontend-feature`, `skill:remove-example` and `skill:add-access-groups`.
@@ -145,7 +154,8 @@ Each one updates what it changes in `AGENTS.md` ("Frontend rules"), `skill:front
 ## Testing
 
 - Vitest covers the logic, kept in `src/web/src/lib/` without React: reading and writing list state in the URL, filtering and counts, which links and commands a set of permissions gives, and which rows changed.
-- There is no DOM test library today, and this work adds none. **(my call)** The interface is checked by hand in the running app: each page in light and dark, at 375 px and at desktop width, with keyboard only, with reduced motion, as administrator, viewer and a user without roles, and with a second user changing data.
+- A small set of browser tests, about ten, covers the core flows **(user)**: filters surviving a reload, keyboard use of menus and dialogs, focus after a dialog closes, going back from the preview with the form intact, the phone layout, and an automatic accessibility check of each page in light and dark. They run in the `web` stage of `scripts/verify.sh` and in CI. The plan chooses the tool. The setup comes with pull request 1, and each pull request adds the tests for its own part.
+- Checked by hand in the running app: the look of each page, reduced motion, a viewer and a user without roles, and a second user changing data.
 - `scripts/verify.sh` prints `VERIFY OK` for each pull request.
 
 ## Left to the builder
