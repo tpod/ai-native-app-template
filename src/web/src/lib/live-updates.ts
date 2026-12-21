@@ -74,7 +74,11 @@ export function startLiveUpdates({
   /** The browser hides why a stream was refused, so the session tells whether another try makes sense. */
   async function reopen() {
     const signedIn = await hasSession().catch(() => true)
-    if (stopped || !signedIn) return
+    if (stopped) return
+    if (!signedIn) {
+      cancelChange()
+      return
+    }
     retryTimer = setTimeout(connect, retryMs)
     retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
   }

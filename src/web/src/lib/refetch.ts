@@ -1,4 +1,5 @@
 import type { Query, QueryClient } from '@tanstack/react-query'
+import type { Session } from '@/api/session'
 
 /** Previews are single-use: a refetch would replace the one the user is looking at. */
 const isData = (query: Query) => query.queryKey[0] !== 'preview'
@@ -30,12 +31,26 @@ export async function refetchData(client: QueryClient) {
 /**
  * Nothing the page holds can be trusted: cancels running requests and refetches what is on screen.
  *
- * @param options.clear also drops what is not on screen, because the user may no longer be allowed to see it.
+ * @param options.clear also drops what the user may no longer be allowed to see: at once what is not on screen, and what
+ * is on screen when it cannot be read again. Dropping that at once would throw away a form someone is typing in.
  */
 export async function startOver(client: QueryClient, { clear }: { clear: boolean }) {
   if (clear) client.removeQueries({ type: 'inactive', predicate: isData })
   await client.cancelQueries({ predicate: isData })
   await client.invalidateQueries({ predicate: isData })
+  if (clear) await client.resetQueries({ type: 'active', predicate: (query) => isRecord(query) && query.state.status === 'error' })
+}
+
+/** Without a session <SessionGate> would take down the whole app, and it only says what to show, not what the Api allows. */
+const isRecord = (query: Query) => isData(query) && query.queryKey[0] !== 'session'
+
+/**
+ * Reads the session again. <SessionGate> sees the answer too, and leads to the sign-in page when it has ended.
+ *
+ * It goes through the query, so that a slow answer never replaces one that was asked for later.
+ */
+export function refreshSession(client: QueryClient, read: () => Promise<Session>): Promise<Session> {
+  return client.fetchQuery({ queryKey: ['session'], queryFn: read })
 }
 
 function settled(client: QueryClient, query: Query) {

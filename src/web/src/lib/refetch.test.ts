@@ -1,6 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { refetchData, startOver } from './refetch'
+import type { Session } from '@/api/session'
+import { refetchData, refreshSession, startOver } from './refetch'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always' } } })
 const stops: (() => void)[] = []
@@ -115,5 +116,80 @@ describe('startOver', () => {
 
     expect(client.getQueryData(['project', 1])).toBe(left)
     expect(onScreen).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    [true, undefined],
+    [false, 'secret'],
+  ])('clear %s: what is on screen and cannot be read again becomes %s', async (clear, left) => {
+    const answer = vi.fn().mockResolvedValueOnce('secret').mockRejectedValue(new Error('down'))
+    show(['project', 1], answer)
+    await vi.waitFor(() => expect(client.getQueryData(['project', 1])).toBe('secret'))
+
+    await startOver(client, { clear })
+
+    expect(client.getQueryData(['project', 1])).toBe(left)
+    expect(client.getQueryState(['project', 1])?.status).toBe('error')
+  })
+
+  it('clear keeps what is on screen until the new answer is there', async () => {
+    const answer = vi.fn().mockResolvedValueOnce('old').mockImplementation(() => after(20, 'new'))
+    show(['project', 1], answer)
+    await vi.waitFor(() => expect(client.getQueryData(['project', 1])).toBe('old'))
+
+    const done = startOver(client, { clear: true })
+    await after(5, '')
+    expect(client.getQueryData(['project', 1])).toBe('old')
+
+    await done
+    expect(client.getQueryData(['project', 1])).toBe('new')
+  })
+
+  it('clear keeps a session that cannot be read again', async () => {
+    const answer = vi.fn().mockResolvedValueOnce('alice').mockRejectedValue(new Error('down'))
+    show(['session'], answer)
+    await vi.waitFor(() => expect(client.getQueryData(['session'])).toBe('alice'))
+
+    await startOver(client, { clear: true })
+
+    expect(client.getQueryData(['session'])).toBe('alice')
+  })
+})
+
+describe('refreshSession', () => {
+  const session = (...permissions: string[]) =>
+    ({ provider: 'Dev', user: { id: '1', name: 'alice', roles: [], permissions } }) as unknown as Session
+
+  it('puts the answer where the page reads it', async () => {
+    client.setQueryData(['session'], session('projects.read'))
+
+    const answer = await refreshSession(client, () => Promise.resolve(session()))
+
+    expect(answer).toEqual(session())
+    expect(client.getQueryData(['session'])).toEqual(session())
+  })
+
+  it('a slow answer does not replace a newer one', async () => {
+    let answerSlow: (value: Session) => void = () => {}
+    const read = vi
+      .fn<() => Promise<Session>>()
+      .mockResolvedValueOnce(session('projects.read'))
+      .mockImplementationOnce(() => new Promise((resolve) => (answerSlow = resolve)))
+      .mockResolvedValue(session())
+    show(['session'], read)
+    await vi.waitFor(() => expect(client.getQueryData(['session'])).toEqual(session('projects.read')))
+
+    const slow = refreshSession(client, read)
+    await client.invalidateQueries({ queryKey: ['session'] })
+    expect(client.getQueryData(['session'])).toEqual(session())
+
+    answerSlow(session('projects.read'))
+    await slow
+
+    expect(client.getQueryData(['session'])).toEqual(session())
+  })
+
+  it('rejects when the session cannot be read', async () => {
+    await expect(refreshSession(client, () => Promise.reject(new Error('down')))).rejects.toThrow('down')
   })
 })

@@ -128,6 +128,16 @@ describe('startLiveUpdates', () => {
     expect(sources).toHaveLength(1)
   })
 
+  it('a closed stream without a session drops a change that was waiting', async () => {
+    hasSession.mockResolvedValue(false)
+    last().send('changes', { changes: [] }, '1')
+
+    await close()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('a closed stream keeps trying while the session cannot be read', async () => {
     hasSession.mockRejectedValue(new Error('The Api is down.'))
 
