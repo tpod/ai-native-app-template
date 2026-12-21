@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Single "is it green" command. Without arguments it runs every stage and prints VERIFY OK: the final check of any work.
 # With one stage name it runs only that stage, for quick feedback; AGENTS.md says when to use which. CI uses this to show
-# each stage as its own step (.github/workflows/ci.yml). A new stage goes in the case at the bottom, in "all" and in the
+# each stage as its own step, .NET and web in separate jobs (.github/workflows/ci.yml). A new stage goes in the case at the bottom, in "all" and in the
 # workflow.
 set -euo pipefail
 
@@ -25,6 +25,11 @@ build() {
 }
 
 # The test stages build what they test (incremental, a few seconds), so one run alone never tests stale binaries.
+# VERIFY_NO_BUILD=1 skips that, for a caller that has just run the build stage: "all" below, and CI.
+if [ "${VERIFY_NO_BUILD:-0}" = "1" ]; then
+  test_args+=(--no-build)
+fi
+
 api() {
   echo "==> dotnet test (sqlite)"
   dotnet test --project tests/AppTemplate.Architecture.Tests "${test_args[@]}"
@@ -90,6 +95,41 @@ npm_install() {
   fi
 }
 
+# Runs the given stages at the same time, prints the output of each when it is done, and fails if any of them failed.
+# Only for stages that write no file another one reads.
+together() {
+  local name failed=()
+  logs="$(mktemp -d)"
+  trap stop_stages EXIT
+  echo "==> $* (at the same time; the output follows per stage)"
+  set -m # a process group per stage, so that stop_stages also reaches the processes a stage started
+  for name in "$@"; do
+    "$name" >"$logs/$name" 2>&1 </dev/null &
+    running[$name]=$!
+  done
+  set +m
+
+  for name in "$@"; do
+    wait "${running[$name]}" || failed+=("$name")
+    unset "running[$name]"
+    cat "$logs/$name"
+  done
+  if [ "${#failed[@]}" -gt 0 ]; then
+    echo "VERIFY FAILED: ${failed[*]}"
+    exit 1
+  fi
+}
+
+# Also runs when the script is interrupted: a stage must not go on in the background.
+stop_stages() {
+  local pid
+  for pid in "${running[@]}"; do
+    kill -- "-$pid" 2>/dev/null || true
+  done
+  rm -r "$logs"
+}
+
+declare -A running=()
 skipped=""
 stage="${1:-all}"
 
@@ -102,10 +142,14 @@ case "$stage" in
   e2e) e2e ;;
   all)
     build
-    api
-    db
-    web
-    e2e
+    test_args+=(--no-build)
+    if [ "${VERIFY_POSTGRES:-1}" = "0" ]; then
+      db # sets "skipped", which a stage in the background cannot
+      together api web
+    else
+      together api db web
+    fi
+    e2e # alone: browsers beside the other stages would not fit in a small machine's memory
     ;;
   *)
     echo "Unknown stage '$stage'. Usage: scripts/verify.sh [build|api|db|web|e2e]" >&2

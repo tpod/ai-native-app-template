@@ -14,8 +14,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Together the jobs run every stage of scripts/verify.sh, which runs them all locally. A failed test stage does not hide
+# the result of the later ones.
 jobs:
-  verify:
+  dotnet:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -32,25 +34,20 @@ jobs:
             Directory.Packages.props
             **/*.csproj
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: src/web/package-lock.json
-
-      # Every stage of scripts/verify.sh, which runs them all locally. A failed test stage does not hide the
-      # result of the later ones.
       - name: Build
         id: build
         run: scripts/verify.sh build
 
       - name: Architecture and API tests
         run: scripts/verify.sh api
+        env:
+          VERIFY_NO_BUILD: 1
 
       - name: Postgres tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: scripts/verify.sh db
         env:
+          VERIFY_NO_BUILD: 1
           DOCKER_HOST: unix:///var/run/docker.sock # the runner's Docker, instead of Podman
 
       # Merges the coverage of every test project, so it runs only when all of them passed. For information only: there
@@ -78,10 +75,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+
       - name: Web checks
-        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         run: scripts/verify.sh web
 
       - name: Browser tests
-        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        if: ${{ !cancelled() }}
         run: scripts/verify.sh e2e
+
+  # The one check that main requires, so its name must stay `verify`. It always runs: GitHub counts a skipped required
+  # check as passed, so without always() a failed job above would not block a merge.
+  verify:
+    needs: [dotnet, web]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        run: test "$DOTNET" = success && test "$WEB" = success
+        env:
+          DOTNET: ${{ needs.dotnet.result }}
+          WEB: ${{ needs.web.result }}
