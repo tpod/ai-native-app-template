@@ -105,7 +105,7 @@ New code lives in `src/AppTemplate.Api/Actions/LiveUpdates/`, with the `History`
 
 `ChangeFeedWorker` is a `BackgroundService`. Every instance runs one, and each tick does this:
 
-1. Read `Id`, `AggregateType`, `AggregateId`, `AggregateVersion`, `AccessGroup` and `PreviousAccessGroup` for rows with `Id > safeId`, ordered by `Id`.
+1. Read `Id`, `AggregateType`, `AggregateId`, `AggregateVersion`, `AccessGroups` and `PreviousAccessGroups` for rows with `Id > safeId`, ordered by `Id`.
 2. Drop rows whose id was already seen, and hand the new ones to `ChangeHub`.
 3. Advance `safeId` to the largest id such that it and every smaller id seen so far were first seen at least `LateCommitWindow` ago. Forget seen ids at or below it.
 
@@ -240,7 +240,7 @@ Both tabs use the same API and database. Session, in-memory cache and, later, th
 - **Origins:** `http://alice.localhost:5173` passes in Development and fails elsewhere; `http://alice.localhost.evil.example` always fails.
 - **Postgres suite:** a row committed after a row with a higher id is still delivered; two application hosts on one database both deliver the same change.
 - **Web:** Vitest is added as a development dependency and runs in the `web` stage of `scripts/verify.sh`. It covers applying hints, the in-flight race, first connection, resubscribing, cached errors, a closed stream and a changed user. The web project has no test runner today. **(my call)**
-- **Architecture:** `AccessGroup` is mapped as required on every grouped aggregate, and no code outside `LiveUpdates` and `ChangeFeedStore` reads the feed.
+- **Architecture:** `AccessGroups` is mapped as required on every grouped aggregate, and no code outside `LiveUpdates` and `ChangeFeedStore` reads the feed.
 - **By hand:** alice and bob signed in side by side in one browser; a change by one appears for the other; signing out one leaves the other signed in.
 
 ## Capacity
