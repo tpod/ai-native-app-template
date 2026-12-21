@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BoxIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import {
@@ -14,19 +15,33 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { UserMenu } from '@/components/user-menu'
+import { recoverFocus } from '@/lib/focus'
 import { currentNav, visibleNav } from '@/lib/nav'
 import { useCan } from '@/lib/session-context'
+
+/** Inside the drawer, so it goes away with it. The toggle is not the drawer's own trigger, so Radix leaves focus nowhere. */
+function ReturnFocusToToggle() {
+  useEffect(
+    () => () => {
+      // Later, when the drawer's elements are gone. After a navigation, focus is on the new page and stays there.
+      setTimeout(() => recoverFocus(document.querySelector<HTMLElement>('[data-sidebar="trigger"]')))
+    },
+    [],
+  )
+  return null
+}
 
 /** The app's navigation, from `src/lib/nav.ts`. It collapses to icons, and on a phone it is a drawer. */
 export function AppSidebar() {
   const { pathname } = useLocation()
-  const { setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const can = useCan()
   const current = currentNav(pathname)
   const close = () => setOpenMobile(false)
 
   return (
     <Sidebar collapsible="icon">
+      {isMobile && <ReturnFocusToToggle />}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

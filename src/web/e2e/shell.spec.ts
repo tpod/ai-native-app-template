@@ -61,6 +61,56 @@ test('shows a user without roles the shell only', async ({ page, api }) => {
   await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible()
 })
 
+test('signs out, also without a role, and starts the app again', async ({ page, api }) => {
+  api.signInAs({ roles: [], permissions: [] })
+  let signedOut = 0
+  await page.route('**/api/auth/sign-out', (route) => {
+    signedOut++
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto('/admin/users')
+  await page.getByRole('button', { name: 'Account: alice' }).click()
+
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+
+  await expect(page).toHaveURL('/')
+  await expect(page.getByText('You have no access yet.')).toBeVisible()
+  expect(signedOut).toBe(1)
+})
+
+test('gives focus back to the toggle when the drawer closes', async ({ page }) => {
+  await page.setViewportSize(phone)
+  await page.goto('/admin/users')
+  await toggle(page).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(toggle(page)).toBeFocused()
+})
+
+test('has a focus ring that stands out in the sidebar', async ({ page }) => {
+  await page.goto('/admin/users')
+  await expect(heading(page, 'Users')).toBeVisible()
+
+  const contrast = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d')!
+    const luminance = (token: string) => {
+      context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token)
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return (luminance('--sidebar') + 0.05) / (luminance('--sidebar-ring') + 0.05)
+  })
+
+  expect(contrast).toBeGreaterThanOrEqual(3)
+})
+
 test('remembers a collapsed sidebar', async ({ page }) => {
   await page.goto('/admin/users')
   await expect(sidebar(page)).toHaveAttribute('data-state', 'expanded')
@@ -114,6 +164,7 @@ test('opens as a drawer on a phone and closes after navigation', async ({ page }
 
   await expect(heading(page, 'Business rules')).toBeVisible()
   await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('main')).toBeFocused()
 })
 
 test('cuts off a long user name', async ({ page, api }) => {

@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/breadcrumb'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { currentNav } from '@/lib/nav'
+import { useCan } from '@/lib/session-context'
 
 /**
  * Above every page: the sidebar toggle and where the user is.
@@ -18,9 +19,10 @@ import { currentNav } from '@/lib/nav'
  */
 export function TopBar({ pageTitle }: { pageTitle?: string }) {
   const { pathname, state } = useLocation()
+  const can = useCan()
   const current = currentNav(pathname)
   const listSearch = (state as { listSearch?: string } | null)?.listSearch ?? ''
-  const list = current && !current.exact ? current.item : undefined
+  const list = current && !current.exact && can(current.item.permission) ? current.item : undefined
   const here = current?.exact ? current.item.label : pageTitle
 
   return (

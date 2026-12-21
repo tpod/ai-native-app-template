@@ -51,7 +51,7 @@ function mockStream(userId: () => string) {
     answer: (route: Route) => (deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })),
     // React's strict mode opens the stream twice. A third request is a reconnect, so the page has handled a `hello`.
     connected: () => expect.poll(() => position).toBeGreaterThanOrEqual(3),
-    send:(event: string, data: unknown) =>
+    send: (event: string, data: unknown) =>
       new Promise<void>((resolve) => {
         deliver = async (route) => {
           deliver = undefined

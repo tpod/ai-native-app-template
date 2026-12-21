@@ -31,6 +31,15 @@ test('leads to the plain list from a pasted link', async ({ page, api }) => {
   await expect(breadcrumb(page).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/')
 })
 
+test('has no breadcrumb to a list the user may not open', async ({ page, api }) => {
+  api.signInAs({ roles: [], permissions: [] })
+
+  await page.goto(`/projects/${id}`)
+
+  await expect(page.getByText('You have no access yet.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Projects' })).toHaveCount(0)
+})
+
 test('drops the record from the breadcrumb on another page', async ({ page, api }) => {
   mockProject(api)
   api.onQuery('list_rules', [])
