@@ -7,6 +7,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
     /// <summary>
     /// A record may have several access groups. History keeps them space-separated in the renamed
     /// columns; a stored single group is already a valid list of one, so rows keep their meaning.
+    /// Down does not convert rows with several groups, because picking one would falsify history. It fails
+    /// on a list longer than 100 characters. The previous version matches a shorter list to no group, so
+    /// only administrators see that history and members may miss its live updates. Nobody gains access.
     /// </summary>
     public partial class HistoryAccessGroupSets : Migration
     {

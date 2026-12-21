@@ -8,6 +8,8 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
     /// A record may have several access groups. History keeps them space-separated in the renamed
     /// columns; a stored single group is already a valid list of one, so rows keep their meaning.
     /// SQLite ignores the length limit, so only the names change.
+    /// Down does not convert rows with several groups, because picking one would falsify history. The
+    /// previous version matches such a list to no group, so only administrators see that history.
     /// </summary>
     public partial class HistoryAccessGroupSets : Migration
     {
