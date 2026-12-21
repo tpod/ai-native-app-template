@@ -263,7 +263,10 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 
 - Add components with `npx shadcn@latest add <component>`, run from `src/web`. Never edit `src/web/src/components/ui/*`; compose on top.
 - Tailwind tokens only. No custom CSS.
-- Wrap each page's route in `<RequirePermission>` (`src/web/src/components/require-permission.tsx`), give its header link the same permission, and show a mutation's button only when `useCan()` (`src/web/src/lib/session-context.ts`) allows it. This only hides what would fail; the Api decides.
+- Wrap each page's route in `<RequirePermission>` (`src/web/src/components/require-permission.tsx`), and show a mutation's button only when `useCan()` (`src/web/src/lib/session-context.ts`) allows it. This only hides what would fail; the Api decides.
+- A top-level page gets a line in `navItems` (`src/web/src/lib/nav.ts`), with the same permission as its route. The sidebar and the breadcrumbs read it.
+- Every page starts with `<PageHeader>` (`src/web/src/components/page-header.tsx`), its only `<h1>`. A status is a `<StatusBadge>` (`src/web/src/components/status-badge.tsx`), which never relies on colour alone.
+- Every page gets a browser test in `src/web/e2e/`. The Api is mocked there: `api.onQuery('list_x', rows)` from `src/web/e2e/fixtures.ts`, and a request without a mock fails the test. Check the page with `expectAccessible(page)` in the light and the dark theme.
 - Lists use `<DataTable>` (`src/web/src/components/data-table.tsx`). Every mutation goes through `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`); errors render with `<ProblemAlert>`, and a query that got no answer with `<LoadError>` (`src/web/src/components/load-state.tsx`).
 - Pages update by themselves: `<LiveUpdates>` refetches every active query when something changes. Don't add a `refetchInterval` for data that raises domain events.
 - Every page calls `usePageTitle`. Filters and searches live in the URL. A button that repeats per row gets an `aria-label` naming its row.

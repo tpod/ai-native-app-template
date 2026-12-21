@@ -1,6 +1,6 @@
 # Shared UX base: design
 
-Date: 2026-12-21. Status: approved. Not implemented.
+Date: 2026-12-21. Status: approved. Part 1 is implemented; parts 2 and 3 are not.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
