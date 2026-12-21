@@ -166,6 +166,8 @@ Meters for open streams, hints sent, replays, resets and feed lag (time between 
 
 ## Phase 2: in-memory cache
 
+Replaced by `2026-12-21-client-cache-design.md`. The text below is the first version.
+
 ### Query keys
 
 Every cached query is defined once in `src/web/src/api/queries.ts`, with a key that starts with the aggregate type:
