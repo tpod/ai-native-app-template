@@ -44,10 +44,11 @@ app.MapLiveUpdates();
 app.MapAppOpenApi();
 app.MapAppMcp("/mcp");
 
-app.MapFallback("/api/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx))
-    .AllowAnonymous();
-app.MapFallback("/mcp/{**path}", (HttpContext ctx) => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx))
-    .AllowAnonymous();
+// A RequestDelegate, not a lambda that returns IResult: the request delegate generator (see the project file) drops the
+// pattern of a MapFallback that takes any other delegate, so both would catch every path.
+RequestDelegate notFound = ctx => AppErrorProblemDetails.ToResult(new RequestNotFound(ctx.Request.Path.Value ?? "/"), ctx).ExecuteAsync(ctx);
+app.MapFallback("/api/{**path}", notFound).AllowAnonymous();
+app.MapFallback("/mcp/{**path}", notFound).AllowAnonymous();
 
 // Registered last so it only catches paths the /api and /mcp fallbacks above do not claim.
 app.MapFallbackToFile("index.html");
