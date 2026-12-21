@@ -145,6 +145,19 @@ describe('startOver', () => {
     expect(client.getQueryData(['project', 1])).toBe('new')
   })
 
+  it('clear drops what cannot be read again without waiting for a slower request', async () => {
+    const slow = vi.fn().mockResolvedValueOnce('alice').mockImplementation(() => new Promise(() => {}))
+    const answer = vi.fn().mockResolvedValueOnce('secret').mockRejectedValue(new Error('down'))
+    show(['session'], slow)
+    show(['project', 1], answer)
+    await vi.waitFor(() => expect(client.getQueryData(['project', 1])).toBe('secret'))
+
+    void startOver(client, { clear: true })
+
+    await vi.waitFor(() => expect(client.getQueryData(['project', 1])).toBeUndefined())
+    expect(client.isFetching({ queryKey: ['session'] })).toBe(1)
+  })
+
   it('clear keeps a session that cannot be read again', async () => {
     const answer = vi.fn().mockResolvedValueOnce('alice').mockRejectedValue(new Error('down'))
     show(['session'], answer)

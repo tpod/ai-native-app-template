@@ -37,8 +37,14 @@ export async function refetchData(client: QueryClient) {
 export async function startOver(client: QueryClient, { clear }: { clear: boolean }) {
   if (clear) client.removeQueries({ type: 'inactive', predicate: isData })
   await client.cancelQueries({ predicate: isData })
-  await client.invalidateQueries({ predicate: isData })
-  if (clear) await client.resetQueries({ type: 'active', predicate: (query) => isRecord(query) && query.state.status === 'error' })
+  // One by one, so that a request that hangs does not keep another one's old data on screen.
+  await Promise.all(
+    client.getQueryCache().findAll({ predicate: isData }).map(async (query) => {
+      const only = { queryKey: query.queryKey, exact: true }
+      await client.invalidateQueries(only)
+      if (clear && isRecord(query) && query.state.status === 'error') await client.resetQueries(only)
+    }),
+  )
 }
 
 /** Without a session <SessionGate> would take down the whole app, and it only says what to show, not what the Api allows. */
