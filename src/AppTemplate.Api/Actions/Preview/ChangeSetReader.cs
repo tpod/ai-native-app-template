@@ -76,14 +76,14 @@ public static class ChangeSetReader
                 continue;
             }
 
-            var before = op == "added" ? null : Provider(property.OriginalValue, property);
-            var after = op == "deleted" ? null : Provider(property.CurrentValue, property);
-            if (op == "modified" && (!property.IsModified || Equals(before, after)))
+            var before = op == "added" ? null : ValueNode(property.OriginalValue, property);
+            var after = op == "deleted" ? null : ValueNode(property.CurrentValue, property);
+            if (op == "modified" && (!property.IsModified || JsonNode.DeepEquals(before, after)))
             {
                 continue;
             }
 
-            yield return new Change(entity, id, op, FieldName(path), ToNode(before), ToNode(after));
+            yield return new Change(entity, id, op, FieldName(path), before, after);
         }
     }
 
@@ -128,6 +128,22 @@ public static class ChangeSetReader
 
     private static string FieldName(string path)
         => string.Join('.', path.Split('.').Select(s => JsonNamingPolicy.CamelCase.ConvertName(s)));
+
+    /// <summary>
+    /// The value as JSON. A primitive collection is an array of its elements' provider values, so it reads the
+    /// same on every provider (a Postgres array, JSON text on SQLite).
+    /// </summary>
+    private static JsonNode? ValueNode(object? value, PropertyEntry property)
+    {
+        if (value is null || property.Metadata.GetElementType() is not { } element)
+        {
+            return ToNode(Provider(value, property));
+        }
+
+        var converter = element.GetValueConverter() ?? element.GetTypeMapping().Converter;
+        return new JsonArray([.. ((System.Collections.IEnumerable)value).Cast<object?>()
+            .Select(item => ToNode(item is null || converter is null ? item : converter.ConvertToProvider(item)))]);
+    }
 
     private static object? Provider(object? value, PropertyEntry property)
     {

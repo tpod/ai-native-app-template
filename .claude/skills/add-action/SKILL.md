@@ -87,7 +87,7 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 
 When the aggregate implements `IAccessGrouped`, the pipeline checks the tracked records of a mutation. The action itself must do two more things: a lookup that projects, such as a check for a unique name, must not return the id or name of a record in another group; and for a group from the input, load what it stands for, such as the team, and check `ctx.Access.CanSeeGroup(group)`. The check alone is not enough: an administrator passes it for a group that does not exist. Refuse both cases with the same error of the aggregate, such as `<area>.group_not_available`.
 
-A query over such an aggregate gets no check from the pipeline. A list adds `.VisibleTo(ctx)` (`src/AppTemplate.Api/Data/AccessGroupMapping.cs`) before `.Select(...)`. A query for one record checks `ctx.Access.CanSeeGroup(record.AccessGroup.Value)` and returns `AuthRecordForbidden`, declared in its OneOf. Test both with a user outside the group.
+A query over such an aggregate gets no check from the pipeline. A list adds `.VisibleTo(ctx)` (`src/AppTemplate.Api/Data/AccessGroupMapping.cs`) before `.Select(...)`. A query for one record checks `ctx.Access.CanSeeAny(record.AccessGroups)` and returns `AuthRecordForbidden`, declared in its OneOf. Test both with a user outside the group.
 
 The registry checks every rule above when the app starts and throws `ActionRegistrationException` listing each violation. `Registry_ApiAssembly_BuildsWithoutViolations` in `tests/AppTemplate.Architecture.Tests` runs the same check.
 

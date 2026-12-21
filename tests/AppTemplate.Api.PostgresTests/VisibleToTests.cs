@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
@@ -15,12 +17,12 @@ public sealed class VisibleToTests(PostgresContainerFixture postgres) : Postgres
         => services.AddSingleton<IModelContributor, GroupedThingContributor>();
 
     [Fact]
-    public async Task VisibleTo_TwoGroups_TranslatesAndFilters()
+    public async Task VisibleTo_SeveralGroups_TranslatesAndFilters()
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.ExecuteSqlRawAsync(new GroupedThingContributor().SchemaSql, Ct);
-        db.AddRange(Thing("team:a"), Thing("team:b"), Thing("team:c"));
+        db.AddRange(Thing("one", "team:a"), Thing("shared", "team:b", "team:c"), Thing("other", "team:d"), Thing("nobody's"));
         await db.SaveChangesAsync(Ct);
         db.ChangeTracker.Clear();
         var access = new RecordAccess(
@@ -29,10 +31,24 @@ public sealed class VisibleToTests(PostgresContainerFixture postgres) : Postgres
 
         var visible = await db.Set<GroupedThing>().AsNoTracking().VisibleTo(access).ToListAsync(Ct);
 
-        visible.Select(t => t.AccessGroup.Value).ShouldBe(["team:a", "team:c"], ignoreOrder: true);
+        visible.Select(t => t.Name).ShouldBe(["one", "shared"], ignoreOrder: true);
+        visible.Single(t => t.Name == "shared").AccessGroups.Select(g => g.Value).ShouldBe(["team:b", "team:c"]);
     }
 
-    private static GroupedThing Thing(string group) => new() { Id = Guid.NewGuid(), AccessGroup = Group(group) };
+    [Fact]
+    public void ChangeSet_GroupsArray_ListsElementValues()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Add(Thing("shared", "team:b", "team:c"));
+
+        var change = ChangeSetReader.Read(db.ChangeTracker).Single(c => c.Field == "accessGroups");
+
+        change.After.ShouldBeOfType<JsonArray>().Select(g => g!.GetValue<string>()).ShouldBe(["team:b", "team:c"]);
+    }
+
+    private static GroupedThing Thing(string name, params string[] groups)
+        => new() { Id = Guid.NewGuid(), Name = name, AccessGroups = [.. groups.Select(Group)] };
 
     private static AccessGroup Group(string value) => AccessGroup.Create(value).AsT0;
 
@@ -40,12 +56,16 @@ public sealed class VisibleToTests(PostgresContainerFixture postgres) : Postgres
     {
         public Guid Id { get; init; }
 
-        public required AccessGroup AccessGroup { get; init; }
+        public required string Name { get; init; }
+
+        public required IReadOnlyList<AccessGroup> AccessGroups { get; init; }
     }
 
     private sealed class GroupedThingContributor : IModelContributor
     {
-        public string SchemaSql => """CREATE TABLE "GroupedThings" ("Id" uuid PRIMARY KEY, "AccessGroup" varchar(100) NOT NULL);""";
+        public string SchemaSql => """
+            CREATE TABLE "GroupedThings" ("Id" uuid PRIMARY KEY, "Name" text NOT NULL, "AccessGroups" varchar(100)[] NOT NULL);
+            """;
 
         public void Configure(ModelBuilder modelBuilder) => modelBuilder.Entity<GroupedThing>().ToTable("GroupedThings");
     }

@@ -123,11 +123,12 @@ public sealed partial class ChangeSubscription : IDisposable
             return false;
         }
 
-        // A type that no longer exists has no rule, and then only administrators may read it. A grouped type's row without
-        // a group dates from before the type had groups: as in get_history, only for who sees every group.
+        // A type that no longer exists has no rule, and then only administrators may read it. A grouped type's row with no
+        // stored groups (null, not empty) dates from before the type had groups: as in get_history, only for who sees
+        // every group.
         var rule = _readRules.GetValueOrDefault(row.AggregateType);
-        return access.CanSee(rule?.Permission, row.AccessGroup, row.PreviousAccessGroup)
-            && (row.AccessGroup is not null || rule is not { IsGrouped: true } || access.Groups is null);
+        return access.CanSee(rule?.Permission, row.AccessGroups, row.PreviousAccessGroups)
+            && (row.AccessGroups is not null || rule is not { IsGrouped: true } || access.Groups is null);
     }
 
     /// <summary>Waits for a change, a reset or the heartbeat. Null means the subscription is closed.</summary>

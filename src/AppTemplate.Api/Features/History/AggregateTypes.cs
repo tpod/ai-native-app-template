@@ -39,10 +39,10 @@ internal static class AggregateTypes
     }
 
     /// <summary>
-    /// After <see cref="FindReadable"/>: refuses a record in an access group the caller is not in. The group comes from
-    /// the record's newest history row, so it also works for a deleted record. A grouped record without any row does not
-    /// exist, and one whose newest row has no group dates from before the type had groups: only a caller who sees every
-    /// group may read it.
+    /// After <see cref="FindReadable"/>: refuses a record that is in none of the caller's access groups. The groups come
+    /// from the record's newest history row, so it also works for a deleted record. A grouped record without any row does
+    /// not exist, and one whose newest row holds no groups at all (null) dates from before the type had groups: only a
+    /// caller who sees every group may read it.
     /// </summary>
     /// <param name="id">As history stores it: a lowercase GUID for Guid ids.</param>
     public static async Task<AuthRecordForbidden?> FindForbidden(ActionContext ctx, Type type, string id)
@@ -55,9 +55,9 @@ internal static class AggregateTypes
         var newest = await ctx.Db.History.AsNoTracking()
             .Where(h => h.AggregateType == type.Name && h.AggregateId == id)
             .OrderByDescending(h => h.Id)
-            .Select(h => new { h.AccessGroup })
+            .Select(h => new { h.AccessGroups })
             .FirstOrDefaultAsync(ctx.CancellationToken);
-        return newest is null || (newest.AccessGroup is { } group && ctx.Access.CanSeeGroup(group))
+        return newest is null || (newest.AccessGroups is { } groups && ctx.Access.CanSeeGroups(groups))
             ? null
             : new AuthRecordForbidden(type.Name, id);
     }

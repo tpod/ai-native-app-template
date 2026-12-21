@@ -31,9 +31,8 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("AccessGroup")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                    b.Property<string>("AccessGroups")
+                        .HasColumnType("text");
 
                     b.Property<string>("Action")
                         .IsRequired()
@@ -80,9 +79,8 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("PreviousAccessGroup")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                    b.Property<string>("PreviousAccessGroups")
+                        .HasColumnType("text");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(500)

@@ -192,6 +192,26 @@ public sealed class HistoryRecordingTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Execute_ShareGrouped_WritesBothSetsSorted()
+    {
+        var id = await CreateGroupedNote("team:b");
+
+        (await PreviewAndExecute("fixture_share_grouped_note", new { noteId = id, group = "team:a" })).execute.ShouldSucceed();
+
+        GroupsOf((await Rows())[^1]).ShouldBe(("team:a team:b", "team:b"));
+    }
+
+    [Fact]
+    public async Task Execute_UnshareLastGroup_WritesEmptyGroups()
+    {
+        var id = await CreateGroupedNote("team:a");
+
+        (await PreviewAndExecute("fixture_unshare_grouped_note", new { noteId = id, group = "team:a" })).execute.ShouldSucceed();
+
+        GroupsOf((await Rows())[^1]).ShouldBe(("", "team:a"));
+    }
+
+    [Fact]
     public async Task Execute_DeleteGrouped_KeepsGroup()
     {
         var id = await CreateGroupedNote("team:a");
@@ -203,7 +223,7 @@ public sealed class HistoryRecordingTests : ApiTestBase
         GroupsOf(row).ShouldBe(("team:a", null));
     }
 
-    private static (string? Group, string? Previous) GroupsOf(HistoryEntry row) => (row.AccessGroup, row.PreviousAccessGroup);
+    private static (string? Groups, string? Previous) GroupsOf(HistoryEntry row) => (row.AccessGroups, row.PreviousAccessGroups);
 
     private async Task<string> CreateGroupedNote(string group)
     {

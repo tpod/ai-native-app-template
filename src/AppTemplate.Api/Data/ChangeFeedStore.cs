@@ -8,8 +8,8 @@ public sealed record ChangeRow(
     string AggregateType,
     string AggregateId,
     int AggregateVersion,
-    string? AccessGroup,
-    string? PreviousAccessGroup,
+    string? AccessGroups,
+    string? PreviousAccessGroups,
     DateTimeOffset OccurredAt);
 
 /// <summary>Reads committed changes from history for the live updates. It only reads.</summary>
@@ -27,7 +27,7 @@ public sealed class ChangeFeedStore(AppDbContext db)
 
         return await rows
             .Select(h => new ChangeRow(
-                h.Id, h.AggregateType, h.AggregateId, h.AggregateVersion, h.AccessGroup, h.PreviousAccessGroup, h.OccurredAt))
+                h.Id, h.AggregateType, h.AggregateId, h.AggregateVersion, h.AccessGroups, h.PreviousAccessGroups, h.OccurredAt))
             .ToListAsync(ct);
     }
 

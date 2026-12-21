@@ -91,6 +91,42 @@ public sealed class ChangeHubTests : LiveUpdateTestBase
         await ShouldBeSilent(carol);
     }
 
+    [Fact]
+    public async Task Publish_SharedRecord_ReachesEveryGroup()
+    {
+        using var alice = await Subscribe(CreateMember("alice", "team:a"));
+        using var bob = await Subscribe(CreateMember("bob", "team:b"));
+        using var carol = await Subscribe(CreateMember("carol", "team:c"));
+
+        Hub.Publish([Row("GroupedNote", "n", group: "team:a team:b")], position: 0);
+
+        (await alice.ReadAsync(Heartbeat, Ct))!.Changes.Count.ShouldBe(1);
+        (await bob.ReadAsync(Heartbeat, Ct))!.Changes.Count.ShouldBe(1);
+        await ShouldBeSilent(carol);
+    }
+
+    [Fact]
+    public async Task Publish_Unshare_ReachesRemovedGroup()
+    {
+        using var bob = await Subscribe(CreateMember("bob", "team:b"));
+
+        Hub.Publish([Row("GroupedNote", "n", group: "team:a", previousGroup: "team:a team:b")], position: 0);
+
+        (await bob.ReadAsync(Heartbeat, Ct))!.Changes.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Publish_RecordWithoutGroups_ReachesOnlyAdministrators()
+    {
+        using var alice = await Subscribe(CreateMember("alice", "team:a"));
+        using var admin = await Subscribe(Factory.AdminId);
+
+        Hub.Publish([Row("GroupedNote", "n", version: 2, group: "")], position: 0);
+
+        (await admin.ReadAsync(Heartbeat, Ct))!.Changes.ShouldBe([new ChangeHint("GroupedNote", "n", 2)]);
+        await ShouldBeSilent(alice);
+    }
+
     /// <summary>Such a row dates from before the type had groups. get_history hides it from members too.</summary>
     [Fact]
     public async Task Publish_GroupedTypeRowWithoutGroup_ReachesOnlyAdministrators()

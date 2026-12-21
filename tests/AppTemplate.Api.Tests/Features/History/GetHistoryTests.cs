@@ -222,6 +222,17 @@ public sealed class GetHistoryTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Query_RecordSharedWithOtherGroup_ReadableByBoth()
+    {
+        var (alice, bob) = CreateTeams();
+        var id = await CreateGroupedNote("team:a");
+        (await PreviewAndExecute("fixture_share_grouped_note", new { noteId = id, group = "team:b" })).execute.ShouldSucceed();
+
+        (await HistoryAs(alice, id)).ShouldSucceed();
+        (await HistoryAs(bob, id)).ShouldSucceed();
+    }
+
+    [Fact]
     public async Task Query_DeletedGroupedRecord_StillChecksGroup()
     {
         var (alice, bob) = CreateTeams();
@@ -256,7 +267,7 @@ public sealed class GetHistoryTests : ApiTestBase
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.History.Add(new HistoryEntry(
                 "GroupedNote", id, 1, "grouped_note.created", 1, "{}", Factory.Time.GetUtcNow(), Guid.NewGuid(), "old", "http",
-                null, null, null, null, accessGroup: null, previousAccessGroup: null));
+                null, null, null, null, accessGroups: null, previousAccessGroups: null));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
