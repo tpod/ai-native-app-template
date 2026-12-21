@@ -214,8 +214,15 @@ export async function expectNoSidewaysScroll(page: Page) {
   await expect.poll(overflow).toBe(0)
 }
 
+/** Waits until every running animation and transition is over, such as a dialog that zooms in. */
+export async function settled(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
+}
+
 /** Fails with what an automatic check of WCAG 2.0 and 2.1, levels A and AA, finds on the page. */
 export async function expectAccessible(page: Page) {
+  // Colours halfway through a transition, such as a button that was just enabled, are not what anyone reads.
+  await settled(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   const found = violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary}`))
   expect(found).toEqual([])

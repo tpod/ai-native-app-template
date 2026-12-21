@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, problem, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, problem, settled, test, type MockApi } from './fixtures'
 
 const aliceId = '0199a000-0000-7000-8000-00000000000a'
 const bobId = '0199a000-0000-7000-8000-00000000000b'
@@ -47,7 +47,9 @@ test('works with the keyboard only', async ({ page, api }) => {
   await expect(button).toBeFocused()
 
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Grant Admin' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Grant Viewer' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(dialog(page).getByRole('heading', { name: 'Grant Viewer to bob' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -66,13 +68,15 @@ test('keeps its record when the list changes', async ({ page, api }) => {
 
   api.onQuery('list_users', [alice])
   await api.change('User', bobId)
-  await expect(page.getByRole('cell', { name: 'bob', exact: true })).toHaveCount(0)
+  // includeHidden: the open dialog hides the rest of the page from the accessibility tree.
+  await expect(page.getByRole('cell', { name: 'bob', exact: true, includeHidden: true })).toHaveCount(0)
 
   await expect(dialog(page).getByRole('heading', { name: 'Grant Admin to bob' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toBeHidden()
-  const focus = await page.evaluate(() => (document.activeElement?.closest('[data-focus-fallback]') ? 'table' : document.activeElement?.tagName))
-  expect(focus).toBe('table')
+  // The dialog returns focus a moment after it is gone.
+  const focus = () => page.evaluate(() => (document.activeElement?.closest('[data-focus-fallback]') ? 'table' : document.activeElement?.tagName))
+  await expect.poll(focus).toBe('table')
 })
 
 test('stays open while it executes', async ({ page, api }) => {
@@ -82,6 +86,7 @@ test('stays open while it executes', async ({ page, api }) => {
   await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
   const button = confirm(page, 'Grant Admin to bob')
   await expect(button).toBeEnabled()
+  await settled(page)
   const before = await button.boundingBox()
 
   await button.click()
