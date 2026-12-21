@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { ListTodoIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
+import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
@@ -15,7 +15,9 @@ import { DetailSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
+import { archiveItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
@@ -34,6 +36,17 @@ const filters: ListFilter<Task>[] = [
   },
 ]
 
+/** "Complete" stays a button of its own; the rest of a task's actions are in its menu. */
+function TaskMenu({ projectId, task }: { projectId: string; task: Task }) {
+  const can = useCan()
+  return (
+    <ActionMenu
+      label={`Actions for ${task.title}`}
+      items={[historyItem({ aggregateType: 'Project', aggregateId: projectId, filter: { key: 'taskId', value: task.id }, label: task.title }, can)]}
+    />
+  )
+}
+
 export default function ProjectDetailPage() {
   const { id = '' } = useParams()
   const query = useQuery({
@@ -43,7 +56,8 @@ export default function ProjectDetailPage() {
   const project = query.data && 'data' in query.data ? query.data.data : undefined
   // The domain refuses every change to an archived project, so the page offers none.
   const active = project?.status === 'active'
-  const canWrite = useCan()('projects.write')
+  const can = useCan()
+  const canWrite = can('projects.write')
   const canChange = active && canWrite
   usePageTitle(project?.name)
 
@@ -61,12 +75,6 @@ export default function ProjectDetailPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex items-center gap-2 md:justify-end">
-            <HistoryButton
-              aggregateType="Project"
-              aggregateId={id}
-              filter={{ key: 'taskId', value: row.original.id }}
-              label={row.original.title}
-            />
             {canChange && !row.original.done && (
               <PreviewConfirmDialog
                 action="complete_task"
@@ -80,6 +88,7 @@ export default function ProjectDetailPage() {
                 }
               />
             )}
+            <TaskMenu projectId={id} task={row.original} />
           </div>
         ),
       },
@@ -94,20 +103,13 @@ export default function ProjectDetailPage() {
           <PageHeader
             title={name}
             actions={
-              canChange && (
-                <PreviewConfirmDialog
-                  action="archive_project"
-                  input={{ projectId: id }}
-                  title="Archive project"
-                  done="Project archived"
-                  destructive
-                  trigger={<Button variant="destructive">Archive</Button>}
-                />
-              )
+              <ActionMenu
+                label={`Actions for ${name}`}
+                items={[historyItem({ aggregateType: 'Project', aggregateId: id, label: name }, can), canChange && archiveItem({ id, name })]}
+              />
             }
           >
             <StatusBadge tone={active ? 'success' : 'neutral'}>{status}</StatusBadge>
-            <HistoryButton aggregateType="Project" aggregateId={id} label={name} />
           </PageHeader>
           {canChange && (
             <>

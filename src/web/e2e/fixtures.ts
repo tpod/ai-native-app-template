@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Page, type Route } from '@playwright/test'
 import type { QueryName, QueryResult } from '@/api/actions'
+import type { components } from '@/api/schema'
 import type { SessionUser } from '@/api/session'
 
 export { expect }
@@ -18,7 +19,39 @@ export type MockApi = {
   change(type: string, id: string): Promise<void>
   /** How many times the page has asked for this query so far. */
   queried(name: QueryName): number
+  /**
+   * Answers `POST /api/actions/<name>/preview` and `POST /api/actions/<name>`. The default preview has one change and a
+   * new token each time; the default execute answers `{}`. A list of execute answers is used in turn, the last one
+   * again and again. Make an answer fail with `problem(…)`.
+   */
+  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; executeDelayMs?: number }): void
+  /** Every action request so far, in order. */
+  calls: { name: string; phase: 'preview' | 'execute'; body: Record<string, unknown> }[]
 }
+
+export type Preview = components['schemas']['PreviewResponse']
+
+/** An answer that fails with a ProblemDetails. */
+export class ProblemAnswer {
+  readonly status: number
+  readonly code: string
+
+  constructor(status: number, code: string) {
+    this.status = status
+    this.code = code
+  }
+
+  fulfill(route: Route) {
+    const { status, code } = this
+    return route.fulfill({
+      status,
+      contentType: 'application/problem+json',
+      json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
+    })
+  }
+}
+
+export const problem = (status: number, code: string) => new ProblemAnswer(status, code)
 
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',
@@ -73,6 +106,9 @@ export const test = base.extend<{ api: MockApi }>({
       let user = alice
       const results = new Map<string, (route: Route) => Promise<void>>()
       const queried = new Map<string, number>()
+      const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
+      const calls: MockApi['calls'] = []
+      let tokens = 0
       const problems: string[] = []
       const stream = mockStream(() => user.id)
       // The browser logs every failed request. Once a test makes a request fail, that is expected.
@@ -91,6 +127,15 @@ export const test = base.extend<{ api: MockApi }>({
           const path = new URL(route.request().url()).pathname
           if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user } })
           if (path === '/api/changes') return stream.answer(route)
+          if (path.startsWith('/api/actions/')) {
+            const [name, preview] = path.replace('/api/actions/', '').split('/')
+            const phase = preview === 'preview' ? 'preview' : 'execute'
+            calls.push({ name, phase, body: route.request().postDataJSON() as Record<string, unknown> })
+            const action = actions.get(name)
+            if (action) return action[phase](route)
+            problems.push(`No mock for ${phase} of ${name}`)
+            return route.fulfill({ status: 500 })
+          }
           const query = path.replace('/api/queries/', '')
           queried.set(query, (queried.get(query) ?? 0) + 1)
           const answer = results.get(query)
@@ -123,6 +168,34 @@ export const test = base.extend<{ api: MockApi }>({
         connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
         queried: (name) => queried.get(name) ?? 0,
+        calls,
+        onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
+          const executes = Array.isArray(execute) ? [...execute] : [execute]
+          if (preview instanceof ProblemAnswer || executes.some((a) => a instanceof ProblemAnswer)) failing = true
+          actions.set(name, {
+            preview: (route) => {
+              if (preview instanceof ProblemAnswer) return preview.fulfill(route)
+              return route.fulfill({
+                json: {
+                  action: name,
+                  summary: `Preview of ${name}`,
+                  changes: [{ entity: 'Thing', id: '1', field: 'state', op: 'update', before: 'old', after: 'new' }],
+                  sideEffects: [],
+                  warnings: [],
+                  expiresAt: '2030-01-01T00:00:00Z',
+                  previewToken: `token-${++tokens}`,
+                  ...preview,
+                } satisfies Preview,
+              })
+            },
+            execute: async (route) => {
+              const answer = executes.length > 1 ? executes.shift() : executes[0]
+              if (executeDelayMs) await new Promise((resolve) => setTimeout(resolve, executeDelayMs))
+              if (answer instanceof ProblemAnswer) return answer.fulfill(route).catch(() => {})
+              await route.fulfill({ json: answer }).catch(() => {})
+            },
+          })
+        },
       })
 
       expect(problems).toEqual([])

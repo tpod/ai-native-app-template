@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { FolderIcon } from 'lucide-react'
+import { ArrowRightIcon, FolderIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
+import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
@@ -12,7 +12,9 @@ import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
+import { archiveItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Summary = QueryResult<'list_projects'>[number]
@@ -37,12 +39,29 @@ const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'taskCount', header: 'Tasks', numeric: true },
   { accessorKey: 'openTaskCount', header: 'Open', numeric: true },
   {
-    id: 'history',
+    id: 'actions',
     header: '',
     enableSorting: false,
-    cell: ({ row }) => <HistoryButton aggregateType="Project" aggregateId={row.original.id} label={row.original.name} />,
+    cell: ({ row }) => <ProjectActions project={row.original} />,
   },
 ]
+
+function ProjectActions({ project }: { project: Summary }) {
+  const can = useCan()
+  const { search } = useLocation()
+  return (
+    <div className="flex md:justify-end">
+      <ActionMenu
+        label={`Actions for ${project.name}`}
+        items={[
+          { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
+          historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
+          project.status === 'active' && can('projects.write') && archiveItem(project),
+        ]}
+      />
+    </div>
+  )
+}
 
 const searchIn = (project: Summary) => [project.name]
 

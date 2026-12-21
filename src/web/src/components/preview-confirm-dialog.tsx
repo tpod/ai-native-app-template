@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { useActionPreview, type DialogControl } from '@/hooks/use-action-preview'
-import { focusFallback, focusMain, recoverFocus } from '@/lib/focus'
+import { focusFallback, focusOnClose, recoverFocus } from '@/lib/focus'
 
 type Props<N extends ActionName & PreviewName> = {
   action: N
@@ -81,13 +81,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
       event.preventDefault()
       return
     }
-    if (control) {
-      event.preventDefault()
-      const target = control.returnFocus()
-      if (target) target.focus({ preventScroll: true })
-      else focusMain({ preventScroll: true })
-      return
-    }
+    if (control) return focusOnClose(control.returnFocus)(event)
     // After the dialog has tried its trigger, which may be gone.
     queueMicrotask(() => recoverFocus(fallback.current))
   }

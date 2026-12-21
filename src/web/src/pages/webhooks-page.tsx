@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { WebhookIcon } from 'lucide-react'
+import { SendIcon, Trash2Icon, WebhookIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
+import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { HistoryButton } from '@/components/history-button'
 import { ListView } from '@/components/list-view'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
-import { WebhookDeliveriesButton } from '@/components/webhook-deliveries-button'
+import { WebhookDeliveriesSheet } from '@/components/webhook-deliveries-sheet'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { historyItem } from '@/lib/history-item'
 import { relativeTime } from '@/lib/relative-time'
 import { useCan } from '@/lib/session-context'
 
@@ -68,23 +68,33 @@ const searchIn = (webhook: Webhook) => [webhook.url]
 function RowActions({ webhook }: { webhook: Webhook }) {
   const can = useCan()
   return (
-    <div className="flex items-center gap-2 md:justify-end">
-      {can('outbox.read') && <WebhookDeliveriesButton subscriptionId={webhook.id} label={webhook.url} />}
-      <HistoryButton aggregateType="WebhookSubscription" aggregateId={webhook.id} label={webhook.url} />
-      {can('webhooks.manage') && (
-        <PreviewConfirmDialog
-          action="delete_webhook_subscription"
-          input={{ subscriptionId: webhook.id }}
-          title="Delete webhook"
-          done="Webhook deleted"
-          destructive
-          trigger={
-            <Button size="sm" variant="outline" aria-label={`Delete ${webhook.url}`}>
-              Delete
-            </Button>
-          }
-        />
-      )}
+    <div className="flex md:justify-end">
+      <ActionMenu
+        label={`Actions for ${webhook.url}`}
+        items={[
+          can('outbox.read') && {
+            label: 'Deliveries',
+            icon: SendIcon,
+            dialog: (control) => <WebhookDeliveriesSheet subscriptionId={webhook.id} label={webhook.url} control={control} />,
+          },
+          historyItem({ aggregateType: 'WebhookSubscription', aggregateId: webhook.id, label: webhook.url }, can),
+          can('webhooks.manage') && {
+            label: 'Delete',
+            icon: Trash2Icon,
+            destructive: true,
+            dialog: (control) => (
+              <PreviewConfirmDialog
+                control={control}
+                action="delete_webhook_subscription"
+                input={{ subscriptionId: webhook.id }}
+                title="Delete webhook"
+                done="Webhook deleted"
+                destructive
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }
