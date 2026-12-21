@@ -79,6 +79,23 @@ test('keeps its record when the list changes', async ({ page, api }) => {
   await expect.poll(focus).toBe('table')
 })
 
+test('closes when the user goes back to another page', async ({ page, api }) => {
+  api.onAction('grant_role')
+  api.onQuery('list_rules', [])
+  api.onQuery('list_users', [alice, bob])
+  await page.goto('/rules')
+  await page.getByRole('link', { name: 'Users' }).click()
+  await menuButton(page, 'bob').click()
+  await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
+  await expect(dialog(page).getByText('Preview of grant_role')).toBeVisible()
+
+  await page.goBack()
+
+  await expect(page).toHaveURL('/rules')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.getByRole('heading', { level: 1, name: 'Business rules' })).toBeVisible()
+})
+
 test('stays open while it executes', async ({ page, api }) => {
   api.onAction('grant_role', { executeDelayMs: 1500 })
   await openUsers(page, api)
