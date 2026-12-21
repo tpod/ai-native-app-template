@@ -187,3 +187,92 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test.describe('a two-step dialog', () => {
+  const url = 'https://hooks.example.com/b'
+  const urlField = (page: Page) => dialog(page).getByRole('textbox', { name: 'URL' })
+  const title = (page: Page) => dialog(page).getByRole('heading', { name: 'Create webhook' })
+
+  async function fillIn(page: Page, api: MockApi) {
+    api.onQuery('list_webhook_subscriptions', [])
+    api.onQuery('list_webhook_events', ['project.created'])
+    await page.goto('/admin/webhooks')
+    await page.getByRole('button', { name: 'New webhook' }).click()
+    await expect(dialog(page)).toContainText('Step 1 of 2')
+    await urlField(page).fill(url)
+  }
+
+  test('goes back from the review with the form intact', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription')
+    await fillIn(page, api)
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+    await expect(dialog(page)).toContainText('Step 2 of 2')
+    await expect(title(page)).toBeFocused()
+    await dialog(page).getByRole('button', { name: 'Back' }).click()
+
+    await expect(urlField(page)).toHaveValue(url)
+    await expect(urlField(page)).toBeFocused()
+    expect(api.calls).toEqual([{ name: 'create_webhook_subscription', phase: 'preview', body: { url, events: ['*'] } }])
+  })
+
+  test('returns to the form on a validation error, with focus on the field', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription', {
+      preview: problem(422, 'validation.failed', {
+        fields: [{ field: 'url', code: 'webhook_url.invalid', message: 'Use https.', suggestion: '' }],
+      }),
+    })
+    await fillIn(page, api)
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+
+    await expect(dialog(page).getByText('Use https.')).toBeVisible()
+    await expect(urlField(page)).toHaveAttribute('aria-invalid', 'true')
+    await expect(urlField(page)).toBeFocused()
+    await urlField(page).press('End')
+    await urlField(page).pressSequentially('x')
+    await expect(dialog(page).getByText('Use https.')).toBeHidden()
+  })
+
+  test('stays on the review for any other problem', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription', { preview: problem(422, 'webhook.host_not_allowed') })
+    await fillIn(page, api)
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+
+    await expect(dialog(page).getByRole('alert')).toContainText('Failed with 422')
+    await expect(dialog(page).getByRole('button', { name: 'Back' })).toBeVisible()
+  })
+
+  test('does not confirm when Enter is pressed twice', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription')
+    await fillIn(page, api)
+
+    await urlField(page).press('Enter')
+    await expect(dialog(page).getByText('Preview of create_webhook_subscription')).toBeVisible()
+    await page.keyboard.press('Enter')
+
+    await expect(dialog(page).getByRole('button', { name: 'Create webhook' })).not.toBeFocused()
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true)
+    expect(api.calls.filter((c) => c.phase === 'execute')).toEqual([])
+  })
+
+  test('starts empty after it was closed', async ({ page, api }) => {
+    await fillIn(page, api)
+
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'New webhook' }).click()
+
+    await expect(urlField(page)).toHaveValue('')
+  })
+
+  test('shows the secret after creating', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription', { execute: { result: { secret: 'whsec_abc' } } })
+    await fillIn(page, api)
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+    await dialog(page).getByRole('button', { name: 'Create webhook' }).click()
+
+    await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('whsec_abc')
+  })
+})

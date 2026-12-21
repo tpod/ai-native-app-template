@@ -35,23 +35,25 @@ export type Preview = components['schemas']['PreviewResponse']
 export class ProblemAnswer {
   readonly status: number
   readonly code: string
+  readonly details: unknown
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, details: unknown = null) {
     this.status = status
     this.code = code
+    this.details = details
   }
 
   fulfill(route: Route) {
-    const { status, code } = this
+    const { status, code, details } = this
     return route.fulfill({
       status,
       contentType: 'application/problem+json',
-      json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
+      json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, details, suggestion: 'Try something else.', traceId: 'trace-1' },
     })
   }
 }
 
-export const problem = (status: number, code: string) => new ProblemAnswer(status, code)
+export const problem = (status: number, code: string, details?: unknown) => new ProblemAnswer(status, code, details)
 
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',

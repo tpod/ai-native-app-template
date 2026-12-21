@@ -8,8 +8,16 @@ export function detailList<T>(details: unknown, member: string): T[] {
   return Array.isArray(list) ? (list as T[]) : []
 }
 
-/** What is wrong with one input field and how to fix it, or undefined when the problem is not about that field. */
-export function fieldError(problem: Problem, field: string) {
-  const failure = detailList<FieldFailure>(problem.details, 'fields').find((f) => f.field === field)
-  return failure && [failure.message, failure.suggestion].filter(Boolean).join(' ')
+/**
+ * What is wrong with each input field of a `validation.failed`, and how to fix it. A member of a list, such as
+ * `events[0]`, counts as the list. Empty for any other problem.
+ */
+export function fieldErrors(problem: Problem): Record<string, string> {
+  if (problem.code !== 'validation.failed') return {}
+  const errors: Record<string, string> = {}
+  for (const failure of detailList<FieldFailure>(problem.details, 'fields')) {
+    const field = failure.field.replace(/\[\d+\]$/, '')
+    errors[field] ??= [failure.message, failure.suggestion].filter(Boolean).join(' ')
+  }
+  return errors
 }

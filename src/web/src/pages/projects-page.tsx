@@ -5,16 +5,18 @@ import { runQuery, type QueryResult } from '@/api/actions'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { InputActionForm } from '@/components/input-action-form'
+import { FormDialog } from '@/components/form-dialog'
 import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
+import { TextField } from '@/components/text-field'
+import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
-import { archiveItem } from '@/lib/project-items'
+import { archiveItem, renameItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Summary = QueryResult<'list_projects'>[number]
@@ -56,6 +58,7 @@ function ProjectActions({ project }: { project: Summary }) {
         items={[
           { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
           historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
+          project.status === 'active' && can('projects.write') && renameItem(project),
           project.status === 'active' && can('projects.write') && archiveItem(project),
         ]}
       />
@@ -91,16 +94,18 @@ export default function ProjectsPage() {
         title="Projects"
         actions={
           canWrite && (
-            <InputActionForm
+            <FormDialog
               action="create_project"
-              label="New project"
-              placeholder="Project name"
-              submitLabel="New project"
               title="Create project"
               done="Project created"
-              field="name"
-              toInput={(name) => ({ name })}
-            />
+              initial={{ name: '' }}
+              toInput={({ name }) => (name.trim() ? { name } : null)}
+              trigger={<Button>New project</Button>}
+            >
+              {({ values, set, errors }) => (
+                <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
+              )}
+            </FormDialog>
           )
         }
       />

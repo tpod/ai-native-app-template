@@ -29,12 +29,15 @@ type Props<N extends ActionName & PreviewName> = {
   | {
       /** Rendered inside a DialogTrigger; the dialog owns its open state, so callers just pass a button. */
       trigger: ReactNode
+      /** Where focus goes on close, instead of the trigger. */
+      returnFocus?: () => HTMLElement | null
       control?: never
     }
   | {
       /** Opened by someone else, such as an `<ActionMenu>` item. */
       control: DialogControl
       trigger?: never
+      returnFocus?: never
     }
 )
 
@@ -46,6 +49,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   action,
   input,
   trigger,
+  returnFocus,
   control,
   title,
   done,
@@ -81,7 +85,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
       event.preventDefault()
       return
     }
-    if (control) return focusOnClose(control.returnFocus)(event)
+    const target = control?.returnFocus ?? returnFocus
+    if (target) return focusOnClose(target)(event)
     // After the dialog has tried its trigger, which may be gone.
     queueMicrotask(() => recoverFocus(fallback.current))
   }

@@ -58,6 +58,58 @@ test('aligns numbers to the right', async ({ page, api }) => {
   await expect(page.getByRole('cell', { name: '1' }).first()).toHaveCSS('text-align', 'right')
 })
 
+test('creates a project from the header button', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('create_project', { execute: { result: { id } } })
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'New project' }).click()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Gamma')
+  await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Create project' }).click()
+
+  await expect(page.getByText('Project created')).toBeVisible()
+  expect(api.calls.map((c) => [c.phase, c.body.name])).toEqual([
+    ['preview', 'Gamma'],
+    ['execute', 'Gamma'],
+  ])
+})
+
+test('renames from the row menu, starting with the current name', async ({ page, api }) => {
+  mockProject(api)
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toHaveValue('Alpha')
+})
+
+test('renames from the page menu, starting with the current name', async ({ page, api }) => {
+  mockProject(api)
+  await page.goto(`/projects/${id}`)
+
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toHaveValue('Alpha')
+})
+
+test('adds a task straight to the review, and is empty after', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('add_task')
+  await page.goto(`/projects/${id}`)
+  const field = page.getByRole('textbox', { name: 'New task' })
+
+  await field.fill('Ship it')
+  await page.getByRole('button', { name: 'Add task' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Add task' }).click()
+
+  await expect(page.getByText('Task added')).toBeVisible()
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+})
+
 test('leads to the plain list from a pasted link', async ({ page, api }) => {
   mockProject(api)
 

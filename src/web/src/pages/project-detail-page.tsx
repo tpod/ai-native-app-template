@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
-import { archiveItem } from '@/lib/project-items'
+import { archiveItem, renameItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
@@ -105,36 +105,27 @@ export default function ProjectDetailPage() {
             actions={
               <ActionMenu
                 label={`Actions for ${name}`}
-                items={[historyItem({ aggregateType: 'Project', aggregateId: id, label: name }, can), canChange && archiveItem({ id, name })]}
+                items={[
+                  historyItem({ aggregateType: 'Project', aggregateId: id, label: name }, can),
+                  canChange && renameItem({ id, name }),
+                  canChange && archiveItem({ id, name }),
+                ]}
               />
             }
           >
             <StatusBadge tone={active ? 'success' : 'neutral'}>{status}</StatusBadge>
           </PageHeader>
           {canChange && (
-            <>
-              <InputActionForm
-                key={name}
-                action="rename_project"
-                label="Name"
-                initialValue={name}
-                submitLabel="Rename"
-                title="Rename project"
-                done="Project renamed"
-                field="name"
-                toInput={(value) => ({ projectId: id, name: value })}
-              />
-              <InputActionForm
-                action="add_task"
-                label="New task"
-                placeholder="Task title"
-                submitLabel="Add task"
-                title="Add task"
-                done="Task added"
-                field="title"
-                toInput={(title) => ({ projectId: id, title })}
-              />
-            </>
+            <InputActionForm
+              action="add_task"
+              label="New task"
+              placeholder="Task title"
+              submitLabel="Add task"
+              title="Add task"
+              done="Task added"
+              field="title"
+              toInput={(title) => ({ projectId: id, title })}
+            />
           )}
           {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
           <ListView
