@@ -154,7 +154,7 @@ Each one updates what it changes in `AGENTS.md` ("Frontend rules"), `skill:front
 ## Testing
 
 - Vitest covers the logic, kept in `src/web/src/lib/` without React: reading and writing list state in the URL, filtering and counts, which links and commands a set of permissions gives, and which rows changed.
-- A small set of browser tests, about ten, covers the core flows **(user)**: filters surviving a reload, keyboard use of menus and dialogs, focus after a dialog closes, going back from the preview with the form intact, the phone layout, and an automatic accessibility check of each page in light and dark. They run in the `web` stage of `scripts/verify.sh` and in CI. The plan chooses the tool. The setup comes with pull request 1, and each pull request adds the tests for its own part.
+- A small set of browser tests, about ten, covers the core flows **(user)**: filters surviving a reload, keyboard use of menus and dialogs, focus after a dialog closes, going back from the preview with the form intact, the phone layout, and an automatic accessibility check of each page in light and dark. They run in the `e2e` stage of `scripts/verify.sh` and in CI. The plan chooses the tool. The setup comes with pull request 1, and each pull request adds the tests for its own part.
 - Checked by hand in the running app: the look of each page, reduced motion, a viewer and a user without roles, and a second user changing data.
 - `scripts/verify.sh` prints `VERIFY OK` for each pull request.
 

@@ -199,9 +199,9 @@ test('the list is accessible', async ({ page, api }) => {
 })
 ```
 
-Run the check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()` and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. A violation is a fault in the page: fix it there, and never exclude it from the check.
+Run the check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. A violation is a fault in the page: fix it there, and never exclude it from the check.
 
-While you work:
+While you work, from the repository root (the commands above run in `src/web`):
 
 ```bash
 scripts/verify.sh web       # types, lint, unit tests, build
