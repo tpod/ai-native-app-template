@@ -10,10 +10,12 @@ export type MockApi = {
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(name: N, result: QueryResult<N>): void
-  /** Waits until the page follows the change stream. It refetches once then, so replace an answer only after this. */
+  /** Waits until the page follows the change stream. It refetches once then: wait for that request with `queried` before replacing an answer. */
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
   change(type: string, id: string): Promise<void>
+  /** How many times the page has asked for this query so far. */
+  queried(name: QueryName): number
 }
 
 const alice: SessionUser = {
@@ -68,6 +70,7 @@ export const test = base.extend<{ api: MockApi }>({
     async ({ page }, use) => {
       let user = alice
       const results = new Map<string, unknown>()
+      const queried = new Map<string, number>()
       const problems: string[] = []
       const stream = mockStream(() => user.id)
 
@@ -83,6 +86,7 @@ export const test = base.extend<{ api: MockApi }>({
           if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user } })
           if (path === '/api/changes') return stream.answer(route)
           const query = path.replace('/api/queries/', '')
+          queried.set(query, (queried.get(query) ?? 0) + 1)
           if (results.has(query)) return route.fulfill({ json: results.get(query) })
           problems.push(`No mock for ${route.request().method()} ${path}`)
           return route.fulfill({ status: 500 })
@@ -94,6 +98,7 @@ export const test = base.extend<{ api: MockApi }>({
         onQuery: (name, result) => results.set(name, result),
         connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
+        queried: (name) => queried.get(name) ?? 0,
       })
 
       expect(problems).toEqual([])

@@ -20,13 +20,15 @@ test('shows the page for the address', async ({ page }) => {
 })
 
 test('shows a change by another user without a reload', async ({ page, api }) => {
+  await page.clock.install()
   await page.goto('/admin/users')
   await expect(page.getByText('No users yet.')).toBeVisible()
   await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
 
   api.onQuery('list_users', [{ id: bobId, name: 'bob', roles: [] }])
-  await page.waitForTimeout(500)
-  await expect(page.getByText('bob')).toBeHidden() // nothing polls
+  await page.clock.runFor('05:00')
+  expect(api.queried('list_users')).toBe(2) // nothing polls
 
   await api.change('User', bobId)
   await expect(page.getByText('bob')).toBeVisible()
