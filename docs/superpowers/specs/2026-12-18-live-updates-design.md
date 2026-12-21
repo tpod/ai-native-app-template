@@ -127,7 +127,7 @@ This is framework code, like `/mcp`, mapped by `MapLiveUpdates()` with `RequireA
 |---|---|---|
 | `hello` | `{ "userId": "…" }` | The stream is live; see "First connection" and "Session changes" |
 | `changes` | `{ "changes": [{ "type": "Project", "id": "…", "version": 7 }] }` | Apply the hints |
-| `reset` | `{ "clear": false }` | Mark everything stale, the session included. With `clear: true`, also drop everything not on screen |
+| `reset` | `{ "clear": false }` | Mark everything stale, the session included. With `clear: true`, also drop everything not on screen, and data on screen that cannot be read again. Until then it stays, so that a half-filled form is not lost |
 
 Live events and `reset` carry the instance's `safeId` as their SSE id. Because that trails the newest row, resuming from it repeats a few hints but cannot skip a late one. Until a replay has been sent in full, `hello` and every replayed event carry the position the client arrived with, so a connection lost halfway replays from the start. Within one batch, several changes to the same aggregate become one hint with the highest version.
 
