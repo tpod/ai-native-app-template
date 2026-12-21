@@ -28,11 +28,11 @@ This is the first of three plans, one per pull request. The plans for "Lists and
 
 ## Review Focus
 
-1. **Going from a record to another page:** the breadcrumb must not keep the record's name. Test in Task 4.
-2. **Opening a record from a pasted link:** there is no list state, so the breadcrumb leads to the plain list. Test in Task 4.
-3. **A very long record or user name at 375 px:** it is cut off, and the page does not scroll sideways. Tests in Tasks 3 and 4.
-4. **A user without roles:** they see the shell, no links, the "no access" message and a working sign-out. Test in Task 3.
-5. **A chosen theme after a reload:** it stays, also when the system prefers the other one. Test in Task 3.
+1. **Going from a record to another page:** the breadcrumb must not keep the record's name. Test in Task 5.
+2. **Opening a record from a pasted link:** there is no list state, so the breadcrumb leads to the plain list. Test in Task 5.
+3. **A very long record or user name at 375 px:** it is cut off, and the page does not scroll sideways. Tests in Tasks 4 and 5.
+4. **A user without roles:** they see the shell, no links, the "no access" message and a working sign-out. Test in Task 4.
+5. **A chosen theme after a reload:** it stays, also when the system prefers the other one. Test in Task 4.
 
 ## File Structure
 
@@ -54,11 +54,50 @@ This is the first of three plans, one per pull request. The plans for "Lists and
 
 ---
 
-### Task 1: Browser test setup
+### Task 1: Stages of `scripts/verify.sh`
+
+**Files:**
+- Modify: `scripts/verify.sh`, `.github/workflows/ci.yml`, `AGENTS.md`
+
+**Interfaces:**
+- Produces the stages `build`, `api` (was `test`), `db` (was `test-postgres`) and `web`. Task 2 adds `e2e`. Without an argument every stage runs.
+
+- [ ] **Step 1: Change the script.** The old names are removed, not kept as aliases.
+  - A single stage ends with `STAGE OK: <name>. Not a full verify: run scripts/verify.sh before you finish.`
+  - Only a full run without a skip prints `VERIFY OK`.
+  - A full run with `VERIFY_POSTGRES=0` ends with `VERIFY INCOMPLETE: POSTGRES TESTS SKIPPED` instead, and exits 0. The `db` stage with that variable prints `POSTGRES TESTS SKIPPED` and no `STAGE OK`.
+  - Keep calling the stages plainly, as the comment in the script asks, so that a failure stops the run.
+
+- [ ] **Step 2: Use the new names in `ci.yml`.** One step per stage, as today.
+
+- [ ] **Step 3: Document it in `AGENTS.md`,** under "Commands", and correct every other place that names the old stages or the skip:
+
+| Command | Use it while working on |
+|---|---|
+| `scripts/verify.sh build` | Any C# change, as a quick check |
+| `scripts/verify.sh api` | Actions, domain, auth, live updates on the server, `AGENTS.md`, skills |
+| `scripts/verify.sh db` | Migrations, EF mappings, locking, outbox or change feed storage |
+| `scripts/verify.sh web` | Anything in `src/web`, including the live-update client in `src/web/src/lib/` |
+| `scripts/verify.sh` | Always, as the final check |
+
+  Below the table: "A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it."
+
+- [ ] **Step 4: Prove it.**
+  - `scripts/verify.sh web` prints the `STAGE OK` line and no `VERIFY OK`.
+  - `scripts/verify.sh test; echo $?` prints the usage and 2.
+  - With a type error added to `src/web/src/lib/labels.ts`, `scripts/verify.sh web; echo $?` prints a non-zero status and no `STAGE OK`. Restore the file.
+  - `VERIFY_POSTGRES=0 scripts/verify.sh` ends with the `VERIFY INCOMPLETE` line.
+  - `git grep -n "test-postgres"` finds nothing outside `docs/superpowers/`.
+
+- [ ] **Step 5: Commit** as `build: name the verify stages and require the full run`.
+
+---
+
+### Task 2: Browser test setup
 
 **Files:**
 - Create: `src/web/playwright.config.ts`, `src/web/e2e/fixtures.ts`, `src/web/e2e/shell.spec.ts`
-- Modify: `src/web/package.json`, `src/web/tsconfig.app.json`, `src/web/tsconfig.node.json`, `src/web/eslint.config.js`, `scripts/verify.sh`, `.gitignore`, `.github/dependabot.yml`, `AGENTS.md`
+- Modify: `src/web/package.json`, `src/web/tsconfig.app.json`, `src/web/tsconfig.node.json`, `src/web/eslint.config.js`, `scripts/verify.sh`, `.github/workflows/ci.yml`, `.gitignore`, `.github/dependabot.yml`, `AGENTS.md`
 
 **Interfaces:**
 - Produces, from `e2e/fixtures.ts`:
@@ -69,6 +108,8 @@ export type MockApi = {
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. */
   onQuery<N extends QueryName>(name: N, result: QueryResult<N>): void
+  /** Sends a `changes` event on the open change stream, as when another user or an agent changed something. */
+  change(type: string, id: string): Promise<void>
 }
 export const test: /* Playwright's test, extended with the auto fixture `api: MockApi` */
 export { expect }
@@ -83,7 +124,7 @@ export function expectAccessible(page: Page): Promise<void>
 - [ ] **Step 3: Write the fixtures.** Requirements the mock must meet:
   - Match requests with a function, `(url) => url.pathname.startsWith('/api/')`. A glob such as `**/api/**` also catches Vite's own `/src/api/actions.ts`.
   - `GET /api/auth/session` answers `{ provider: 'dev', user }`.
-  - `GET /api/changes` answers `text/event-stream` with the body `retry: 3600000\n\n`, so the browser does not reconnect during a test.
+  - The first `GET /api/changes` answers `text/event-stream` with `retry: 50` and a `hello` event for the signed-in user. The browser then reconnects, and that request stays open until `api.change()` answers it with a `changes` event. So a refetch after `change()` can only come from that event. Open requests are released when the test ends.
   - Any other `/api` request gets status 500, and its method and path fail the test when it ends.
   - An uncaught exception or a `console.error` in the page also fails the test when it ends.
   - The types come from `@/api/session` and `@/api/actions`, so a contract change breaks the type check.
@@ -95,6 +136,19 @@ test('shows the page for the address', async ({ page, api }) => {
   api.onQuery('list_users', [])
   await page.goto('/admin/users')
   await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
+})
+
+test('shows a change by another user without a reload', async ({ page, api }) => {
+  api.onQuery('list_users', [])
+  await page.goto('/admin/users')
+  await expect(page.getByText('No users yet.')).toBeVisible()
+
+  api.onQuery('list_users', [{ id: bobId, name: 'bob', roles: [] }]) // with every field UserDto has
+  await page.waitForTimeout(500)
+  await expect(page.getByText('bob')).toBeHidden() // nothing polls
+
+  await api.change('User', bobId)
+  await expect(page.getByText('bob')).toBeVisible()
 })
 
 test('fails on a request that has no mock', async ({ page }) => {
@@ -109,11 +163,11 @@ test('fails on a request that has no mock', async ({ page }) => {
   - `tsconfig.app.json`: include `["src", "e2e"]`. `tsconfig.node.json`: include `["vite.config.ts", "playwright.config.ts"]`.
   - `eslint.config.js`: turn `react-hooks/rules-of-hooks` off for `e2e/**`, because Playwright's fixture callback is named `use`.
   - `.gitignore`: `src/web/test-results/` and `src/web/playwright-report/`.
-  - `scripts/verify.sh`, at the end of `web()`: `npx playwright install --only-shell chromium`, then `npm run test:e2e`, under an `echo "==> web browser tests"` line. CI runs this stage already.
+  - `scripts/verify.sh`: a stage `e2e`, last in the full run, that runs `npx playwright install --only-shell chromium` and then `npm run test:e2e`. Share the `npm ci` step with `web`. Both stages change into `src/web`, so make that work in one run. Add a "Browser tests" step to `ci.yml`, with the same condition as "Web checks".
   - `.github/dependabot.yml`: the comment says CI never opens the web app in a browser. Correct it: CI now does, but it does not judge the look, so Tailwind and Vite still wait for a person.
-  - `AGENTS.md`: add the row "Web browser tests (Playwright, mocked Api)" with `cd src/web && npm run test:e2e` to "Commands", and name the tests in the description of `scripts/verify.sh`.
+  - `AGENTS.md`: add the row "Web browser tests (Playwright, mocked Api)" with `cd src/web && npm run test:e2e` to "Commands", and to the stage table `scripts/verify.sh e2e`: "Pages, components, navigation, theme, live updates in the browser".
 
-- [ ] **Step 6: Run.** `npm run test:e2e` reports 2 passed. `npm run typecheck && npm run lint && npm run test` exit 0, and Vitest runs the same three files as before.
+- [ ] **Step 6: Run.** `npm run test:e2e` reports 3 passed. `npm run typecheck && npm run lint && npm run test` exit 0, and Vitest runs the same three files as before.
 
 - [ ] **Step 7: Prove that failure is seen.** Change the expected heading to `Nope`, run `npm run test:e2e; echo $?`, expect a non-zero status, and restore it.
 
@@ -121,7 +175,7 @@ test('fails on a request that has no mock', async ({ page }) => {
 
 ---
 
-### Task 2: Theme and colours
+### Task 3: Theme and colours
 
 **Files:**
 - Create: `src/web/src/components/status-badge.tsx`, `src/web/e2e/theme.spec.ts`
@@ -167,14 +221,14 @@ for (const scheme of ['light', 'dark'] as const) {
 
 ---
 
-### Task 3: Sidebar, top bar and user menu
+### Task 4: Sidebar, top bar and user menu
 
 **Files:**
 - Create: `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts`, `src/web/src/lib/sidebar-state.ts`, `src/web/src/lib/sidebar-state.test.ts`, `src/web/src/lib/roles.ts`, `src/web/src/components/app-sidebar.tsx`, `src/web/src/components/user-menu.tsx`, `src/web/src/components/top-bar.tsx`
 - Modify: `src/web/src/App.tsx`, `src/web/src/pages/users-page.tsx`, `src/web/eslint.config.js`, `src/web/e2e/shell.spec.ts`, `src/web/e2e/theme.spec.ts`
 
 **Interfaces:**
-- Consumes: `test`, `expect`, `MockApi` (Task 1), `ThemeProvider` (Task 2).
+- Consumes: `test`, `expect`, `MockApi` (Task 2), `ThemeProvider` (Task 3).
 - Produces:
 
 ```ts
@@ -272,7 +326,7 @@ test.each([
   - The skip link is hidden until focused. It calls `focusMain()` and prevents the default, so the address keeps its query.
   - `AppSidebar`: `collapsible="icon"`. The header links to `/` with the app name. The content is `<nav aria-label="Main">` with one `SidebarGroup` per group and `SidebarMenuButton asChild tooltip={label} isActive` per link. `aria-current` is `page` for the page itself and `true` for a record below it. Clicking a link calls `setOpenMobile(false)`. The footer holds `UserMenu`.
   - `UserMenu`: the trigger shows the avatar with the first letter, the name cut off with a `title`, and the role names, or "No role". Its accessible name is `Account: <name>`. The menu holds the badge "Dev sign-in" when `provider === 'dev'`, a radio group "Theme" with System, Light and Dark, and "Sign out", which keeps today's mutation, pending state and error toast.
-  - `TopBar`: `SidebarTrigger` and a `Breadcrumb` with the label of `currentNav(pathname)`. Task 4 adds records.
+  - `TopBar`: `SidebarTrigger` and a `Breadcrumb` with the label of `currentNav(pathname)`. Task 5 adds records.
 
 - [ ] **Step 8: Run** `npm run test:e2e && npm run test && npm run typecheck && npm run lint`. Expected: all pass.
 
@@ -280,14 +334,14 @@ test.each([
 
 ---
 
-### Task 4: Page headers and breadcrumbs
+### Task 5: Page headers and breadcrumbs
 
 **Files:**
 - Create: `src/web/src/lib/page-title-context.ts`, `src/web/src/components/page-header.tsx`, `src/web/e2e/projects.spec.ts`
 - Modify: `src/web/src/hooks/use-page-title.ts`, `src/web/src/App.tsx`, `src/web/src/components/top-bar.tsx`, `src/web/src/components/require-permission.tsx`, all six files in `src/web/src/pages/`
 
 **Interfaces:**
-- Consumes: `currentNav`, `TopBar` (Task 3), `StatusBadge` (Task 2).
+- Consumes: `currentNav`, `TopBar` (Task 4), `StatusBadge` (Task 3).
 - Produces:
 
 ```ts
@@ -332,7 +386,7 @@ The spec lets `PageHeader` set the document title. `usePageTitle` keeps that job
 
 ---
 
-### Task 5: Accessibility check, docs and final verification
+### Task 6: Accessibility check, docs and final verification
 
 **Files:**
 - Create: `src/web/e2e/accessibility.spec.ts`
