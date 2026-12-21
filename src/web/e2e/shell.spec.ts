@@ -169,6 +169,19 @@ test('opens as a drawer on a phone and closes after navigation', async ({ page }
   await expect(page.getByRole('main')).toBeFocused()
 })
 
+test('opens as a drawer wherever the sidebar is hidden, also with a larger default font', async ({ page }) => {
+  // At 20px, the breakpoint of 48rem is 960px: an 800px window gets the phone layout.
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20 } })
+  await page.setViewportSize({ width: 800, height: 800 })
+  await page.goto('/admin/users')
+  await expect(nav(page)).toBeHidden()
+
+  await toggle(page).click()
+
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Rules' })).toBeVisible()
+})
+
 test('cuts off a long user name', async ({ page, api }) => {
   const name = 'x'.repeat(200)
   api.signInAs({ name })
