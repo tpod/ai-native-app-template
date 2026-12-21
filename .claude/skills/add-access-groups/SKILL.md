@@ -30,8 +30,8 @@ Administrators and the system always see every group. A record with no groups is
 3. Does a record have one owning team, and may it be shared with others? Who may share and unshare: any member of a team that sees it, or only the owning team?
 4. Who may move a record to another team, or share it? Every group it gains can read its whole history, including what happened before.
 5. Is a unique name unique within the owning team, or everywhere? Everywhere tells users that a hidden record exists.
-6. Which groups do existing records get? See step 3.
-7. May webhooks send the type's events? Webhook receivers get them whatever the groups.
+6. Which groups do existing records get? From its next change on, those groups can read the record's whole history, also from before the type was grouped. See step 3.
+7. May webhooks send the type's events? Webhook receivers get them whatever the groups. If not, see "Webhooks" in step 3.
 
 ## 1. The aggregate that holds the memberships
 
@@ -100,11 +100,13 @@ private void AssignTo(TeamId team)
 | Choice | How | Effect |
 |---|---|---|
 | No groups yet (default) | An empty set: `defaultValueSql: "'{}'"` on Postgres, `defaultValue: "[]"` on SQLite; the typed id nullable | Only administrators see old records until they move each one to a team. Every move goes through the action, so history is complete |
-| A known team per row | Backfill with `migrationBuilder.Sql(...)` from data that already exists: `ARRAY['team:' \|\| "TeamId"::text]` on Postgres, `json_array('team:' \|\| lower("TeamId"))` on SQLite | Members see their records at once, but their history only after the next change of each record |
+| A known team per row | Backfill with `migrationBuilder.Sql(...)` from data that already exists: `ARRAY['team:' \|\| "TeamId"::text]` on Postgres, `json_array('team:' \|\| lower("TeamId"))` on SQLite | Members see their records at once, but their history only after the next change of each record. Then they see all of it, also from before the type was grouped |
 
 Guids are stored as `uuid` on Postgres, and as uppercase text on SQLite. A backfill that builds a group from an id needs `lower(...)` on SQLite, or it never matches `ToAccessGroup()`.
 
 A migration must not invent teams: creating one is a state change, and those go through actions.
+
+**Webhooks.** The `Project` events implement `IWebhookEvent`, so every active subscription that matches gets their payloads, whatever the group. If the user said no in step 0, replace `IWebhookEvent` with `IDomainEvent` on every event record of the type, in all its versions: an event stays sendable while one version has the marker. Deploy this together with the grouping. After that no new delivery is written, and one that is still pending becomes `dead` at its next attempt. What was sent before cannot be taken back.
 
 ## 4. Actions and queries
 
@@ -146,6 +148,8 @@ As `bob`, test:
 - [ ] after ann shares the project with bob's team, bob's lists and queries return it; after she unshares it, they no longer do;
 - [ ] after `remove_team_member`, bob's next query no longer returns the project.
 
+When webhooks may not send the type's events, test that too: with an active subscription on `*`, a change of a project adds no `webhook:` row to `list_outbox_deliveries`. That a pending row ends `dead` is already tested in `WebhookDeliveryTests`.
+
 Put a test of the backfill in `tests/AppTemplate.Api.PostgresTests` when the migration has one. `VisibleTo` itself is already tested there.
 
 ## 6. Web app
@@ -161,13 +165,14 @@ Follow `skill:frontend-feature`. Access groups add:
 | User without a team | Say so in place of the empty list and the create form: "You are not in any team yet. Ask an administrator to add you." |
 | Record the user lost access to | Nothing: the page shows `auth.record_forbidden` through `<ProblemAlert>` |
 
-Put the filter in the query key: `['projects', { status, team }]`. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop their cache and fetch again.
+Put the filter in the query key: `['projects', { status, team }]`. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop what is not on screen and fetch the rest again. What is on screen stays until the answer is there, and goes when the request fails.
 
 ## 7. Verify
 
 ```bash
 scripts/update-openapi.sh
-cd src/web && npm run gen:api
+(cd src/web && npm run gen:api)
+scripts/verify.sh
 ```
 
 `scripts/verify.sh` must print `VERIFY OK`. Then run the AppHost and sign in as two members of different teams, for example on `http://ann.localhost:<port>` and `http://bob.localhost:<port>`:

@@ -56,7 +56,7 @@ Key queries by aggregate: `['<aggregates>', filters]` for lists and `['<aggregat
 
 `<LoadError>` and `<Loading>` are in `src/web/src/components/load-state.tsx`. Show the error above data you already have, never instead of it: a failed background refetch must not unmount a form someone is typing in.
 
-Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks every request as background once nobody has touched the page for a minute.
+Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
 
 Keep a list's filter or search in the URL with `useSearchParams` and `{ replace: true }`, so back, reload and sharing keep it. Pass typed text through `useDebouncedValue` (`src/web/src/hooks/use-debounced-value.ts`) before it goes into a query key.
 
