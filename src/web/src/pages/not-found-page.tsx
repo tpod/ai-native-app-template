@@ -1,15 +1,22 @@
+import { FileQuestionIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { PageHeader } from '@/components/page-header'
+import { EmptyState } from '@/components/empty-state'
+import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 
 export default function NotFoundPage() {
   usePageTitle('Page not found')
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title="Page not found" description="There is no page at this address." />
-      <Link className="w-fit underline underline-offset-4" to="/">
-        Go to the start page
-      </Link>
-    </div>
+    <EmptyState
+      icon={FileQuestionIcon}
+      title="Page not found"
+      description="There is no page at this address."
+      level={1}
+      action={
+        <Button asChild variant="outline" size="sm">
+          <Link to="/">Go to the start page</Link>
+        </Button>
+      }
+    />
   )
 }

@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
-import { LoadError, Loading } from '@/components/load-state'
+import { QueryView } from '@/components/query-view'
+import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
-import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -90,7 +90,7 @@ export default function WebhooksPage() {
   const can = useCan()
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
-  const { data, error, refetch } = useQuery({
+  const webhooks = useQuery({
     queryKey: ['webhooks'],
     queryFn: () => runQuery('list_webhook_subscriptions', {}),
   })
@@ -99,14 +99,9 @@ export default function WebhooksPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Webhooks" actions={can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />} />
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
-      {error && <LoadError error={error} onRetry={refetch} />}
-      {!data ? (
-        !error && <Loading />
-      ) : 'problem' in data ? (
-        <ProblemAlert problem={data.problem} />
-      ) : (
-        <DataTable columns={columns} data={data.data} emptyText="No webhooks yet." />
-      )}
+      <QueryView query={webhooks} skeleton={<ListSkeleton columns={columns} />}>
+        {(rows) => <DataTable columns={columns} data={rows} emptyText="No webhooks yet." />}
+      </QueryView>
     </div>
   )
 }

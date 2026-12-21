@@ -2,10 +2,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
-import { LoadError, Loading } from '@/components/load-state'
 import { PageHeader } from '@/components/page-header'
-import { ProblemAlert } from '@/components/problem-alert'
+import { QueryView } from '@/components/query-view'
 import { RuleSources } from '@/components/rule-sources'
+import { ListSkeleton } from '@/components/skeletons'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -83,7 +83,7 @@ export default function RulesPage() {
   const [params, setParams] = useSearchParams()
   const typed = params.get('search') ?? ''
   const search = useDebouncedValue(typed)
-  const { data, error, refetch, isPlaceholderData } = useQuery({
+  const rules = useQuery({
     queryKey: ['rule-catalogue', search],
     queryFn: () => runQuery('list_rules', { search }),
     placeholderData: keepPreviousData,
@@ -103,21 +103,18 @@ export default function RulesPage() {
         placeholder="Search rule, owner or source"
         onChange={(e) => setParams(e.target.value ? { search: e.target.value } : {}, { replace: true })}
       />
-      {error && <LoadError error={error} onRetry={refetch} />}
-      {!data ? (
-        !error && <Loading />
-      ) : 'problem' in data ? (
-        <ProblemAlert problem={data.problem} />
-      ) : (
-        <div className="md:[&_td]:py-4 md:[&_td]:align-top">
-          <DataTable
-            columns={columns}
-            data={data.data}
-            emptyText={search ? 'No rule matches.' : 'No business rules yet.'}
-            stale={isPlaceholderData}
-          />
-        </div>
-      )}
+      <QueryView query={rules} skeleton={<ListSkeleton columns={columns} />}>
+        {(rows) => (
+          <div className="md:[&_td]:py-4 md:[&_td]:align-top">
+            <DataTable
+              columns={columns}
+              data={rows}
+              emptyText={search ? 'No rule matches.' : 'No business rules yet.'}
+              stale={rules.isPlaceholderData}
+            />
+          </div>
+        )}
+      </QueryView>
     </div>
   )
 }

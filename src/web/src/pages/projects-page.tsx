@@ -4,9 +4,9 @@ import { runQuery, type QueryResult } from '@/api/actions'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
-import { LoadError, Loading } from '@/components/load-state'
 import { PageHeader } from '@/components/page-header'
-import { ProblemAlert } from '@/components/problem-alert'
+import { QueryView } from '@/components/query-view'
+import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
@@ -54,7 +54,7 @@ export default function ProjectsPage() {
   // In the URL, so going back to the list, reloading it and sharing it keep the filter.
   const [params, setParams] = useSearchParams()
   const status = filters.find((f) => f.value === params.get('status'))?.value ?? null
-  const { data, error, refetch, isPlaceholderData } = useQuery({
+  const projects = useQuery({
     queryKey: ['projects', status],
     queryFn: () => runQuery('list_projects', { status }),
     placeholderData: keepPreviousData,
@@ -92,19 +92,16 @@ export default function ProjectsPage() {
           </Button>
         ))}
       </div>
-      {error && <LoadError error={error} onRetry={refetch} />}
-      {!data ? (
-        !error && <Loading />
-      ) : 'problem' in data ? (
-        <ProblemAlert problem={data.problem} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={data.data}
-          emptyText={status ? `No ${status} projects.` : 'No projects yet.'}
-          stale={isPlaceholderData}
-        />
-      )}
+      <QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
+        {(rows) => (
+          <DataTable
+            columns={columns}
+            data={rows}
+            emptyText={status ? `No ${status} projects.` : 'No projects yet.'}
+            stale={projects.isPlaceholderData}
+          />
+        )}
+      </QueryView>
     </div>
   )
 }

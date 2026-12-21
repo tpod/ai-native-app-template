@@ -9,7 +9,9 @@ export type MockApi = {
   /** Replaces parts of the signed-in user. The default is alice, an admin with every permission the web app asks for. */
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
-  onQuery<N extends QueryName>(name: N, result: QueryResult<N>): void
+  onQuery<N extends QueryName>(name: N, result: QueryResult<N>, options?: { delayMs?: number }): void
+  /** Makes `POST /api/queries/<name>` fail: with a ProblemDetails of this status and code, or with no answer at all for 0. */
+  failQuery(name: QueryName, status: number, code?: string): void
   /** Waits until the page follows the change stream. It refetches once then: wait for that request with `queried` before replacing an answer. */
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
@@ -69,14 +71,18 @@ export const test = base.extend<{ api: MockApi }>({
   api: [
     async ({ page }, use) => {
       let user = alice
-      const results = new Map<string, unknown>()
+      const results = new Map<string, (route: Route) => Promise<void>>()
       const queried = new Map<string, number>()
       const problems: string[] = []
       const stream = mockStream(() => user.id)
+      // The browser logs every failed request. Once a test makes a request fail, that is expected.
+      let failing = false
 
       page.on('pageerror', (error) => problems.push(`Uncaught: ${error.message}`))
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(`console.error: ${message.text()}`)
+        if (message.type() !== 'error') return
+        if (failing && message.text().startsWith('Failed to load resource')) return
+        problems.push(`console.error: ${message.text()}`)
       })
       // A function, because a glob such as **/api/** also matches Vite's own /src/api/actions.ts.
       await page.route(
@@ -87,7 +93,8 @@ export const test = base.extend<{ api: MockApi }>({
           if (path === '/api/changes') return stream.answer(route)
           const query = path.replace('/api/queries/', '')
           queried.set(query, (queried.get(query) ?? 0) + 1)
-          if (results.has(query)) return route.fulfill({ json: results.get(query) })
+          const answer = results.get(query)
+          if (answer) return answer(route)
           problems.push(`No mock for ${route.request().method()} ${path}`)
           return route.fulfill({ status: 500 })
         },
@@ -95,7 +102,24 @@ export const test = base.extend<{ api: MockApi }>({
 
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
-        onQuery: (name, result) => results.set(name, result),
+        onQuery: (name, result, { delayMs = 0 } = {}) =>
+          results.set(name, async (route) => {
+            if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
+            // The page may be gone by then.
+            await route.fulfill({ json: result }).catch(() => {})
+          }),
+        failQuery: (name, status, code = 'request.not_found') => {
+          failing = true
+          results.set(name, (route) =>
+            status === 0
+              ? route.abort('failed')
+              : route.fulfill({
+                  status,
+                  contentType: 'application/problem+json',
+                  json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
+                }),
+          )
+        },
         connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
         queried: (name) => queried.get(name) ?? 0,
