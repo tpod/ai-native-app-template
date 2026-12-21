@@ -75,15 +75,16 @@ Register it in `src/AppTemplate.Api/Auth/AuthSetup.cs` in place of `NoAccessGrou
 **Domain.** The root implements `IAccessGrouped`. Keep the owning team's typed id beside the groups, for joins, filters and DTOs. Replace the list in every method that changes it, never change it in place, and keep each group once:
 
 ```csharp
-public TeamId TeamId { get; private set; }
+public TeamId? TeamId { get; private set; } // null: no owner yet, a new record or an old row
 
 public IReadOnlyList<AccessGroup> AccessGroups { get; private set; } = [];
 
 private void AssignTo(TeamId team)
 {
-    var shared = AccessGroups.Where(g => g != TeamId?.ToAccessGroup() && g != team.ToAccessGroup());
+    var formerOwner = TeamId?.ToAccessGroup(); // read it before TeamId changes: Where runs later
+    var newOwner = team.ToAccessGroup();
     TeamId = team;
-    AccessGroups = [team.ToAccessGroup(), .. shared];
+    AccessGroups = [newOwner, .. AccessGroups.Where(g => g != formerOwner && g != newOwner)];
 }
 ```
 
