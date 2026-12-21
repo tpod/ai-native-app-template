@@ -8,16 +8,14 @@ import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { roleNames, type Role } from '@/lib/roles'
 import { useCan } from '@/lib/session-context'
 
 type User = QueryResult<'list_users'>[number]
-type Role = User['roles'][number]
-
-/** One column each. A role added to the Api fails the type check here until it has a name. */
-const roleNames: Record<Role, string> = { admin: 'Admin', member: 'Member', viewer: 'Viewer' }
 
 const columns: DataTableColumn<User>[] = [
   { accessorKey: 'name', header: 'Name' },
+  // One column for each role.
   ...(Object.keys(roleNames) as Role[]).map(
     (role): DataTableColumn<User> => ({
       id: role,

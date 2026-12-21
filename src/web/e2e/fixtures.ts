@@ -97,6 +97,14 @@ export const test = base.extend<{ api: MockApi }>({
   ],
 })
 
+/** The narrowest screen every page must work on. */
+export const phone = { width: 375, height: 812 }
+
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  await expect.poll(overflow).toBe(0)
+}
+
 /** Fails with what an automatic check of WCAG 2.0 and 2.1, levels A and AA, finds on the page. */
 export async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()

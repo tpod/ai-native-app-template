@@ -11,3 +11,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`))
   })
 }
+
+test('keeps the chosen theme', async ({ page, api }) => {
+  api.onQuery('list_users', [])
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/admin/users')
+
+  await page.getByRole('button', { name: 'Account: alice' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+})

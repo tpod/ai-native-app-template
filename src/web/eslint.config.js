@@ -5,8 +5,16 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  // wwwroot output is the build target; src/components/ui and the generated schema are not hand-written.
-  { ignores: ['node_modules', '../AppTemplate.Api/wwwroot', 'src/components/ui', 'src/api/schema.d.ts'] },
+  // wwwroot output is the build target; src/components/ui, its hook and the generated schema are not hand-written.
+  {
+    ignores: [
+      'node_modules',
+      '../AppTemplate.Api/wwwroot',
+      'src/components/ui',
+      'src/hooks/use-mobile.ts',
+      'src/api/schema.d.ts',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended, reactHooks.configs.flat.recommended],
