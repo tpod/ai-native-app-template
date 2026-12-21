@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { ActionInput, ActionName, PreviewName } from '@/api/actions'
+import { DialogButton } from '@/components/dialog-button'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { TextField } from '@/components/text-field'
-import { Button } from '@/components/ui/button'
 import { fieldErrors } from '@/lib/problem'
 
 type Props<N extends ActionName & PreviewName> = {
@@ -50,22 +50,29 @@ export function InputActionForm<N extends ActionName & PreviewName>({
           setError(undefined)
         }}
         addon={
-          <PreviewConfirmDialog
-            action={action}
-            input={toInput(value)}
-            title={title}
-            done={done}
-            trigger={<Button type="submit">{submitLabel}</Button>}
+          <DialogButton
+            type="submit"
             returnFocus={() => input.current}
-            onExecuted={() => {
-              setValue('')
-              setError(undefined)
-            }}
-            onRefused={(problem) => {
-              setError(fieldErrors(problem)[field])
-              return false
-            }}
-          />
+            dialog={(control) => (
+              <PreviewConfirmDialog
+                control={control}
+                action={action}
+                input={toInput(value)}
+                title={title}
+                done={done}
+                onExecuted={() => {
+                  setValue('')
+                  setError(undefined)
+                }}
+                onRefused={(problem) => {
+                  setError(fieldErrors(problem)[field])
+                  return false
+                }}
+              />
+            )}
+          >
+            {submitLabel}
+          </DialogButton>
         }
       />
     </form>

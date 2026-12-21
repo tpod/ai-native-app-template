@@ -8,11 +8,6 @@ export function focusMain(options?: FocusOptions) {
   document.getElementById(MAIN_ID)?.focus(options)
 }
 
-/** The nearest element that can stand in for the focused control, to be read before that control may go away. */
-export function focusFallback() {
-  return document.activeElement?.closest<HTMLElement>(`[${FOCUS_FALLBACK}]`) ?? null
-}
-
 /**
  * Where focus goes when a dialog opened from `button` closes: the button while it is on the page, else the
  * `FOCUS_FALLBACK` element around it, else nothing, which means the page's main region. Read when the dialog opens.

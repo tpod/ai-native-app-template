@@ -110,6 +110,42 @@ test('adds a task straight to the review, and is empty after', async ({ page, ap
   await expect(field).toBeFocused()
 })
 
+test('keeps the review of a task open when someone else completes it', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('complete_task')
+  await page.goto(`/projects/${id}?done=open`)
+  await api.connected()
+  await page.getByRole('button', { name: 'Complete Write it down' }).click()
+  await expect(page.getByRole('dialog').getByText('Preview of complete_task')).toBeVisible()
+
+  api.onQuery('get_project', { id, name: 'Alpha', status: 'active', version: 2, tasks: [{ id: taskId, title: 'Write it down', done: true }] })
+  await api.change('Project', id)
+  await expect(page.getByRole('button', { name: 'Complete Write it down', includeHidden: true })).toHaveCount(0)
+
+  await expect(page.getByRole('dialog').getByText('Preview of complete_task')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+})
+
+test('keeps the review of a new task open when someone else archives the project', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('add_task')
+  await page.goto(`/projects/${id}`)
+  await api.connected()
+  await page.getByLabel('New task').fill('Check it')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByText('Preview of add_task')).toBeVisible()
+
+  api.onQuery('get_project', { id, name: 'Alpha', status: 'archived', version: 2, tasks: [] })
+  await api.change('Project', id)
+  await expect(page.getByRole('textbox', { name: 'New task', includeHidden: true })).toHaveCount(0)
+
+  await expect(page.getByRole('dialog').getByText('Preview of add_task')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('main')).toBeFocused()
+})
+
 test('leads to the plain list from a pasted link', async ({ page, api }) => {
   mockProject(api)
 

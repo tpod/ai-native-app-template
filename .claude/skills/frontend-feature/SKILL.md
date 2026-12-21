@@ -139,7 +139,7 @@ function ProjectActions({ project }: { project: Summary }) {
 }
 ```
 
-The menu opens the dialog above the page (`<DialogHost>` in `src/web/src/App.tsx`), so the dialog stays on its record when a refetch removes the row, and focus returns to the menu button, or to the list when the button is gone. A dialog takes `control`, never its own trigger, when a menu opens it. The one action a user repeats down a list, such as "Complete", may stay a button beside the menu; its `aria-label` names the row: `Complete ${task.title}`.
+The menu opens the dialog above the page (`<DialogHost>` in `src/web/src/App.tsx`), so the dialog stays on its record when a refetch removes the row, and focus returns to the menu button, or to the list when the button is gone. Going to another page closes it. The one action a user repeats down a list, such as "Complete", may stay a button beside the menu: a `<DialogButton>` (`src/web/src/components/dialog-button.tsx`), whose `dialog` works as in a menu item; its `aria-label` names the row: `Complete ${task.title}`.
 
 ### Every entity offers its history
 
@@ -168,7 +168,7 @@ An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.ts
   done="Project renamed"
   initial={{ name: project.name }}
   toInput={({ name }) => (name.trim() ? { projectId: project.id, name } : null)} // null keeps "Review" disabled
-  control={control} // or trigger={<Button>Rename</Button>}
+  control={control} // or trigger={<Button>Rename</Button>} for a button that a refetch never removes
 >
   {({ values, set, errors }) => (
     <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />

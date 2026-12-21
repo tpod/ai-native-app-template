@@ -5,6 +5,7 @@ import { ListTodoIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
+import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { InputActionForm } from '@/components/input-action-form'
 import { ListView } from '@/components/list-view'
@@ -13,7 +14,6 @@ import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { QueryView } from '@/components/query-view'
 import { DetailSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
@@ -76,17 +76,22 @@ export default function ProjectDetailPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-2 md:justify-end">
             {canChange && !row.original.done && (
-              <PreviewConfirmDialog
-                action="complete_task"
-                input={{ projectId: id, taskId: row.original.id }}
-                title="Complete task"
-                done="Task completed"
-                trigger={
-                  <Button size="sm" variant="outline" aria-label={`Complete ${row.original.title}`}>
-                    Complete
-                  </Button>
-                }
-              />
+              <DialogButton
+                size="sm"
+                variant="outline"
+                aria-label={`Complete ${row.original.title}`}
+                dialog={(control) => (
+                  <PreviewConfirmDialog
+                    control={control}
+                    action="complete_task"
+                    input={{ projectId: id, taskId: row.original.id }}
+                    title="Complete task"
+                    done="Task completed"
+                  />
+                )}
+              >
+                Complete
+              </DialogButton>
             )}
             <TaskMenu projectId={id} task={row.original} />
           </div>

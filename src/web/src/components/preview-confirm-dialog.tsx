@@ -1,4 +1,3 @@
-import { useRef, useState, type ReactNode } from 'react'
 import type { ActionInput, ActionName, PreviewName, Problem } from '@/api/actions'
 import { ActionPreview, ActionPreviewFooter } from '@/components/action-preview'
 import { Button } from '@/components/ui/button'
@@ -9,10 +8,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { useActionPreview, type DialogControl } from '@/hooks/use-action-preview'
-import { focusFallback, focusOnClose, recoverFocus } from '@/lib/focus'
+import { focusOnClose } from '@/lib/focus'
 
 type Props<N extends ActionName & PreviewName> = {
   action: N
@@ -23,33 +21,19 @@ type Props<N extends ActionName & PreviewName> = {
   done: string
   destructive?: boolean
   onExecuted?: (result: unknown) => void
-  /** Called when the dialog closes on a problem. Return true after moving focus, or the trigger gets it. */
+  /** Called when the dialog closes on a problem. Return true after moving focus, or `control.returnFocus` decides. */
   onRefused?: (problem: Problem) => boolean
-} & (
-  | {
-      /** Rendered inside a DialogTrigger; the dialog owns its open state, so callers just pass a button. */
-      trigger: ReactNode
-      /** Where focus goes on close, instead of the trigger. */
-      returnFocus?: () => HTMLElement | null
-      control?: never
-    }
-  | {
-      /** Opened by someone else, such as an `<ActionMenu>` item. */
-      control: DialogControl
-      trigger?: never
-      returnFocus?: never
-    }
-)
+  /** From the `<ActionMenu>` item or the `<DialogButton>` that opens it. */
+  control: DialogControl
+}
 
 /**
  * Every UI mutation goes through here: preview on open, show what will change, execute with the
- * preview token on confirm. Either with its own `trigger`, or opened through `control`.
+ * preview token on confirm.
  */
 export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   action,
   input,
-  trigger,
-  returnFocus,
   control,
   title,
   done,
@@ -57,27 +41,21 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   onExecuted,
   onRefused,
 }: Props<N>) {
-  const [ownOpen, setOwnOpen] = useState(false)
-  const open = control ? control.open : ownOpen
-  const setOpen = control ? control.onOpenChange : setOwnOpen
-  // Where focus goes if the action removes the trigger, as completing a task does.
-  const fallback = useRef<HTMLElement | null>(null)
   const review = useActionPreview({
     action,
     input,
-    enabled: open,
+    enabled: control.open,
     title,
     done,
     destructive,
     onExecuted,
-    onDone: () => setOpen(false),
+    onDone: () => control.onOpenChange(false),
   })
 
   const handleOpenChange = (next: boolean) => {
     // Closing mid-execute would let the late success close a later dialog.
     if (!next && review.pending) return
-    if (next) fallback.current = focusFallback()
-    setOpen(next)
+    control.onOpenChange(next)
   }
 
   const handleCloseAutoFocus = (event: Event) => {
@@ -85,15 +63,11 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
       event.preventDefault()
       return
     }
-    const target = control?.returnFocus ?? returnFocus
-    if (target) return focusOnClose(target)(event)
-    // After the dialog has tried its trigger, which may be gone.
-    queueMicrotask(() => recoverFocus(fallback.current))
+    focusOnClose(control.returnFocus)(event)
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+    <Dialog open={control.open} onOpenChange={handleOpenChange}>
       {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing the buttons off screen. */}
       <DialogContent
         className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl"
