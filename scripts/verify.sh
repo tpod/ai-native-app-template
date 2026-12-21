@@ -69,7 +69,8 @@ web() (
   echo "==> web typecheck, lint, test, build"
   npm run typecheck
   npm run lint
-  npm run test
+  # A forgotten test.only would skip every other test, here and in the browser tests.
+  npm run test -- --allowOnly=false
   npm run build
 )
 
@@ -79,7 +80,7 @@ e2e() (
 
   echo "==> browser tests"
   npx playwright install --only-shell chromium
-  npm run test:e2e
+  npm run test:e2e -- --forbid-only
 )
 
 npm_install() {
