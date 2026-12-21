@@ -30,3 +30,5 @@ src/AppTemplate.Api/wwwroot/
 node_modules/
 __pycache__/
 .superpowers/
+src/web/test-results/
+src/web/playwright-report/

@@ -73,6 +73,15 @@ web() (
   npm run build
 )
 
+e2e() (
+  cd src/web
+  npm_install
+
+  echo "==> browser tests"
+  npx playwright install --only-shell chromium
+  npm run test:e2e
+)
+
 npm_install() {
   if [ ! -d node_modules ]; then
     echo "==> npm ci"
@@ -89,14 +98,16 @@ case "$stage" in
   api) api ;;
   db) db ;;
   web) web ;;
+  e2e) e2e ;;
   all)
     build
     api
     db
     web
+    e2e
     ;;
   *)
-    echo "Unknown stage '$stage'. Usage: scripts/verify.sh [build|api|db|web]" >&2
+    echo "Unknown stage '$stage'. Usage: scripts/verify.sh [build|api|db|web|e2e]" >&2
     exit 2
     ;;
 esac

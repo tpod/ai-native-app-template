@@ -228,11 +228,12 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | Postgres tests only | `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock dotnet test --project tests/AppTemplate.Api.PostgresTests` |
 | Focused tests | `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"` |
 | Web unit tests (Vitest) | `cd src/web && npm run test` |
+| Web browser tests (Playwright, mocked Api) | `cd src/web && npm run test:e2e` |
 | Add a migration, for both Postgres and SQLite | `scripts/add-migration.sh <Name>` |
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test` and `npm run build` in `src/web`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` and `npm run test:e2e` in `src/web`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.
@@ -245,6 +246,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | `scripts/verify.sh api` | Actions, domain, auth, live updates on the server, `AGENTS.md`, skills |
 | `scripts/verify.sh db` | Migrations, EF mappings, locking, outbox or change feed storage |
 | `scripts/verify.sh web` | Anything in `src/web`, including the live-update client in `src/web/src/lib/` |
+| `scripts/verify.sh e2e` | Pages, components, navigation, theme, live updates in the browser |
 | `scripts/verify.sh` | **Always, as the final check** |
 
 A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it.

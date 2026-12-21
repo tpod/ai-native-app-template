@@ -81,3 +81,7 @@ jobs:
       - name: Web checks
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         run: scripts/verify.sh web
+
+      - name: Browser tests
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: scripts/verify.sh e2e

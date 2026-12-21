@@ -30,7 +30,8 @@ updates:
     cooldown:
       default-days: 7
     # A dependency joins the first group it matches. Tailwind and Vite are dev dependencies, but they produce the CSS
-    # and JavaScript that ship, which CI never opens in a browser, so they wait for a person with the UI's packages.
+    # and JavaScript that ship. CI opens the pages in a browser but does not judge how they look, so these wait for a
+    # person with the UI's packages.
     groups:
       npm-dev-minor-patch:
         dependency-type: development
