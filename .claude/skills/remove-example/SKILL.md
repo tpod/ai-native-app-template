@@ -180,6 +180,14 @@ with `<Route index element={<HomePage />} />`, keeping the 18-space indentation.
 
 **8c. Edit `src/web/src/lib/nav.ts`.** Delete the line `{ to: '/', label: 'Projects', icon: FolderIcon, group: 'main', permission: 'projects.read', section: '/projects/' },` from `navItems`, and `FolderIcon` from the import. The app name in the sidebar already links to the home page. Then delete the test `finds the page of a project`, with the comment above it, from `src/web/src/lib/nav.test.ts`.
 
+**8d. Check the home page in both themes.** Every page gets a browser test. Add this test inside the `for (const colorScheme …)` block of `src/web/e2e/accessibility.spec.ts`, next to the others:
+
+```ts
+    test('home', async ({ page }) => {
+      await check(page, '/', 'No features yet.')
+    })
+```
+
 Check the web app:
 
 ```bash
