@@ -6,7 +6,7 @@ import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
 import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
@@ -29,7 +29,7 @@ const columns: DataTableColumn<Summary>[] = [
   {
     accessorKey: 'status',
     header: 'Status',
-    cell: ({ row }) => <Badge variant={row.original.status === 'active' ? 'default' : 'secondary'}>{row.original.status}</Badge>,
+    cell: ({ row: { original: { status } } }) => <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>,
   },
   { accessorKey: 'taskCount', header: 'Tasks' },
   { accessorKey: 'openTaskCount', header: 'Open' },

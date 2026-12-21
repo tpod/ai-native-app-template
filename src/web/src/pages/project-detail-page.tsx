@@ -8,7 +8,7 @@ import { InputActionForm } from '@/components/input-action-form'
 import { LoadError, Loading } from '@/components/load-state'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { ProblemAlert } from '@/components/problem-alert'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
@@ -35,7 +35,7 @@ export default function ProjectDetailPage() {
       {
         accessorKey: 'done',
         header: 'Done',
-        cell: ({ row }) => (row.original.done ? <Badge variant="secondary">done</Badge> : <Badge variant="outline">open</Badge>),
+        cell: ({ row: { original: { done } } }) => <StatusBadge tone={done ? 'success' : 'neutral'}>{done ? 'done' : 'open'}</StatusBadge>,
       },
       {
         id: 'actions',
@@ -90,7 +90,7 @@ export default function ProjectDetailPage() {
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold wrap-anywhere">{name}</h1>
           <HistoryButton aggregateType="Project" aggregateId={id} label={name} />
-          <Badge variant={active ? 'default' : 'secondary'}>{status}</Badge>
+          <StatusBadge tone={active ? 'success' : 'neutral'}>{status}</StatusBadge>
         </div>
         {canChange && (
           <PreviewConfirmDialog
