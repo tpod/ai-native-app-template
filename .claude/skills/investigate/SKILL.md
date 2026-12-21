@@ -13,10 +13,10 @@ Work in this order and stop as soon as the cause is clear. Each step narrows the
 
 **An open page does not show a change until it is reloaded?** Check in this order:
 
-1. The `/api/changes` request in the browser's network tab. It must be open, with a `ping` every 20 seconds. Closed, or no events at all: a proxy buffers it, or the browser has used its 6 HTTP/1.1 connections for this host on other tabs.
+1. The `/api/changes` request in the browser's network tab. It must be open, with `changes` while things change and a `ping` after 20 seconds without any other event. Closed, or no events at all: a proxy buffers it, or the browser has used its 6 HTTP/1.1 connections for this host on other tabs.
 2. `get_history` for the aggregate. No row means no commit, or a change outside the pipeline.
-3. The user's access: the type's `[ReadPermission]` and, for a grouped type, the `AccessGroup` of the newest `History` row. A hint never reaches a user who may not see the record.
-4. The meter `live_updates.lag` and the log line `Reading changes for live updates failed`. Lag near `LateCommitWindow` (5 s) means slow transactions; a commit that takes longer is missed.
+3. The user's access: the type's `[ReadPermission]` and, for a grouped type, the `AccessGroup` and `PreviousAccessGroup` of the change's `History` row. A hint reaches the users of either group, and nobody else but administrators.
+4. The meter `live_updates.lag` and the log line `Reading changes for live updates failed`. Lag is the time from the change until a poll found it, so high lag means a slow transaction or late polls (a busy instance or database). A change is missed only when its transaction committed after the feed's position had passed its row, which takes longer than `LateCommitWindow` (5 s).
 
 ## 1. Read the error `code` (and `details`, `suggestion`)
 
