@@ -1,0 +1,70 @@
+import type { Query, QueryClient } from '@tanstack/react-query'
+import type { Session } from '@/api/session'
+
+/** Previews are single-use: a refetch would replace the one the user is looking at. */
+const isData = (query: Query) => query.queryKey[0] !== 'preview'
+
+/** Queries whose running request will be followed by another. */
+const followedUp = new WeakSet<Query>()
+
+/**
+ * Something changed: refetches what is on screen and marks the rest stale.
+ *
+ * A request that is already running may have read the old data, so another one follows it. It is not cancelled: while
+ * changes keep coming, a page whose requests are slow would then never load.
+ */
+export async function refetchData(client: QueryClient) {
+  const queries = client.getQueryCache().findAll({ predicate: isData })
+  await Promise.all(
+    queries.map(async (query) => {
+      if (query.state.fetchStatus !== 'idle') {
+        if (followedUp.has(query)) return
+        followedUp.add(query)
+        await settled(client, query)
+        followedUp.delete(query)
+      }
+      await client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false })
+    }),
+  )
+}
+
+/**
+ * Nothing the page holds can be trusted: cancels running requests and refetches what is on screen.
+ *
+ * @param options.clear also drops what the user may no longer be allowed to see: at once what is not on screen, and what
+ * is on screen when it cannot be read again. Dropping that at once would throw away a form someone is typing in.
+ */
+export async function startOver(client: QueryClient, { clear }: { clear: boolean }) {
+  if (clear) client.removeQueries({ type: 'inactive', predicate: isData })
+  await client.cancelQueries({ predicate: isData })
+  // One by one, so that a request that hangs does not keep another one's old data on screen.
+  await Promise.all(
+    client.getQueryCache().findAll({ predicate: isData }).map(async (query) => {
+      const only = { queryKey: query.queryKey, exact: true }
+      await client.invalidateQueries(only)
+      if (clear && isRecord(query) && query.state.status === 'error') await client.resetQueries(only)
+    }),
+  )
+}
+
+/** Without a session <SessionGate> would take down the whole app, and it only says what to show, not what the Api allows. */
+const isRecord = (query: Query) => isData(query) && query.queryKey[0] !== 'session'
+
+/**
+ * Reads the session again. <SessionGate> sees the answer too, and leads to the sign-in page when it has ended.
+ *
+ * It goes through the query, so that a slow answer never replaces one that was asked for later.
+ */
+export function refreshSession(client: QueryClient, read: () => Promise<Session>): Promise<Session> {
+  return client.fetchQuery({ queryKey: ['session'], queryFn: read })
+}
+
+function settled(client: QueryClient, query: Query) {
+  return new Promise<void>((resolve) => {
+    const stop = client.getQueryCache().subscribe((event) => {
+      if (event.query !== query || (event.type !== 'removed' && query.state.fetchStatus !== 'idle')) return
+      stop()
+      resolve()
+    })
+  })
+}

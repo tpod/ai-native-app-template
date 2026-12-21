@@ -1,4 +1,5 @@
-import { api } from './client'
+import { isBackground } from '@/lib/background'
+import { api, backgroundHeaders } from './client'
 import type { components } from './schema'
 
 export type Session = components['schemas']['SessionResponse']
@@ -6,7 +7,9 @@ export type SessionUser = components['schemas']['SessionUser']
 
 /** Who is signed in, or a null user. Throws when the Api does not answer. */
 export async function fetchSession(): Promise<Session> {
-  const { data, response } = await api.GET('/api/auth/session')
+  const { data, response } = await api.GET('/api/auth/session', {
+    headers: isBackground() ? backgroundHeaders : undefined,
+  })
   if (!data) throw new Error(`The app could not read your session (status ${response.status}).`)
   return data
 }
