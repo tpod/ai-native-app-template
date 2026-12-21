@@ -30,14 +30,18 @@ export function UserMenu() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        {/* A modal menu hides the page from screen readers, but leaves its links focusable. */}
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" aria-label={`Account: ${user.name}`} title={user.name}>
-              <Avatar>
+            <SidebarMenuButton size="lg" title={user.name}>
+              <Avatar aria-hidden>
                 <AvatarFallback>{[...user.name][0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <span className="grid min-w-0 flex-1 leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+                <span className="truncate font-medium">
+                  <span className="sr-only">Account: </span>
+                  {user.name}
+                </span>
                 <span className="truncate text-xs text-muted-foreground">{roles}</span>
               </span>
               <ChevronsUpDownIcon className="ml-auto" />

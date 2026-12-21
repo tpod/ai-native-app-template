@@ -63,7 +63,8 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* Darker than shadcn's 0.556, which is too light to read on --muted and --accent (4.34:1, and 4.5:1 is needed). */
+    --muted-foreground: oklch(0.52 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     /* Darker than shadcn's defaults: destructive text sits on a 10-20% tint of itself and needs 4.5:1, the ring 3:1. */
