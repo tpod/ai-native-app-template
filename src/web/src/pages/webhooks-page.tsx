@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { WebhookIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
 import { HistoryButton } from '@/components/history-button'
+import { ListView } from '@/components/list-view'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
@@ -60,6 +63,8 @@ const columns: DataTableColumn<Webhook>[] = [
   },
 ]
 
+const searchIn = (webhook: Webhook) => [webhook.url]
+
 function RowActions({ webhook }: { webhook: Webhook }) {
   const can = useCan()
   return (
@@ -100,7 +105,23 @@ export default function WebhooksPage() {
       <PageHeader title="Webhooks" actions={can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />} />
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
       <QueryView query={webhooks} skeleton={<ListSkeleton columns={columns} />}>
-        {(rows) => <DataTable columns={columns} data={rows} emptyText="No webhooks yet." />}
+        {(rows) => (
+          <ListView
+            id="webhooks"
+            noun="webhooks"
+            searchLabel="Search webhooks"
+            columns={columns}
+            rows={rows}
+            searchIn={searchIn}
+            empty={
+              <EmptyState
+                icon={WebhookIcon}
+                title="No webhooks yet"
+                description="A webhook sends the app's events to another system as they happen."
+              />
+            }
+          />
+        )}
       </QueryView>
     </div>
   )

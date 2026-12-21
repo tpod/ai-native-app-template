@@ -22,7 +22,7 @@ test('shows the page for the address', async ({ page }) => {
 test('shows a change by another user without a reload', async ({ page, api }) => {
   await page.clock.install()
   await page.goto('/admin/users')
-  await expect(page.getByText('No users yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No users yet' })).toBeVisible()
   await api.connected()
   await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
 

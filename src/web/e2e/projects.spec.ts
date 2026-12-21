@@ -23,6 +23,41 @@ test('leads back to the filtered list', async ({ page, api }) => {
   await expect(page).toHaveURL('/?status=active')
 })
 
+test('filters the list by status from the address', async ({ page, api }) => {
+  api.onQuery('list_projects', [
+    { id, name: 'Alpha', status: 'active', taskCount: 1, openTaskCount: 1 },
+    { id: taskId, name: 'Beta', status: 'archived', taskCount: 0, openTaskCount: 0 },
+  ])
+
+  await page.goto('/?status=active')
+
+  await expect(page.getByRole('link', { name: 'Alpha' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Beta' })).toHaveCount(0)
+})
+
+test('still leads back to the filtered list after filtering the tasks', async ({ page, api }) => {
+  mockProject(api)
+  await page.goto('/?status=active')
+  await page.getByRole('link', { name: 'Alpha' }).click()
+
+  // The filter, not the sort header of the same name.
+  await page.getByRole('button', { name: 'Done', exact: true }).and(page.locator('[aria-haspopup=dialog]')).click()
+  await page.getByRole('dialog').getByRole('checkbox', { name: /^Open/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/done=open$/)
+  await breadcrumb(page).getByRole('link', { name: 'Projects' }).click()
+
+  await expect(page).toHaveURL('/?status=active')
+})
+
+test('aligns numbers to the right', async ({ page, api }) => {
+  mockProject(api)
+
+  await page.goto('/')
+
+  await expect(page.getByRole('cell', { name: '1' }).first()).toHaveCSS('text-align', 'right')
+})
+
 test('leads to the plain list from a pasted link', async ({ page, api }) => {
   mockProject(api)
 

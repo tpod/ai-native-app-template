@@ -1,17 +1,17 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { ScaleIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
+import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
 import { RuleSources } from '@/components/rule-sources'
 import { ListSkeleton } from '@/components/skeletons'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { sentence } from '@/lib/labels'
+import type { ListFilter } from '@/lib/list-state'
 
 type Rule = QueryResult<'list_rules'>[number]
 
@@ -76,41 +76,59 @@ const columns: DataTableColumn<Rule>[] = [
   },
 ]
 
+const searchIn = (rule: Rule) => [rule.id, rule.statement, rule.owner, ...rule.sources.map((s) => s.reference)]
+
+const filters: ListFilter<Rule>[] = [
+  {
+    id: 'strength',
+    label: 'If broken',
+    options: [
+      { value: 'hard', label: 'Blocked' },
+      { value: 'soft', label: 'Needs a reason' },
+    ],
+    valuesOf: (rule) => [rule.strength],
+  },
+  {
+    id: 'inForce',
+    label: 'In force',
+    options: [
+      { value: 'yes', label: 'In force' },
+      { value: 'no', label: 'Not in force' },
+    ],
+    valuesOf: (rule) => [rule.inForce ? 'yes' : 'no'],
+  },
+]
+
 /** The business rule catalogue: every rule in the code and where it comes from. */
 export default function RulesPage() {
   usePageTitle('Business rules')
-  // In the URL, so going back to the list, reloading it and sharing it keep the search.
-  const [params, setParams] = useSearchParams()
-  const typed = params.get('search') ?? ''
-  const search = useDebouncedValue(typed)
+  // All of them: a catalogue is short, and searching here also finds a rule by its sources.
   const rules = useQuery({
-    queryKey: ['rule-catalogue', search],
-    queryFn: () => runQuery('list_rules', { search }),
-    placeholderData: keepPreviousData,
+    queryKey: ['rule-catalogue'],
+    queryFn: () => runQuery('list_rules', {}),
   })
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Business rules" description="What the app enforces, and who decided it." />
-      <Label htmlFor="rule-search" className="sr-only">
-        Search rules
-      </Label>
-      <Input
-        id="rule-search"
-        type="search"
-        className="max-w-sm"
-        value={typed}
-        placeholder="Search rule, owner or source"
-        onChange={(e) => setParams(e.target.value ? { search: e.target.value } : {}, { replace: true })}
-      />
       <QueryView query={rules} skeleton={<ListSkeleton columns={columns} />}>
         {(rows) => (
           <div className="md:[&_td]:py-4 md:[&_td]:align-top">
-            <DataTable
+            <ListView
+              id="rules"
+              noun="rules"
+              searchLabel="Search rules"
               columns={columns}
-              data={rows}
-              emptyText={search ? 'No rule matches.' : 'No business rules yet.'}
-              stale={rules.isPlaceholderData}
+              rows={rows}
+              searchIn={searchIn}
+              filters={filters}
+              empty={
+                <EmptyState
+                  icon={ScaleIcon}
+                  title="No business rules yet"
+                  description="A rule appears here once the code declares it."
+                />
+              }
             />
           </div>
         )}

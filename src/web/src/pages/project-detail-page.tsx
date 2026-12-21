@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
+import { ListTodoIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
+import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { QueryView } from '@/components/query-view'
@@ -12,9 +15,24 @@ import { DetailSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
+
+const searchIn = (task: Task) => [task.title]
+
+const filters: ListFilter<Task>[] = [
+  {
+    id: 'done',
+    label: 'Done',
+    options: [
+      { value: 'open', label: 'Open' },
+      { value: 'done', label: 'Done' },
+    ],
+    valuesOf: (task) => [task.done ? 'done' : 'open'],
+  },
+]
 
 export default function ProjectDetailPage() {
   const { id = '' } = useParams()
@@ -117,7 +135,22 @@ export default function ProjectDetailPage() {
             </>
           )}
           {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
-          <DataTable columns={columns} data={tasks} emptyText="No tasks yet." />
+          <ListView
+            id="tasks"
+            noun="tasks"
+            searchLabel="Search tasks"
+            columns={columns}
+            rows={tasks}
+            searchIn={searchIn}
+            filters={filters}
+            empty={
+              <EmptyState
+                icon={ListTodoIcon}
+                title="No tasks yet"
+                description={canChange ? 'Add the first one with "Add task".' : undefined}
+              />
+            }
+          />
         </div>
       )}
     </QueryView>

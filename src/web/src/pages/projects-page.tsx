@@ -1,18 +1,20 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { FolderIcon } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
 import { HistoryButton } from '@/components/history-button'
 import { InputActionForm } from '@/components/input-action-form'
+import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
+import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
 
-type Status = 'active' | 'archived' | null
 type Summary = QueryResult<'list_projects'>[number]
 
 /** Passes the list's filter along, so the project page can link back to the same list. */
@@ -32,8 +34,8 @@ const columns: DataTableColumn<Summary>[] = [
     header: 'Status',
     cell: ({ row: { original: { status } } }) => <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>,
   },
-  { accessorKey: 'taskCount', header: 'Tasks' },
-  { accessorKey: 'openTaskCount', header: 'Open' },
+  { accessorKey: 'taskCount', header: 'Tasks', numeric: true },
+  { accessorKey: 'openTaskCount', header: 'Open', numeric: true },
   {
     id: 'history',
     header: '',
@@ -42,22 +44,26 @@ const columns: DataTableColumn<Summary>[] = [
   },
 ]
 
-const filters: { label: string; value: Status }[] = [
-  { label: 'All', value: null },
-  { label: 'Active', value: 'active' },
-  { label: 'Archived', value: 'archived' },
+const searchIn = (project: Summary) => [project.name]
+
+const filters: ListFilter<Summary>[] = [
+  {
+    id: 'status',
+    label: 'Status',
+    options: [
+      { value: 'active', label: 'Active' },
+      { value: 'archived', label: 'Archived' },
+    ],
+    valuesOf: (project) => [project.status],
+  },
 ]
 
 export default function ProjectsPage() {
   usePageTitle('Projects')
   const canWrite = useCan()('projects.write')
-  // In the URL, so going back to the list, reloading it and sharing it keep the filter.
-  const [params, setParams] = useSearchParams()
-  const status = filters.find((f) => f.value === params.get('status'))?.value ?? null
   const projects = useQuery({
-    queryKey: ['projects', status],
-    queryFn: () => runQuery('list_projects', { status }),
-    placeholderData: keepPreviousData,
+    queryKey: ['projects'],
+    queryFn: () => runQuery('list_projects', {}),
   })
 
   return (
@@ -79,26 +85,23 @@ export default function ProjectsPage() {
           )
         }
       />
-      <div role="group" aria-label="Filter by status" className="flex gap-2">
-        {filters.map((f) => (
-          <Button
-            key={f.label}
-            size="sm"
-            variant={f.value === status ? 'default' : 'outline'}
-            aria-pressed={f.value === status}
-            onClick={() => setParams(f.value ? { status: f.value } : {}, { replace: true })}
-          >
-            {f.label}
-          </Button>
-        ))}
-      </div>
       <QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
         {(rows) => (
-          <DataTable
+          <ListView
+            id="projects"
+            noun="projects"
+            searchLabel="Search projects"
             columns={columns}
-            data={rows}
-            emptyText={status ? `No ${status} projects.` : 'No projects yet.'}
-            stale={projects.isPlaceholderData}
+            rows={rows}
+            searchIn={searchIn}
+            filters={filters}
+            empty={
+              <EmptyState
+                icon={FolderIcon}
+                title="No projects yet"
+                description={canWrite ? 'Create the first one with "New project".' : undefined}
+              />
+            }
           />
         )}
       </QueryView>

@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { UsersIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
 import { HistoryButton } from '@/components/history-button'
+import { ListView } from '@/components/list-view'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
@@ -10,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { roleNames, type Role } from '@/lib/roles'
+import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
 
 type User = QueryResult<'list_users'>[number]
@@ -74,6 +78,20 @@ function RoleCell({ user, role }: { user: User; role: Role }) {
   )
 }
 
+const searchIn = (user: User) => [user.name]
+
+const filters: ListFilter<User>[] = [
+  {
+    id: 'role',
+    label: 'Role',
+    options: [
+      ...(Object.keys(roleNames) as Role[]).map((role) => ({ value: role, label: roleNames[role] })),
+      { value: 'none', label: 'No role' },
+    ],
+    valuesOf: (user) => (user.roles.length > 0 ? user.roles : ['none']),
+  },
+]
+
 /** Who can use the app, and as what. A user appears here on their first sign-in. */
 export default function UsersPage() {
   usePageTitle('Users')
@@ -86,7 +104,18 @@ export default function UsersPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Users" />
       <QueryView query={users} skeleton={<ListSkeleton columns={columns} />}>
-        {(rows) => <DataTable columns={columns} data={rows} emptyText="No users yet." />}
+        {(rows) => (
+          <ListView
+            id="users"
+            noun="users"
+            searchLabel="Search users"
+            columns={columns}
+            rows={rows}
+            searchIn={searchIn}
+            filters={filters}
+            empty={<EmptyState icon={UsersIcon} title="No users yet" description="A user appears here on their first sign-in." />}
+          />
+        )}
       </QueryView>
     </div>
   )
