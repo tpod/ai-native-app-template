@@ -28,7 +28,7 @@ src/
     Users/                      # users, their sign-in identities and their roles (framework; stays)
     Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
-    Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/
+    Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/, LiveUpdates/
     Auth/                       # sign-in and session, scopes, the role table; Dev/ is the development sign-in
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
@@ -53,7 +53,7 @@ tests/
 2. **OneOf only.** Domain methods and actions return `OneOf<…>`. Never introduce a C# `Result`/`Result<T>` type.
 3. **Value objects own their rules.** Private constructor, `static Create(...)` returning `OneOf<TVo, ValidationError>`. Single-value VOs implement `IValueObject<TSelf, TValue>` and are mapped by convention (`ValueObjectConventions`). See `skill:domain-modeling`.
 4. **Every action gets a `{ActionClass}Tests` class with `[Covers]`** for the happy path, each error code and, for mutations, the stale case. See `skill:tdd`.
-5. **Never hand-write endpoints or MCP tools** for actions. No controllers, `MapPost`, `IEndpointGroup` or `[McpServerTool]`.
+5. **Never hand-write endpoints or MCP tools** for actions. No controllers, `MapPost`, `IEndpointGroup` or `[McpServerTool]`. `/mcp`, `/api/auth/*` and `/api/changes` are framework code, not examples to follow.
 6. **No provider-specific SQL in domain or feature code.** Provider details stay in `src/AppTemplate.Api/Data`. See `skill:ef-core`.
 7. **Validation never throws.** FluentValidation `AbstractValidator<TInput>` in the Api, using `RuleFor(x => x.Name).MustBeValid(ProjectName.Create)`, `.WithSuggestion("…")` and `.WithErrorCode("…")`. Never `ValidateAndThrow` or `ValidationException`.
 8. **Behavior lives on the aggregate.** No public setters. Actions load data, including DB-dependent checks such as uniqueness, and pass it into the domain method. Every method that changes state raises a domain event with `[Event("<aggregate>.<verb>", 1)]`; a change without one fails as `internal.unexpected`. Every aggregate root names who may read it with `[ReadPermission("<area>.read")]`.
@@ -92,6 +92,7 @@ Skill map:
 | Discover or model a domain before building it (EventStorming) | `skill:event-storming` |
 | New action or query | `skill:add-action` |
 | New aggregate root | `skill:add-aggregate` |
+| Users may see only some records of a type (teams, customers) | `skill:add-access-groups` |
 | Value objects, domain errors, events | `skill:domain-modeling` |
 | Business rules with a source | `skill:add-business-rule` |
 | EF mapping, migrations | `skill:ef-core` |
@@ -124,19 +125,25 @@ The sign-in provider answers *who is this*; the app answers *what may they do*. 
 - **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP, and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
 - **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, and its name in `src/web/src/pages/users-page.tsx`.
 - **Reading by type.** `get_history` and `check_rules` take any aggregate, so they also need that root's `[ReadPermission]`.
+- **Access per record.** A permission is about a whole type. When users may see only some records of a type, its root implements `IAccessGrouped`: each record names one `AccessGroup` (`team:7f3a…`), and its users are those that `IAccessGroups` puts in that group. Administrators and the system see every group. Register one `IAccessGroups` singleton for the app; its `ChangedBy` names the aggregate types whose changes can alter memberships. The default puts nobody in any group, so until then only administrators see a grouped record.
+  - Mutations: the pipeline checks every grouped record that an action loaded as a tracked entity, against the group it had before the change, and answers `auth.record_forbidden` (403). It cannot see two things, so the action handles them. A lookup that projects, such as `ProjectLookup.FindNameHolder`, must not reveal a record of another group in its error. And a group that comes from the input, to create a record in or move one to, needs `ctx.Access.CanSeeGroup(group)`, or anyone can put records into any group, and a check that the group exists, because administrators pass the first one for any name.
+  - A query filters itself with `.VisibleTo(ctx)`, or answers `AuthRecordForbidden` for one record. Nothing checks this for you, so each query over a grouped type gets a test with a user outside the group.
+  - History keeps the group a record had at each change. `get_history` and `check_rules` follow the newest row, also for a deleted record: who may see that row may read the whole history, older rows included. While the newest row is from before the type was grouped, only administrators may. The next change of the record therefore opens its older rows to its group. The change stream judges each row by itself, so it keeps rows from before the type was grouped to administrators.
+  - `list_outbox_deliveries` ignores groups: it shows the type and id of every record. Give `outbox.read` only to roles that may know of all of them.
 - **Scopes** limit what an agent may do for its user: `app.read` runs queries, `app.write` runs everything. A web session has both. A call needs the permission *and* the scope.
 - **Errors**: `auth.required` (401), `auth.forbidden` (403; `details.permission` is the missing one) and `auth.insufficient_scope` (403). Any action can return them, so they are not declared per action and need no `[Covers]`, except where an action returns `AuthForbidden` itself, as `get_history` does.
 - **The caller in a handler** is `ctx.User` (id, roles, scopes). Use it for a rule about who is calling, never to repeat the permission check. It is null when the system calls.
 - **`ActionRunner` runs as the system**: no user, every permission. An event handler or a job that acts for a person must decide itself whether that person may.
 - **Users** are recognised by the provider's issuer and subject, never by name or email. First sign-in registers the user without roles. Administrators use `register_user`, `grant_role`, `revoke_role` and `list_users`, or the `/admin/users` page. The last administrator cannot lose that role, also when two administrators are revoked at the same moment.
 - **Rules about roles** are in `src/AppTemplate.Domain/Users/UserRules.cs`. Hard: nobody except an administrator grants a role to themselves (`user.no_self_grant`), and only an administrator grants or revokes admin (`user.admin_by_admin`). Soft: at least two administrators (`user.two_admins`), and administrators do not revoke their own admin role (`user.own_admin_role`). Their owner and decisions are examples to replace. They do not apply to the system, so the development sign-in can still set any role.
-- **Endpoints**: `GET /api/auth/session`, `GET /api/auth/sign-in?returnUrl=` and `POST /api/auth/sign-out`. The browser gets the cookie `app.session`: 8 hours, renewed by use, holding the user id only. Agents need no cookie.
+- **Endpoints**: `GET /api/auth/session`, `GET /api/auth/sign-in?returnUrl=` and `POST /api/auth/sign-out`. The browser gets the cookie `app.session`: 8 hours, renewed by use, holding the user id only. The change stream and requests with the header `X-Background: 1` do not count as use; the web app sends that header when nobody has touched the page for a minute. Agents need no cookie.
 - **Adding a provider**: implement `IAuthProvider`, select it in `AuthSetup.AddProvider` by `Auth:Provider`, and register users through `UserProvisioning`. None ships yet.
 
 **The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name and roles, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
 
 - Browser: the form at `/api/auth/sign-in`, which the web app opens by itself.
 - curl and scripts: `X-Dev-User: alice`, optionally `X-Dev-Roles: viewer` (comma-separated, sets exactly these roles; empty for none) and `X-Dev-Scope: app.read`. Any other `X-Dev-*` header is refused. Without a header, `/api` answers `auth.required`.
+- Several users in one browser: open the web app as `http://alice.localhost:<port>` and `http://bob.localhost:<port>`. Cookies belong to a host name, so each name has its own session. The browser must reach the app through localhost; from another machine, use separate browser profiles.
 - MCP: a client that sends no header is the user `dev-agent`, an administrator. Add the same headers to the client's configuration to be someone else.
 
 ## Business rules
@@ -158,6 +165,20 @@ Every committed execute stores each domain event it raised as an append-only row
 - Read it with the `get_history` query (`aggregateType`, `aggregateId`, optional `limit`), oldest first paged with `afterId`, or `newestFirst: true` paged back with `beforeId`.
 - Event names are the history contract: never rename one; bump its version when the payload changes. `EventNameTests` checks they are unique and well formed. Drain the outbox before deploying a version bump: a pending handler delivery of the old version is marked dead, never decoded best-effort.
 - A preview, a stale execute and a failed execute write nothing.
+
+## Live updates
+
+An open page follows changes by other users and agents within about a second. Nothing needs to be added per feature: every committed change is in `History`, and every open page refetches its queries on a hint. The code is in `src/AppTemplate.Api/Actions/LiveUpdates/`.
+
+- **The feed.** Each instance polls `History` (`ChangeFeedPoller`) and passes the rows to its own streams (`ChangeHub`). Never use an outbox subscriber to reach browsers: the outbox gives each event to one instance, and the streams are spread over all of them.
+- **The stream** is `GET /api/changes` (server-sent events), with optional `types=Project,User`. It needs the `app.read` scope. Events: `hello` (user id), `changes` (`type`, `id` and `version` of each changed aggregate), `reset` and `ping`.
+- **Hints carry no data**, only what changed. The browser runs its queries again, and access is checked there. A hint reaches only users who may see the record, by the type's `[ReadPermission]` and the record's access group; after a move, also the users of the old group.
+- **Reconnecting.** Every event carries a position as its SSE id. A browser that comes back with one (`Last-Event-ID` or `after`) gets what it missed. It gets `reset` with `clear: true` instead when it missed too much, when the position is unknown or when its access changed meanwhile. A role or membership change also resets an open stream.
+- **Late commits.** Postgres assigns ids before commit, so a lower id can appear after a higher one. The position therefore trails the newest row by `LateCommitWindow`, and a resumed stream may repeat hints. A transaction that takes longer than the window to commit is missed until the next change or reload.
+- **After a start**, an instance cannot know what the streams that are already open have missed, so its first poll sends them `reset` with `clear: false`.
+- **Settings**, section `LiveUpdates`: `WorkerEnabled` (true), `PollInterval` (500 ms), `LateCommitWindow` (5 s), `MaxReplayRows` (5000), `MaxStreamLifetime` (15 min, varied by 20 percent; the browser then reconnects and is checked again), `HeartbeatInterval` (20 s).
+- **Meters** on `AppTemplate.Actions`: `live_updates.streams`, `live_updates.hints`, `live_updates.replays`, `live_updates.resets` (by `reason`) and `live_updates.lag`.
+- **Tests.** The worker is off in tests. Call `ChangeFeedPoller.PollOnceAsync` once before opening a stream, and again after the change. Never turn the worker on in the fast suite: all contexts there share one SQLite connection, which is not safe to use from two threads.
 
 ## Outbox and side effects
 
@@ -190,6 +211,9 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 - **Production.** Add the app's public origin, for example `https://app.example.com`, to `Security:AllowedOrigins` (env `Security__AllowedOrigins__0`), or the deployed UI gets 403. Set `AllowedHosts` to the real host names. Development already restricts it to `localhost;127.0.0.1` in `appsettings.Development.json`.
 - **Webhooks** are off until `Webhooks:AllowedHosts` (env `Webhooks__AllowedHosts__0`) lists a host; `Webhooks:SigningKey` (at least 32 bytes) is then required, and the AppHost generates it. Anyone with `webhooks.manage` (by default only `admin`) can send every event's data to any listed host, so list only hosts you control. Entries are exact host names on any port, without wildcards; http works only for loopback hosts, which must be listed too. A host name resolves through DNS at delivery, so the allowlist trusts its DNS. The web app's `/admin/webhooks` page manages them. Changing `Webhooks:SigningKey` changes every subscription's secret.
 - **Sign-in.** The only provider so far is the development sign-in, so the app does not start outside Development until you add a real one (see "Auth"). Anyone who can reach a development instance is an administrator: keep it on localhost.
+- **Several instances** need the same `Preview:SigningKey`, or one refuses a token the other issued, and shared Data Protection keys (below).
+- **The change stream** holds a connection per tab. Browsers open at most 6 HTTP/1.1 connections per host, so production needs HTTP/2, which needs TLS. A proxy in front must not buffer `/api/changes` and must allow a response that stays open for 20 minutes.
+- **`*.localhost` origins** pass the origin check in Development only. The name is reserved for the local machine.
 - **Start production with an empty database.** Users that the development sign-in created are ordinary rows, some of them administrators.
 - **The session cookie** is encrypted with ASP.NET Core Data Protection keys. Persist and share them when the app runs in a container or as several instances; otherwise a restart signs everyone out and instances refuse each other's cookies.
 
@@ -203,11 +227,12 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | Full test suite (the Postgres project needs `DOCKER_HOST`, see "Databases") | `dotnet test --solution AppTemplate.slnx` |
 | Postgres tests only | `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock dotnet test --project tests/AppTemplate.Api.PostgresTests` |
 | Focused tests | `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"` |
+| Web unit tests (Vitest) | `cd src/web && npm run test` |
 | Add a migration, for both Postgres and SQLite | `scripts/add-migration.sh <Name>` |
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint` and `npm run build` in `src/web`. `scripts/verify.sh <stage>` runs one stage (`build`, `test`, `test-postgres` or `web`) and never prints `VERIFY OK`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test` and `npm run build` in `src/web`. `scripts/verify.sh <stage>` runs one stage (`build`, `test`, `test-postgres` or `web`) and never prints `VERIFY OK`. CI (`.github/workflows/ci.yml`) runs each stage as its own step: add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.
@@ -226,6 +251,7 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 - Tailwind tokens only. No custom CSS.
 - Wrap each page's route in `<RequirePermission>` (`src/web/src/components/require-permission.tsx`), give its header link the same permission, and show a mutation's button only when `useCan()` (`src/web/src/lib/session-context.ts`) allows it. This only hides what would fail; the Api decides.
 - Lists use `<DataTable>` (`src/web/src/components/data-table.tsx`). Every mutation goes through `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`); errors render with `<ProblemAlert>`, and a query that got no answer with `<LoadError>` (`src/web/src/components/load-state.tsx`).
+- Pages update by themselves: `<LiveUpdates>` refetches every active query when something changes. Don't add a `refetchInterval` for data that raises domain events.
 - Every page calls `usePageTitle`. Filters and searches live in the URL. A button that repeats per row gets an `aria-label` naming its row.
 - Every entity a page shows gets a `<HistoryButton>` (`src/web/src/components/history-button.tsx`). A child entity passes its root's type and id plus a `filter` on its own id key, e.g. `{ key: 'taskId', value: task.id }`.
 - Call the Api only through the typed client (`src/web/src/api/client.ts`, `src/web/src/api/actions.ts`). Never hand-edit `src/web/src/api/schema.d.ts`; regenerate it with `npm run gen:api`.

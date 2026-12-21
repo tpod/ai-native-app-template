@@ -1,6 +1,6 @@
 # Live updates and client cache: design
 
-Date: 2026-12-18. Status: approved. Nothing is built.
+Date: 2026-12-18. Status: approved. Phase 1 is implemented; phase 2 is not.
 
 Items marked **(user)** were decided by the user on 2026-12-18. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -127,7 +127,7 @@ This is framework code, like `/mcp`, mapped by `MapLiveUpdates()` with `RequireA
 |---|---|---|
 | `hello` | `{ "userId": "…" }` | The stream is live; see "First connection" and "Session changes" |
 | `changes` | `{ "changes": [{ "type": "Project", "id": "…", "version": 7 }] }` | Apply the hints |
-| `reset` | `{ "clear": false }` | Mark everything stale, the session included. With `clear: true`, also drop everything not on screen |
+| `reset` | `{ "clear": false }` | Mark everything stale, the session included. With `clear: true`, also drop everything not on screen at once, and data on screen when reading it again fails. Until then it stays, so that a half-filled form is not lost. Previews are left alone, and a session that cannot be read again is kept |
 
 Live events and `reset` carry the instance's `safeId` as their SSE id. Because that trails the newest row, resuming from it repeats a few hints but cannot skip a late one. Until a replay has been sent in full, `hello` and every replayed event carry the position the client arrived with, so a connection lost halfway replays from the start. Within one batch, several changes to the same aggregate become one hint with the highest version.
 
@@ -149,7 +149,7 @@ The feed itself reads every type, whatever browsers subscribe to. When it finds 
 The session ends after 8 idle hours. Background traffic does not count as activity **(user)**:
 
 - The cookie's `OnCheckSlidingExpiration` sets `ShouldRenew` to false for `/api/changes` and for requests with the header `X-Background: 1`.
-- The web client sends that header on refetches caused by hints, resets or timers. A request caused by navigation or a click does not have it.
+- The web client sends that header on queries, actions and session reads once nobody has touched the page for a minute. The change stream cannot send it, so the Api goes by its path. The first design marked only refetches caused by hints, resets or timers, but a retry or the second page of a list cannot tell who started it.
 - A fully cached screen sends no request, so an active user could look idle. On navigation, the client refetches the session when the last foreground request is more than 5 minutes old. **(my call)**
 
 ### Hosting

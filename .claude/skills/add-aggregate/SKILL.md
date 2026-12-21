@@ -19,6 +19,8 @@ Replace `<Aggregate>` with the singular PascalCase name (`Invoice`), `<Aggregate
 
 Put `[ReadPermission("<area>.read")]` on the root. `get_history` and `check_rules` work on every aggregate, so they ask for this permission as well as their own. `AggregateRoots_AllDeclareWellFormedReadPermission` fails without it.
 
+**Who may see a record?** Ask the user. Usually everyone with `<area>.read` sees every record, and nothing more is needed. When users may see only some records, such as those of their own team, follow `skill:add-access-groups` beside this skill: it changes the root, the queries, the create action and the page.
+
 The Domain project references only OneOf. Do not add packages to it.
 
 ## 2. Persistence: `src/AppTemplate.Api/Data/`

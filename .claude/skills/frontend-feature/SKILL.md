@@ -56,6 +56,8 @@ Key queries by aggregate: `['<aggregates>', filters]` for lists and `['<aggregat
 
 `<LoadError>` and `<Loading>` are in `src/web/src/components/load-state.tsx`. Show the error above data you already have, never instead of it: a failed background refetch must not unmount a form someone is typing in.
 
+Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
+
 Keep a list's filter or search in the URL with `useSearchParams` and `{ replace: true }`, so back, reload and sharing keep it. Pass typed text through `useDebouncedValue` (`src/web/src/hooks/use-debounced-value.ts`) before it goes into a query key.
 
 ## 4. Lists use `<DataTable>`
@@ -155,6 +157,8 @@ const canWrite = useCan()('projects.write')
 
 In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed button ends in `auth.forbidden`. `<HistoryButton>` hides itself. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
 
+When the records of a type belong to access groups, the page also needs a group picker, a filter and an empty state: see the web app step of `skill:add-access-groups`.
+
 ## 7. Components and styling
 
 - Check what is installed in `src/web/src/components/ui/` first. Add a missing component with `npx shadcn@latest add <component>`, run from `src/web`. Never edit files in `src/web/src/components/ui/`; compose on top in `src/web/src/components/`.
@@ -166,7 +170,7 @@ In a table cell, call it in a small component rendered by the cell, so `columns`
 ## 8. Verify
 
 ```bash
-cd src/web && npm run typecheck && npm run lint && npm run build
+cd src/web && npm run typecheck && npm run lint && npm run test && npm run build
 ```
 
 Then `scripts/verify.sh` must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.
