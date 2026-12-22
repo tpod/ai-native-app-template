@@ -62,6 +62,8 @@ test('keeps its record when the list changes', async ({ page, api }) => {
   api.onAction('grant_role')
   await openUsers(page, api)
   await api.connected()
+  // The first load, and the refetch on connecting.
+  await expect.poll(() => api.queried('list_users')).toBe(2)
   await menuButton(page, 'bob').click()
   await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
   await expect(dialog(page).getByText('Preview of grant_role')).toBeVisible()
@@ -94,6 +96,44 @@ test('closes when the user goes back to another page', async ({ page, api }) => 
   await expect(page).toHaveURL('/rules')
   await expect(dialog(page)).toBeHidden()
   await expect(page.getByRole('heading', { level: 1, name: 'Business rules' })).toBeVisible()
+})
+
+test('is not closed by an earlier dialog that finishes late', async ({ page, api }) => {
+  api.onAction('grant_role', { executeDelayMs: 2000 })
+  api.onAction('delete_webhook_subscription')
+  api.onQuery('list_webhook_subscriptions', [hook])
+  await page.goto('/admin/webhooks')
+  await expect(menuButton(page, hook.url)).toBeVisible()
+  api.onQuery('list_users', [alice, bob])
+  await page.getByRole('link', { name: 'Users' }).click()
+  await menuButton(page, 'bob').click()
+  await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
+  await confirm(page, 'Grant Admin to bob').click()
+  await page.goBack()
+  await menuButton(page, hook.url).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Delete webhook' })).toBeVisible()
+
+  await expect(page.getByText('Admin granted to bob')).toBeVisible()
+  await settled(page)
+
+  await expect(dialog(page).getByRole('heading', { name: 'Delete webhook' })).toBeVisible()
+})
+
+test('closes a panel when the user loses the permission for it', async ({ page, api }) => {
+  api.onQuery('list_webhook_subscriptions', [hook])
+  api.onQuery('list_outbox_deliveries', [])
+  await page.goto('/admin/webhooks')
+  await api.connected()
+  await menuButton(page, hook.url).click()
+  await page.getByRole('menuitem', { name: 'Deliveries' }).click()
+  await expect(dialog(page).getByText('No deliveries yet.')).toBeVisible()
+
+  api.signInAs({ roles: ['viewer'], permissions: ['rules.read'] })
+  await api.change('User', aliceId)
+
+  await expect(page.getByRole('heading', { name: 'No access', includeHidden: true })).toBeVisible()
+  await expect(dialog(page)).toBeHidden()
 })
 
 test('stays open while it executes', async ({ page, api }) => {
@@ -254,6 +294,40 @@ test.describe('a two-step dialog', () => {
     await urlField(page).press('End')
     await urlField(page).pressSequentially('x')
     await expect(dialog(page).getByText('Use https.')).toBeHidden()
+  })
+
+  test('puts focus on the events when they are refused, and clears the message on a change', async ({ page, api }) => {
+    api.onAction('create_webhook_subscription', {
+      preview: problem(422, 'validation.failed', {
+        fields: [{ field: 'events[0]', code: 'webhook_event.unknown', message: 'Unknown event.', suggestion: '' }],
+      }),
+    })
+    await fillIn(page, api)
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+
+    await expect(dialog(page).getByText('Unknown event.')).toBeVisible()
+    const every = dialog(page).getByRole('checkbox', { name: 'Every event' })
+    await expect(every).toBeFocused()
+    await every.click()
+    await expect(dialog(page).getByText('Unknown event.')).toBeHidden()
+  })
+
+  test('stays on the form when loading the events is tried again', async ({ page, api }) => {
+    await fillIn(page, api)
+    await api.connected()
+    await dialog(page).getByRole('checkbox', { name: 'Every event' }).click()
+    await dialog(page).getByRole('checkbox', { name: 'project.created' }).click()
+    api.failQuery('list_webhook_events', 0)
+    await api.change('Project', bobId)
+    const retry = dialog(page).getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+
+    api.onQuery('list_webhook_events', ['project.created'])
+    await retry.click()
+
+    await expect(dialog(page).getByRole('checkbox', { name: 'project.created' })).toBeChecked()
+    await expect(dialog(page)).toContainText('Step 1 of 2')
   })
 
   test('stays on the review for any other problem', async ({ page, api }) => {

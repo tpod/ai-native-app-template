@@ -98,6 +98,19 @@ test('shows the whole value of a shortened cell when it gets focus', async ({ pa
   await expect(page.getByRole('tooltip', { name: exact })).toBeVisible()
 })
 
+test('keeps what is searched among webhooks out of the address', async ({ page, api }) => {
+  const webhook = (n: number, url: string) => ({ id: `0199a000-0000-7000-8000-0000000000d${n}`, url, events: ['*'], createdAt: '2026-01-02T03:04:05Z' })
+  api.onQuery('list_webhook_subscriptions', [webhook(1, 'https://a.example.com/key-1'), webhook(2, 'https://b.example.com/key-2')])
+  await page.goto('/admin/webhooks')
+
+  await page.getByRole('searchbox', { name: 'Search webhooks' }).fill('key-2')
+
+  await expect(page.getByText('1 of 2')).toBeVisible()
+  await expect(page).toHaveURL('/admin/webhooks')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect(page.getByText('2 of 2')).toBeVisible()
+})
+
 test('works with the keyboard', async ({ page, api }) => {
   await openUsers(page, api)
   const role = page.getByRole('button', { name: 'Role' })
@@ -147,7 +160,7 @@ test('finds a rule by its id and its source', async ({ page, api }) => {
       validFrom: '2026-01-01T00:00:00Z',
       validTo: null,
       inForce: true,
-      sources: [{ type: 'internal_decision', weight: 'binding', reference: 'Separation of duties', establishes: 'No.', link: null }],
+      sources: [{ type: 'internal_decision', weight: 'binding', reference: 'Separation of duties', establishes: 'No self-service.', link: null }],
       actions: ['grant_role'],
     },
   ])
@@ -158,6 +171,10 @@ test('finds a rule by its id and its source', async ({ page, api }) => {
 
   await page.getByRole('searchbox', { name: 'Search rules' }).fill('separation')
 
+  await expect(page.getByText('Nobody grants a role to themselves.')).toBeVisible()
+  await expect(page.getByText('At least two people are administrators.')).toBeHidden()
+
+  await page.goto('/rules?search=no%20self-service')
   await expect(page.getByText('Nobody grants a role to themselves.')).toBeVisible()
   await expect(page.getByText('At least two people are administrators.')).toBeHidden()
 })

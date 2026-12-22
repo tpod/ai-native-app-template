@@ -54,11 +54,22 @@ test('offers to try again when the server does not answer', async ({ page, api }
   await expect(bobCell(page)).toBeVisible()
 })
 
+test('says to a screen reader that the server did not answer', async ({ page, api }) => {
+  api.failQuery('list_users', 0)
+
+  await page.goto('/admin/users')
+
+  await expect(page.getByRole('status').filter({ hasText: 'Could not reach the server' })).toHaveCount(1)
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0)
+})
+
 test('keeps the rows when a refetch fails', async ({ page, api }) => {
   api.onQuery('list_users', [bob])
   await page.goto('/admin/users')
   await expect(bobCell(page)).toBeVisible()
   await api.connected()
+  // The first load, and the refetch on connecting.
+  await expect.poll(() => api.queried('list_users')).toBe(2)
 
   api.failQuery('list_users', 0)
   await api.change('User', bob.id)
@@ -67,19 +78,25 @@ test('keeps the rows when a refetch fails', async ({ page, api }) => {
   await expect(bobCell(page)).toBeVisible()
 })
 
-for (const [name, open] of [
-  ['not found', (page: Page) => page.goto('/nowhere')],
-  ['no access', (page: Page) => page.goto('/admin/users')],
-  ['no answer', (page: Page) => page.goto('/admin/users')],
-] as const) {
-  test(`uses the common layout for ${name}`, async ({ page, api }) => {
-    if (name === 'no access') api.signInAs({ permissions: ['rules.read'] })
-    if (name === 'no answer') api.failQuery('list_users', 0)
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`in ${colorScheme}`, () => {
+    test.use({ colorScheme })
 
-    await open(page)
+    for (const [name, open] of [
+      ['not found', (page: Page) => page.goto('/nowhere')],
+      ['no access', (page: Page) => page.goto('/admin/users')],
+      ['no answer', (page: Page) => page.goto('/admin/users')],
+    ] as const) {
+      test(`uses the common layout for ${name}`, async ({ page, api }) => {
+        if (name === 'no access') api.signInAs({ permissions: ['rules.read'] })
+        if (name === 'no answer') api.failQuery('list_users', 0)
 
-    await expect(empty(page)).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-    await expectAccessible(page)
+        await open(page)
+
+        await expect(empty(page)).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+        await expectAccessible(page)
+      })
+    }
   })
 }

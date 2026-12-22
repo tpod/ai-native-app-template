@@ -113,13 +113,19 @@ export const test = base.extend<{ api: MockApi }>({
       let tokens = 0
       const problems: string[] = []
       const stream = mockStream(() => user.id)
-      // The browser logs every failed request. Once a test makes a request fail, that is expected.
-      let failing = false
+      // The browser logs every failed request. One log entry is expected for each request that a test made fail.
+      const expected = new Map<string, number>()
+      const expectFailure = (route: Route) => {
+        const url = route.request().url()
+        expected.set(url, (expected.get(url) ?? 0) + 1)
+      }
 
       page.on('pageerror', (error) => problems.push(`Uncaught: ${error.message}`))
       page.on('console', (message) => {
         if (message.type() !== 'error') return
-        if (failing && message.text().startsWith('Failed to load resource')) return
+        const { url } = message.location()
+        const left = expected.get(url) ?? 0
+        if (left > 0 && message.text().startsWith('Failed to load resource')) return void expected.set(url, left - 1)
         problems.push(`console.error: ${message.text()}`)
       })
       // A function, because a glob such as **/api/** also matches Vite's own /src/api/actions.ts.
@@ -156,16 +162,16 @@ export const test = base.extend<{ api: MockApi }>({
             await route.fulfill({ json: result }).catch(() => {})
           }),
         failQuery: (name, status, code = 'request.not_found') => {
-          failing = true
-          results.set(name, (route) =>
-            status === 0
+          results.set(name, (route) => {
+            expectFailure(route)
+            return status === 0
               ? route.abort('failed')
               : route.fulfill({
                   status,
                   contentType: 'application/problem+json',
                   json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
-                }),
-          )
+                })
+          })
         },
         connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
@@ -173,10 +179,12 @@ export const test = base.extend<{ api: MockApi }>({
         calls,
         onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
           const executes = Array.isArray(execute) ? [...execute] : [execute]
-          if (preview instanceof ProblemAnswer || executes.some((a) => a instanceof ProblemAnswer)) failing = true
           actions.set(name, {
             preview: (route) => {
-              if (preview instanceof ProblemAnswer) return preview.fulfill(route)
+              if (preview instanceof ProblemAnswer) {
+                expectFailure(route)
+                return preview.fulfill(route)
+              }
               return route.fulfill({
                 json: {
                   action: name,
@@ -193,7 +201,10 @@ export const test = base.extend<{ api: MockApi }>({
             execute: async (route) => {
               const answer = executes.length > 1 ? executes.shift() : executes[0]
               if (executeDelayMs) await new Promise((resolve) => setTimeout(resolve, executeDelayMs))
-              if (answer instanceof ProblemAnswer) return answer.fulfill(route).catch(() => {})
+              if (answer instanceof ProblemAnswer) {
+                expectFailure(route)
+                return answer.fulfill(route).catch(() => {})
+              }
               await route.fulfill({ json: answer }).catch(() => {})
             },
           })

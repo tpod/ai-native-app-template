@@ -115,6 +115,8 @@ test('keeps the review of a task open when someone else completes it', async ({ 
   api.onAction('complete_task')
   await page.goto(`/projects/${id}?done=open`)
   await api.connected()
+  // The first load, and the refetch on connecting.
+  await expect.poll(() => api.queried('get_project')).toBe(2)
   await page.getByRole('button', { name: 'Complete Write it down' }).click()
   await expect(page.getByRole('dialog').getByText('Preview of complete_task')).toBeVisible()
 
@@ -133,6 +135,8 @@ test('keeps the review of a new task open when someone else archives the project
   api.onAction('add_task')
   await page.goto(`/projects/${id}`)
   await api.connected()
+  // The first load, and the refetch on connecting.
+  await expect.poll(() => api.queried('get_project')).toBe(2)
   await page.getByLabel('New task').fill('Check it')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog').getByText('Preview of add_task')).toBeVisible()
