@@ -1,6 +1,7 @@
-import { Fragment, useRef, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EllipsisIcon, type LucideIcon } from 'lucide-react'
+import { WorkingLabel } from '@/components/pending-button'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -34,6 +35,8 @@ type Props = {
 export function ActionMenu({ label, items }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const openDialog = useOpenDialog()
+  // Labels of the items that work without their dialog on screen.
+  const [working, setWorking] = useState<string[]>([])
   // Set while a dialog takes over, so the closing menu does not pull focus back to its button.
   const handedOver = useRef(false)
   const shown = items.filter((item): item is MenuItem => item !== false)
@@ -44,8 +47,10 @@ export function ActionMenu({ label, items }: Props) {
     // A modal menu hides the page from screen readers, but leaves its links focusable.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button ref={button} variant="ghost" size="icon-sm" aria-label={label}>
-          <EllipsisIcon />
+        <Button ref={button} variant="ghost" size="icon-sm" aria-label={label} aria-busy={working.length > 0}>
+          <WorkingLabel working={working.length > 0}>
+            <EllipsisIcon />
+          </WorkingLabel>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -79,9 +84,14 @@ export function ActionMenu({ label, items }: Props) {
                 <DropdownMenuItem
                   key={item.label}
                   variant={variant}
-                  onSelect={() => {
+                  aria-disabled={working.includes(item.label) || undefined}
+                  className="aria-disabled:opacity-50"
+                  onSelect={(event) => {
+                    if (working.includes(item.label)) return event.preventDefault()
                     handedOver.current = true
-                    openDialog(item.dialog, returnTarget(button.current))
+                    openDialog(item.dialog, returnTarget(button.current), (held) =>
+                      setWorking((current) => (held ? [...current, item.label] : current.filter((l) => l !== item.label))),
+                    )
                   }}
                 >
                   {content}

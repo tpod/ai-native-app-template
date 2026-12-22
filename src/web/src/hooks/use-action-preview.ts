@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -14,12 +14,21 @@ import {
 import type { components } from '@/api/schema'
 import { useCache } from '@/lib/cache-context'
 
+/**
+ * Whether a button that changes something shows its review first. `always` is the default. With `when-needed` the action
+ * is still previewed, and the review opens only when a business rule is broken, when the preview warns about something
+ * else or changes nothing, and when the server refuses. Something destructive always asks.
+ */
+export type Confirm = 'always' | 'when-needed'
+
 /** What a dialog that someone else opens needs: its open state, and where focus goes when it closes. */
 export type DialogControl = {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Called as the dialog closes; null sends focus to the page's main region. */
   returnFocus: () => HTMLElement | null
+  /** Says that the dialog works without being on screen, and must stay until it is done. */
+  hold?: (held: boolean) => void
 }
 
 type Options<N extends ActionName & PreviewName> = {
@@ -32,6 +41,7 @@ type Options<N extends ActionName & PreviewName> = {
   /** What the success message says: "Project archived". */
   done: string
   destructive?: boolean
+  confirm?: Confirm
   onExecuted?: (result: unknown) => void
   /** After a successful execute, once the queries are refetched: close the dialog. */
   onDone: () => void
@@ -54,6 +64,7 @@ export function useActionPreview<N extends ActionName & PreviewName>({
   title,
   done,
   destructive = false,
+  confirm = 'always',
   onExecuted,
   onDone,
 }: Options<N>) {
@@ -63,6 +74,9 @@ export function useActionPreview<N extends ActionName & PreviewName>({
   const [ticked, setTicked] = useState<{ token?: string; value: Acknowledgement }>({ value: nothingAcknowledged })
   // Why the last execute was refused. Kept here rather than in the mutation, so that starting afresh can clear it.
   const [refused, setRefused] = useState<Problem>()
+  // Once something needs the user's attention, the rest of this run asks too.
+  const asksFirst = confirm === 'always' || destructive
+  const [asks, setAsks] = useState(asksFirst)
   const [started, setStarted] = useState(enabled)
   if (enabled !== started) {
     setStarted(enabled)
@@ -70,6 +84,7 @@ export function useActionPreview<N extends ActionName & PreviewName>({
       setPreviewed(input)
       setTicked({ value: nothingAcknowledged })
       setRefused(undefined)
+      setAsks(asksFirst)
     }
   }
   const { freshness } = useCache()
@@ -85,11 +100,16 @@ export function useActionPreview<N extends ActionName & PreviewName>({
     refetchOnWindowFocus: false,
   })
 
+  const refuse = (problem: Problem) => {
+    setRefused(problem)
+    setAsks(true)
+  }
+
   const execute = useMutation({
     mutationFn: (token: string) => executeAction(action, previewed, token, rules.length > 0 ? acknowledgement : undefined),
     onSuccess: async (result) => {
       if ('problem' in result) {
-        setRefused(result.problem)
+        refuse(result.problem)
         return
       }
       // First: a refetch below may unmount the caller, and a result can hold something shown only once.
@@ -99,7 +119,7 @@ export function useActionPreview<N extends ActionName & PreviewName>({
       toast.success(done)
       onDone()
     },
-    onError: (error) => setRefused(networkProblem(error)),
+    onError: (error) => refuse(networkProblem(error)),
     // A result may hold a secret; don't keep it in the mutation cache.
     gcTime: 0,
   })
@@ -122,9 +142,29 @@ export function useActionPreview<N extends ActionName & PreviewName>({
     rules.length === 0 ||
     (acknowledgement.reason.trim() !== '' && rules.every((r) => acknowledgement.acknowledgedRules.includes(r.id)))
 
+  const working = enabled && !asks
+  const answered = working && !loading && !execute.isPending
+  if (answered && (problem || noop || (previewData && previewData.warnings.length > 0))) setAsks(true)
+
+  const ready = answered && !problem && !noop && previewData?.warnings.length === 0 ? token : undefined
+  const executed = useRef<string>(undefined)
+  const executeNow = useEffectEvent((token: string) => {
+    // A token works once, and React runs an effect twice in development.
+    if (executed.current === token) return
+    executed.current = token
+    execute.mutate(token)
+  })
+  useEffect(() => {
+    if (ready) executeNow(ready)
+  }, [ready])
+
   return {
     title,
     destructive,
+    /** Whether the review belongs on screen. */
+    asks,
+    /** The action runs without its review on screen. */
+    working,
     summary: loading ? 'Loading preview…' : (previewData?.summary ?? 'Preview'),
     previewData,
     problem,
