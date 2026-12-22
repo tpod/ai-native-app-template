@@ -255,6 +255,12 @@ export const test = base.extend<{ api: MockApi }>({
   ],
 })
 
+/**
+ * Leaves the change stream unanswered. The page reads everything again once it follows the stream, so it can recover
+ * from a failure by itself, before a test gets to press "Try again".
+ */
+export const withoutStream = (page: Page) => page.route((url) => url.pathname === '/api/changes', () => {})
+
 /** The narrowest screen every page must work on. */
 export const phone = { width: 375, height: 812 }
 

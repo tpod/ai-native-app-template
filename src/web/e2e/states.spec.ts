@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, pageOf, test } from './fixtures'
+import { expect, expectAccessible, pageOf, test, withoutStream } from './fixtures'
 
 const bob = { id: '0199a000-0000-7000-8000-00000000000b', name: 'bob', roles: ['member' as const] }
 
@@ -51,6 +51,7 @@ test('says loading once to a screen reader', async ({ page, api }) => {
 })
 
 test('offers to try again when the server does not answer', async ({ page, api }) => {
+  await withoutStream(page)
   api.failQuery('list_users', 0)
   await page.goto('/admin/users')
   await expect(empty(page).getByText('Could not reach the server')).toBeVisible()

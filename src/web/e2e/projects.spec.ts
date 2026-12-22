@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi, withoutStream } from './fixtures'
 
 const id = '0199a000-0000-7000-8000-000000000001'
 const taskId = '0199a000-0000-7000-8000-000000000002'
@@ -477,6 +477,7 @@ test('shows the latest changes beside the tasks, and below them on a phone', asy
 
 test('tries the latest changes again after the server failed', async ({ page, api }) => {
   mockProject(api)
+  await withoutStream(page)
   api.failQuery('get_history', 500, 'internal.unexpected')
   await page.goto(`/projects/${id}`)
   const latest = page.getByRole('region', { name: 'Latest changes' })
