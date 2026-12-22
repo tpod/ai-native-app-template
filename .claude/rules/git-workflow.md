@@ -1,10 +1,10 @@
 ---
-alwaysApply: true
 description: >
   Enforces conventional commits, branch naming conventions, atomic commits,
   and PR verification workflow for .NET projects.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on branch prefixes and the check before a PR. See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/git-workflow.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Git Workflow Rules
@@ -22,7 +22,7 @@ description: >
 
 ## Branch Naming
 
-- **DO** use prefixed branch names: `feature/`, `fix/`, `refactor/`.
+- **DO** use Conventional Commit types as branch prefixes: `feat/`, `fix/`, `refactor/`.
   Rationale: Prefixes make branch purpose obvious in listings and CI pipeline rules.
 
 - **DON'T** use personal or opaque branch names like `my-branch` or `wip`.
@@ -46,7 +46,7 @@ description: >
 
 ## PR Process
 
-- **DO** run verification (`/verify` or `dotnet build` + `dotnet test`) before creating a PR.
+- **DO** run `scripts/verify.sh` before creating a PR; it must print `VERIFY OK`.
   Rationale: Broken PRs waste reviewer time and block CI pipelines.
 
 - **DO** keep PRs focused on a single concern. Split large changes into stacked PRs.

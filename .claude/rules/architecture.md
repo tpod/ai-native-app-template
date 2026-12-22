@@ -1,5 +1,6 @@
 ---
-alwaysApply: true
+paths:
+  - "**/*.cs"
 description: >
   Enforces this template's fixed Domain + Api architecture, the action
   registry instead of hand-written endpoints, dependency direction and

@@ -1,16 +1,17 @@
 ---
-alwaysApply: true
 description: >
   Enforces MCP-first tool usage, subagent routing for parallel work,
   and agent selection guidance for .NET projects.
 ---
 
-> Edited for this template: differs from dotnet-claude-kit on when to delegate and on the agent routing table (this repo has none). See AGENTS.md → dotnet-claude-kit overrides.
+> Edited for this template: differs from dotnet-claude-kit on when to delegate, on which model to use and on the agent routing table (this repo has none). See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/agents.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Agent & Tool Usage Rules
 
 ## MCP Tools Before File Reading
+
+These tools come from the `cwm-roslyn-navigator` MCP server. When it is not connected, use search and `scripts/verify.sh build` instead.
 
 - **DO** use Roslyn MCP tools (`find_symbol`, `find_references`, `get_public_api`, `get_type_hierarchy`) before reading source files.
   Rationale: MCP tools return focused, token-efficient results. Reading full files wastes context window.
@@ -37,14 +38,14 @@ description: >
 
 ## Model Selection
 
-- **DO** use Sonnet for routine tasks: formatting, simple refactors, test generation, boilerplate.
-  Rationale: Sonnet is faster and cheaper for well-defined, low-ambiguity work.
+- **DO** use Opus at medium effort for features, bug fixes and design work, and for anything with drawings, screenshots or a mouse.
+  Rationale: Raise the effort only when medium falls short; effort levels do not carry over between model versions.
 
-- **DO** use Opus for complex architecture decisions, design reviews, and multi-system analysis.
-  Rationale: Opus handles nuance, trade-offs, and large context better for high-stakes decisions.
+- **DO** use Sonnet, or Opus at low effort, for well-defined routine work that you check yourself.
+  Rationale: Faster and cheaper when the result is easy to verify.
 
-- **DO** escalate to Fable for the highest-stakes work: greenfield architecture for long-lived systems, or problems that resisted an Opus pass.
-  Rationale: Fable is the frontier tier above Opus. Reserve it for decisions where a mistake is very expensive.
+- **DO** use Fable to lead a large team of agents or for days of unattended work.
+  Rationale: That is where it is still ahead of Opus.
 
 - **DO** use model aliases (`fable`, `opus`, `sonnet`, `haiku`) in agent frontmatter and configs — never pinned version IDs.
   Rationale: Aliases track the latest version of each tier; pinned IDs rot when new versions ship.

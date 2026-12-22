@@ -255,11 +255,13 @@ test('voids an invoice from its menu', async ({ page, api }) => {
 
 `api.onAction(name, { preview, execute, executeDelayMs })` sets the answers; `problem(status, code, details)` makes one fail, and a list of execute answers is used in turn. Run the accessibility check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. While a dialog is open, the rest of the page is hidden from `getByRole`; pass `includeHidden: true` to look at it. A violation is a fault in the page: fix it there, and never exclude it from the check.
 
-While you work, from the repository root (the commands above run in `src/web`):
+While you work, from `src/web`, run the checks for your page only:
 
 ```bash
-scripts/verify.sh web       # types, lint, unit tests, build
-scripts/verify.sh e2e       # browser tests
+npm run typecheck
+npm run test:e2e -- e2e/<aggregate>.spec.ts
 ```
 
-Then `scripts/verify.sh` must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.
+The browser tests use port 5199. If another checkout is using it, wait for that run to end; do not stop it.
+
+Then run `scripts/verify.sh` once from the repository root; it runs every browser test and must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.

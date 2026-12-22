@@ -1,5 +1,4 @@
 ---
-alwaysApply: true
 description: >
   Enforces correct interaction with pre-commit, post-edit, and post-test hooks.
   Never bypass hooks; investigate failures instead.

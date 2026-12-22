@@ -18,7 +18,7 @@ Base: `dotnet-claude-kit:tdd`. Differences in this template:
 1. Write `tests/AppTemplate.Api.Tests/Features/<Aggregate>/<ActionClass>Tests.cs` with one test per required case (list below).
 2. Run it and watch it fail for the right reason. Before the action exists, every call returns `404 request.not_found`:
    `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"`. Check `$?`: 0 is pass, 2 is failures, 8 is "no tests matched".
-3. Implement in order: domain (VO, behavior, errors), then the validator, then the action class (`skill:add-action`). Rerun after each.
+3. Implement in order: domain (VO, behavior, errors), then the validator, then the action class (`skill:add-action`). Use `scripts/verify.sh build` between them: until the action class exists, every call still answers 404.
 4. Green: run the class again, then `dotnet test --project tests/AppTemplate.Architecture.Tests` (coverage, error codes, layering).
 5. `scripts/verify.sh` must print `VERIFY OK`.
 

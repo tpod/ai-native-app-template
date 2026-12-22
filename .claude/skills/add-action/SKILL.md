@@ -118,7 +118,7 @@ Commit `src/web/openapi.json` and `src/web/src/api/schema.d.ts` with the action.
 
 ### 9. Verify
 
-`scripts/verify.sh` must print `VERIFY OK`. Then try the tool as a runtime agent would: run `dotnet run --project src/AppTemplate.AppHost` and call `preview_<name>` and `<name>` through the `app` MCP server.
+`scripts/verify.sh` must print `VERIFY OK`. The tests already drive the action through the real pipeline. Call it through the `app` MCP server as well (`dotnet run --project src/AppTemplate.AppHost`) only when the user asks, or when it does something the tests cannot show, such as reaching an external system.
 
 ## Done when
 

@@ -117,4 +117,4 @@ Common test-only causes:
 
 ## When you have the cause
 
-Write a failing test that pins it, fix it at the narrowest layer (domain rule, validator, handler, mapping), then run `scripts/verify.sh` until it prints `VERIFY OK`.
+Write a failing test that pins it, fix it at the narrowest layer (domain rule, validator, handler, mapping), rerun that test, then finish with one `scripts/verify.sh`, which must print `VERIFY OK`. For an intermittent failure, repeat the test as often as it takes to trust the fix.

@@ -249,7 +249,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | `scripts/verify.sh e2e` | Pages, components, navigation, theme, live updates in the browser |
 | `scripts/verify.sh` | **Always, as the final check** |
 
-A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it.
+A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. Run it once, at the end; run it again only after a further change or a failure. While you work, run only the tests for what you changed. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it.
 
 ## Observability and debugging
 
@@ -275,7 +275,7 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 - Every entity a page shows offers its history, in its menu (`historyItem`, `src/web/src/lib/history-item.tsx`) or as a `<HistoryButton>`. A child entity passes its root's type and id plus a `filter` on its own id key, e.g. `{ key: 'taskId', value: task.id }`.
 - Call the Api only through the typed client (`src/web/src/api/client.ts`, `src/web/src/api/actions.ts`). Never hand-edit `src/web/src/api/schema.d.ts`; regenerate it with `npm run gen:api`.
 - The `shadcn` MCP server starts at the repo root, where there is no `components.json`. Pass `registries: ["@shadcn"]` to its search and list tools, and run the commands it returns from `src/web`.
-- Procedure: `skill:frontend-feature`.
+- Procedure: `skill:frontend-feature`. Use `skill:ui-ux-pro-max` only for UX and accessibility advice: its palettes, fonts, GSAP presets, generated tokens and `design-system/` files conflict with the rules above.
 - **Refreshing the shadcn skill.** The official shadcn skill (`skill:shadcn`) is vendored in `.claude/skills/shadcn/`, not installed as a plugin, so it does not update by itself. To refresh it, run `npx -y skills add shadcn/ui --skill shadcn --agent claude-code --copy -y` from the repo root. Read the diff before committing; it is third-party content. `skills-lock.json` records the upstream commit. Its `npx shadcn@latest info --json` context command finds no `components.json` at the repo root, so run it from `src/web` when you need the project context.
 
 ## Docs-lookup rule
@@ -312,7 +312,7 @@ dotnet-claude-kit is the base. Where it conflicts with this file, this file wins
 | `/verify` or `dotnet build` + `dotnet test` before a PR | `scripts/verify.sh` is required: it also checks client drift and the web build |
 | "Check AGENTS.md for the routing table / skill maps" | Use the skill map under "Adding a feature". There is no agent routing table; the kit's agents work as its plugin describes |
 
-The edited kit rules in `.claude/rules/` (`agents.md`, `architecture.md`, `error-handling.md`, `hooks.md`, `testing.md`) carry the same overrides.
+The edited kit rules in `.claude/rules/` (all except `performance.md`) carry the same overrides. Those with `paths` load only when you touch a matching file.
 
 **Where the kit agrees, follow it** (skills `dotnet-claude-kit:ef-core`, `dotnet-claude-kit:testing`, `dotnet-claude-kit:opentelemetry`, `dotnet-claude-kit:logging`, `dotnet-claude-kit:modern-csharp`): DbContext as the unit of work with no repositories, `IEntityTypeConfiguration<T>`, no lazy loading, `.Select()` projections, never auto-migrating in production, xUnit v3, `FakeTimeProvider`, `IMeterFactory`, `[LoggerMessage]`, low-cardinality tags and strongly typed ids.
 

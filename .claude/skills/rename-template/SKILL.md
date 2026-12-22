@@ -44,11 +44,10 @@ The pattern is split (`"app""template"`) for the same reason `scripts/rename.sh`
 ## Verify and commit
 
 ```bash
-dotnet build <NewName>.slnx
 scripts/verify.sh
 ```
 
-`scripts/verify.sh` must print `VERIFY OK`. It also runs `SkillLintTests`, which confirms that every path the skills mention was renamed consistently. Then commit:
+It must print `VERIFY OK`. It builds the solution first, and also runs `SkillLintTests`, which confirms that every path the skills mention was renamed consistently. Then commit:
 
 ```bash
 git add -A

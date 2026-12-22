@@ -191,10 +191,10 @@ with `<Route index element={<HomePage />} />`, keeping the 18-space indentation.
 Check the web app:
 
 ```bash
-cd src/web && npm run typecheck && npm run lint && npm run test && npm run test:e2e
+cd src/web && npm run typecheck && npm run lint
 ```
 
-All four must exit 0.
+Both must exit 0. Step 10 runs the unit and browser tests.
 
 ## 9. Update `AGENTS.md`
 
