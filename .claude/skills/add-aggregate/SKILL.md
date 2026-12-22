@@ -52,6 +52,8 @@ Give the queries `Permission = "<area>.read"` and the mutations `Permission = "<
 
 History is automatic: every committed event of the new aggregate is stored, and `get_history` accepts its CLR type name (`aggregateType: "<Aggregate>"`) at once. Its events need `[Event("<aggregate>.<verb>", 1)]` (`skill:domain-modeling`). Renaming the aggregate class later orphans its stored history, so pick the name with care.
 
+Give its records a name for `list_activity` and the Activity page: a class that implements `IRecordNames` in the feature folder, as `src/AppTemplate.Api/Features/Projects/ProjectRecordNames.cs`. It is found by itself. The name reaches everyone who may read the record's history, so leave out what may be secret, such as the path of a URL.
+
 ## 4. The architecture guards turn on
 
 If `skill:remove-example` ran, six architecture tests have been reporting as skipped. They re-enable automatically (`tests/AppTemplate.Architecture.Tests/GuardConditions.cs`): the aggregate guards once the Domain has a concrete `AggregateRoot<>` subclass, the action guards once the Api has an `[Action]` or `[Query]`. Do not edit them. Run `dotnet test --project tests/AppTemplate.Architecture.Tests` and expect 0 skipped. These tests must pass now: entities have no public setters, VOs are sealed, the registry builds, `Version` is a concurrency token, and every action has a covered test class.
@@ -69,7 +71,7 @@ scripts/update-openapi.sh
 cd src/web && npm run gen:api
 ```
 
-Add a page with `skill:frontend-feature`, with a `<HistoryButton aggregateType="<Aggregate>" …>` on each entity it shows. Its queries are defined in a file of their own, such as `src/web/src/api/project-queries.ts`, under the aggregate's type name. Give the page's line in `src/web/src/lib/nav.ts` a `preload` with the list it opens on. Then `scripts/verify.sh` must print `VERIFY OK`.
+Add a page with `skill:frontend-feature`, with `<RecentChanges>` on the record's own page and `historyItem` in the menu of each row. Add the type to `recordTypes` in `src/web/src/lib/records.ts`. Its queries are defined in a file of their own, such as `src/web/src/api/project-queries.ts`, under the aggregate's type name. Give the page's line in `src/web/src/lib/nav.ts` a `preload` with the list it opens on. Then `scripts/verify.sh` must print `VERIFY OK`.
 
 ## Done when
 

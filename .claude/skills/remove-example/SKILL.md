@@ -29,7 +29,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
 | Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it checks the name of a user (step 4) |
 | Server-side lists (`ListDefinition`, `ListInputValidator`) | `src/AppTemplate.Api/Actions/Lists/`, `src/AppTemplate.Api/Data/TextSearch.cs`, `tests/AppTemplate.Api.Tests/Lists/`, `tests/AppTemplate.Api.Tests/Fixtures/Lists/`, `tests/AppTemplate.Api.PostgresTests/ServerSideListTests.cs` | keep; framework, tested on its own fixture and `list_users` |
-| Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx`, `src/web/src/lib/history-item.tsx` | keep; framework, tested on the Notes fixture |
+| Business history (`History` table, `get_history`, `list_activity`, `<HistoryButton>`, the `/activity` page) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx`, `src/web/src/lib/history-item.tsx`, `src/web/src/components/recent-changes.tsx`, `src/web/src/pages/activity-page.tsx`, `src/web/e2e/activity.spec.ts` | keep; framework, tested on the Notes fixture |
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
 | Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
 | Business rules (`RuleOverrides` table, `list_rules`, `check_rules`, the `/rules` page) | `src/AppTemplate.Domain/Common/Rules/`, `src/AppTemplate.Api/Features/Rules/`, `src/AppTemplate.Api/Data/Rule*.cs`, `tests/AppTemplate.Api.Tests/Rules/`, `tests/AppTemplate.Api.Tests/Features/Rules/`, `src/web/src/components/rule-*.tsx`, `src/web/src/pages/rules-page.tsx` | keep; framework, tested on the Notes fixture |
@@ -45,6 +45,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Client cache and prefetching | `src/web/src/api/queries*.ts`, `src/web/src/components/cache-provider.tsx`, `src/web/src/hooks/use-list-prefetch.ts`, `src/web/src/lib/cache-*.ts`, `src/web/src/lib/freshness*.ts`, `src/web/src/lib/prefetch*.ts`, `src/web/src/lib/recent*.ts`, `src/web/src/lib/row-intent*.ts` | keep; framework |
 | Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay, `src/web/e2e/fixtures.ts` with one line less (step 8) |
 | Routes and the sidebar's Projects link | `src/web/src/main.tsx`, `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts` | edit (step 8) |
+| Words for the example's fields and records | `src/web/src/lib/change-labels.ts`, `src/web/src/lib/records.ts` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
 
 No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`), `src/AppTemplate.Api/Program.cs`, `src/AppTemplate.AppHost/AppHost.cs`, or the framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`), which use the Notes fixture. `tests/AppTemplate.Api.Tests/Http/SpaFallbackTests.cs` and `tests/AppTemplate.Api.Tests/Domain/AppErrorTests.cs` contain the strings `/projects/123` and `project_name.empty` as plain test data; leave them.
@@ -126,7 +127,7 @@ Expected from dotnet-ef, once per provider: `Build succeeded.` then `Done.`. Eac
 scripts/update-openapi.sh
 ```
 
-Expected: the test run passes, and `src/web/openapi.json` has 19 paths left: `/api/auth/session`, `/api/auth/sign-out`, `/api/queries/check_rules`, `/api/queries/get_history`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_users`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription`, `delete_webhook_subscription`, `grant_role`, `register_user` and `revoke_role`.
+Expected: the test run passes, and `src/web/openapi.json` has 20 paths left: `/api/auth/session`, `/api/auth/sign-out`, `/api/queries/check_rules`, `/api/queries/get_history`, `/api/queries/list_activity`, `/api/queries/list_outbox_deliveries`, `/api/queries/list_rules`, `/api/queries/list_users`, `/api/queries/list_webhook_events`, `/api/queries/list_webhook_subscriptions`, and `/api/actions/…` with its `/preview` for `create_webhook_subscription`, `delete_webhook_subscription`, `grant_role`, `register_user` and `revoke_role`.
 
 ## 7. Regenerate the TypeScript client
 
@@ -180,9 +181,9 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
                   />
 ```
 
-with `<Route index element={<HomePage />} />`, keeping the 18-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
+with `<Route index element={<HomePage />} />`, keeping the 18-space indentation. The home page needs no permission. Keep the `activity`, `rules`, `admin/webhooks` and `admin/users` routes and their imports.
 
-**8c. Edit `src/web/src/lib/nav.ts`.** Delete the entry with `label: 'Projects'` from `navItems`, `FolderIcon` from the import, and the import of `projectList`. The app name in the sidebar already links to the home page. Then delete the tests `finds the page of a project` and `is the query that the projects page runs`, each with the comment above it, and the import of `projectList` from `src/web/src/lib/nav.test.ts`. Last, delete the line `list_projects: pageOf([]),` from `menuLists` in `src/web/e2e/fixtures.ts`.
+**8c. Edit `src/web/src/lib/nav.ts`.** Delete the entry with `label: 'Projects'` from `navItems`, `FolderIcon` from the import, and the import of `projectList`. The app name in the sidebar already links to the home page. Then delete the tests `finds the page of a project` and `is the query that the projects page runs`, each with the comment above it, and the import of `projectList` from `src/web/src/lib/nav.test.ts`. Last, delete the line `list_projects: pageOf([]),` from `byThemselves` in `src/web/e2e/fixtures.ts`, the `TaskItem` line from `src/web/src/lib/change-labels.ts` and the `Project` line from `src/web/src/lib/records.ts`.
 
 **8d. Check the home page in both themes.** Every page gets a browser test. Add this test inside the `for (const colorScheme …)` block of `src/web/e2e/accessibility.spec.ts`, next to the others:
 
