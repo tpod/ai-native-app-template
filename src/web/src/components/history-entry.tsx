@@ -2,14 +2,16 @@ import type { ReactNode } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import type { QueryResult } from '@/api/actions'
+import { Hint } from '@/components/hint'
 import { RelativeTime } from '@/components/relative-time'
+import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { channelLabel, sentence } from '@/lib/labels'
 
 type Entry = QueryResult<'get_history'>[number]
 
-/** `project.task_added` → `Task added`: the panel already says which aggregate this is. */
+/** `project.task_added` → `Task added`: what is around it already says which aggregate this is. */
 function eventLabel(eventType: string) {
   return sentence(eventType.slice(eventType.indexOf('.') + 1))
 }
@@ -33,17 +35,35 @@ async function copyTraceId(traceId: string) {
   }
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/** Who made a change, through what, and when. */
+function MadeBy({ entry }: { entry: Entry }) {
   return (
-    <div className="contents">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
+    <span className="text-xs text-muted-foreground">
+      {/* No name: the system, which the channel says, or a change from before the app had users. */}
+      {entry.userName && `${entry.userName} · `}
+      {channelLabel(entry.channel)}
+      {entry.client && ` (${entry.client})`} · <RelativeTime iso={entry.occurredAt} />
+    </span>
   )
 }
 
-/** One committed event: what happened and who did it first, then any overridden rule, with ids and trace folded away. */
-export function HistoryEntry({ entry }: { entry: Entry }) {
+/** One committed event in two or three lines, beside the record itself. */
+export function HistoryLine({ entry }: { entry: Entry }) {
+  const values = payloadEntries(entry.payload).filter(([key]) => !isId(key))
+  return (
+    <li className="flex flex-col gap-0.5 text-sm">
+      <span className="font-medium">{eventLabel(entry.eventType)}</span>
+      {values.length > 0 && <span className="line-clamp-2 wrap-anywhere">{values.map(([, value]) => value).join(', ')}</span>}
+      <MadeBy entry={entry} />
+    </li>
+  )
+}
+
+/**
+ * One committed event: what happened and who did it first, then any overridden rule, with ids and trace folded away.
+ * `record` names what changed, where that is not clear.
+ */
+export function HistoryEntry({ entry, record }: { entry: Entry; record?: ReactNode }) {
   const payload = payloadEntries(entry.payload)
   const values = payload.filter(([key]) => !isId(key))
   const ids = payload.filter(([key]) => isId(key))
@@ -53,23 +73,18 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
     <li className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
       <div className="flex flex-col gap-0.5">
         <span className="text-base font-medium">{eventLabel(entry.eventType)}</span>
-        <span className="text-xs text-muted-foreground">
-          {/* No name: the system, which the channel says, or a change from before the app had users. */}
-          {entry.userName && `${entry.userName} · `}
-          {channelLabel(entry.channel)}
-          {entry.client && ` (${entry.client})`} ·{' '}
-          <RelativeTime iso={entry.occurredAt} />
-        </span>
+        {record}
+        <MadeBy entry={entry} />
       </div>
 
       {(values.length > 0 || (entry.reason && !overridden)) && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           {values.map(([key, value]) => (
-            <Row key={key} label={sentence(key)}>
+            <DetailRow key={key} label={sentence(key)}>
               {value}
-            </Row>
+            </DetailRow>
           ))}
-          {entry.reason && !overridden && <Row label="Reason">{entry.reason}</Row>}
+          {entry.reason && !overridden && <DetailRow label="Reason">{entry.reason}</DetailRow>}
         </dl>
       )}
 
@@ -83,29 +98,28 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
             </div>
           ))}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4">
-            <Row label="Reason">{entry.reason}</Row>
+            <DetailRow label="Reason">{entry.reason}</DetailRow>
           </dl>
         </div>
       )}
 
-      <details className="text-xs">
-        <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Technical details</summary>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono">
-          <Row label="event">{entry.eventType}</Row>
-          <Row label="action">{entry.action}</Row>
-          {entry.overriddenRules.map((rule) => (
-            <Row key={rule.id} label="rule">
-              {rule.id}
-            </Row>
-          ))}
-          {ids.map(([key, value]) => (
-            <Row key={key} label={key}>
-              {value}
-            </Row>
-          ))}
-          {entry.traceId && (
-            <Row label="trace">
-              {entry.traceId}{' '}
+      <TechnicalDetails>
+        <DetailRow label="event">{entry.eventType}</DetailRow>
+        <DetailRow label="action">{entry.action}</DetailRow>
+        {entry.overriddenRules.map((rule) => (
+          <DetailRow key={rule.id} label="rule">
+            {rule.id}
+          </DetailRow>
+        ))}
+        {ids.map(([key, value]) => (
+          <DetailRow key={key} label={key}>
+            {value}
+          </DetailRow>
+        ))}
+        {entry.traceId && (
+          <DetailRow label="trace">
+            {entry.traceId}{' '}
+            <Hint text="Copy trace id">
               <Button
                 variant="ghost"
                 size="icon-xs"
@@ -114,10 +128,10 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
               >
                 <Copy />
               </Button>
-            </Row>
-          )}
-        </dl>
-      </details>
+            </Hint>
+          </DetailRow>
+        )}
+      </TechnicalDetails>
     </li>
   )
 }
