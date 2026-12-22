@@ -176,3 +176,51 @@ test('finds a rule by its id and its source', async ({ page, api }) => {
   await page.goto('/rules?search=no%20self-service')
   await expect(statements(page)).toHaveText([noSelfGrant])
 })
+
+test.describe('when a live update removes a row', () => {
+  const webhook = (n: number) => ({ id: `0199a000-0000-7000-8000-0000000000d${n}`, url: `https://${n}.example.com/`, events: ['*'], createdAt: '2026-01-02T03:04:05Z' })
+  const menuButton = (page: Page, n: number) => page.getByRole('button', { name: `Actions for https://${n}.example.com/` })
+
+  /** Opens the webhooks and waits for the refetch on connecting, so that the next answer counts as a change. */
+  async function openWebhooks(page: Page, api: MockApi, count: number) {
+    api.onQuery('list_webhook_subscriptions', Array.from({ length: count }, (_, i) => webhook(i + 1)))
+    await page.goto('/admin/webhooks')
+    await api.connected()
+    await expect.poll(() => api.queried('list_webhook_subscriptions')).toBe(2)
+    await expect(menuButton(page, 1)).toBeVisible()
+  }
+
+  test('moves focus from its button to the list', async ({ page, api }) => {
+    await openWebhooks(page, api, 2)
+    await menuButton(page, 1).focus()
+
+    api.onQuery('list_webhook_subscriptions', [webhook(2)])
+    await api.change('WebhookSubscription', webhook(1).id)
+    await expect(menuButton(page, 1)).toHaveCount(0)
+
+    await expect(page.locator('[data-focus-fallback]')).toBeFocused()
+  })
+
+  test('moves focus to the page when it was the last row', async ({ page, api }) => {
+    await openWebhooks(page, api, 1)
+    await menuButton(page, 1).focus()
+
+    api.onQuery('list_webhook_subscriptions', [])
+    await api.change('WebhookSubscription', webhook(1).id)
+    await expect(page.getByText('No webhooks yet')).toBeVisible()
+
+    await expect(page.getByRole('main')).toBeFocused()
+  })
+
+  test('leaves focus where it is outside the row', async ({ page, api }) => {
+    await openWebhooks(page, api, 2)
+    await menuButton(page, 1).focus()
+    await page.getByRole('searchbox', { name: 'Search webhooks' }).focus()
+
+    api.onQuery('list_webhook_subscriptions', [webhook(2)])
+    await api.change('WebhookSubscription', webhook(1).id)
+    await expect(menuButton(page, 1)).toHaveCount(0)
+
+    await expect(page.getByRole('searchbox', { name: 'Search webhooks' })).toBeFocused()
+  })
+})

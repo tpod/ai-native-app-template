@@ -136,6 +136,34 @@ test('adds a task straight to the review, and is empty after', async ({ page, ap
   await expect(field).toBeFocused()
 })
 
+test('keeps the review of a new task open when Enter is pressed twice', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('add_task')
+  await page.goto(`/projects/${id}`)
+
+  await page.getByRole('textbox', { name: 'New task' }).fill('Ship it')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByText('Preview of add_task')).toBeVisible()
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Add task' })).toBeFocused()
+  expect(api.calls.map(({ phase }) => phase)).toEqual(['preview'])
+})
+
+test('highlights a task that someone else completed', async ({ page, api }) => {
+  mockProject(api)
+  await page.goto(`/projects/${id}`)
+  await api.connected()
+  // The first load, and the refetch on connecting.
+  await expect.poll(() => api.queried('get_project')).toBe(2)
+
+  api.onQuery('get_project', { id, name: 'Alpha', status: 'active', version: 2, tasks: [{ id: taskId, title: 'Write it down', done: true }] })
+  await api.change('Project', id)
+
+  await expect(page.locator('tr[data-marked]')).toHaveCount(1)
+  await expect(page.locator('tr[data-marked]')).toContainText('Write it down')
+})
+
 test('keeps the review of a task open when someone else completes it', async ({ page, api }) => {
   mockProject(api)
   api.onAction('complete_task')

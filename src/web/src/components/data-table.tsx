@@ -41,6 +41,8 @@ type Props<TData extends RowData> = {
   stale?: boolean
   /** The rows already have the order of `sort`: the headers show it, and the rows stay as they are. */
   sortedByServer?: boolean
+  /** Ids of the rows to highlight, from `useRowMarks`. */
+  marked?: ReadonlySet<string>
 }
 
 const noHidden: string[] = []
@@ -61,6 +63,7 @@ export function DataTable<TData extends RowData & { id: string }>({
   hidden = noHidden,
   stale = false,
   sortedByServer = false,
+  marked,
 }: Props<TData>) {
   const state = useMemo(
     () => ({
@@ -77,7 +80,7 @@ export function DataTable<TData extends RowData & { id: string }>({
       {...{ [FOCUS_FALLBACK]: '' }}
       tabIndex={-1}
       aria-busy={stale}
-      className={cn('rounded-lg border', stale && 'opacity-60')}
+      className={cn('overflow-hidden rounded-lg border', stale && 'opacity-60')}
     >
       <Table role="table" className="max-md:block">
         <TableHeader role="rowgroup" className="max-md:block">
@@ -125,7 +128,13 @@ export function DataTable<TData extends RowData & { id: string }>({
         </TableHeader>
         <TableBody role="rowgroup" className="max-md:block">
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} role="row" className="max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3">
+            <TableRow
+              key={row.id}
+              role="row"
+              data-marked={marked?.has(row.id) ? '' : undefined}
+              // In light, a stronger tint takes muted text below the contrast it needs. The row's own transition fades it.
+              className="data-marked:bg-primary/10 dark:data-marked:bg-primary/20 max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3"
+            >
               {row.getVisibleCells().map((cell, i) => {
                 const { header, numeric } = cell.column.columnDef as DataTableColumn<TData>
                 const label = i > 0 && typeof header === 'string' ? header : ''

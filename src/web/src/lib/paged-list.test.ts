@@ -32,7 +32,7 @@ describe('toLoadedPage', () => {
   it('remembers the page, and turns the numbers of the answer into numbers', () => {
     const input = toPageInput({ search: '', filters: {}, page: 2 }, filters, sorts)
 
-    expect(toLoadedPage(answer, input, filters)).toEqual({ items: [0, 1], total: 27, counts: { status: { active: 2 } }, page: 2, filtered: false })
+    expect(toLoadedPage(answer, input, filters)).toMatchObject({ items: [0, 1], total: 27, counts: { status: { active: 2 } }, page: 2, filtered: false })
   })
 
   it.each<Pick<ListState, 'search' | 'filters'>>([
@@ -40,6 +40,20 @@ describe('toLoadedPage', () => {
     { search: '', filters: { status: ['active'] } },
   ])('remembers that $search$filters narrowed the list', (state) => {
     expect(toLoadedPage(answer, toPageInput({ ...state, page: 1 }, filters, sorts), filters).filtered).toBe(true)
+  })
+
+  it('answers the same question only for the same page, search, filters and sort', () => {
+    const question = (change: Partial<ListState>) =>
+      toLoadedPage(answer, toPageInput({ search: '', filters: {}, page: 1, ...change }, filters, sorts), filters).question
+
+    expect(question({})).toBe(question({}))
+    const others = [
+      question({ page: 2 }),
+      question({ search: 'a' }),
+      question({ filters: { status: ['active'] } }),
+      question({ sort: { id: 'openTaskCount', desc: true } }),
+    ]
+    expect(new Set([question({}), ...others]).size).toBe(5)
   })
 
   it('has no counts when the server sent none', () => {

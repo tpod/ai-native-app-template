@@ -35,7 +35,7 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 
 ## 3. Reads go through `<QueryView>`
 
-`<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays.
+`<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays. Content fades in after a skeleton, and only then.
 
 ```tsx
 const rules = useQuery({
@@ -157,6 +157,8 @@ Below the `md` breakpoint each row becomes a card: the first column is its title
 
 A text that may be long goes in `<TruncatedText>`, and a time in `<RelativeTime>` (`src/web/src/components/truncated-text.tsx`, `relative-time.tsx`): both take focus and show the whole value in a tooltip.
 
+A row that changes or appears while the page is open is highlighted for two seconds, so a change by someone else is noticed. The lists do this themselves (`src/web/src/hooks/use-row-marks.ts`). They compare a row's content between two answers, so a row must not hold a value that differs on every request, such as "seconds ago". A `<ListView>` of a record's children gets `key={id}` of the record: the children of another record are another list, not changes.
+
 ## 5. Actions go in an `<ActionMenu>`
 
 Each record gets one menu, "Actions for <name>", in the last column of a list and in the `actions` of a record page's `<PageHeader>`. It renders nothing when the user may do none of its items, and puts destructive items last, after a line.
@@ -164,11 +166,13 @@ Each record gets one menu, "Actions for <name>", in the last column of a list an
 ```tsx
 function ProjectActions({ project }: { project: Summary }) {
   const can = useCan()
+  const { search } = useLocation()
   return (
     <ActionMenu
       label={`Actions for ${project.name}`}
       items={[
-        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}` },
+        // With the list's search, so the breadcrumb on the record leads back to the same list.
+        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
         historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
         can('projects.write') && {
           label: 'Archive',
@@ -209,7 +213,7 @@ Don't list rules on a detail page. The dialogs show a rule and its source when t
 
 ## 6. Every mutation is previewed
 
-An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
+An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. It opens with focus on its title, so a second Enter from what opened it neither confirms nor cancels. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
 
 An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.tsx`): the form, then the preview, in one dialog. "Back" keeps the values and closing drops them. A `validation.failed` from the preview returns to the form with the message under its field; any other problem stays on the review.
 

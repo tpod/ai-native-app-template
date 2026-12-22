@@ -134,6 +134,8 @@ export default function ProjectDetailPage() {
           )}
           {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
           <ListView
+            // The tasks of another project are another list, not changes to this one.
+            key={id}
             id="tasks"
             noun="tasks"
             searchLabel="Search tasks"
