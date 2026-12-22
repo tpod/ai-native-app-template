@@ -11,8 +11,20 @@ public enum UserSort
     Name,
 }
 
+/// <summary>
+/// Every <see cref="Domain.Users.Role"/>, and <see cref="None"/> for users who hold no role. The definition below does
+/// not build while a role is missing here.
+/// </summary>
+public enum UserRoleFilter
+{
+    Admin,
+    Member,
+    Viewer,
+    None,
+}
+
 public sealed record ListUsersInput(
-    IReadOnlyList<Role>? Role = null,
+    IReadOnlyList<UserRoleFilter>? Role = null,
     int? Page = null,
     int? PageSize = null,
     string? Search = null,
@@ -22,14 +34,14 @@ public sealed record ListUsersInput(
 
 [Query(
     "list_users",
-    "List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles.",
+    "List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles, and none stands for users without any role.",
     Permission = "users.read")]
 public sealed class ListUsers : IQuery<ListUsersInput, Page<UserDto>>
 {
     private static readonly ListDefinition<User, ListUsersInput, UserSort> List =
         ListDefinition.For<User, ListUsersInput, UserSort>(u => u.Id)
             .Search(u => u.Name)
-            .FilterAny(i => i.Role, u => u.Roles.Select(r => r.Role))
+            .FilterAny(i => i.Role, u => u.Roles.Select(r => r.Role), none: UserRoleFilter.None)
             .Sort(UserSort.Name, u => u.Name)
             .Build();
 

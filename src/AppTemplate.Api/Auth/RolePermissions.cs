@@ -3,7 +3,8 @@ using AppTemplate.Domain.Users;
 namespace AppTemplate.Api.Auth;
 
 /// <summary>
-/// What each role may do. To add a role, add a <see cref="Role"/> member and one row here. A user with several roles
+/// What each role may do. To add a role, add a <see cref="Role"/> member, the same member in
+/// <see cref="Features.Users.UserRoleFilter"/> and one row here. A user with several roles
 /// may do whatever any of them allows.
 /// </summary>
 public static class RolePermissions

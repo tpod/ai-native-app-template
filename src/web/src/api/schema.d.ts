@@ -489,7 +489,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        /** @description List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles, and none stands for users without any role. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
         post: operations["list_users"];
         delete?: never;
         options?: never;
@@ -676,7 +676,7 @@ export interface components {
             page?: null | number | string;
             /** Format: int32 */
             pageSize?: null | number | string;
-            role?: null | components["schemas"]["Role"][];
+            role?: null | components["schemas"]["UserRoleFilter"][];
             search?: null | string;
             sort?: null | components["schemas"]["UserSort"];
         };
@@ -869,6 +869,8 @@ export interface components {
             name: string;
             roles: components["schemas"]["Role"][];
         };
+        /** @enum {unknown} */
+        UserRoleFilter: "admin" | "member" | "viewer" | "none";
         /** @enum {unknown} */
         UserSort: "name" | null;
         WebhookSubscriptionDto: {

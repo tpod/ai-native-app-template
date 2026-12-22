@@ -182,6 +182,27 @@ public sealed class ListDefinitionTests : ApiTestBase
             .Filter(i => i.Colour, n => n.Colour).Filter(i => i.Colour, n => n.Colour).Build())
             .Message.ShouldContain("colour");
 
+    [Fact]
+    public void FilterAny_OptionsMissAValue_Throws()
+        => Should.Throw<InvalidOperationException>(() => ListDefinition.For<ListedNote, PartialLabelInput, NoteSort>(n => n.Id)
+            .FilterAny(i => i.Label, n => n.Labels.Select(l => l.Label), none: PartialLabel.None))
+            .Message.ShouldContain("Later");
+
+    private enum PartialLabel
+    {
+        Urgent,
+        None,
+    }
+
+    private sealed record PartialLabelInput(
+        IReadOnlyList<PartialLabel>? Label = null,
+        int? Page = null,
+        int? PageSize = null,
+        string? Search = null,
+        NoteSort? Sort = null,
+        bool? Descending = null,
+        bool? IncludeCounts = null) : IListInput<NoteSort>;
+
     private static ListDefinitionBuilder<ListedNote, PageNotesInput, NoteSort> NewList()
         => ListDefinition.For<ListedNote, PageNotesInput, NoteSort>(n => n.Id);
 

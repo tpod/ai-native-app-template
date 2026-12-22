@@ -115,6 +115,24 @@ public sealed class ServerSideListTests(PostgresContainerFixture postgres) : Pos
         names.ShouldContain("sam");
     }
 
+    [Fact]
+    public async Task ListUsers_NoneRole_FiltersAndCountsUsersWithoutARole()
+    {
+        await using (var db = NewContext())
+        {
+            TestUsers.Insert(db, "bob");
+        }
+
+        var (status, body) = await Query("list_users", new { role = new[] { "none" }, includeCounts = true });
+
+        status.ShouldBe(HttpStatusCode.OK);
+        body.GetProperty("items").EnumerateArray().Select(u => u.GetProperty("name").GetString()).ShouldBe(["bob"]);
+        body.GetProperty("total").GetInt32().ShouldBe(1);
+        var counts = body.GetProperty("counts").GetProperty("role");
+        counts.GetProperty("none").GetInt32().ShouldBe(1);
+        counts.GetProperty("admin").GetInt32().ShouldBe(1);
+    }
+
     private async Task<Page<PagedNoteDto>> ToPage(PageNotesInput input, params ListedNote[] notes)
     {
         await using var scope = Services.CreateAsyncScope();

@@ -594,7 +594,7 @@
           },
           "role": {
             "items": {
-              "$ref": "#/components/schemas/Role"
+              "$ref": "#/components/schemas/UserRoleFilter"
             },
             "type": [
               "null",
@@ -1378,6 +1378,14 @@
           "roles"
         ],
         "type": "object"
+      },
+      "UserRoleFilter": {
+        "enum": [
+          "admin",
+          "member",
+          "viewer",
+          "none"
+        ]
       },
       "UserSort": {
         "enum": [
@@ -4127,7 +4135,7 @@
     },
     "/api/queries/list_users": {
       "post": {
-        "description": "List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
+        "description": "List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles, and none stands for users without any role. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
         "operationId": "list_users",
         "requestBody": {
           "content": {

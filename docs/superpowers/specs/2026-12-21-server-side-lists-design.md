@@ -1,6 +1,6 @@
 # Server-side lists: design
 
-Date: 2026-12-21. Status: approved on 2026-12-22, not built yet.
+Date: 2026-12-21. Status: approved on 2026-12-22. The Api part is built; the web part is not.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -109,7 +109,7 @@ All are field errors in `validation.failed`: `list.page_out_of_range`, `list.pag
 | `list_projects` | name | `status` | `name`, `status`, `task_count`, `open_task_count` |
 | `list_users` | name | `role` | `name` |
 
-A user with two roles counts under both. A user without roles counts under none. `roles` in a row keeps the order it has today.
+A user with two roles counts under both. A user without roles counts under the extra option `none`, which the filter also accepts, because a new user has no role and needs one **(user, 2026-12-22)**. `roles` in a row keeps the order it has today.
 
 ### This is a breaking change
 

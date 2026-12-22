@@ -57,6 +57,28 @@ public sealed class ListDefinitionBuilder<T, TInput, TSort>
         return this;
     }
 
+    /// <summary>As the other overload, with one more option for the rows that hold no value at all, such as users without a role.</summary>
+    /// <param name="values">The input property. Its name is also the filter's name in <see cref="Page{TRow}.Counts"/>.</param>
+    /// <param name="column">The row's values. A row must hold each value at most once, or it counts twice under that option.</param>
+    /// <param name="none">The option for rows without a value. The other members of <typeparamref name="TOption"/> are those of <typeparamref name="TValue"/>, by name.</param>
+    /// <exception cref="InvalidOperationException">The members differ, as when a value was added to one enum only.</exception>
+    public ListDefinitionBuilder<T, TInput, TSort> FilterAny<TOption, TValue>(
+        Expression<Func<TInput, IReadOnlyList<TOption>?>> values, Expression<Func<T, IEnumerable<TValue>>> column, TOption none)
+        where TOption : struct, Enum
+        where TValue : struct, Enum
+    {
+        var options = Enum.GetNames<TOption>().Where(name => name != none.ToString()).ToHashSet(StringComparer.Ordinal);
+        options.SymmetricExceptWith(Enum.GetNames<TValue>());
+        if (options.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{typeof(TOption).Name} must have the members of {typeof(TValue).Name} and {none}. These are in one of them only: {string.Join(", ", options)}.");
+        }
+
+        _filters.Add(new CollectionOrNoneFilter<T, TInput, TOption, TValue>(values, column, none));
+        return this;
+    }
+
     /// <summary>What to order by for one member of <typeparamref name="TSort"/>. The first one declared is the default.</summary>
     /// <remarks>Not for a key that can be null: Postgres and SQLite place nulls differently.</remarks>
     public ListDefinitionBuilder<T, TInput, TSort> Sort<TKey>(TSort sort, Expression<Func<T, TKey>> key)
@@ -186,17 +208,18 @@ internal abstract class EnumFilter<T, TInput, TValue>(Expression<Func<TInput, IR
 
     public override async Task<IReadOnlyDictionary<string, int>> CountOptions(IQueryable<T> rows, CancellationToken ct)
     {
-        var found = await Values(rows)
-            .GroupBy(v => v)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+        var found = await Count(rows, ct);
         return Enum.GetValues<TValue>().ToDictionary(
             v => JsonNamingPolicy.SnakeCaseLower.ConvertName(v.ToString()), v => found.GetValueOrDefault(v));
     }
 
     protected abstract Expression<Func<T, bool>> Matches(List<TValue> chosen);
 
-    protected abstract IQueryable<TValue> Values(IQueryable<T> rows);
+    /// <summary>The number of rows per option; options without rows may be left out.</summary>
+    protected abstract Task<Dictionary<TValue, int>> Count(IQueryable<T> rows, CancellationToken ct);
+
+    protected static Task<Dictionary<TKey, int>> CountEach<TKey>(IQueryable<TKey> values, CancellationToken ct) where TKey : struct, Enum
+        => values.GroupBy(v => v).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
 
     /// <summary><paramref name="test"/> of the row's <paramref name="column"/>, as one lambda that EF can translate.</summary>
     protected static Expression<Func<T, bool>> Test<TColumn>(Expression<Func<T, TColumn>> column, Expression<Func<TColumn, bool>> test)
@@ -214,7 +237,7 @@ internal sealed class ColumnFilter<T, TInput, TValue>(
 {
     protected override Expression<Func<T, bool>> Matches(List<TValue> chosen) => Test(column, value => chosen.Contains(value));
 
-    protected override IQueryable<TValue> Values(IQueryable<T> rows) => rows.Select(column);
+    protected override Task<Dictionary<TValue, int>> Count(IQueryable<T> rows, CancellationToken ct) => CountEach(rows.Select(column), ct);
 }
 
 internal sealed class CollectionFilter<T, TInput, TValue>(
@@ -224,5 +247,31 @@ internal sealed class CollectionFilter<T, TInput, TValue>(
     // Any, not a join: a row that holds two of the chosen values is still one row.
     protected override Expression<Func<T, bool>> Matches(List<TValue> chosen) => Test(column, held => held.Any(value => chosen.Contains(value)));
 
-    protected override IQueryable<TValue> Values(IQueryable<T> rows) => rows.SelectMany(column);
+    protected override Task<Dictionary<TValue, int>> Count(IQueryable<T> rows, CancellationToken ct) => CountEach(rows.SelectMany(column), ct);
+}
+
+/// <summary>A <see cref="CollectionFilter{T,TInput,TValue}"/> whose option <paramref name="none"/> stands for rows without a value.</summary>
+internal sealed class CollectionOrNoneFilter<T, TInput, TOption, TValue>(
+    Expression<Func<TInput, IReadOnlyList<TOption>?>> values, Expression<Func<T, IEnumerable<TValue>>> column, TOption none)
+    : EnumFilter<T, TInput, TOption>(values)
+    where TOption : struct, Enum
+    where TValue : struct, Enum
+{
+    protected override Expression<Func<T, bool>> Matches(List<TOption> chosen)
+    {
+        var values = chosen.Where(option => !IsNone(option)).Select(option => Enum.Parse<TValue>(option.ToString())).ToList();
+        return chosen.Exists(IsNone)
+            ? Test(column, held => !held.Any() || held.Any(value => values.Contains(value)))
+            : Test(column, held => held.Any(value => values.Contains(value)));
+    }
+
+    protected override async Task<Dictionary<TOption, int>> Count(IQueryable<T> rows, CancellationToken ct)
+    {
+        var held = await CountEach(rows.SelectMany(column), ct);
+        var counts = held.ToDictionary(c => Enum.Parse<TOption>(c.Key.ToString()), c => c.Value);
+        counts[none] = await rows.CountAsync(Test(column, values => !values.Any()), ct);
+        return counts;
+    }
+
+    private bool IsNone(TOption option) => EqualityComparer<TOption>.Default.Equals(option, none);
 }

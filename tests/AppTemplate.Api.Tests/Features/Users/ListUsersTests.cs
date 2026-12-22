@@ -63,7 +63,40 @@ public sealed class ListUsersTests : UserTestBase
         q.ShouldSucceed();
         q.Body.GetProperty("total").GetInt32().ShouldBe(3);
         q.Body.GetProperty("counts").GetProperty("role").EnumerateObject().ToDictionary(c => c.Name, c => c.Value.GetInt32())
-            .ShouldBe(new Dictionary<string, int> { ["admin"] = 1, ["member"] = 1, ["viewer"] = 1 }, ignoreOrder: true);
+            .ShouldBe(new Dictionary<string, int> { ["admin"] = 1, ["member"] = 1, ["viewer"] = 1, ["none"] = 1 }, ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData(new[] { "none" }, new[] { "bob", "carl" })]
+    [InlineData(new[] { "none", "member" }, new[] { "bob", "carl", "zoe" })]
+    public async Task Query_NoneRole_ReturnsUsersWithoutARole(string[] role, string[] names)
+    {
+        Factory.CreateUser("zoe", Role.Member, Role.Viewer);
+        Factory.CreateUser("carl");
+        Factory.CreateUser("bob");
+
+        var q = await Query("list_users", new { role });
+
+        q.ShouldSucceed();
+        ItemsOf(q).Select(NameOf).ShouldBe(names);
+        q.Body.GetProperty("total").GetInt32().ShouldBe(names.Length);
+    }
+
+    [Fact]
+    public async Task Query_NoneRoleWithSearchAndCounts_CountsFollowTheSearchOnly()
+    {
+        Factory.CreateUser("bob");
+        Factory.CreateUser("bobby", Role.Member);
+        Factory.CreateUser("carl");
+
+        var q = await Query("list_users", new { role = new[] { "none" }, search = "bob", includeCounts = true });
+
+        q.ShouldSucceed();
+        ItemsOf(q).Select(NameOf).ShouldBe(["bob"]);
+        var counts = q.Body.GetProperty("counts").GetProperty("role");
+        counts.GetProperty("none").GetInt32().ShouldBe(1);
+        counts.GetProperty("member").GetInt32().ShouldBe(1);
+        counts.GetProperty("admin").GetInt32().ShouldBe(0);
     }
 
     [Fact]

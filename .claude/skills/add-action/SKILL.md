@@ -108,7 +108,7 @@ public async Task<OneOf<Page<ProjectSummaryDto>>> Run(ListProjectsInput input, A
 ```
 
 - The validator extends `ListInputValidator<TInput, TSort>` and calls `Filter(x => x.Status)` for each filter. It brings the limits of the shared fields.
-- `Filter` is for one value per row. `FilterAny` is for a row that holds several, such as a user's roles (`src/AppTemplate.Api/Features/Users/ListUsers.cs`).
+- `Filter` is for one value per row. `FilterAny` is for a row that holds several, such as a user's roles (`src/AppTemplate.Api/Features/Users/ListUsers.cs`). To also find the rows that hold none, give the filter its own enum with the same members plus one more, such as `UserRoleFilter.None`, and pass that one as `none:`.
 - Sort by a column, or by a number the database can compute, and never by a value that can be null: the providers place nulls differently. Name the members after the row's fields, because the web table sorts by those. Map text people sort by with `.IsCaseInsensitive()`.
 - A condition that needs no count, such as a date range, is an extra input field and a `Where` on the source. Never page, count or search by hand.
 - The tool description says by itself that the result is one page. Yours says what the search covers and what each filter does.
