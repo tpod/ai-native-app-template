@@ -1,6 +1,6 @@
 ---
 name: frontend-feature
-description: Use when adding or changing a page in src/web for an action or query, using the generated client, TanStack Query, QueryView, ListView, ActionMenu, PreviewConfirmDialog, FormDialog and shadcn components.
+description: Use when adding or changing a page in src/web for an action or query, using the generated client, TanStack Query, QueryView, PagedListView, ListView, ActionMenu, PreviewConfirmDialog, FormDialog and shadcn components.
 ---
 
 # Frontend feature
@@ -38,15 +38,17 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 `<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays.
 
 ```tsx
-const projects = useQuery({
-  queryKey: ['projects'],
-  queryFn: () => runQuery('list_projects', {}),
+const rules = useQuery({
+  queryKey: ['rule-catalogue'],
+  queryFn: () => runQuery('list_rules', {}),
 })
 
-<QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
-  {({ items }) => <ListView … rows={items} />}
+<QueryView query={rules} skeleton={<ListSkeleton columns={columns} />}>
+  {(rows) => <ListView … rows={rows} />}
 </QueryView>
 ```
+
+A paged list needs neither `useQuery` nor `<QueryView>` in the page: `<PagedListView>` (section 4) has both.
 
 A record page passes `level={1}` and `<DetailSkeleton />`: nothing above it names the page while it loads. Skeletons are in `src/web/src/components/skeletons.tsx`; `<EmptyState>` (`src/web/src/components/empty-state.tsx`) is the one layout for an empty list, nothing matching, not found and no access.
 
@@ -54,11 +56,22 @@ Key queries by aggregate: `['<aggregates>']` for lists and `['<aggregate>', id]`
 
 Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
 
-## 4. Lists use `<ListView>`
+## 4. Lists use `<PagedListView>` or `<ListView>`
 
-`<ListView>` (`src/web/src/components/list-view.tsx`) is a whole list over rows that are all loaded: a search, filters with counts, sortable headers, a column menu and "3 of 24". The search, filters and sort live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. It shows `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
+The query decides:
 
-**Paged lists are not finished in the web app.** `<ListView>` searches, filters, counts and sorts only the rows it is given and has no page controls, so for a paged query (`list_projects`, `list_users`) these examples cover the first 25 rows only. Doing that on the server comes with `<ListView>`'s server mode (`docs/superpowers/specs/2026-12-21-server-side-lists-design.md`). Do not build page controls for one page.
+| The query answers with | Use | Searches, filters, sorts and counts |
+|---|---|---|
+| One page: `{ items, total, counts }`, such as `list_projects` | `<PagedListView>` (`src/web/src/components/paged-list-view.tsx`) | the server, over every row |
+| A plain list, such as `list_rules` | `<ListView>` (`src/web/src/components/list-view.tsx`) | the browser, over the rows it has |
+
+Never give one page of rows to `<ListView>`: it would search that page only.
+
+Both look the same: a search, filters with counts, sortable headers, a column menu and which rows are shown. The search, filters, sort and page live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. They show `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
+
+### A paged list
+
+It runs the query itself, because what the query asks for is what the list shows. So the page has no `useQuery`.
 
 ```tsx
 type Summary = QueryResult<'list_projects'>['items'][number]
@@ -76,34 +89,69 @@ const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'taskCount', header: 'Tasks', numeric: true },
   { id: 'actions', header: '', enableSorting: false, cell: ({ row }) => <ProjectActions project={row.original} /> },
 ]
-const searchIn = (project: Summary) => [project.name]
-const filters: ListFilter<Summary>[] = [
+const filters: PagedFilter<'list_projects'>[] = [
   {
-    id: 'status', // also its name in the address: ?status=active
+    id: 'status', // the field of the query's input, and its name in the address: ?status=active
     label: 'Status',
     options: [
       { value: 'active', label: 'Active' },
       { value: 'archived', label: 'Archived' },
     ],
-    valuesOf: (project) => [project.status],
   },
 ]
+// For each column that can be sorted, the query's name for that sort. No other column gets a sort header.
+const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', taskCount: 'task_count' }
 
-<ListView
+<PagedListView
   id="projects"
   noun="projects"
   searchLabel="Search projects"
+  query="list_projects"
+  queryKey="projects"
   columns={columns}
-  rows={items}
-  searchIn={searchIn}
   filters={filters}
+  sorts={sorts}
   empty={<EmptyState icon={FolderIcon} title="No projects yet" />}
 />
 ```
 
-The search goes into the address, where a shared link shows it. Pass `privateSearch` when `searchIn` holds texts that may contain a secret, such as a webhook's URL.
+The type check refuses a filter, an option or a sort that the query does not know. The search always goes into the address, so the query must not search a text that may hold a secret.
 
-Every row needs a string `id`. A filter's `valuesOf` returns every option a row belongs to, so a user with two roles matches both; give rows without any value an option of their own, such as "No role". The first column names the row and cannot be hidden, nor can a column without a header text. `numeric` aligns a column to the right. The list functions are in `src/web/src/lib/list-state.ts`; a list that the server pages reuses them with `<ListToolbar>` and `<DataTable>` and passes the server's counts.
+### A list that loads in full
+
+`src/web/src/pages/rules-page.tsx` is the worked example. The page runs the query (section 3), and says what the search looks in and which options a row belongs to:
+
+```tsx
+const searchIn = (rule: Rule) => [rule.id, rule.statement, rule.owner]
+const filters: ListFilter<Rule>[] = [
+  {
+    id: 'strength',
+    label: 'If broken',
+    options: [
+      { value: 'hard', label: 'Blocked' },
+      { value: 'soft', label: 'Needs a reason' },
+    ],
+    valuesOf: (rule) => [rule.strength],
+  },
+]
+
+<ListView
+  id="rules"
+  noun="rules"
+  searchLabel="Search rules"
+  columns={columns}
+  rows={rows}
+  searchIn={searchIn}
+  filters={filters}
+  empty={<EmptyState icon={ScaleIcon} title="No business rules yet" />}
+/>
+```
+
+A row with several values matches each of them; give rows without any value an option of their own. Every column has a sort header unless it says `enableSorting: false`. Pass `privateSearch` when `searchIn` holds texts that may contain a secret, such as a webhook's URL: the search then stays out of the address.
+
+### Both
+
+Every row needs a string `id`. The first column names the row and cannot be hidden, nor can a column without a header text. `numeric` aligns a column to the right. The list functions are in `src/web/src/lib/list-state.ts` and `src/web/src/lib/paged-list.ts`.
 
 Below the `md` breakpoint each row becomes a card: the first column is its title, the others get their header as a label. So put the name first, and check a new list at 375 px.
 
@@ -254,6 +302,8 @@ test('voids an invoice from its menu', async ({ page, api }) => {
   await expectAccessible(page)
 })
 ```
+
+A paged query is mocked with one page, `api.onQuery('list_projects', pageOf(rows))`, or with a function that answers each request by its input, as in `src/web/e2e/paged-lists.spec.ts`; `api.inputs(name)` lists what was asked for. The shared behaviour of paged lists is tested there, so a page's own test checks its filters and sorts.
 
 `api.onAction(name, { preview, execute, executeDelayMs })` sets the answers; `problem(status, code, details)` makes one fail, and a list of execute answers is used in turn. Run the accessibility check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. While a dialog is open, the rest of the page is hidden from `getByRole`; pass `includeHidden: true` to look at it. A violation is a fault in the page: fix it there, and never exclude it from the check.
 
