@@ -17,7 +17,7 @@ export function Loading() {
 type Props = { error: Error; onRetry: () => unknown }
 
 const retry = (onRetry: () => unknown) => (
-  <Button variant="outline" size="sm" onClick={() => void onRetry()}>
+  <Button type="button" variant="outline" size="sm" onClick={() => void onRetry()}>
     Try again
   </Button>
 )

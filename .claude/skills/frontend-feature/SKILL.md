@@ -99,6 +99,8 @@ const filters: ListFilter<Summary>[] = [
 />
 ```
 
+The search goes into the address, where a shared link shows it. Pass `privateSearch` when `searchIn` holds texts that may contain a secret, such as a webhook's URL.
+
 Every row needs a string `id`. A filter's `valuesOf` returns every option a row belongs to, so a user with two roles matches both; give rows without any value an option of their own, such as "No role". The first column names the row and cannot be hidden, nor can a column without a header text. `numeric` aligns a column to the right. The list functions are in `src/web/src/lib/list-state.ts`; a list that the server pages reuses them with `<ListToolbar>` and `<DataTable>` and passes the server's counts.
 
 Below the `md` breakpoint each row becomes a card: the first column is its title, the others get their header as a label. So put the name first, and check a new list at 375 px.
@@ -176,7 +178,7 @@ An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.ts
 </FormDialog>
 ```
 
-`errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`.
+`errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. `set` clears the errors of the values it changes; name the input field too when it differs: `set({ names }, 'events')`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`.
 
 For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`) goes straight from one input to the review, and leaves the input empty and focused after a success.
 

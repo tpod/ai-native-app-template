@@ -16,8 +16,11 @@ import { useActionPreview, type DialogControl } from '@/hooks/use-action-preview
 import { focusOnClose } from '@/lib/focus'
 import { fieldErrors } from '@/lib/problem'
 
-/** What the fields of a `<FormDialog>` get. `errors` holds a message per input field, from the server's validation. */
-export type FormFields<V> = { values: V; set: (change: Partial<V>) => void; errors: Partial<Record<string, string>> }
+/**
+ * What the fields of a `<FormDialog>` get. `errors` holds a message per input field, from the server's validation.
+ * `set` clears the errors of the values it changes; name the input field too when it has another name.
+ */
+export type FormFields<V> = { values: V; set: (change: Partial<V>, ...fields: string[]) => void; errors: Partial<Record<string, string>> }
 
 type Props<N extends ActionName & PreviewName, V> = {
   action: N
@@ -110,12 +113,16 @@ function FormSteps<N extends ActionName & PreviewName, V>({
       return
     }
     if (step === 'review') heading.current?.focus()
-    else form.current?.querySelector<HTMLElement>('[aria-invalid=true], input, textarea, button[role=checkbox]')?.focus()
+    else {
+      const find = (selector: string) => form.current?.querySelector<HTMLElement>(selector)
+      const field = find('[aria-invalid=true]') ?? find('input, textarea, button[role=checkbox]')
+      field?.focus()
+    }
   }, [step])
 
-  const set = (change: Partial<V>) => {
+  const set = (change: Partial<V>, ...fields: string[]) => {
     setValues((current) => ({ ...current, ...change }))
-    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in change))))
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in change || fields.includes(field)))))
   }
 
   const submit = (event: FormEvent) => {

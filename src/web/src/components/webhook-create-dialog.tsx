@@ -41,7 +41,7 @@ function WebhookFields({ values, set, errors }: FormFields<Values>) {
     queryFn: () => runQuery('list_webhook_events', {}),
   })
   const toggle = (name: string, on: boolean) =>
-    set({ names: on ? [...values.names, name] : values.names.filter((n) => n !== name) })
+    set({ names: on ? [...values.names, name] : values.names.filter((n) => n !== name) }, 'events')
 
   return (
     <>
@@ -53,10 +53,15 @@ function WebhookFields({ values, set, errors }: FormFields<Values>) {
         onChange={(url) => set({ url })}
         error={errors.url}
       />
-      <fieldset className="flex flex-col gap-2" aria-describedby={errors.events ? 'webhook-events-error' : undefined}>
+      <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 font-medium">Events</legend>
         <Label>
-          <Checkbox checked={values.every} onCheckedChange={(on) => set({ every: on === true })} />
+          <Checkbox
+            checked={values.every}
+            aria-invalid={errors.events ? true : undefined}
+            aria-describedby={errors.events ? 'webhook-events-error' : undefined}
+            onCheckedChange={(on) => set({ every: on === true }, 'events')}
+          />
           Every event
         </Label>
         {!values.every &&
