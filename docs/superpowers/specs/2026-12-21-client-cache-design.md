@@ -1,6 +1,6 @@
 # Client cache and prefetch: design
 
-Date: 2026-12-21. Status: waiting for approval.
+Date: 2026-12-21. Status: approved on 2026-12-22, not built yet. The section "Paged lists" is replaced by `2026-12-21-server-side-lists-design.md`, except for `get_projects`.
 
 This replaces the section "Phase 2: in-memory cache" of `2026-12-18-live-updates-design.md`. Phase 1 of that document, the change stream, is implemented and is the base for this one.
 
