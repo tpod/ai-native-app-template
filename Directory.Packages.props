@@ -8,6 +8,8 @@
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <!-- Aspire brings in 18.1.0, which has GHSA-r5w3-c3gf-w53h. Remove this and its reference in the AppHost once Aspire needs 18.1.2. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Service defaults / telemetry -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.1" />
