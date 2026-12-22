@@ -14,7 +14,7 @@ public static class ListLimits
 
 /// <summary>
 /// What every paged query accepts beside its own filters. Each is an optional parameter of the input record, with
-/// <c>null</c> as its default. The validator derives from <c>ListInputValidator</c>.
+/// <c>null</c> as its default. The validator derives from <see cref="ListInputValidator{TInput,TSort}"/>.
 /// </summary>
 /// <typeparam name="TSort">What the list can be sorted by, named after the row's fields. The first one the definition declares is the default.</typeparam>
 public interface IListInput<TSort> where TSort : struct, Enum
