@@ -36,6 +36,22 @@ public sealed class TextSearchTests : ApiTestBase
         found.Select(n => n.Title.Value).ShouldBe(titles, ignoreOrder: true);
     }
 
+    // SQLite does not ignore the case of these letters, but it must find the text as it is stored.
+    [Theory]
+    [InlineData("Ångström")]
+    [InlineData("İbrahim")]
+    public async Task WhereContains_ExactTextOutsideAscii_FindsIt(string title)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.AddRange(ListedNote.Create(1, title), ListedNote.Create(2, "Other"));
+        await db.SaveChangesAsync(Ct);
+
+        var found = await db.Set<ListedNote>().AsNoTracking().WhereContains(title, [n => n.Title]).ToListAsync(Ct);
+
+        found.Select(n => n.Title.Value).ShouldBe([title]);
+    }
+
     [Fact]
     public void WhereContains_NoFields_Throws()
         => Should.Throw<ArgumentException>(() => Array.Empty<ListedNote>().AsQueryable().WhereContains("a", []));

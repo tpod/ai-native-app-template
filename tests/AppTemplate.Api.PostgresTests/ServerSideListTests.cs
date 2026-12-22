@@ -34,6 +34,11 @@ public sealed class ServerSideListTests(PostgresContainerFixture postgres) : Pos
     public async Task WhereContains_LetterOutsideAscii_IgnoresCase(string text)
         => (await Search(text, ListedNote.Create(1, "Ångström"), ListedNote.Create(2, "Angle"))).ShouldBe(["Ångström"]);
 
+    // .NET and Postgres lower this letter differently, so only one of them may do it.
+    [Fact]
+    public async Task WhereContains_ExactTextOutsideAscii_FindsIt()
+        => (await Search("İbrahim", ListedNote.Create(1, "İbrahim"), ListedNote.Create(2, "Other"))).ShouldBe(["İbrahim"]);
+
     [Fact]
     public async Task ToPage_NoInput_ReturnsFirst25AndTotal()
     {

@@ -1,14 +1,16 @@
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 
 namespace AppTemplate.Api.Data;
 
-/// <summary>Text search for lists: a plain "contains" that ignores case and works the same on every provider.</summary>
+/// <summary>Text search for lists: a plain "contains" that ignores case, as the database defines it.</summary>
 public static class TextSearch
 {
     /// <summary>Rows where at least one of the fields contains the text, ignoring case. <c>%</c> and <c>_</c> are ordinary characters.</summary>
     /// <param name="fields">Text columns: a <c>string</c>, or a value object stored as one.</param>
     /// <remarks>
-    /// It reads every row of <paramref name="source"/>. SQLite lowers only ASCII letters, so test other letters on Postgres.
+    /// It reads every row of <paramref name="source"/>. SQLite, and a Postgres database with the <c>C</c> locale, ignore the case of
+    /// ASCII letters only, so test other letters on Postgres.
     /// </remarks>
     public static IQueryable<T> WhereContains<T>(this IQueryable<T> source, string text, IReadOnlyList<Expression<Func<T, object>>> fields)
     {
@@ -20,12 +22,12 @@ public static class TextSearch
             throw new ArgumentException("Name at least one field to search.", nameof(fields));
         }
 
-        // Captured, not a constant, so that EF sends a parameter and caches one plan.
-        var lowered = text.ToLowerInvariant();
-        Expression<Func<string>> parameter = () => lowered;
+        // The database lowers the text as well as the column. .NET lowers some letters differently (such as the Turkish
+        // capital I with a dot), and a text would then not match itself. EF.Parameter keeps EF from lowering it in .NET.
+        Expression<Func<string>> lowered = () => EF.Parameter(text).ToLower();
         var row = Expression.Parameter(typeof(T), "row");
         var anyField = fields
-            .Select(f => Contains(ParameterReplacer.Replace(f, row), parameter.Body))
+            .Select(f => Contains(ParameterReplacer.Replace(f, row), lowered.Body))
             .Aggregate(Expression.OrElse);
         return source.Where(Expression.Lambda<Func<T, bool>>(anyField, row));
     }
