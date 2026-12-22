@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar, type ToolbarFilter } from '@/components/list-toolbar'
 import { NoMatch } from '@/components/no-match'
@@ -45,7 +45,7 @@ export function PagedListView<N extends PagedQueryName>({
   sorts,
   empty,
 }: Props<N>) {
-  const { state, set, reset, answer } = usePagedList({ query, queryKey, filters, sorts })
+  const { state, set, reset, answer, stale } = usePagedList({ query, queryKey, filters, sorts })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(
@@ -56,10 +56,12 @@ export function PagedListView<N extends PagedQueryName>({
   const search = useRef<HTMLInputElement>(null)
 
   const loaded = answer.data && 'data' in answer.data ? answer.data.data : undefined
-  // Without anything to search the toolbar only distracts. Once it is there it stays, also when a request fails:
-  // someone may be typing in it.
-  const nothingYet = !loaded && !answer.error && !isFiltered(state)
+  // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
+  // empty, also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
+  const [toolbar, setToolbar] = useState(false)
+  const showToolbar = !emptyList && (toolbar || !!loaded || !!answer.error || isFiltered(state))
+  if (toolbar !== showToolbar) setToolbar(showToolbar)
   const toolbarFilters = (filters as unknown as ToolbarFilter[]).map((filter) => ({
     ...filter,
     options: filter.options.map((option) => ({ ...option, count: loaded?.counts[filter.id]?.[option.value] })),
@@ -77,7 +79,7 @@ export function PagedListView<N extends PagedQueryName>({
 
   return (
     <div ref={list} className="flex flex-col gap-3">
-      {!nothingYet && !emptyList && (
+      {showToolbar && (
         <ListToolbar
           searchLabel={searchLabel}
           maxSearch={MAX_SEARCH}
@@ -108,7 +110,7 @@ export function PagedListView<N extends PagedQueryName>({
                 sort={state.sort}
                 onSort={(column) => set({ sort: nextSort(state.sort, column) })}
                 hidden={hidden}
-                stale={answer.isPlaceholderData}
+                stale={stale}
                 sortedByServer
               />
               <Pager page={state.page} last={lastPage(page.total)} onPage={goTo} />

@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryInput, type Result } from '@/api/actions'
-import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useListState } from '@/hooks/use-list-state'
+import { useSettledState } from '@/hooks/use-settled-state'
 import type { FilterChoice } from '@/lib/list-state'
 import {
   lastPage,
@@ -33,8 +33,8 @@ export function usePagedList<N extends PagedQueryName>({ query, queryKey, filter
     [filters, sorts],
   )
   const { state, set, reset } = useListState(settings)
-  const search = useDebouncedValue(state.search)
-  const input = toPageInput({ ...state, search }, settings.filters, sorts)
+  const settled = useSettledState(state)
+  const input = toPageInput(settled, settings.filters, sorts)
 
   const answer = useQuery({
     queryKey: [queryKey, input],
@@ -46,12 +46,27 @@ export function usePagedList<N extends PagedQueryName>({ query, queryKey, filter
     placeholderData: keepPreviousData,
   })
 
-  // Rows can go while the page is open, or a link can be old. A page that no longer exists leads to the last one.
-  const loaded = answer.data && 'data' in answer.data && !answer.isPlaceholderData ? answer.data.data : undefined
+  // Rows can go while the page is open, or a link can be old. A page that no longer exists leads to the last one, but
+  // only on the word of a fresh answer to what the address asks now: an old one may come from when the list was shorter.
+  const loaded = answer.data && 'data' in answer.data ? answer.data.data : undefined
   const last = loaded && lastPage(loaded.total)
+  const fresh = answer.isSuccess && !answer.isPlaceholderData && answer.fetchStatus === 'idle' && settled === state
   useEffect(() => {
-    if (last !== undefined && state.page > last) set({ page: last })
-  }, [last, state.page, set])
+    if (fresh && last !== undefined && state.page > last) set({ page: last })
+  }, [fresh, last, state.page, set])
 
-  return { state, set, reset, answer }
+  // Until the last page is there, the rows that were on screen stay instead of a table without any.
+  const exists = loaded !== undefined && last !== undefined && loaded.page <= last
+  const [shown, setShown] = useState<typeof answer.data>()
+  if (exists && shown !== answer.data) setShown(answer.data)
+  const missing = loaded !== undefined && !exists
+
+  return {
+    state,
+    set,
+    reset,
+    answer: { data: missing ? shown : answer.data, error: answer.error, refetch: answer.refetch },
+    /** The rows answer an earlier question than the address asks now. */
+    stale: answer.isPlaceholderData || missing,
+  }
 }

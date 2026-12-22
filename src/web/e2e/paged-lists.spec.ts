@@ -190,6 +190,90 @@ test('keeps the search box when the server stops answering', async ({ page, api 
   await expect(search(page)).toHaveValue('a')
 })
 
+test('keeps the search box while a search that the server refused is cleared', async ({ page, api }) => {
+  answerFrom(api, people)
+  await openUsers(page)
+  api.failQuery('list_users', 500, 'internal.unexpected')
+  await search(page).pressSequentially('a')
+  await expect(page.getByRole('alert')).toBeVisible()
+
+  await page.keyboard.press('Backspace')
+
+  await expect(search(page)).toBeFocused()
+  await expect(nameCells(page).first()).toHaveText('user 01')
+  await expect(search(page)).toBeFocused()
+})
+
+test('keeps the search box while it is cleared before the first answer', async ({ page, api }) => {
+  answerFrom(api, people, { delayMs: 1500 })
+  await page.goto('/admin/users?search=user')
+  await expect(search(page)).toHaveValue('user')
+
+  await search(page).fill('')
+
+  await expect(page).toHaveURL('/admin/users')
+  await expect(search(page)).toBeFocused()
+  await expect(nameCells(page).first()).toHaveText('user 01')
+  await expect(search(page)).toBeFocused()
+})
+
+test('goes to a page that has come back', async ({ page, api }) => {
+  answerFrom(api, people)
+  await openUsers(page, '?page=3')
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+  answerFrom(api, people.slice(0, 50))
+  await api.change('User', people[59].id)
+  await expect(pager(page)).toContainText('Page 2 of 2')
+
+  answerFrom(api, people, { delayMs: 300 })
+  await api.change('User', people[59].id)
+  await expect(pager(page)).toContainText('Page 2 of 3')
+  await next(page).click()
+
+  await expect(nameCells(page).first()).toHaveText('user 51')
+  await expect(page).toHaveURL('/admin/users?page=3')
+})
+
+test('goes back to the page of an earlier visit, also from a search with fewer pages', async ({ page, api }) => {
+  answerFrom(api, people)
+  await openUsers(page, '?page=3')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users' }).click()
+  await expect(nameCells(page).first()).toHaveText('user 01')
+  await search(page).fill('user 0')
+  await expect(range(page)).toHaveText('1–9 of 9')
+
+  await page.goBack()
+
+  await expect(nameCells(page).first()).toHaveText('user 51')
+  await expect(page).toHaveURL('/admin/users?page=3')
+})
+
+test('asks for nothing else when a search is typed on a later page', async ({ page, api }) => {
+  answerFrom(api, people)
+  await openUsers(page, '?page=3')
+
+  await search(page).pressSequentially('user', { delay: 20 })
+
+  await expect(nameCells(page).first()).toHaveText('user 01')
+  const asked = api.inputs('list_users').map((input) => `${input.page} ${input.search ?? ''}`.trim())
+  expect([...new Set(asked)]).toEqual(['3', '1 user'])
+})
+
+test('keeps the rows on screen until the last page has loaded', async ({ page, api }) => {
+  answerFrom(api, people)
+  await openUsers(page, '?page=3')
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+
+  answerFrom(api, people.slice(0, 50), { delayMs: 1000 })
+  await api.change('User', people[59].id)
+  await expect.poll(() => api.queried('list_users')).toBe(4) // page 3 again, and then page 2
+
+  expect(await nameCells(page).first().textContent({ timeout: 500 })).toBe('user 51')
+  await expect(nameCells(page).first()).toHaveText('user 26')
+})
+
 test('shows the empty state without a toolbar when there are no users', async ({ page, api }) => {
   answerFrom(api, [])
   await page.goto('/admin/users')
