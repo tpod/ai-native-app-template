@@ -83,6 +83,14 @@ describe('readListState', () => {
     expect(readListState(new URLSearchParams({ search: 'x'.repeat(300) }), paged).search).toHaveLength(200)
     expect(readListState(new URLSearchParams({ search: 'a\0b' }), paged).search).toBe('ab')
   })
+
+  it.each([
+    ['keeps the spaces around a search that fits', ' '.repeat(200) + 'Alice ', ' '.repeat(200) + 'Alice '],
+    ['cuts the spaces before a search that is too long', '  ' + 'x'.repeat(300), 'x'.repeat(200)],
+    ['never cuts an emoji in half', 'x'.repeat(199) + '😀', 'x'.repeat(199)],
+  ])('%s', (_, search, read) => {
+    expect(readListState(new URLSearchParams({ search }), paged).search).toBe(read)
+  })
 })
 
 describe('writeListState', () => {

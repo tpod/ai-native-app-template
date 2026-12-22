@@ -68,12 +68,21 @@ export function readListState(params: URLSearchParams, settings: ListSettings): 
   const search = params.get(SEARCH) ?? ''
   const page = params.get(PAGE) ?? ''
   return {
-    // The Api refuses a longer search and one with a NUL character.
-    search: settings.paged ? search.replaceAll('\0', '').slice(0, MAX_SEARCH) : search,
+    search: settings.paged ? acceptedSearch(search) : search,
     filters,
     sort: settings.sortable.includes(id) ? { id, desc: sort.startsWith('-') } : undefined,
     page: settings.paged && PAGE_NUMBER.test(page) ? Number(page) : 1,
   }
+}
+
+/**
+ * The search without what the Api refuses: a NUL character, and more than `MAX_SEARCH` characters between the spaces
+ * around it. A cut never leaves half of a character that takes two, such as an emoji.
+ */
+function acceptedSearch(search: string) {
+  const text = search.replaceAll('\0', '')
+  if (text.trim().length <= MAX_SEARCH) return text
+  return text.trimStart().slice(0, MAX_SEARCH).replace(/[\uD800-\uDBFF]$/, '')
 }
 
 /** A copy of `params` with the list's own parameters replaced. Defaults are left out. */

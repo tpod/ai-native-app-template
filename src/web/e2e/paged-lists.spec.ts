@@ -146,6 +146,19 @@ test('sends one request for a word typed at once', async ({ page, api }) => {
   expect(searches()).toEqual(['user'])
 })
 
+test('marks the rows as old from the first key of a search', async ({ page, api }) => {
+  answerFrom(api, people)
+  await page.clock.install()
+  await openUsers(page)
+  await expect(page.locator('[aria-busy=false]')).toBeVisible()
+  await page.clock.pauseAt(Date.now() + 60_000) // the search now waits for as long as the test wants
+
+  await search(page).fill('user')
+
+  await expect(page.locator('[aria-busy=true]')).toBeVisible()
+  expect(api.inputs('list_users').filter((input) => input.search)).toEqual([])
+})
+
 test('goes to the last page when the page no longer exists', async ({ page, api }) => {
   answerFrom(api, people)
   await openUsers(page, '?page=3')

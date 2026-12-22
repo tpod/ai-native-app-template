@@ -67,6 +67,6 @@ export function usePagedList<N extends PagedQueryName>({ query, queryKey, filter
     reset,
     answer: { data: missing ? shown : answer.data, error: answer.error, refetch: answer.refetch },
     /** The rows answer an earlier question than the address asks now. */
-    stale: answer.isPlaceholderData || missing,
+    stale: settled !== state || answer.isPlaceholderData || missing,
   }
 }
