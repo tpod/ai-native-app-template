@@ -27,7 +27,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
 
     test('users and the user menu', async ({ page, api }) => {
-      api.onQuery('list_users', [{ id, name: 'bob', roles: ['member'] }])
+      api.onQuery('list_users', { items: [{ id, name: 'bob', roles: ['member'] }], total: 1, counts: null })
 
       await check(page, '/admin/users', 'bob')
       await page.getByRole('button', { name: 'Account: alice' }).click()

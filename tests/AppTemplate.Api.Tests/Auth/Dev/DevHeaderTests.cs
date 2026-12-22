@@ -41,7 +41,7 @@ public sealed class DevHeaderTests : DevTestBase
         var users = await Query("list_users", new { });
 
         users.ShouldSucceed();
-        users.Body.EnumerateArray().Select(u => u.GetProperty("name").GetString()).ShouldBe(["alice", "dev-agent"], ignoreOrder: true);
+        users.Body.GetProperty("items").EnumerateArray().Select(u => u.GetProperty("name").GetString()).ShouldBe(["alice", "dev-agent"], ignoreOrder: true);
         Strings(await SessionUser(Client), "roles").ShouldBe(["admin"]);
     }
 

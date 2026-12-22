@@ -104,7 +104,7 @@ public sealed class ServerSideListTests(PostgresContainerFixture postgres) : Pos
         var (status, body) = await Query("list_users", new { });
 
         status.ShouldBe(HttpStatusCode.OK);
-        var names = body.EnumerateArray().Select(u => u.GetProperty("name").GetString()!).ToList();
+        var names = body.GetProperty("items").EnumerateArray().Select(u => u.GetProperty("name").GetString()!).ToList();
         names.ShouldBe(["Anna", "bob", "Sam", "sam", TestUsers.AdminName, "Zoe"], StringComparer.OrdinalIgnoreCase);
         names.ShouldContain("Sam");
         names.ShouldContain("sam");

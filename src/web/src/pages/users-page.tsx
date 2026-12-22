@@ -12,7 +12,7 @@ import { usePageTitle } from '@/hooks/use-page-title'
 import { roleNames, type Role } from '@/lib/roles'
 import { useCan } from '@/lib/session-context'
 
-type User = QueryResult<'list_users'>[number]
+type User = QueryResult<'list_users'>['items'][number]
 
 const columns: DataTableColumn<User>[] = [
   { accessorKey: 'name', header: 'Name' },
@@ -91,7 +91,7 @@ export default function UsersPage() {
       ) : 'problem' in data ? (
         <ProblemAlert problem={data.problem} />
       ) : (
-        <DataTable columns={columns} data={data.data} emptyText="No users yet." />
+        <DataTable columns={columns} data={data.data.items} emptyText="No users yet." />
       )}
     </div>
   )

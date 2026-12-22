@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Api.Actions.Validation;
 using AppTemplate.Domain.Users;
 using FluentValidation;
@@ -30,6 +31,11 @@ public sealed class RevokeRoleInputValidator : AbstractValidator<RevokeRoleInput
         RuleFor(x => x.UserId).NotEmpty().WithSuggestion(UserSuggestions.Id);
         RuleFor(x => x.Role).IsInEnum().WithSuggestion(UserSuggestions.Role);
     }
+}
+
+public sealed class ListUsersInputValidator : ListInputValidator<ListUsersInput, UserSort>
+{
+    public ListUsersInputValidator() => Filter(x => x.Role);
 }
 
 internal static class UserSuggestions

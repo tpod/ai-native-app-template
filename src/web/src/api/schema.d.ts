@@ -489,7 +489,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List every user with their roles, ordered by name. */
+        /** @description List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
         post: operations["list_users"];
         delete?: never;
         options?: never;
@@ -661,7 +661,17 @@ export interface components {
             action?: null | string;
             search?: null | string;
         };
-        ListUsersInput: Record<string, never>;
+        ListUsersInput: {
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            role?: null | components["schemas"]["Role"][];
+            search?: null | string;
+            sort?: null | components["schemas"]["UserSort"];
+        };
         ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
         OutboxDeliveryDto: {
@@ -690,6 +700,16 @@ export interface components {
             id: string;
             message: string;
             statement: string;
+        };
+        PageOfUserDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["UserDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         PreviewResponse: {
             action: string;
@@ -829,6 +849,8 @@ export interface components {
             name: string;
             roles: components["schemas"]["Role"][];
         };
+        /** @enum {unknown} */
+        UserSort: "name" | null;
         WebhookSubscriptionDto: {
             /** Format: date-time */
             createdAt: string;
@@ -3048,7 +3070,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"][];
+                    "application/json": components["schemas"]["PageOfUserDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */
@@ -3071,6 +3093,15 @@ export interface operations {
             };
             /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

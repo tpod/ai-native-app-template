@@ -31,7 +31,7 @@ public sealed record AuthForbidden(string? Permission, IReadOnlyList<string> Rol
 
     public override string Suggestion => Permission is null
         ? "Ask an administrator; only the admin role may do this."
-        : $"Ask an administrator to grant a role with '{Permission}'." + (CanListUsers ? " list_users shows who has the admin role." : "");
+        : $"Ask an administrator to grant a role with '{Permission}'." + (CanListUsers ? " list_users with role [\"admin\"] shows who they are." : "");
 
     public override object? Details => new { permission = Permission, roles = Roles };
 }

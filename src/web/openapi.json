@@ -516,6 +516,63 @@
         "type": "object"
       },
       "ListUsersInput": {
+        "properties": {
+          "descending": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "includeCounts": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "page": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "role": {
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSort"
+              }
+            ]
+          }
+        },
         "type": "object"
       },
       "ListWebhookEventsInput": {
@@ -630,6 +687,47 @@
           "id",
           "statement",
           "message"
+        ],
+        "type": "object"
+      },
+      "PageOfUserDto": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "format": "int32",
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
         ],
         "type": "object"
       },
@@ -1185,6 +1283,12 @@
           "roles"
         ],
         "type": "object"
+      },
+      "UserSort": {
+        "enum": [
+          "name",
+          null
+        ]
       },
       "WebhookSubscriptionDto": {
         "properties": {
@@ -3931,7 +4035,7 @@
     },
     "/api/queries/list_users": {
       "post": {
-        "description": "List every user with their roles, ordered by name.",
+        "description": "List users with their roles, ordered by name. Search matches part of the name; role keeps users who hold at least one of the given roles. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
         "operationId": "list_users",
         "requestBody": {
           "content": {
@@ -3948,10 +4052,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/UserDto"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/PageOfUserDto"
                 }
               }
             },
@@ -3986,6 +4087,16 @@
               }
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
           },
           "500": {
             "content": {
