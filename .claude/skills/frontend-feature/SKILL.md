@@ -26,8 +26,8 @@ Never edit `src/web/src/api/schema.d.ts` by hand. `scripts/verify.sh` fails when
 
 | Need | Use |
 |---|---|
-| Run a query | `runQuery('list_projects', { status })` |
-| Row or result type | `QueryResult<'list_projects'>[number]`, `QueryResult<'get_project'>['tasks'][number]` |
+| Run a query | `runQuery('list_projects', { status: ['active'] })` |
+| Row or result type | `QueryResult<'list_projects'>['items'][number]` for a paged list, `QueryResult<'list_rules'>[number]` for one that loads in full, `QueryResult<'get_project'>['tasks'][number]` |
 | Input type of an action | `ActionInput<'rename_project'>` |
 | Preview / execute by hand | `previewAction(name, input)`, `executeAction(name, input, previewToken)`; prefer the dialog below |
 
@@ -38,7 +38,7 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 ```tsx
 const { data, error, refetch, isPlaceholderData } = useQuery({
   queryKey: ['projects', status],
-  queryFn: () => runQuery('list_projects', { status }),
+  queryFn: () => runQuery('list_projects', { status: status ? [status] : null }),
   placeholderData: keepPreviousData, // only for a list with a filter or search
 })
 
@@ -48,7 +48,7 @@ const { data, error, refetch, isPlaceholderData } = useQuery({
 ) : 'problem' in data ? (
   <ProblemAlert problem={data.problem} />
 ) : (
-  <DataTable columns={columns} data={data.data} emptyText="No projects yet." stale={isPlaceholderData} />
+  <DataTable columns={columns} data={data.data.items} emptyText="No projects yet." stale={isPlaceholderData} />
 )}
 ```
 
@@ -65,7 +65,7 @@ Keep a list's filter or search in the URL with `useSearchParams` and `{ replace:
 `src/web/src/components/data-table.tsx`, with click-to-sort headers.
 
 ```tsx
-type Summary = QueryResult<'list_projects'>[number]
+type Summary = QueryResult<'list_projects'>['items'][number]
 
 const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'name', header: 'Name' },
@@ -78,7 +78,7 @@ const columns: DataTableColumn<Summary>[] = [
   },
 ]
 
-<DataTable columns={columns} data={data.data} emptyText="No projects yet." />
+<DataTable columns={columns} data={data.data.items} emptyText="No projects yet." />
 ```
 
 Every row needs a string `id`: rows are keyed by it, so a dialog opened from one row stays with that entity when the list changes. Keep `columns` stable: define it at module scope, or in `useMemo` when it needs props (row action buttons). A new array on every render rebuilds the table. Set `enableSorting: false` on action columns.

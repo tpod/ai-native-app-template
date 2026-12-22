@@ -31,7 +31,7 @@ description: >
 public sealed record ProjectNameTaken(string Name, ProjectId ExistingProjectId) : AppError
 {
     public override string Message => $"An active project named '{Name}' already exists.";
-    public override string Suggestion => "Choose a different name; list_projects shows existing names.";
+    public override string Suggestion => "Choose a different name; search list_projects for the name to see which exist.";
     public override object? Details => new { name = Name, existingProjectId = ExistingProjectId.Value };
 }
 

@@ -83,7 +83,36 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 - `ToResult` returns the execute response body, usually the aggregate DTO.
 - Destructive mutations set `Destructive = true` (see `src/AppTemplate.Api/Features/Projects/ArchiveProject.cs`). `PreviewLifetimeSeconds` overrides the 300 s token lifetime.
 
-**Query** (shape of `src/AppTemplate.Api/Features/Projects/GetProject.cs` and `src/AppTemplate.Api/Features/Projects/ListProjects.cs`): `[Query("get_x", "…", Permission = "<area>.read")]` on a class implementing `IQuery<TInput, TOutput>` with `public async Task<OneOf<TOutput, E1, …>> Run(TInput input, ActionContext ctx)`. Read with `AsNoTracking()` and project with `.Select(...)` into DTOs.
+**Query** (shape of `src/AppTemplate.Api/Features/Projects/GetProject.cs`): `[Query("get_x", "…", Permission = "<area>.read")]` on a class implementing `IQuery<TInput, TOutput>` with `public async Task<OneOf<TOutput, E1, …>> Run(TInput input, ActionContext ctx)`. Read with `AsNoTracking()` and project with `.Select(...)` into DTOs.
+
+**Paged list** (shape of `src/AppTemplate.Api/Features/Projects/ListProjects.cs`). Use it for every list whose number of rows grows with use; AGENTS.md, "Lists", says which do not.
+
+```csharp
+public enum ProjectSort { Name, Status, TaskCount, OpenTaskCount }
+
+public sealed record ListProjectsInput(
+    IReadOnlyList<ProjectStatus>? Status = null, // the filters first, then the shared fields
+    int? Page = null, int? PageSize = null, string? Search = null, ProjectSort? Sort = null, bool? Descending = null, bool? IncludeCounts = null)
+    : IListInput<ProjectSort>;
+
+private static readonly ListDefinition<Project, ListProjectsInput, ProjectSort> List =
+    ListDefinition.For<Project, ListProjectsInput, ProjectSort>(p => p.Id)
+        .Search(p => p.Name)
+        .Filter(i => i.Status, p => p.Status)
+        .Sort(ProjectSort.Name, p => p.Name) // the first one is the default
+        …
+        .Build();
+
+public async Task<OneOf<Page<ProjectSummaryDto>>> Run(ListProjectsInput input, ActionContext ctx)
+    => await List.ToPage(ctx.Db.Projects.AsNoTracking(), input, p => new ProjectSummaryDto(…), ctx.CancellationToken);
+```
+
+- The validator extends `ListInputValidator<TInput, TSort>` and calls `Filter(x => x.Status)` for each filter. It brings the limits of the shared fields.
+- `Filter` is for one value per row. `FilterAny` is for a row that holds several, such as a user's roles (`src/AppTemplate.Api/Features/Users/ListUsers.cs`).
+- Sort by a column, or by a number the database can compute, and never by a value that can be null: the providers place nulls differently. Name the members after the row's fields, because the web table sorts by those. Map text people sort by with `.IsCaseInsensitive()`.
+- A condition that needs no count, such as a date range, is an extra input field and a `Where` on the source. Never page, count or search by hand.
+- The tool description says by itself that the result is one page. Yours says what the search covers and what each filter does.
+- Test the default order with `total`, each filter, the counts while a filter is set, the search in another case, each computed sort, and an undefined filter value (`status[0]`, `status.enum`). Paging itself is tested on the fixture in `tests/AppTemplate.Api.Tests/Lists/`.
 
 When the aggregate implements `IAccessGrouped`, the pipeline checks the tracked records of a mutation. The action itself must do two more things: a lookup that projects, such as a check for a unique name, must not return the id or name of a record in another group; and for a group from the input, load what it stands for, such as the team, and check `ctx.Access.CanSeeGroup(group)`. The check alone is not enough: an administrator passes it for a group that does not exist. Refuse both cases with the same error of the aggregate, such as `<area>.group_not_available`.
 

@@ -213,10 +213,9 @@ Subscribing per item was rejected: any cached list needs all hints of its type a
 
 ### Lists and prefetch
 
-- `list_projects` gains `page` and `pageSize` (default 25, maximum 100) and returns `{ items, total }`. Sorting moves to the server. This is an MCP contract change and follows `skill:change-action-contract`.
+- Paging, sorting and `DataTable` server mode: see `2026-12-21-server-side-lists-design.md`.
 - A new query, `get_projects(projectIds)` with `projects.read`, returns up to 100 projects. Missing ids are left out of the result.
 - After a list page renders, the client fetches the details that are missing or stale in one `get_projects` call and stores each under its item key. It cancels this when the user leaves the page, and discards any item that received a hint during the fetch.
-- `DataTable` gains optional server-side paging and sorting.
 
 ## Several users in one browser, for development
 

@@ -115,7 +115,8 @@ Go through **every** action and query of the type, not only the new ones. List t
 
 | Code | Needs |
 |---|---|
-| A list, a count or any other query | `.VisibleTo(ctx)` before `.Select(...)` |
+| A paged list | `.VisibleTo(ctx)` on the source given to `ToPage`. `items`, `total` and `counts` all follow it |
+| Any other list, a count or any other query | `.VisibleTo(ctx)` before `.Select(...)` |
 | A query for one record | When `ctx.Access.CanSeeAny(record.AccessGroups)` is false, return `AuthRecordForbidden`, and declare it in the OneOf |
 | Create, the target of a move, and the team to share with | Load the team, and check `ctx.Access.CanSeeGroup(team.ToAccessGroup().Value)`. Return the same error for a missing team and for one the caller is not in, such as `project.team_not_available` |
 | Unshare | Whatever question 3 decided. The pipeline has already checked that the caller sees the record |
@@ -141,7 +142,7 @@ SignInAs(bob, "app.read", "app.write");
 
 As `bob`, test:
 
-- [ ] each list and count leaves out ann's project, and still returns bob's own;
+- [ ] each list and count leaves out ann's project, and still returns bob's own. For a paged list, check `items`, `total` and, with `includeCounts`, `counts`;
 - [ ] each query for one record gives `auth.record_forbidden` (`[Covers]`);
 - [ ] one mutation, `get_history` and `check_rules` on ann's project give `auth.record_forbidden`;
 - [ ] creating in ann's team, moving a project there and sharing one with it are refused with the same error as a team that does not exist;

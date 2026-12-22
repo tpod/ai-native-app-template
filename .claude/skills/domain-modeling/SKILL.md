@@ -83,7 +83,7 @@ In `src/AppTemplate.Domain/<Aggregate>/<Aggregate>Errors.cs`, like `src/AppTempl
 public sealed record ProjectNameTaken(string Name, ProjectId ExistingProjectId) : AppError
 {
     public override string Message => $"An active project named '{Name}' already exists.";
-    public override string Suggestion => "Choose a different name; list_projects shows existing names.";
+    public override string Suggestion => "Choose a different name; search list_projects for the name to see which exist.";
     public override object? Details => new { name = Name, existingProjectId = ExistingProjectId.Value };
 }
 ```
@@ -92,7 +92,7 @@ public sealed record ProjectNameTaken(string Name, ProjectId ExistingProjectId) 
 - `ErrorKind` sets the HTTP status: Validation 422, NotFound 404, Conflict 409 (state clash), Precondition 409 (a precondition the caller must refresh), BadRequest 400, Forbidden 403, Unexpected 500.
 - `Message` is for humans and may include values. `Details` is a small camelCase object an agent can act on: ids, the conflicting value. Never put secrets or whole entities in it.
 - **A good `Suggestion`** is the next step the caller can take, names the tool that helps, and never restates the error:
-  - Good: "Choose a different name; list_projects shows existing names."
+  - Good: "Choose a different name; search list_projects for the name to see which exist."
   - Good: "Check the ids; get_project lists the project's tasks."
   - Bad: "The project name is already taken." (restates the error)
   - Bad: "Try again." (retrying cannot help a conflict)

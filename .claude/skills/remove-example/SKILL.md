@@ -27,7 +27,8 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Domain tests | `tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs`, `tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs`, `tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs` | delete |
 | Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
 | Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
-| Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it skips itself until a property uses `IsCaseInsensitive()` (step 4) |
+| Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it checks the name of a user (step 4) |
+| Server-side lists (`ListDefinition`, `ListInputValidator`) | `src/AppTemplate.Api/Actions/Lists/`, `src/AppTemplate.Api/Data/TextSearch.cs`, `tests/AppTemplate.Api.Tests/Lists/`, `tests/AppTemplate.Api.Tests/Fixtures/Lists/`, `tests/AppTemplate.Api.PostgresTests/ServerSideListTests.cs` | keep; framework, tested on its own fixture and `list_users` |
 | Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
 | Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
@@ -103,7 +104,7 @@ Thirteen guards assert that the collection they check is non-empty, so an empty 
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
 | `BusinessRules_AreCompleteAndSourced`, `BusinessRuleIds_AreUniqueAndNoErrorCode`, `BusinessRules_EachGuardAnAction` | a Domain class declares a business rule as a static field (`DomainHasRules`) |
 
-After this skill, one guard reports as skipped: `CaseInsensitiveText_IsMappedOnBothProviders` ("No case-insensitive text in the model yet; …": `ProjectName` was the only such property). The other twelve keep running and pass on the framework's webhook and user aggregates, their operations and the rules in `src/AppTemplate.Domain/Users/UserRules.cs`. The first property you map with `IsCaseInsensitive()` turns the skipped guard back on, and it must then pass.
+After this skill, none of them is skipped. They pass on the framework's webhook and user aggregates, their operations, the case-insensitive name of a user and the rules in `src/AppTemplate.Domain/Users/UserRules.cs`.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -211,7 +212,7 @@ The skills in `.claude/skills/` keep the Projects files as their worked examples
 scripts/verify.sh
 ```
 
-It must end with `VERIFY OK`. The `dotnet test` step reports 1 skipped test (the self-skipping guard from step 4) and no failures.
+It must end with `VERIFY OK`. The `dotnet test` step reports no skipped tests and no failures.
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 
