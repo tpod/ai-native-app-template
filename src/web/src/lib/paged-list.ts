@@ -10,7 +10,7 @@ export type PagedQueryName = {
   [N in QueryName]: QueryResult<N> extends { items: unknown[]; total: unknown; counts: unknown } ? N : never
 }[QueryName]
 
-export type PagedRow<N extends PagedQueryName> = QueryResult<N> extends { items: (infer Row)[] } ? Row : never
+export type PagedRow<N extends PagedQueryName> = QueryResult<N> extends { items: (infer Row extends { id: string })[] } ? Row : never
 
 type SharedField = 'page' | 'pageSize' | 'search' | 'sort' | 'descending' | 'includeCounts'
 type FilterField<N extends PagedQueryName> = Exclude<keyof QueryInput<N>, SharedField>

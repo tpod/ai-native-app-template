@@ -1,12 +1,10 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { SearchXIcon } from 'lucide-react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
-import { EmptyState } from '@/components/empty-state'
 import { ListToolbar } from '@/components/list-toolbar'
-import { Button } from '@/components/ui/button'
+import { NoMatch } from '@/components/no-match'
+import { useHiddenColumns } from '@/hooks/use-hidden-columns'
 import { useListState } from '@/hooks/use-list-state'
-import { columnId } from '@/lib/columns'
-import { readHidden, writeHidden } from '@/lib/hidden-columns'
+import { columnId, hideableColumns } from '@/lib/columns'
 import { countOptions, filterRows, nextSort, type ListConfig, type ListFilter } from '@/lib/list-state'
 
 type Props<T extends { id: string }> = {
@@ -54,17 +52,9 @@ export function ListView<T extends { id: string }>({
     }),
     [searchIn, filters, columns, privateSearch],
   )
-  // The first column names the row, and a column without a header text could not be named in the menu.
-  const hideable = useMemo(
-    () =>
-      columns
-        .slice(1)
-        .filter((c) => typeof c.header === 'string' && c.header !== '')
-        .map((c) => ({ id: columnId(c), label: c.header as string })),
-    [columns],
-  )
+  const hideable = useMemo(() => hideableColumns(columns), [columns])
   const { state, set, reset } = useListState(config)
-  const [hidden, setHidden] = useState(() => readHidden(id, hideable.map((c) => c.id)))
+  const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const search = useRef<HTMLInputElement>(null)
 
   const shown = useMemo(() => filterRows(rows, state, config), [rows, state, config])
@@ -92,27 +82,14 @@ export function ListView<T extends { id: string }>({
         set={set}
         reset={clear}
         filters={toolbarFilters}
-        shown={shown.length}
-        total={rows.length}
+        summary={`${shown.length} of ${rows.length}`}
         columns={hideable}
         hidden={hidden}
-        onHidden={(next) => {
-          setHidden(next)
-          writeHidden(id, next)
-        }}
+        onHidden={setHidden}
         searchRef={search}
       />
       {shown.length === 0 ? (
-        <EmptyState
-          icon={SearchXIcon}
-          title={`No ${noun} match`}
-          description="Try another search, or clear the filters."
-          action={
-            <Button variant="outline" onClick={clear}>
-              Clear filters
-            </Button>
-          }
-        />
+        <NoMatch noun={noun} onClear={clear} />
       ) : (
         <DataTable
           columns={columns}
