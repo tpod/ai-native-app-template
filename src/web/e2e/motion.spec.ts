@@ -266,3 +266,24 @@ test('does not highlight an old change again when a search is cleared on a paged
   await api.change('User', carol.id)
   await expect(marked(page)).toContainText('carol')
 })
+
+test('does not highlight an old change when a search that failed is cleared', async ({ page, api }) => {
+  await recordMarks(page)
+  api.onQuery('list_users', pageOf([bob, carol]))
+  await follow(page, api, '/admin/users', 'list_users')
+  const search = page.getByRole('searchbox', { name: 'Search users' })
+  api.failQuery('list_users', 422, 'validation.failed')
+  await search.fill('bob')
+  await expect(page.getByText('Failed with 422')).toBeVisible()
+
+  api.onQuery('list_users', pageOf([promoted(bob), carol]))
+  await search.fill('')
+  // First the rows from the cache, where bob is still a member, then the new ones.
+  await expect(page.locator('tbody tr').filter({ hasText: 'bob' })).toContainText('Admin')
+  expect(await marksSoFar(page)).toEqual([])
+
+  // From here on, a change counts again.
+  api.onQuery('list_users', pageOf([promoted(bob), promoted(carol)]))
+  await api.change('User', carol.id)
+  await expect(marked(page)).toContainText('carol')
+})

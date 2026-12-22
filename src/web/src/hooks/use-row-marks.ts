@@ -10,8 +10,8 @@ type Batch = { key: number; ids: string[] }
  * The rows to highlight, each for a moment after it changed. `answer` is undefined until there is one. Memoize it: a new
  * object counts as a new answer.
  *
- * After a change of question the first rows may come from the cache, from before changes that were marked long ago.
- * So nothing is marked until `fetching` has ended once for the new question.
+ * After a change of question or a failed request, the first rows may come from the cache, from before changes that are
+ * old by now. So nothing is marked until `fetching` has ended once.
  */
 export function useRowMarks<T extends { id: string }>(answer: Answer<T> | undefined, fetching = false): ReadonlySet<string> {
   const [previous, setPrevious] = useState(answer)
@@ -20,9 +20,10 @@ export function useRowMarks<T extends { id: string }>(answer: Answer<T> | undefi
   const [newest, setNewest] = useState(0)
   // While rendering, not in an effect: https://react.dev/reference/react/useState#storing-information-from-previous-renders
   if (catchingUp && !fetching) setCatchingUp(false)
-  if (answer && answer !== previous) {
+  if (answer !== previous) {
     setPrevious(answer)
-    if (previous?.question !== answer.question) {
+    // Without an answer, such as after a failed request, there is nothing left to compare the next one with.
+    if (!answer || previous?.question !== answer.question) {
       setBatches([])
       setCatchingUp(fetching)
     } else if (!catchingUp) {
