@@ -14,8 +14,124 @@ function mockProject(api: MockApi, name = 'Alpha') {
     total: 1,
     counts: null,
   })
-  api.onQuery('get_project', { id, name, status: 'active', version: 1, tasks: [{ id: taskId, title: 'Write it down', done: false }] })
+  const project = { id, name, status: 'active' as const, version: 1, tasks: [{ id: taskId, title: 'Write it down', done: false }] }
+  api.onQuery('get_project', project)
+  api.onQuery('get_projects', [project])
 }
+
+const many = Array.from({ length: 30 }, (_, i) => {
+  const number = String(i + 1).padStart(2, '0')
+  return { id: `0199a000-0000-7000-8000-0000000000${number}`, name: `Project ${number}`, status: 'active' as const, taskCount: 0, openTaskCount: 0 }
+})
+
+/** Lists these projects in pages, and answers for each of them. */
+function mockProjects(api: MockApi, projects: typeof many) {
+  const detail = (projectId: string) => ({ id: projectId, name: projects.find((p) => p.id === projectId)!.name, status: 'active' as const, version: 1, tasks: [] })
+  api.onQuery('list_projects', ({ page }) => {
+    const start = (Number(page) - 1) * 25
+    return { items: projects.slice(start, start + 25), total: projects.length, counts: null }
+  })
+  api.onQuery('get_project', ({ projectId }) => detail(projectId))
+  api.onQuery('get_projects', ({ projectIds }) => projectIds.map(detail))
+}
+
+/** From here on nothing answers in time, so what is shown was there already. */
+function stopAnswering(api: MockApi) {
+  api.onQuery('get_project', { id, name: 'Too late', status: 'active', version: 1, tasks: [] }, { delayMs: 60_000 })
+}
+
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
+const pagesAsked = (api: MockApi) => new Set(api.inputs('list_projects').map((input) => input.page))
+
+test('loads a project when the mouse rests on its row, so it opens at once', async ({ page, api }) => {
+  mockProjects(api, many)
+  await page.goto('/')
+  await api.connected()
+  await expect(link(page, 'Project 03')).toBeVisible()
+
+  const answered = page.waitForResponse('**/api/queries/get_project')
+  await link(page, 'Project 03').hover()
+  await answered
+  stopAnswering(api)
+  await link(page, 'Project 03').click()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Project 03' })).toBeVisible()
+  expect(api.inputs('get_project')).toEqual([{ projectId: many[2].id }])
+})
+
+test('loads a project when its row gets focus', async ({ page, api }) => {
+  mockProjects(api, many)
+  await page.goto('/')
+  await api.connected()
+
+  await link(page, 'Project 03').focus()
+
+  await expect.poll(() => api.inputs('get_project')).toEqual([{ projectId: many[2].id }])
+})
+
+test('loads all projects of a list of five in one request', async ({ page, api }) => {
+  mockProjects(api, many.slice(0, 5))
+  const answered = page.waitForResponse('**/api/queries/get_projects')
+  await page.goto('/')
+  await answered
+  stopAnswering(api)
+
+  await link(page, 'Project 05').click()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Project 05' })).toBeVisible()
+  expect(api.inputs('get_projects')).toEqual([{ projectIds: many.slice(0, 5).map((p) => p.id) }])
+  expect(api.queried('get_project')).toBe(0)
+})
+
+test('loads the next page of a longer list, but none of its projects', async ({ page, api }) => {
+  mockProjects(api, many)
+
+  await page.goto('/')
+
+  await expect.poll(() => pagesAsked(api)).toEqual(new Set([1, 2]))
+  await page.waitForTimeout(300) // the projects would have been asked for before the next page
+  expect(api.queried('get_projects')).toBe(0)
+  expect(api.queried('get_project')).toBe(0)
+})
+
+test('loads the projects of a page that a filter narrowed', async ({ page, api }) => {
+  mockProjects(api, many)
+
+  await page.goto('/?status=active')
+
+  await expect.poll(() => api.inputs('get_projects')).toEqual([{ projectIds: many.slice(0, 25).map((p) => p.id) }])
+})
+
+test('does not load the projects of rows that are about to be replaced', async ({ page, api }) => {
+  mockProjects(api, many)
+  await page.goto('/')
+  await expect.poll(() => pagesAsked(api)).toEqual(new Set([1, 2]))
+  api.onQuery('list_projects', { ...pageOf(many.slice(28)), total: 2 }, { delayMs: 1000 })
+
+  await page.getByRole('searchbox', { name: 'Search projects' }).fill('29')
+  await expect(page.locator('[aria-busy=true]')).toBeVisible()
+
+  await expect.poll(() => api.queried('get_projects')).toBe(1)
+  expect(api.inputs('get_projects')).toEqual([{ projectIds: many.slice(28).map((p) => p.id) }])
+})
+
+test('keeps a project that was just viewed up to date, so it is right on the way back', async ({ page, api }) => {
+  mockProjects(api, many)
+  await page.goto(`/projects/${many[2].id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Project 03' })).toBeVisible()
+  await api.connected()
+  await expect.poll(() => api.queried('get_project')).toBe(2) // the first load, and the refetch on connecting
+  await breadcrumb(page).getByRole('link', { name: 'Projects' }).click()
+  await expect(link(page, 'Project 03')).toBeVisible()
+
+  api.onQuery('get_project', { id: many[2].id, name: 'Renamed', status: 'active', version: 2, tasks: [] })
+  await api.change('Project', many[2].id)
+  await expect.poll(() => api.queried('get_project')).toBe(3)
+  stopAnswering(api)
+  await page.goBack()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Renamed' })).toBeVisible()
+})
 
 test('leads back to the filtered list', async ({ page, api }) => {
   mockProject(api)
@@ -41,7 +157,7 @@ test('leads back to the page of the list the project was opened from', async ({ 
 })
 
 test('filters the list by status from the address', async ({ page, api }) => {
-  api.onQuery('list_projects', pageOf([alpha]))
+  mockProject(api)
 
   await page.goto('/?status=active')
 

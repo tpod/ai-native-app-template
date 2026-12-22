@@ -12,10 +12,11 @@ import {
 } from '@tanstack/react-table'
 import { cn } from 'cn'
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type PointerEvent } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FOCUS_FALLBACK } from '@/lib/focus'
 import type { Sort } from '@/lib/list-state'
+import type { RowIntent } from '@/lib/row-intent'
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -41,9 +42,19 @@ type Props<TData extends RowData> = {
   stale?: boolean
   /** The rows already have the order of `sort`: the headers show it, and the rows stay as they are. */
   sortedByServer?: boolean
+  /** Told when the user points at a row or acts in it, by its id. */
+  intent?: RowIntent
 }
 
 const noHidden: string[] = []
+
+const reportTo = (intent: RowIntent, id: string) => ({
+  // A finger enters a row only to press it or to scroll past it.
+  onPointerEnter: (event: PointerEvent) => event.pointerType === 'mouse' && intent.enter(id),
+  onPointerLeave: () => intent.leave(),
+  onPointerDownCapture: () => intent.act(id),
+  onFocusCapture: () => intent.act(id),
+})
 
 /**
  * TanStack Table (v9) + shadcn table with sort headers. Used for every list, mostly through `<ListView>`, which keeps
@@ -61,6 +72,7 @@ export function DataTable<TData extends RowData & { id: string }>({
   hidden = noHidden,
   stale = false,
   sortedByServer = false,
+  intent,
 }: Props<TData>) {
   const state = useMemo(
     () => ({
@@ -125,7 +137,12 @@ export function DataTable<TData extends RowData & { id: string }>({
         </TableHeader>
         <TableBody role="rowgroup" className="max-md:block">
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} role="row" className="max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3">
+            <TableRow
+              key={row.id}
+              role="row"
+              className="max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3"
+              {...(intent && reportTo(intent, row.id))}
+            >
               {row.getVisibleCells().map((cell, i) => {
                 const { header, numeric } = cell.column.columnDef as DataTableColumn<TData>
                 const label = i > 0 && typeof header === 'string' ? header : ''

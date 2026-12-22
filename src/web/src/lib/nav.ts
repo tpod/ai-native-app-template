@@ -1,4 +1,8 @@
 import { FolderIcon, ScaleIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
+import { projectList } from '@/api/project-queries'
+import { userList, webhookList } from '@/api/queries'
+import { firstPage } from '@/lib/paged-list'
+import type { AnyQuery } from '@/lib/prefetch'
 
 export type NavItem = {
   to: string
@@ -9,14 +13,39 @@ export type NavItem = {
   permission: string
   /** Path prefix of the record pages below this one, e.g. `/projects/`. */
   section?: string
+  /** The list this page shows first. It is loaded once the page the user came for has what it needs. */
+  preload?: () => AnyQuery
 }
 
 /** Every page that has a link of its own. The sidebar and the breadcrumbs read this. */
 export const navItems: NavItem[] = [
-  { to: '/', label: 'Projects', icon: FolderIcon, group: 'main', permission: 'projects.read', section: '/projects/' },
+  {
+    to: '/',
+    label: 'Projects',
+    icon: FolderIcon,
+    group: 'main',
+    permission: 'projects.read',
+    section: '/projects/',
+    preload: () => projectList.page(firstPage),
+  },
+  // No preload: the change stream says nothing about rules, so they are read again each time they are shown.
   { to: '/rules', label: 'Rules', icon: ScaleIcon, group: 'main', permission: 'rules.read' },
-  { to: '/admin/webhooks', label: 'Webhooks', icon: WebhookIcon, group: 'admin', permission: 'webhooks.read' },
-  { to: '/admin/users', label: 'Users', icon: UsersIcon, group: 'admin', permission: 'users.read' },
+  {
+    to: '/admin/webhooks',
+    label: 'Webhooks',
+    icon: WebhookIcon,
+    group: 'admin',
+    permission: 'webhooks.read',
+    preload: () => webhookList({}),
+  },
+  {
+    to: '/admin/users',
+    label: 'Users',
+    icon: UsersIcon,
+    group: 'admin',
+    permission: 'users.read',
+    preload: () => userList.page(firstPage),
+  },
 ]
 
 export type NavGroup = { label?: string; items: NavItem[] }

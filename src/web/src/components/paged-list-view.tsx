@@ -8,6 +8,7 @@ import { Pager } from '@/components/pager'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
+import { useListPrefetch, type ListPrefetch } from '@/hooks/use-list-prefetch'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { columnId, hideableColumns } from '@/lib/columns'
 import { isFiltered, MAX_SEARCH, nextSort } from '@/lib/list-state'
@@ -29,6 +30,8 @@ type Props<N extends PagedQueryName> = {
   sorts: PagedSorts<N>
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
+  /** The record a row opens, to load it before it is asked for. The next page is always loaded ahead. */
+  prefetch?: ListPrefetch
 }
 
 /**
@@ -44,8 +47,9 @@ export function PagedListView<N extends PagedQueryName>({
   filters,
   sorts,
   empty,
+  prefetch,
 }: Props<N>) {
-  const { state, set, reset, answer, stale } = usePagedList({ list: definition, filters, sorts })
+  const { state, set, reset, answer, stale, updatedAt, next } = usePagedList({ list: definition, filters, sorts })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(
@@ -56,6 +60,18 @@ export function PagedListView<N extends PagedQueryName>({
   const search = useRef<HTMLInputElement>(null)
 
   const loaded = answer.data
+  const items = loaded?.items
+  const ids = useMemo(() => items?.map((row) => row.id) ?? [], [items])
+  const intent = useListPrefetch({
+    ids,
+    total: loaded?.total ?? 0,
+    filtered: loaded?.filtered ?? false,
+    stale,
+    updatedAt,
+    prefetch,
+    next,
+  })
+
   // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
   // empty, also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
@@ -113,6 +129,7 @@ export function PagedListView<N extends PagedQueryName>({
                 hidden={hidden}
                 stale={stale}
                 sortedByServer
+                intent={intent}
               />
               <Pager page={state.page} last={lastPage(page.total)} onPage={goTo} />
             </>

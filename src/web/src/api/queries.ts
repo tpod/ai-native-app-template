@@ -81,7 +81,7 @@ export type BatchRecordDefinition<T extends { id: string }> = RecordDefinition<T
   readMany: (ids: string[]) => Promise<T[]>
 }
 
-export const userList =definePagedList('User', 'list_users')
+export const userList = definePagedList('User', 'list_users')
 export const webhookList = defineList('WebhookSubscription', 'list_webhook_subscriptions')
 
 export const ruleList = queryOptions({ queryKey: keys.app('list_rules'), queryFn: () => readQuery('list_rules', {}) })

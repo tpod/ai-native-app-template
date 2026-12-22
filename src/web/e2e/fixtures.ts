@@ -67,6 +67,13 @@ export const problem = (status: number, code: string, details?: unknown) => new 
 /** The answer of a paged query that has only these rows. */
 export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: null })
 
+/** Every page loads the lists behind the menu ahead, so these have an answer in tests that are about something else. */
+const menuLists: { [N in QueryName]?: QueryResult<N> } = {
+  list_projects: pageOf([]),
+  list_users: pageOf([]),
+  list_webhook_subscriptions: [],
+}
+
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',
   name: 'alice',
@@ -119,6 +126,7 @@ export const test = base.extend<{ api: MockApi }>({
     async ({ page }, use) => {
       let user = alice
       const results = new Map<string, (route: Route) => Promise<void>>()
+      for (const [name, json] of Object.entries(menuLists)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
       const inputs = new Map<string, unknown[]>()
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()

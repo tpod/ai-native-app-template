@@ -1,7 +1,7 @@
 import { ArrowRightIcon, FolderIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import type { QueryResult } from '@/api/actions'
-import { projectList } from '@/api/project-queries'
+import { projectDetail, projectList } from '@/api/project-queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
@@ -11,6 +11,7 @@ import { PagedListView } from '@/components/paged-list-view'
 import { StatusBadge } from '@/components/status-badge'
 import { TextField } from '@/components/text-field'
 import { Button } from '@/components/ui/button'
+import type { ListPrefetch } from '@/hooks/use-list-prefetch'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
 import type { PagedFilter, PagedSorts } from '@/lib/paged-list'
@@ -77,6 +78,9 @@ const filters: PagedFilter<'list_projects'>[] = [
 
 const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', taskCount: 'task_count', openTaskCount: 'open_task_count' }
 
+/** Someone who filters is looking for a project to open. */
+const prefetch: ListPrefetch = { detail: projectDetail, rows: 'filtered' }
+
 export default function ProjectsPage() {
   usePageTitle('Projects')
   const canWrite = useCan()('projects.write')
@@ -107,6 +111,7 @@ export default function ProjectsPage() {
         noun="projects"
         searchLabel="Search projects"
         list={projectList}
+        prefetch={prefetch}
         columns={columns}
         filters={filters}
         sorts={sorts}

@@ -20,7 +20,7 @@ let stops: (() => void)[]
 const answer = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), ANSWER_MS))
 const read = vi.fn((id: string) => answer<User>({ id, name: 'one' }))
 const readMany = vi.fn((ids: string[]) => answer<User[]>(ids.map((id) => ({ id, name: 'many' }))))
-const single = defineRecord('User', 'get_project', read)
+const single = defineRecord('User', 'list_users', read)
 const batch = { ...single, readMany }
 
 const dataOf = (id: string) => client.getQueryData<User>(single.query(id).queryKey)

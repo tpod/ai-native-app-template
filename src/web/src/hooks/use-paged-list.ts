@@ -5,6 +5,7 @@ import { useListState } from '@/hooks/use-list-state'
 import { useSettledState } from '@/hooks/use-settled-state'
 import type { FilterChoice } from '@/lib/list-state'
 import { lastPage, toPageInput, type PagedFilter, type PagedQueryName, type PagedSorts } from '@/lib/paged-list'
+import { nextPage } from '@/lib/prefetch-plan'
 
 type Options<N extends PagedQueryName> = {
   list: PagedListDefinition<N>
@@ -40,6 +41,7 @@ export function usePagedList<N extends PagedQueryName>({ list, filters, sorts }:
   const [shown, setShown] = useState<typeof answer.data>()
   if (exists && shown !== answer.data) setShown(answer.data)
   const missing = loaded !== undefined && !exists
+  const following = loaded && nextPage(input.page, loaded.total)
 
   return {
     state,
@@ -48,5 +50,8 @@ export function usePagedList<N extends PagedQueryName>({ list, filters, sorts }:
     answer: { data: missing ? shown : answer.data, error: answer.error, refetch: answer.refetch },
     /** The rows answer an earlier question than the address asks now. */
     stale: settled !== state || answer.isPlaceholderData || missing,
+    updatedAt: answer.dataUpdatedAt,
+    /** The query of the page after this one. */
+    next: following ? list.page({ ...input, page: following }) : undefined,
   }
 }
