@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using AppTemplate.Api.Tests.Http;
 using AppTemplate.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,20 @@ public sealed class AuthenticationTests : ApiTestBase
         r.Body.GetProperty("detail").GetString().ShouldBe("This call needs a signed-in user.");
         r.Headers.Contains("X-Trace-Id").ShouldBeTrue();
         r.Headers.Location.ShouldBeNull();
+    }
+
+    /// <summary>The web app compares it with its session: another tab can sign in as someone else, and they share the cookie.</summary>
+    [Theory]
+    [InlineData("fixture_list_notes", "{}", HttpStatusCode.OK)]
+    [InlineData("fixture_list_notes", "{", HttpStatusCode.BadRequest)]
+    public async Task PostQuery_SignedIn_NamesUserInHeader(string query, string body, HttpStatusCode status)
+    {
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        using var response = await Client.PostAsync($"/api/queries/{query}", content, Ct);
+
+        response.StatusCode.ShouldBe(status);
+        response.Headers.GetValues("X-User-Id").ShouldHaveSingleItem().ShouldBe(Factory.AdminId.ToString());
     }
 
     [Theory]

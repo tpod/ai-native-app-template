@@ -72,7 +72,33 @@ test('another key shows nothing of it', async ({ page, api }) => {
   await expect(cell(page, 'robert')).toBeVisible()
 })
 
-test('signing out and in again keeps it', async ({ page, api }) => {
+for (const refused of [false, true]) {
+  test(`${refused ? 'a refusal' : 'an answer'} meant for someone who signed in in another tab leaves it alone`, async ({ page, api }) => {
+    const signedIn = (name: string) => page.getByRole('button', { name: `Account: ${name}` })
+    await visit(page)
+    if (refused) api.failQuery('list_users', 403, 'auth.forbidden', { delayMs: 2000 })
+    else api.onQuery('list_users', pageOf([user('robert')]), { delayMs: 2000 })
+    await page.reload()
+    await expect(cell(page, 'bob')).toBeVisible()
+
+    // Both tabs send the same cookie, so the request that is on its way is answered for carol.
+    api.signInAs({ id: '0199a000-0000-7000-8000-00000000000c', name: 'carol' })
+    api.cacheKey('two')
+    await expect(cell(page, 'bob')).toBeHidden()
+    await expect(signedIn('carol')).toBeVisible()
+    await expect(refused ? page.getByRole('heading', { name: 'No access' }) : cell(page, 'robert')).toBeVisible()
+    if (!refused) await expect.poll(async () => (await stored(page)).length).toBe(4)
+
+    api.signInAs({ id: '0199a000-0000-7000-8000-00000000000a', name: 'alice' })
+    api.cacheKey('one')
+    api.onQuery('list_users', pageOf([user('later')]), { delayMs: 3000 })
+    await page.reload()
+    await expect(cell(page, 'bob')).toBeVisible({ timeout: 2500 })
+    await expect(cell(page, 'later')).toBeVisible()
+  })
+}
+
+test('signing out and in again keeps it',async ({ page, api }) => {
   await visit(page)
   await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 204 }))
   await page.getByRole('button', { name: /alice/ }).click()

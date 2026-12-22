@@ -22,8 +22,25 @@ export async function fetchSession(): Promise<Session> {
   })
   if (!data) throw new Error(`The app could not read your session (status ${response.status}).`)
   const { cacheKey, ...session } = data
+  userOfPage ??= session.user?.id
   if (session.user) cacheKeyListener?.(session.user.id, cacheKey)
   return session
+}
+
+/** Whom everything on this page belongs to. Someone else needs a page of their own. */
+let userOfPage: string | undefined
+
+/** Whether someone else signed in in another tab: the tabs share one cookie, so this page's requests go out as theirs. */
+export function isForOtherUser(response: Response) {
+  const userId = response.headers.get('X-User-Id')
+  return userId !== null && userOfPage !== undefined && userId !== userOfPage
+}
+
+/** Loads the app again, for whoever is signed in now. */
+export function restart() {
+  if (leaving) return
+  leaving = true
+  window.location.reload()
 }
 
 let leaving = false
