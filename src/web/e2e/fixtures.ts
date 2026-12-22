@@ -9,6 +9,8 @@ export { expect }
 export type MockApi = {
   /** Replaces parts of the signed-in user. The default is alice, an admin with every permission the web app asks for. */
   signInAs(user: Partial<SessionUser>): void
+  /** Turns the browser's store on, as an Api with a master key does. A different text is a different key. */
+  cacheKey(text: string | null): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(
     name: N,
@@ -136,6 +138,7 @@ export const test = base.extend<{ api: MockApi }>({
   api: [
     async ({ page }, use) => {
       let user = alice
+      let cacheKey: string | null = null
       const results = new Map<string, (route: Route) => Promise<void>>()
       for (const [name, json] of Object.entries(byThemselves)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
@@ -166,7 +169,7 @@ export const test = base.extend<{ api: MockApi }>({
         (url) => url.pathname.startsWith('/api/'),
         async (route) => {
           const path = new URL(route.request().url()).pathname
-          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user } })
+          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user, cacheKey } })
           if (path === '/api/changes') return stream.answer(route)
           if (path.startsWith('/api/actions/')) {
             const [name, preview] = path.replace('/api/actions/', '').split('/')
@@ -189,6 +192,7 @@ export const test = base.extend<{ api: MockApi }>({
 
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
+        cacheKey: (text) => (cacheKey = text === null ? null : btoa(text.padEnd(32, '.'))),
         onQuery: (name, result, { delayMs = 0 } = {}) =>
           results.set(name, async (route) => {
             const json = typeof result === 'function' ? (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
