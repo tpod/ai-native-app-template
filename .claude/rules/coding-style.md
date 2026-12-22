@@ -1,10 +1,12 @@
 ---
-alwaysApply: true
+paths:
+  - "**/*.cs"
 description: >
   Enforces modern C# 14 coding conventions, naming standards, and file
   organization for all .NET code in this repository.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on accessibility, the Async suffix and one type per file. See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/coding-style.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # C# Coding Style
@@ -12,7 +14,7 @@ description: >
 ## File Organization
 
 - **File-scoped namespaces always.** Block-scoped namespaces waste indentation for zero benefit.
-- **One type per file.** File name must match the type name exactly (`OrderService.cs` contains `OrderService`).
+- **One type per file**, named after the type. Exceptions: an action file holds its input record and handler, and `<Aggregate>Validators.cs`, `<Aggregate>Errors.cs`, `<Aggregate>Events.cs` and `<Aggregate>Dtos.cs` group theirs.
 - **Order members:** constants, fields, constructors, properties, public methods, private methods. Consistent ordering reduces cognitive load when scanning a file.
 
 ## Type Declarations
@@ -39,7 +41,7 @@ public sealed record Money(decimal Amount, string Currency);
 ```
 
 - **`sealed` on classes not designed for inheritance.** The JIT can devirtualize calls on sealed types, and it communicates intent clearly.
-- **`internal` by default, `public` only when needed.** Minimize the public API surface. If nothing outside the project references it, it should be `internal`.
+- **`internal` by default, `public` only when needed.** Action handlers, inputs, validators and errors are always `public`: the registry finds them by that.
 
 ## Expressions and Patterns
 
@@ -66,6 +68,6 @@ var label = status switch
 ## Naming and Modifiers
 
 - **`var` for obvious types, explicit types when clarity matters.** Use `var` when the right-hand side makes the type self-evident (`var order = new Order()`); spell it out when it does not (`HttpResponseMessage response = await ...`).
-- **Async suffix on all async methods.** `GetOrderAsync`, not `GetOrder`, for methods returning `Task` or `ValueTask`. Prevents accidental sync calls.
+- **Async suffix on all async methods.** `GetOrderAsync`, not `GetOrder`, for methods returning `Task` or `ValueTask`. Prevents accidental sync calls. Exception: the action methods are named exactly `Load`, `Apply` and `Run`.
 - **PascalCase** for public members, types, namespaces, and methods. **camelCase** for local variables and parameters.
 - **No `_` prefix on private fields when using primary constructors.** The parameter name is the field name.

@@ -1,10 +1,10 @@
 ---
-alwaysApply: true
 description: >
   Enforces security best practices for .NET applications including secrets
   management, input validation, auth patterns, and OWASP compliance.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on authorization (permissions on actions, not attributes on endpoints) and HTTPS in local development. See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/security.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Security Rules
@@ -40,23 +40,11 @@ db.Database.ExecuteSqlRaw("SELECT * FROM Orders WHERE Id = '" + id + "'");
 
 ## Authentication and Authorization
 
-- **Always add `[Authorize]` or `[AllowAnonymous]` explicitly on every controller or endpoint.** Ambiguous auth is a security hole. Never rely on a global default without also making intent explicit at the endpoint level.
-
-```csharp
-// DO
-[Authorize(Policy = "AdminOnly")]
-public sealed class AdminController : ControllerBase { }
-
-[AllowAnonymous]
-app.MapGet("/health", () => Results.Ok());
-
-// DON'T — unmarked endpoint inherits whatever the global default is
-app.MapGet("/orders", GetOrders);
-```
+- **Every action and query declares its `Permission`**, and every aggregate root its `[ReadPermission]`. The pipeline checks them; the app does not start without them. Endpoints are generated, so never add `[Authorize]`, `[AllowAnonymous]` or a controller.
 
 ## Transport and Data Protection
 
-- **Use HTTPS everywhere.** Enforce via HSTS in production (`app.UseHsts()` + `app.UseHttpsRedirection()`). Redirect HTTP to HTTPS. No exceptions.
+- **Use HTTPS everywhere.** Enforce via HSTS in production (`app.UseHsts()` + `app.UseHttpsRedirection()`). Redirect HTTP to HTTPS. Only local development runs over http, through the AppHost.
 
 - **Use Data Protection API for encrypting user data at rest.** Never roll your own encryption. The Data Protection API handles key rotation and algorithm selection correctly.
 - **CORS: explicit origins only, never wildcard in production.** `AllowAnyOrigin()` in production exposes your API to every domain on the internet.

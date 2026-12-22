@@ -1,5 +1,6 @@
 ---
-alwaysApply: true
+paths:
+  - "tests/**"
 description: >
   Enforces testing strategy, patterns, and naming conventions for this
   template: xUnit v3 on Microsoft.Testing.Platform, WebApplicationFactory,
