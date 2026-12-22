@@ -54,6 +54,19 @@ public sealed class GetProjectInputValidator : AbstractValidator<GetProjectInput
     public GetProjectInputValidator() => RuleFor(x => x.ProjectId).NotEmpty().WithSuggestion(ProjectIdSuggestion.Text);
 }
 
+public sealed class GetProjectsInputValidator : AbstractValidator<GetProjectsInput>
+{
+    private const int Most = 100;
+
+    public GetProjectsInputValidator()
+    {
+        RuleFor(x => x.ProjectIds).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithErrorCode("project_ids.empty").WithSuggestion("Pass at least one id from list_projects.")
+            .Must(ids => ids.Count <= Most).WithErrorCode("project_ids.too_many").WithMessage($"More than {Most} ids.")
+            .WithSuggestion($"Ask for at most {Most} projects at a time.");
+    }
+}
+
 internal static class ProjectIdSuggestion
 {
     public const string Text = "Use an id returned by list_projects or get_project.";
