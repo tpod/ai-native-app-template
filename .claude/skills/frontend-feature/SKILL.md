@@ -56,6 +56,8 @@ export const invoiceDetail = defineRecord('Invoice', 'get_invoice', (id) => read
 
 A query over records of every type sets `showsAll` in its `meta`, as `activityList` does.
 
+**Define a query at module level, and shape its answer in `src/web/src/api/`.** What a user opened is stored in the browser, encrypted, for a week, and shows on the next visit while the server answers. The store finds a query again by its definition, and a build with other code in that folder does not read what an older one stored. This needs no code in the page. Pass `{ stored: false }` for data that must not be kept on a computer at all. Data with `queryOptions` of its own is stored only with `meta: { stored: true }`.
+
 **Ask for every query: does it show data of another aggregate, such as a customer's name on an invoice?** Then name that type in `alsoShows`. Without it the page shows the old name after the customer is renamed, and no test or type check tells you.
 
 ```tsx

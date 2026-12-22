@@ -194,7 +194,7 @@ An open page follows changes by other users and agents within about a second. Ev
 
 ## Client cache
 
-The browser keeps what it has read, and reads ahead, so that a page opens at once. The cache is TanStack Query's, in memory; a reload starts empty.
+The browser keeps what it has read, and reads ahead, so that a page opens at once. The cache is TanStack Query's, in memory. What the user opened is also stored in the browser, encrypted, for the next visit.
 
 - **Definitions.** Every cached query is defined once, in `src/web/src/api/queries.ts` or a `<aggregate>-queries.ts` beside it, with `definePagedList`, `defineList` or `defineRecord`. Pages, live updates and prefetching all use that definition. Never write a `queryKey` in a page.
 - **A query over every type**, such as `list_activity`, says `showsAll` instead, and any change refetches it.
@@ -203,7 +203,10 @@ The browser keeps what it has read, and reads ahead, so that a page opens at onc
 - **Own changes.** The execute response names what the action changed in `aggregates` (`type`, `id`, `version`), so the dialogs refetch without waiting for the change stream, and its echo is skipped.
 - **Freshness.** While the page follows the change stream, data counts as fresh for 10 minutes, and what is still on screen then is read again in case a hint was missed; without the stream it is stale at once, as before. Data of no aggregate, such as `list_rules`, is never fresh.
 - **Prefetching.** Lists load ahead the record under the mouse or focus, every record of a list with at most 5 rows, and the next page. A page's `prefetch` can add more. The menu's lists (`preload` in `src/web/src/lib/nav.ts`) load once the first page has its data. Only pointing at a row skips the limits: 2 requests at a time, and none while nobody is at the page.
-- **Access.** A refused refetch removes the data from the screen and the cache, and a `reset` with `clear: true` drops everything not on screen.
+- **Access.** A refused refetch removes the data from the screen and the cache, and a `reset` with `clear: true` drops everything not on screen. Both also delete it from the store below.
+- **The next visit.** Lists, searches and records that the user opened are stored for 7 days after the last view, encrypted, and show at once on the next visit. The page says "Updating…" until the server has answered. The rules and the Activity list are stored too; previews, history panels and what was only loaded ahead are not. A definition with `stored: false` keeps its data off the computer. After sign-in, the 20 records and 5 lists viewed last are loaded and refreshed in the background.
+- **Code that shapes stored data lives in `src/web/src/api/`.** The build hashes that folder and `openapi.json`, and data stored by a build with another hash is not found. Shaped elsewhere, an old answer could break a new page. Define queries at module level: a stored page is refreshed through its definition.
+- **The store** (`src/web/src/lib/stored-pages.ts`, `page-store.ts`, `entry-db.ts`, `cache-crypto.ts`) never delays a request, and every failure of it only means that nothing is stored. Its key comes with the session, see "Security".
 - **Numbers** are in `src/web/src/lib/cache-config.ts`, and only there.
 
 ## Outbox and side effects
@@ -238,6 +241,10 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 - **Webhooks** are off until `Webhooks:AllowedHosts` (env `Webhooks__AllowedHosts__0`) lists a host; `Webhooks:SigningKey` (at least 32 bytes) is then required, and the AppHost generates it. Anyone with `webhooks.manage` (by default only `admin`) can send every event's data to any listed host, so list only hosts you control. Entries are exact host names on any port, without wildcards; http works only for loopback hosts, which must be listed too. A host name resolves through DNS at delivery, so the allowlist trusts its DNS. The web app's `/admin/webhooks` page manages them. Changing `Webhooks:SigningKey` changes every subscription's secret.
 - **Sign-in.** The only provider so far is the development sign-in, so the app does not start outside Development until you add a real one (see "Auth"). Anyone who can reach a development instance is an administrator: keep it on localhost.
 - **Several instances** need the same `Preview:SigningKey`, or one refuses a token the other issued, and shared Data Protection keys (below).
+- **What the browser stores** (see "Client cache") is encrypted with a key that the Api derives from `ClientCache:MasterKey` (env `ClientCache__MasterKey`, at least 32 bytes; the AppHost generates it), the user, their permissions and their access groups. Without the setting nothing is stored. Every instance needs the same one, and changing it makes every browser start empty. The key is only in the answer to `GET /api/auth/session` and in memory: never log that answer.
+  - It protects against someone who has the disk but no valid session, another user of the same browser, and a user who lost access. It does not protect against malicious script in a signed-in page. How many entries there are, their size and when they were viewed is readable.
+  - Signing out keeps the entries. After a change of access they can no longer be read, and are deleted at once or, when nobody was at the page, after 7 days.
+  - The browser encrypts only over HTTPS or on localhost. Anywhere else nothing is stored.
 - **The change stream** holds a connection per tab. Browsers open at most 6 HTTP/1.1 connections per host, so production needs HTTP/2, which needs TLS. A proxy in front must not buffer `/api/changes` and must allow a response that stays open for 20 minutes.
 - **`*.localhost` origins** pass the origin check in Development only. The name is reserved for the local machine.
 - **Start production with an empty database.** Users that the development sign-in created are ordinary rows, some of them administrators.

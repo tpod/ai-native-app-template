@@ -1,6 +1,6 @@
 # Encrypted browser cache: design
 
-Date: 2026-12-22. Status: waiting for approval.
+Date: 2026-12-22. Status: approved and built.
 
 This is phase 3 of `2026-12-18-live-updates-design.md`. It builds on phase 2, `2026-12-21-client-cache-design.md`, which keeps what was read in memory. It replaces the phase 3 text in both documents.
 
@@ -73,7 +73,7 @@ An entry is written shortly after new data arrives, and what is still waiting is
 
 ## How it is stored
 
-One IndexedDB database per host name, with one object per entry:
+One IndexedDB database per host name. As built, it has two object stores, `entries` with `iv` and `data` and `info` with the rest, so that cleaning up does not read the data. Together they hold per entry:
 
 | Field | Holds |
 |---|---|
@@ -125,6 +125,8 @@ Entries survive signing out **(user)**. Another user of the same browser gets an
 **Visible without the key:** how many entries there are, their size, and when they were viewed.
 
 **One case to know about.** When a single record is moved out of a user's reach while they are away, and their own groups stay the same, their key stays the same. Opening that page shows what they saw last time, until the server refuses it a moment later. They never see anything newer than what they had already seen.
+
+**Entries that stay a while.** When permissions or groups changed while nobody was at the page, the next visit has another key, and the old entries cannot be told from another user's. They can no longer be read, and are deleted after 7 days. A change during a visit deletes them at once.
 
 ## When the store is not there
 
