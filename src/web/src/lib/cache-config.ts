@@ -2,6 +2,8 @@
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
+const DAY = 24 * 60 * MINUTE
+const MB = 1024 * 1024
 
 /** Data is fresh this long while the page follows the change stream, and is read again after it while on screen. A limit in case a hint was missed. */
 export const FRESH_MS = 10 * MINUTE
@@ -24,6 +26,18 @@ export const SMALL_LIST = 5
 export const PREFETCH_AT_ONCE = 2
 /** The most records in one batch request. */
 export const BATCH_SIZE = 100
+
+/** What was viewed is stored, encrypted, for this long after the last view. */
+export const STORE_MS = 7 * DAY
+/** The most that is stored, of all users of this browser together. What was viewed longest ago goes first. */
+export const STORE_ENTRIES = 2000
+export const STORE_BYTES = 50 * MB
+/** A larger answer is not stored. */
+export const STORE_ENTRY_BYTES = MB
+/** New data is stored this long after it came, so that a burst of changes writes once. */
+export const SAVE_AFTER_MS = SECOND
+/** Whether a stored page is a list or a record shows only after opening it. At most this many are opened to find the ones viewed last. */
+export const STORE_LOOKED_AT = 60
 
 /** Moving to another page reads the session when no request has extended it for this long. */
 export const SESSION_REFRESH_MS = 5 * MINUTE
