@@ -1,6 +1,6 @@
 # Shared UX base: design
 
-Date: 2026-12-21. Status: approved. Parts 1 and 2 are implemented; part 3 is not.
+Date: 2026-12-21. Status: approved. All three parts are implemented, without the command menu.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -36,7 +36,7 @@ The readers of this work are the people who use the apps, and the coding agents 
 
 - Only shadcn components **(user)**, added with the shadcn CLI. Files in `src/web/src/components/ui/` are never edited, and `add` must not overwrite the ones that are there.
 - Tailwind tokens only. The two exceptions in `index.css` are the theme tokens and one reduced-motion rule.
-- Permissions still decide which links, commands and buttons show. The Api decides what is allowed.
+- Permissions still decide which links and buttons show. The Api decides what is allowed.
 - `BrowserRouter` keeps `useTransitions={false}`, because inputs are bound to the URL.
 - Live updates may refetch at any moment. An open menu, dialog or half-typed form must survive that.
 
@@ -52,10 +52,10 @@ Within option 1, the kit is a set of parts that pages compose, not one `<ListPag
 
 ## Shell
 
-- `src/web/src/lib/nav.ts` lists every top-level page once: path, label, icon, group and permission. The sidebar, the command menu and the breadcrumbs read it. It replaces `links` in `App.tsx`.
+- `src/web/src/lib/nav.ts` lists every top-level page once: path, label, icon, group and permission. The sidebar and the breadcrumbs read it. It replaces `links` in `App.tsx`.
 - **Sidebar:** shadcn `Sidebar` with `collapsible="icon"`. Groups: the app's own pages first, then Administration (Webhooks, Users). A collapsed item shows its label in a tooltip. On phones it is a drawer that closes after navigation. Its open state survives a reload.
 - **User menu** at the bottom of the sidebar: name, roles, the "Dev sign-in" mark, theme (light, dark, system) and sign out.
-- **Top bar:** sidebar toggle, breadcrumbs, and the button that opens the command menu. On a record page the breadcrumb leads back to the list with its filters, as the "← Projects" link does today.
+- **Top bar:** sidebar toggle and breadcrumbs. On a record page the breadcrumb leads back to the list with its filters, as the "← Projects" link does today.
 - **`<PageHeader>`:** title, optional description and the page's main action. It also sets the document title.
 - Lists use the full width up to `max-w-7xl`. **(my call)**
 - A "Skip to content" link comes first in the tab order. Focus still moves to `<main>` after navigation. There is exactly one `<main>`.
@@ -104,6 +104,8 @@ Rules:
 
 ## Command menu
 
+Dropped on 2026-12-22 **(user)**. Not built, and neither is `?create=1`. If it comes back, it must search records on the server as the user types, because lists are paged.
+
 - `Ctrl/Cmd+K` or the top bar button opens it. It holds actions, pages and projects.
 - Pages come from `nav.ts`. A feature registers its actions and its record search in one file, so removing the example removes them. Records load when the menu opens, using the same query as the list page.
 - "New project" and "New webhook" open the page with `?create=1`, which opens its create dialog. The parameter is removed at once, so reload and back do not open it again.
@@ -125,7 +127,7 @@ On icon-only buttons (name, and shortcut if any), on text that is cut off, and o
 
 - 100 to 200 ms, ease-out, only opacity and transform. shadcn's own open and close animations stay.
 - Pressing a button moves it slightly. Content fades in after a skeleton, but not when it was cached.
-- The command menu opens without animation. The sidebar keeps shadcn's 200 ms, also for its shortcut, because changing it would mean editing `components/ui`.
+- The sidebar keeps shadcn's 200 ms, also for its shortcut, because changing it would mean editing `components/ui`.
 - A row that appears or changes while the page is open is highlighted briefly, so a change by another user or an agent is noticed. The first load, sorting and filtering do not trigger it. **(my call)**
 - With `prefers-reduced-motion`, movement is switched off by one rule in `index.css`. The row highlight stays, as a still colour.
 
@@ -147,13 +149,13 @@ Three pull requests, each complete and green:
 
 1. **Shell and theme:** `nav.ts`, sidebar, top bar, user menu, dark mode, tokens, `PageHeader`.
 2. **Lists and states:** list state, toolbar, action menu, two-step dialogs, `QueryView`, empty states and skeletons, with all pages moved over.
-3. **Command menu and motion.**
+3. **Motion and focus.** Without the command menu, see above.
 
 Each one updates what it changes in `AGENTS.md` ("Frontend rules"), `skill:frontend-feature`, `skill:remove-example` and `skill:add-access-groups`.
 
 ## Testing
 
-- Vitest covers the logic, kept in `src/web/src/lib/` without React: reading and writing list state in the URL, filtering and counts, which links and commands a set of permissions gives, and which rows changed.
+- Vitest covers the logic, kept in `src/web/src/lib/` without React: reading and writing list state in the URL, filtering and counts, which links a set of permissions gives, and which rows changed.
 - A small set of browser tests, about ten, covers the core flows **(user)**: filters surviving a reload, keyboard use of menus and dialogs, focus after a dialog closes, going back from the preview with the form intact, the phone layout, and an automatic accessibility check of each page in light and dark. They run in the `e2e` stage of `scripts/verify.sh` and in CI. The plan chooses the tool. The setup comes with pull request 1, and each pull request adds the tests for its own part.
 - Checked by hand in the running app: the look of each page, reduced motion, a viewer and a user without roles, and a second user changing data.
 - `scripts/verify.sh` prints `VERIFY OK` for each pull request.

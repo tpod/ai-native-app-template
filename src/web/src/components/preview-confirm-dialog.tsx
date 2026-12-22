@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { ActionInput, ActionName, PreviewName, Problem } from '@/api/actions'
 import { ActionPreview, ActionPreviewFooter } from '@/components/action-preview'
 import { Button } from '@/components/ui/button'
@@ -52,6 +53,8 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     onDone: () => control.onOpenChange(false),
   })
 
+  const heading = useRef<HTMLHeadingElement>(null)
+
   const handleOpenChange = (next: boolean) => {
     // Closing mid-execute would let the late success close a later dialog.
     if (!next && review.pending) return
@@ -71,10 +74,17 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
       {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing the buttons off screen. */}
       <DialogContent
         className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl"
+        // On the title, as in a `<FormDialog>`: a second Enter from what opened the dialog then neither cancels nor confirms.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          heading.current?.focus()
+        }}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1} className="outline-none">
+            {title}
+          </DialogTitle>
           <DialogDescription>{review.summary}</DialogDescription>
         </DialogHeader>
         <ActionPreview review={review} />

@@ -44,6 +44,8 @@ export type LoadedPage<T> = {
   page: number
   /** Whether a search or a filter narrowed it. */
   filtered: boolean
+  /** Everything it was asked for, as one text: two answers with the same one differ only by what changed meanwhile. */
+  question: string
 }
 
 /** The generated types allow a string for every number. */
@@ -80,6 +82,7 @@ export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput): Loaded
     counts: Object.fromEntries(Object.entries(answer.counts ?? {}).map(([filter, counts]) => [filter, numbers(counts)])),
     page: input.page,
     filtered: Object.keys(input).some((field) => !notNarrowing.has(field)),
+    question: JSON.stringify(input),
   }
 }
 

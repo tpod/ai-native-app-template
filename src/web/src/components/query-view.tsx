@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { FileQuestionIcon, LockIcon } from 'lucide-react'
 import { problemOf } from '@/api/problem-error'
 import { EmptyState } from '@/components/empty-state'
@@ -49,8 +50,9 @@ function announcement({ data, error }: Props<unknown>['query']) {
 }
 
 function Content<T>({ query: { data, error, refetch }, skeleton, level = 2, children }: Props<T>) {
+  const late = useLate(data === undefined && !error)
   if (data === undefined) {
-    if (!error) return <Pending skeleton={skeleton} />
+    if (!error) return late && skeleton
     const problem = problemOf(error)
     if (!problem) return <NoAnswer error={error} onRetry={refetch} level={level} />
     if (problem.status === 404) {
@@ -62,18 +64,29 @@ function Content<T>({ query: { data, error, refetch }, skeleton, level = 2, chil
     return <ProblemAlert problem={problem} />
   }
   return (
-    <>
+    // Always here, also without the fade: an element that comes and goes would mount the content again.
+    <div
+      data-slot="query-content"
+      className={cn('flex flex-col gap-3', late && 'animate-in duration-200 ease-out fade-in')}
+    >
       {error && <QueryError error={error} onRetry={refetch} />}
       {children(data)}
-    </>
+    </div>
   )
 }
 
-function Pending({ skeleton }: { skeleton: ReactNode }) {
+/** Whether the last wait was long enough for a skeleton. Stays true once the content is there, until the next wait. */
+function useLate(waiting: boolean) {
   const [late, setLate] = useState(false)
+  const [waited, setWaited] = useState(waiting)
+  if (waiting !== waited) {
+    setWaited(waiting)
+    if (waiting) setLate(false)
+  }
   useEffect(() => {
+    if (!waiting) return
     const timer = setTimeout(() => setLate(true), SKELETON_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [])
-  return late && skeleton
+  }, [waiting])
+  return late
 }

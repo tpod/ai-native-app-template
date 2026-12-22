@@ -1,6 +1,6 @@
 # Server-side lists: design
 
-Date: 2026-12-21. Status: approved on 2026-12-22. Both parts are built, except the search of the command menu, which does not exist yet.
+Date: 2026-12-21. Status: approved on 2026-12-22. Both parts are built. The command menu was dropped on 2026-12-22 **(user)**, and with it its search.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -175,12 +175,12 @@ It builds on part 2 of the shared UX base ("Lists and states"), whose seam is th
 - Pages ask for 25 rows and for counts. While another page loads, the old rows stay visible and dimmed, as today.
 - **Live updates** refetch the page you are on, so rows can move in or out of it. When the page no longer exists, the app goes to the last page and replaces the URL. **(my call)**
 - Rows that appear because of paging are not highlighted as changed.
-- **The command menu** must search `list_projects` on the server as the user types. Loading the list once when it opens would find only the first page.
+- **The command menu** was dropped on 2026-12-22 **(user)**. If it comes back, it must search `list_projects` on the server as the user types: loading the list once when it opens would find only the first page.
 
 ## Delivery
 
 1. **Api:** the shared list code, both queries, tests, migration, OpenAPI and generated client, `AGENTS.md`, `skill:add-action`, `skill:add-access-groups` and the MCP instructions. It can be built now.
-2. **Web:** `<PagedListView>`, both pages, the command menu if it exists by then, and `skill:frontend-feature`. It starts when part 2 of the shared UX base is merged.
+2. **Web:** `<PagedListView>`, both pages and `skill:frontend-feature`. It starts when part 2 of the shared UX base is merged.
 
 **The two merge together.** After the Api part alone, the web app would show the first page with no way to reach the rest. The Api pull request therefore contains only what keeps the web app compiling, and waits for the web pull request stacked on it. **(my call)**
 

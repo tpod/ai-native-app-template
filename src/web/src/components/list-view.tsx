@@ -3,8 +3,10 @@ import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar } from '@/components/list-toolbar'
 import { NoMatch } from '@/components/no-match'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
+import { useKeepFocus } from '@/hooks/use-keep-focus'
 import { useListPrefetch, type ListPrefetch } from '@/hooks/use-list-prefetch'
 import { useListState } from '@/hooks/use-list-state'
+import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
 import { countOptions, filterRows, isFiltered, nextSort, type ListConfig, type ListFilter } from '@/lib/list-state'
 import type { Rows } from '@/lib/prefetch-plan'
@@ -63,7 +65,11 @@ export function ListView<T extends { id: string }>({
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const { state, set, reset } = useListState(config)
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
+  const list = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const keepFocus = useKeepFocus(list)
+  // All rows, not those shown: a row that a filter brings back has not changed.
+  const marked = useRowMarks(useMemo(() => ({ question: '', rows }), [rows]))
 
   const shown = useMemo(() => filterRows(rows, state, config), [rows, state, config])
   const toolbarFilters = useMemo(
@@ -86,7 +92,7 @@ export function ListView<T extends { id: string }>({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={list} tabIndex={-1} className="flex flex-col gap-3" {...keepFocus}>
       <ListToolbar
         searchLabel={searchLabel}
         state={state}
@@ -109,6 +115,7 @@ export function ListView<T extends { id: string }>({
           onSort={(column) => set({ sort: nextSort(state.sort, column) })}
           hidden={hidden}
           stale={stale}
+          marked={marked}
           intent={intent}
         />
       )}

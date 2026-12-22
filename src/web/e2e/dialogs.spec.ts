@@ -58,6 +58,23 @@ test('works with the keyboard only', async ({ page, api }) => {
   await expect(button).toBeFocused()
 })
 
+test('does nothing when Enter is pressed twice on a menu item', async ({ page, api }) => {
+  api.onAction('grant_role')
+  await openUsers(page, api)
+  await menuButton(page, 'bob').focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Grant Viewer' })).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(dialog(page).getByRole('heading', { name: 'Grant Viewer to bob' })).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(dialog(page).getByText('Preview of grant_role')).toBeVisible()
+  await expect(dialog(page)).toBeVisible()
+  expect(api.calls.map(({ phase }) => phase)).toEqual(['preview'])
+})
+
 test('keeps its record when the list changes', async ({ page, api }) => {
   api.onAction('grant_role')
   await openUsers(page, api)

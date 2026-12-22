@@ -331,3 +331,20 @@ test('shows the empty state without a toolbar when there are no users', async ({
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(pager(page)).toHaveCount(0)
 })
+
+test('keeps keyboard focus in the list when the next page does not load', async ({ page, api }) => {
+  answerFrom(api, people)
+  // Without the change stream nothing loads ahead, so the next page is not there yet.
+  await page.route('**/api/changes', () => {})
+  await openUsers(page)
+  await next(page).focus()
+  api.failQuery('list_users', 0)
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Could not reach the server' })).toBeVisible()
+
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+  const retry = page.getByRole('button', { name: 'Try again' })
+  for (let i = 0; i < 8 && !(await retry.evaluate((button) => button === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(retry).toBeFocused()
+})
