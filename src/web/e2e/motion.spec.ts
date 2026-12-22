@@ -173,3 +173,69 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+/** Counts how often the content of a query starts to fade in. */
+async function countFades(page: Page) {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { fades: number }
+    counter.fades = 0
+    document.addEventListener('animationstart', (event) => {
+      if ((event.target as Element).matches('[data-slot="query-content"]')) counter.fades++
+    })
+  })
+  return () => page.evaluate(() => (window as unknown as { fades: number }).fades)
+}
+
+test('fades content in after a skeleton, once', async ({ page, api }) => {
+  const fades = await countFades(page)
+  api.onQuery('list_users', pageOf([bob, carol]), { delayMs: 1000 })
+  await follow(page, api, '/admin/users', 'list_users')
+  await expect.poll(fades).toBe(1)
+
+  api.onQuery('list_users', pageOf([bob]))
+  await api.change('User', carol.id)
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+
+  expect(await fades()).toBe(1)
+})
+
+test('does not fade a quick answer or a page from the cache', async ({ page, api }) => {
+  const fades = await countFades(page)
+  api.onQuery('list_users', pageOf([bob]))
+  api.onQuery('list_rules', [firstRule])
+  await follow(page, api, '/admin/users', 'list_users')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+
+  await nav.getByRole('link', { name: 'Rules' }).click()
+  await expect(page.getByText(firstRule.statement)).toBeVisible()
+  await nav.getByRole('link', { name: 'Users' }).click()
+  await expect(page.getByRole('cell', { name: 'bob', exact: true })).toBeVisible()
+
+  expect(await fades()).toBe(0)
+})
+
+test.describe('with reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  test('switches movement off, and keeps the highlight', async ({ page, api }) => {
+    api.onQuery('list_users', pageOf([bob, carol]))
+    api.onAction('grant_role')
+    await follow(page, api, '/admin/users', 'list_users')
+
+    await page.getByRole('button', { name: 'Actions for bob' }).click()
+    await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const seconds = await dialog.evaluate((element) => parseFloat(getComputedStyle(element).animationDuration))
+    expect(seconds).toBeLessThanOrEqual(0.001)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    api.onQuery('list_users', pageOf([promoted(bob), carol]))
+    await api.change('User', bob.id)
+    await expect(marked(page)).toHaveCount(1)
+    const colours = await page.locator('tbody tr').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor))
+    expect(new Set(colours).size).toBe(2)
+    await expect(marked(page)).toHaveCount(0)
+  })
+})
