@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Api.Actions.Validation;
 using FluentValidation;
 
@@ -17,5 +18,23 @@ public sealed class GetHistoryInputValidator : AbstractValidator<GetHistoryInput
             .When(x => x.Limit is not null)
             .WithErrorCode("history.limit_out_of_range")
             .WithSuggestion($"Use a limit from 1 to {GetHistory.MaxLimit}, or omit it for {GetHistory.DefaultLimit}.");
+    }
+}
+
+public sealed class ListActivityInputValidator : AbstractValidator<ListActivityInput>
+{
+    public ListActivityInputValidator()
+    {
+        RuleFor(x => x.Limit).InclusiveBetween(1, ListActivity.MaxLimit)
+            .When(x => x.Limit is not null)
+            .WithErrorCode("history.limit_out_of_range")
+            .WithSuggestion($"Use a limit from 1 to {ListActivity.MaxLimit}, or omit it for {ListActivity.DefaultLimit}.");
+        RuleFor(x => x.UserName).Must(name => name is null || name.Trim().Length <= ListLimits.MaxSearchLength)
+            .WithMessage($"'User Name' must be at most {ListLimits.MaxSearchLength} characters.")
+            .WithErrorCode("history.user_name_too_long")
+            .WithSuggestion($"Use a part of the user's name, at most {ListLimits.MaxSearchLength} characters.");
+        RuleForEach(x => x.MadeBy).IsInEnum()
+            .WithErrorCode("history.unknown_made_by")
+            .WithSuggestion("Use person, agent or system.");
     }
 }

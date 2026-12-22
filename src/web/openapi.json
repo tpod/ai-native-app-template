@@ -19,6 +19,32 @@
         ],
         "type": "object"
       },
+      "ActivityEntryDto": {
+        "properties": {
+          "aggregateId": {
+            "type": "string"
+          },
+          "aggregateType": {
+            "type": "string"
+          },
+          "change": {
+            "$ref": "#/components/schemas/HistoryEntryDto"
+          },
+          "recordName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "aggregateType",
+          "aggregateId",
+          "recordName",
+          "change"
+        ],
+        "type": "object"
+      },
       "AddTaskInput": {
         "properties": {
           "projectId": {
@@ -478,6 +504,53 @@
       },
       "JsonElement": {},
       "JsonNode": {},
+      "ListActivityInput": {
+        "properties": {
+          "aggregateType": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "beforeId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "limit": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "madeBy": {
+            "items": {
+              "$ref": "#/components/schemas/MadeBy"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ListOutboxDeliveriesInput": {
         "properties": {
           "aggregateId": {
@@ -671,6 +744,13 @@
       },
       "ListWebhookSubscriptionsInput": {
         "type": "object"
+      },
+      "MadeBy": {
+        "enum": [
+          "person",
+          "agent",
+          "system"
+        ]
       },
       "OutboxDeliveryDto": {
         "properties": {
@@ -3977,6 +4057,90 @@
               }
             },
             "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_activity": {
+      "post": {
+        "description": "The newest changes to every record the caller may read, by people, agents and the system, newest first. Use it to see what happened lately; get_history has the whole history of one record. Filter with aggregateType, madeBy (person, agent or system) and userName. Page back with beforeId: the change.id of the last entry. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed.",
+        "operationId": "list_activity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListActivityInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityEntryDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, request.malformed."
           },
           "401": {
             "content": {
