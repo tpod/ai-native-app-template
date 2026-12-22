@@ -2,6 +2,9 @@
 
 # ai-native-app-template
 
+> [!WARNING]
+> **Work in progress.** Contracts, database migrations and conventions still change without notice. There is no real sign-in provider yet, so the app does not start in production. See the [todo list](#todo) for what is missing.
+
 A full-stack .NET 10 + React template for apps that AI agents both **build** and **use**.
 
 - **Coding agents** add features. The conventions are strict and enforced by tests, so an agent can follow them without guessing. [`AGENTS.md`](AGENTS.md) is the manual.
@@ -62,3 +65,92 @@ Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 - `remove-example`: delete the Projects example.
 - `event-storming`: discover and model your domain first, from research and your own schemas, code and docs, into a Brandolini specification.
 - `add-aggregate`, `add-action`: build your own domain.
+
+## Todo
+
+Sizes are rough: **S** small, **M** medium, **L** large. Within a group, the first items matter most.
+
+### In progress
+
+- [ ] **Encrypted browser cache**: show pages from the last visit at once, encrypted per user. Built; review findings are being fixed.
+- [ ] **TypeScript 7** upgrade ([#5](https://github.com/tpod/ai-native-app-template/pull/5)).
+
+### Designed, not built
+
+- [ ] **Runtime settings** (L): business values that administrators change through actions, with history, start dates and a `/settings` page. Business rules read their numbers from them. The plan is written.
+- [ ] **Durable scheduler** (L): an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
+- [ ] **Recurring and background jobs** (M): built on the scheduler.
+- [ ] **The cause of every change in history** (L): what triggered a change, and the whole chain of changes that followed from it.
+- [ ] **Try the `add-access-groups` skill** on teams and projects, and fix the faults already found in it: the `AssignTo` example, who may share with which team, and errors that reveal a hidden record.
+
+### Needed for production
+
+- [ ] **Real sign-in for people and agents** (L):
+  - [ ] OpenID Connect with presets for Keycloak, WorkOS and Entra ID, and a skill to choose one
+  - [ ] OAuth for MCP clients
+  - [ ] the first administrator from configuration
+  - [ ] optional mapping of provider groups to roles
+  - [ ] secure cookies behind a proxy that terminates TLS
+- [ ] **Deployment path** (M): container image, example deploy workflow, a separate migration step, persisted and shared Data Protection keys.
+- [ ] **Licence file** (S).
+- [ ] **Error boundary in the web app** (S): one failing page must not blank the whole app.
+- [ ] **Personal data in history** (L): erase it on request, although history is append-only.
+- [ ] **History retention** (M): prune or archive old rows.
+- [ ] **Unique index for project names** (S): two creates at the same moment can both succeed today.
+
+### Cheaper features
+
+- [ ] **Typed execute results** (M), and integers as `number` instead of `number | string` in the TypeScript client.
+- [ ] **Complete input kit** (M): number, date, date and time, select, multi-select, switch, multi-line text.
+- [ ] **Record picker** (M): choose a related record with search on the server.
+- [ ] **Validation while typing** (M), from the limits of the value objects.
+- [ ] **Forms generated from the input record** (L).
+- [ ] **More list filters** (M): date and number ranges, yes/no, belongs to a record.
+- [ ] **Admin console generated from the action registry** (L).
+
+### Common product needs
+
+- [ ] **File upload and download** (L).
+- [ ] **Email from domain events** (S).
+- [ ] **Change many records at once** (L): needs its own design for preview and confirmation.
+- [ ] **Security per property** (L): hide or lock single fields by permission.
+- [ ] **Tenancy as a skill** (L).
+- [ ] **Assistant inside the app** (L): uses the preview as its approval step.
+
+### Small wins
+
+- [ ] **Access overview page** (S): which role may do what.
+- [ ] **"New version available" notice** (S) in the web app.
+- [ ] **API reference page in development** (S), with Scalar.
+- [ ] **MCP hints** (S): mark tools as idempotent and open-world where that is true.
+- [ ] **Demo data command** (S) that goes through actions.
+
+### Help for projects made from the template
+
+- [ ] **Upgrade route** (M): changelog, version stamp and an `upgrade-template` skill.
+- [ ] **Roslyn analyzers for the golden rules** (M): errors while typing instead of in the tests.
+- [ ] **`dotnet new` template with options** (M).
+- [ ] **Test `remove-example` on a fresh clone** (S), from start to `VERIFY OK`.
+- [ ] **Finish `rename.sh`** (S): a new `UserSecretsId` and the npm package name.
+
+### Loose ends
+
+- [ ] Give aggregate types a stable name in history, so that renaming a class does not orphan its rows.
+- [ ] Filter the history of a child entity on the server.
+- [ ] Return `request.method_not_allowed` for a wrong HTTP method.
+- [ ] Document or support a web app hosted on another origin than the API (CORS).
+- [ ] Protect a business rule that counts rows no aggregate owns against concurrent writes.
+- [ ] Keep keyboard focus when the pager disappears.
+- [ ] Test switching users in two tabs of one browser.
+- [ ] Find out whether `Worker_HangingReceiver_DoesNotDelayOtherWebhook` is flaky.
+- [ ] Go through the older [v1 follow-ups](docs/superpowers/2026-11-20-template-v1-followups.md); some are already fixed.
+
+### Ideas, not decided
+
+- **Approval:** a second person approves an action, an approval inbox for agents, confirmation enforced by the server.
+- **Agents:** MCP Apps, API keys and service accounts.
+- **Users:** custom roles at runtime, disabling and deleting users, linking a second sign-in.
+- **Lists:** saved views, export, a dashboard, resizing and reordering columns, full-text search and search indexes.
+- **Events:** pausing and updating webhooks, rotating their secrets, replaying past events, a ready-made message broker publisher.
+- **Undo** for actions that can be reversed.
+- **Sync engine**, only if searching across records in the browser is needed.
