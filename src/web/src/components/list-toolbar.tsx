@@ -24,9 +24,10 @@ type Props = {
   set: (change: Partial<ListState>) => void
   reset: () => void
   filters: ToolbarFilter[]
-  /** Rows shown, and rows in all. */
-  shown: number
-  total: number
+  /** Which rows are shown, such as "2 of 3". Empty while that is not known. */
+  summary: string
+  /** The longest search the list accepts. */
+  maxSearch?: number
   /** The columns that may be hidden. Without any, the column menu is left out. */
   columns: { id: string; label: string }[]
   hidden: string[]
@@ -35,7 +36,19 @@ type Props = {
 }
 
 /** Search, filters, the column menu and how many rows are shown, above a list. */
-export function ListToolbar({ searchLabel, state, set, reset, filters, shown, total, columns, hidden, onHidden, searchRef }: Props) {
+export function ListToolbar({
+  searchLabel,
+  state,
+  set,
+  reset,
+  filters,
+  summary,
+  maxSearch,
+  columns,
+  hidden,
+  onHidden,
+  searchRef,
+}: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input
@@ -44,6 +57,7 @@ export function ListToolbar({ searchLabel, state, set, reset, filters, shown, to
         aria-label={searchLabel}
         placeholder={`${searchLabel}…`}
         className="w-full sm:max-w-64"
+        maxLength={maxSearch}
         value={state.search}
         onChange={(e) => set({ search: e.target.value })}
       />
@@ -63,7 +77,7 @@ export function ListToolbar({ searchLabel, state, set, reset, filters, shown, to
       )}
       <div className="ml-auto flex items-center gap-2">
         <p role="status" className="text-sm text-muted-foreground tabular-nums">
-          {shown} of {total}
+          {summary}
         </p>
         {columns.length > 0 && (
           <DropdownMenu>

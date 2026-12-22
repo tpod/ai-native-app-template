@@ -1,78 +1,106 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, phone, test, type MockApi } from './fixtures'
 
-const people = [
-  { id: '0199a000-0000-7000-8000-00000000000a', name: 'alice', roles: ['admin' as const] },
-  { id: '0199a000-0000-7000-8000-00000000000b', name: 'bob', roles: ['member' as const] },
-  { id: '0199a000-0000-7000-8000-00000000000c', name: 'carol', roles: [] },
+/** Lists that are loaded in full, on the pages of rules and webhooks. Those that the server pages: paged-lists.spec.ts. */
+
+const rule = (id: string, strength: 'hard' | 'soft', statement: string, source: { reference: string; establishes: string }) => ({
+  id,
+  strength,
+  statement,
+  owner: 'IT',
+  validFrom: '2026-01-01T00:00:00Z',
+  validTo: null,
+  inForce: true,
+  sources: [{ type: 'internal_decision' as const, weight: 'binding' as const, ...source, link: null }],
+  actions: [strength === 'hard' ? 'grant_role' : 'revoke_role'],
+})
+
+const twoAdmins = 'At least two people are administrators.'
+const noSelfGrant = 'Nobody grants a role to themselves.'
+const adminByAdmin = 'Only an administrator grants admin.'
+
+const rules = [
+  rule('user.two_admins', 'soft', twoAdmins, { reference: 'Access policy, section 2', establishes: 'Two.' }),
+  rule('user.no_self_grant', 'hard', noSelfGrant, { reference: 'Separation of duties', establishes: 'No self-service.' }),
+  rule('user.admin_by_admin', 'hard', adminByAdmin, { reference: 'Access policy, section 3', establishes: 'Who appoints.' }),
 ]
 
-const nameCells = (page: Page) => page.locator('tbody tr td:first-child')
-const shown = (page: Page) => page.getByRole('status').filter({ hasText: / of / })
-const search = (page: Page) => page.getByRole('searchbox', { name: 'Search users' })
+const webhookId = '0199a000-0000-7000-8000-00000000000a'
 
-async function openUsers(page: Page, api: MockApi, query = '') {
-  api.onQuery('list_users', pageOf(people))
-  await page.goto(`/admin/users${query}`)
-  await expect(nameCells(page).first()).toBeVisible()
+const statements = (page: Page) => page.locator('tbody tr td:first-child p')
+const shown = (page: Page) => page.getByRole('status').filter({ hasText: / of / })
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search rules' })
+/** The filter, not the sort header of the same name. */
+const strength = (page: Page) => page.getByRole('button', { name: 'If broken' }).and(page.locator('[aria-haspopup=dialog]'))
+
+async function openRules(page: Page, api: MockApi, query = '') {
+  api.onQuery('list_rules', rules)
+  await page.goto(`/rules${query}`)
+  await expect(statements(page).first()).toBeVisible()
 }
 
 test('filters by the options of one filter, and counts them', async ({ page, api }) => {
-  await openUsers(page, api)
+  await openRules(page, api)
 
-  await page.getByRole('button', { name: 'Role' }).click()
+  await page.getByRole('button', { name: 'In force' }).click()
+  await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Not in force 0' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await strength(page).click()
   const options = page.getByRole('dialog')
-  await expect(options.getByRole('checkbox', { name: 'Admin 1' })).toBeVisible()
-  await expect(options.getByRole('checkbox', { name: 'Viewer 0' })).toBeVisible()
-  await options.getByRole('checkbox', { name: 'Member 1' }).click()
-  await options.getByRole('checkbox', { name: 'No role 1' }).click()
+  await expect(options.getByRole('checkbox', { name: 'Needs a reason 1' })).toBeVisible()
+  await options.getByRole('checkbox', { name: 'Blocked 2' }).click()
 
-  await expect(page).toHaveURL(/role=member%2Cnone$/)
-  await expect(nameCells(page)).toHaveText(['bob', 'carol'])
+  await expect(page).toHaveURL(/strength=hard$/)
+  await expect(statements(page)).toHaveText([noSelfGrant, adminByAdmin])
   await expect(shown(page)).toHaveText('2 of 3')
+
+  // A row matches any of the chosen options.
+  await options.getByRole('checkbox', { name: 'Needs a reason 1' }).click()
+  await expect(page).toHaveURL(/strength=hard%2Csoft$/)
+  await expect(shown(page)).toHaveText('3 of 3')
 })
 
 test('keeps search, filters and sort after a reload', async ({ page, api }) => {
-  await openUsers(page, api, '?search=o&role=member,none&sort=-name')
+  await openRules(page, api, '?search=grants&strength=hard,soft&sort=-statement')
 
   await page.reload()
 
-  await expect(search(page)).toHaveValue('o')
-  await expect(nameCells(page)).toHaveText(['carol', 'bob'])
+  await expect(search(page)).toHaveValue('grants')
+  await expect(statements(page)).toHaveText([adminByAdmin, noSelfGrant])
 })
 
 test('says that nothing matches, and clears the filters', async ({ page, api }) => {
-  await openUsers(page, api)
+  await openRules(page, api)
 
   await search(page).fill('zzz')
-  await expect(page.getByRole('heading', { name: 'No users match' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No rules match' })).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
 
-  await expect(nameCells(page)).toHaveCount(3)
+  await expect(statements(page)).toHaveCount(3)
   await expect(search(page)).toBeFocused()
-  await expect(page).toHaveURL('/admin/users')
+  await expect(page).toHaveURL('/rules')
 })
 
 test('sorts ascending, descending and back to the default', async ({ page, api }) => {
-  await openUsers(page, api)
-  const header = page.getByRole('columnheader', { name: 'Name' })
+  await openRules(page, api)
+  const header = page.getByRole('columnheader', { name: 'Rule' })
   const sortButton = header.getByRole('button')
 
   await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'ascending')
-  await expect(page).toHaveURL(/sort=name$/)
+  await expect(page).toHaveURL(/sort=statement$/)
   await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'descending')
-  await expect(nameCells(page)).toHaveText(['carol', 'bob', 'alice'])
+  await expect(statements(page)).toHaveText([adminByAdmin, noSelfGrant, twoAdmins])
   await sortButton.click()
 
   await expect(header).not.toHaveAttribute('aria-sort')
-  await expect(page).toHaveURL('/admin/users')
+  await expect(page).toHaveURL('/rules')
 })
 
 test('remembers a hidden column, and never hides the first one', async ({ page, api }) => {
   api.onQuery('list_webhook_subscriptions', [
-    { id: people[0].id, url: 'https://hooks.example.com/a', events: ['*'], createdAt: '2026-01-02T03:04:05Z' },
+    { id: webhookId, url: 'https://hooks.example.com/a', events: ['*'], createdAt: '2026-01-02T03:04:05Z' },
   ])
   await page.goto('/admin/webhooks')
 
@@ -87,7 +115,7 @@ test('remembers a hidden column, and never hides the first one', async ({ page, 
 
 test('shows the whole value of a shortened cell when it gets focus', async ({ page, api }) => {
   const url = `https://hooks.example.com/${'a'.repeat(120)}`
-  api.onQuery('list_webhook_subscriptions', [{ id: people[0].id, url, events: ['*'], createdAt: '2026-01-02T03:04:05Z' }])
+  api.onQuery('list_webhook_subscriptions', [{ id: webhookId, url, events: ['*'], createdAt: '2026-01-02T03:04:05Z' }])
   await page.goto('/admin/webhooks')
 
   await page.getByRole('cell', { name: url, exact: true }).getByText(url).focus()
@@ -112,69 +140,39 @@ test('keeps what is searched among webhooks out of the address', async ({ page, 
 })
 
 test('works with the keyboard', async ({ page, api }) => {
-  await openUsers(page, api)
-  const role = page.getByRole('button', { name: 'Role' })
+  await openRules(page, api)
 
-  await role.focus()
+  await strength(page).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog').getByRole('checkbox').first()).toBeFocused()
   await page.keyboard.press('Space')
   await page.keyboard.press('Escape')
 
-  await expect(role).toBeFocused()
-  await expect(page).toHaveURL(/role=admin/)
+  await expect(strength(page)).toBeFocused()
+  await expect(page).toHaveURL(/strength=hard/)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`fits a phone in ${colorScheme}`, async ({ page, api }) => {
     await page.emulateMedia({ colorScheme })
     await page.setViewportSize(phone)
-    await openUsers(page, api)
+    await openRules(page, api)
 
     await expect(search(page)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Role' })).toBeVisible()
-    await expect(page.getByRole('columnheader', { name: 'Name' }).getByRole('button')).toBeVisible()
+    await expect(strength(page)).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Rule' }).getByRole('button')).toBeVisible()
     await expectNoSidewaysScroll(page)
     await expectAccessible(page)
   })
 }
 
 test('finds a rule by its id and its source', async ({ page, api }) => {
-  api.onQuery('list_rules', [
-    {
-      id: 'user.two_admins',
-      strength: 'soft',
-      statement: 'At least two people are administrators.',
-      owner: 'IT',
-      validFrom: '2026-01-01T00:00:00Z',
-      validTo: null,
-      inForce: true,
-      sources: [{ type: 'internal_decision', weight: 'binding', reference: 'Access policy, section 2', establishes: 'Two.', link: null }],
-      actions: ['revoke_role'],
-    },
-    {
-      id: 'user.no_self_grant',
-      strength: 'hard',
-      statement: 'Nobody grants a role to themselves.',
-      owner: 'IT',
-      validFrom: '2026-01-01T00:00:00Z',
-      validTo: null,
-      inForce: true,
-      sources: [{ type: 'internal_decision', weight: 'binding', reference: 'Separation of duties', establishes: 'No self-service.', link: null }],
-      actions: ['grant_role'],
-    },
-  ])
+  await openRules(page, api, '?search=two_admins')
+  await expect(statements(page)).toHaveText([twoAdmins])
 
-  await page.goto('/rules?search=two_admins')
-  await expect(page.getByText('At least two people are administrators.')).toBeVisible()
-  await expect(page.getByText('Nobody grants a role to themselves.')).toBeHidden()
-
-  await page.getByRole('searchbox', { name: 'Search rules' }).fill('separation')
-
-  await expect(page.getByText('Nobody grants a role to themselves.')).toBeVisible()
-  await expect(page.getByText('At least two people are administrators.')).toBeHidden()
+  await search(page).fill('separation')
+  await expect(statements(page)).toHaveText([noSelfGrant])
 
   await page.goto('/rules?search=no%20self-service')
-  await expect(page.getByText('Nobody grants a role to themselves.')).toBeVisible()
-  await expect(page.getByText('At least two people are administrators.')).toBeHidden()
+  await expect(statements(page)).toHaveText([noSelfGrant])
 })

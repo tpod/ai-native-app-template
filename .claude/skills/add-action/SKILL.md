@@ -145,6 +145,8 @@ Commit `src/web/openapi.json` and `src/web/src/api/schema.d.ts` with the action.
 
 ### 8. Optional UI (`skill:frontend-feature`)
 
+A paged list is shown with `<PagedListView>`, a list that loads in full with `<ListView>`.
+
 ### 9. Verify
 
 `scripts/verify.sh` must print `VERIFY OK`. Then try the tool as a runtime agent would: run `dotnet run --project src/AppTemplate.AppHost` and call `preview_<name>` and `<name>` through the `app` MCP server.

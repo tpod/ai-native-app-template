@@ -1,18 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
 import { UsersIcon } from 'lucide-react'
-import { runQuery, type QueryResult } from '@/api/actions'
+import type { QueryResult } from '@/api/actions'
 import { ActionMenu, type MenuItem } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
+import { PagedListView } from '@/components/paged-list-view'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
-import { QueryView } from '@/components/query-view'
-import { ListSkeleton } from '@/components/skeletons'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
-import type { ListFilter } from '@/lib/list-state'
+import type { PagedFilter, PagedSorts } from '@/lib/paged-list'
 import { roleNames, type Role } from '@/lib/roles'
 import { useCan } from '@/lib/session-context'
 
@@ -94,42 +91,34 @@ function UserActions({ user }: { user: User }) {
   )
 }
 
-const searchIn = (user: User) => [user.name]
-
-const filters: ListFilter<User>[] = [
+const filters: PagedFilter<'list_users'>[] = [
   {
     id: 'role',
     label: 'Role',
     options: [...roles.map((role) => ({ value: role, label: roleNames[role] })), { value: 'none', label: 'No role' }],
-    valuesOf: (user) => (user.roles.length > 0 ? user.roles : ['none']),
   },
 ]
+
+const sorts: PagedSorts<'list_users'> = { name: 'name' }
 
 /** Who can use the app, and as what. A user appears here on their first sign-in. */
 export default function UsersPage() {
   usePageTitle('Users')
-  const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => runQuery('list_users', {}),
-  })
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Users" />
-      <QueryView query={users} skeleton={<ListSkeleton columns={columns} />}>
-        {({ items }) => (
-          <ListView
-            id="users"
-            noun="users"
-            searchLabel="Search users"
-            columns={columns}
-            rows={items}
-            searchIn={searchIn}
-            filters={filters}
-            empty={<EmptyState icon={UsersIcon} title="No users yet" description="A user appears here on their first sign-in." />}
-          />
-        )}
-      </QueryView>
+      <PagedListView
+        id="users"
+        noun="users"
+        searchLabel="Search users"
+        query="list_users"
+        queryKey="users"
+        columns={columns}
+        filters={filters}
+        sorts={sorts}
+        empty={<EmptyState icon={UsersIcon} title="No users yet" description="A user appears here on their first sign-in." />}
+      />
     </div>
   )
 }

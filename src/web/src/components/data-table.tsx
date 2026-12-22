@@ -39,6 +39,8 @@ type Props<TData extends RowData> = {
   hidden?: string[]
   /** The rows are from the previous query while the next one loads. */
   stale?: boolean
+  /** The rows already have the order of `sort`: the headers show it, and the rows stay as they are. */
+  sortedByServer?: boolean
 }
 
 const noHidden: string[] = []
@@ -58,6 +60,7 @@ export function DataTable<TData extends RowData & { id: string }>({
   onSort,
   hidden = noHidden,
   stale = false,
+  sortedByServer = false,
 }: Props<TData>) {
   const state = useMemo(
     () => ({
@@ -67,7 +70,7 @@ export function DataTable<TData extends RowData & { id: string }>({
     [sort, hidden],
   )
   // Keyed by id, not index: a dialog a row has open must not move to another entity when the list changes.
-  const table = useTable({ features, columns, data, state, getRowId: (row) => row.id })
+  const table = useTable({ features, columns, data, state, getRowId: (row) => row.id, manualSorting: sortedByServer })
 
   return (
     <div

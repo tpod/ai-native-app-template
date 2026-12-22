@@ -9,14 +9,21 @@ const bobCell = (page: Page) => page.getByRole('cell', { name: 'bob', exact: tru
 
 test('shows nothing at first, then a skeleton, then the rows', async ({ page, api }) => {
   api.onQuery('list_users', pageOf([bob]), { delayMs: 2000 })
+  // Timed in the page: on a busy machine a check from here can come after the skeleton is already there.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const seen = document.documentElement.dataset
+      if (document.querySelector('h1')) seen.headingAt ??= String(performance.now())
+      if (document.querySelector('[data-slot="skeleton"]')) seen.skeletonAt ??= String(performance.now())
+    }).observe(document, { childList: true, subtree: true })
+  })
 
   await page.goto('/admin/users')
-  await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
-  await expect(skeletons(page)).toHaveCount(0)
-
-  await expect(skeletons(page).first()).toBeVisible({ timeout: 1500 })
   await expect(bobCell(page)).toBeVisible()
   await expect(skeletons(page)).toHaveCount(0)
+
+  const { headingAt, skeletonAt } = await page.evaluate(() => ({ ...document.documentElement.dataset }))
+  expect(Number(skeletonAt) - Number(headingAt)).toBeGreaterThan(250)
 })
 
 test('shows no skeleton for a quick answer', async ({ page, api }) => {

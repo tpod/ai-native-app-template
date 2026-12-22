@@ -27,9 +27,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
 
     test('users and the user menu', async ({ page, api }) => {
-      api.onQuery('list_users', { items: [{ id, name: 'bob', roles: ['member'] }], total: 1, counts: null })
+      // More than one page, so the pager is checked too, with a button that is off.
+      api.onQuery('list_users', { items: [{ id, name: 'bob', roles: ['member'] }], total: 60, counts: null })
 
-      await check(page, '/admin/users', 'bob')
+      await check(page, '/admin/users', 'Page 1 of 3')
       await page.getByRole('button', { name: 'Account: alice' }).click()
 
       await expect(page.getByRole('menu')).toBeVisible()

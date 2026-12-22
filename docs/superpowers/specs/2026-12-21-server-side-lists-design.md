@@ -1,6 +1,6 @@
 # Server-side lists: design
 
-Date: 2026-12-21. Status: approved on 2026-12-22. The Api part is built; the web part is not.
+Date: 2026-12-21. Status: approved on 2026-12-22. Both parts are built, except the search of the command menu, which does not exist yet.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
@@ -166,7 +166,7 @@ The search scans the table. That is fine for the sizes this template expects; a 
 
 It builds on part 2 of the shared UX base ("Lists and states"), whose seam is that `ListToolbar` does not know where rows come from.
 
-- A page declares its columns, filters and search as before, and chooses server mode by passing the query's `items`, `total` and `counts`.
+- **`<PagedListView>`** is a component of its own beside `<ListView>`, and shares its toolbar and table. A page gives it the query's name, its columns and filters, and the server's name for each sort. It runs the query itself, because what the query asks for is what the list shows. A mode of `<ListView>` would have made half of its props depend on the other half. **(my call)**
 - **`useListState`** also holds `page`, in the URL as `page=3`, left out for page 1. Changing the search, a filter or the sort returns to page 1.
 - The URL format does not change: `sort=-openTaskCount` becomes `sort` and `descending` in the query.
 - Only columns that the list's `sort` enum knows can be sorted.
@@ -180,7 +180,7 @@ It builds on part 2 of the shared UX base ("Lists and states"), whose seam is th
 ## Delivery
 
 1. **Api:** the shared list code, both queries, tests, migration, OpenAPI and generated client, `AGENTS.md`, `skill:add-action`, `skill:add-access-groups` and the MCP instructions. It can be built now.
-2. **Web:** server mode in the toolkit, both pages, the command menu if it exists by then, and `skill:frontend-feature`. It starts when part 2 of the shared UX base is merged.
+2. **Web:** `<PagedListView>`, both pages, the command menu if it exists by then, and `skill:frontend-feature`. It starts when part 2 of the shared UX base is merged.
 
 **The two merge together.** After the Api part alone, the web app would show the first page with no way to reach the rest. The Api pull request therefore contains only what keeps the web app compiling, and waits for the web pull request stacked on it. **(my call)**
 
