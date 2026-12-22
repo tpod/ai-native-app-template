@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { SendIcon, Trash2Icon, WebhookIcon } from 'lucide-react'
 import { runQuery, type QueryResult } from '@/api/actions'
-import { DataTable, type DataTableColumn } from '@/components/data-table'
-import { HistoryButton } from '@/components/history-button'
-import { LoadError, Loading } from '@/components/load-state'
+import { ActionMenu } from '@/components/action-menu'
+import type { DataTableColumn } from '@/components/data-table'
+import { EmptyState } from '@/components/empty-state'
+import { ListView } from '@/components/list-view'
+import { QueryView } from '@/components/query-view'
+import { ListSkeleton } from '@/components/skeletons'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
-import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { RelativeTime } from '@/components/relative-time'
+import { TruncatedText } from '@/components/truncated-text'
 import { WebhookCreateDialog } from '@/components/webhook-create-dialog'
-import { WebhookDeliveriesButton } from '@/components/webhook-deliveries-button'
+import { WebhookDeliveriesSheet } from '@/components/webhook-deliveries-sheet'
 import { WebhookSecretDialog } from '@/components/webhook-secret-dialog'
 import { usePageTitle } from '@/hooks/use-page-title'
-import { relativeTime } from '@/lib/relative-time'
+import { historyItem } from '@/lib/history-item'
 import { useCan } from '@/lib/session-context'
 
 type Webhook = QueryResult<'list_webhook_subscriptions'>[number]
@@ -23,16 +26,7 @@ const columns: DataTableColumn<Webhook>[] = [
   {
     accessorKey: 'url',
     header: 'URL',
-    cell: ({ row }) => (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="block max-w-64 truncate" tabIndex={0}>
-            {row.original.url}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent className="break-all">{row.original.url}</TooltipContent>
-      </Tooltip>
-    ),
+    cell: ({ row }) => <TruncatedText>{row.original.url}</TruncatedText>,
   },
   {
     accessorKey: 'events',
@@ -51,7 +45,7 @@ const columns: DataTableColumn<Webhook>[] = [
         </div>
       ),
   },
-  { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => relativeTime(row.original.createdAt) },
+  { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => <RelativeTime iso={row.original.createdAt} /> },
   {
     id: 'actions',
     header: '',
@@ -60,26 +54,38 @@ const columns: DataTableColumn<Webhook>[] = [
   },
 ]
 
+const searchIn = (webhook: Webhook) => [webhook.url]
+
 function RowActions({ webhook }: { webhook: Webhook }) {
   const can = useCan()
   return (
-    <div className="flex items-center gap-2 md:justify-end">
-      {can('outbox.read') && <WebhookDeliveriesButton subscriptionId={webhook.id} label={webhook.url} />}
-      <HistoryButton aggregateType="WebhookSubscription" aggregateId={webhook.id} label={webhook.url} />
-      {can('webhooks.manage') && (
-        <PreviewConfirmDialog
-          action="delete_webhook_subscription"
-          input={{ subscriptionId: webhook.id }}
-          title="Delete webhook"
-          done="Webhook deleted"
-          destructive
-          trigger={
-            <Button size="sm" variant="outline" aria-label={`Delete ${webhook.url}`}>
-              Delete
-            </Button>
-          }
-        />
-      )}
+    <div className="flex md:justify-end">
+      <ActionMenu
+        label={`Actions for ${webhook.url}`}
+        items={[
+          can('outbox.read') && {
+            label: 'Deliveries',
+            icon: SendIcon,
+            dialog: (control) => <WebhookDeliveriesSheet subscriptionId={webhook.id} label={webhook.url} control={control} />,
+          },
+          historyItem({ aggregateType: 'WebhookSubscription', aggregateId: webhook.id, label: webhook.url }, can),
+          can('webhooks.manage') && {
+            label: 'Delete',
+            icon: Trash2Icon,
+            destructive: true,
+            dialog: (control) => (
+              <PreviewConfirmDialog
+                control={control}
+                action="delete_webhook_subscription"
+                input={{ subscriptionId: webhook.id }}
+                title="Delete webhook"
+                done="Webhook deleted"
+                destructive
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }
@@ -90,7 +96,7 @@ export default function WebhooksPage() {
   const can = useCan()
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
-  const { data, error, refetch } = useQuery({
+  const webhooks = useQuery({
     queryKey: ['webhooks'],
     queryFn: () => runQuery('list_webhook_subscriptions', {}),
   })
@@ -99,14 +105,27 @@ export default function WebhooksPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Webhooks" actions={can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />} />
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
-      {error && <LoadError error={error} onRetry={refetch} />}
-      {!data ? (
-        !error && <Loading />
-      ) : 'problem' in data ? (
-        <ProblemAlert problem={data.problem} />
-      ) : (
-        <DataTable columns={columns} data={data.data} emptyText="No webhooks yet." />
-      )}
+      <QueryView query={webhooks} skeleton={<ListSkeleton columns={columns} />}>
+        {(rows) => (
+          <ListView
+            id="webhooks"
+            noun="webhooks"
+            searchLabel="Search webhooks"
+            columns={columns}
+            rows={rows}
+            searchIn={searchIn}
+            // A URL's path or query can hold the receiver's credentials.
+            privateSearch
+            empty={
+              <EmptyState
+                icon={WebhookIcon}
+                title="No webhooks yet"
+                description="A webhook sends the app's events to another system as they happen."
+              />
+            }
+          />
+        )}
+      </QueryView>
     </div>
   )
 }

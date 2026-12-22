@@ -22,7 +22,7 @@ test('shows the page for the address', async ({ page }) => {
 test('shows a change by another user without a reload', async ({ page, api }) => {
   await page.clock.install()
   await page.goto('/admin/users')
-  await expect(page.getByText('No users yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No users yet' })).toBeVisible()
   await api.connected()
   await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
 
@@ -40,6 +40,16 @@ test('fails on a request that has no mock', async ({ page }) => {
   await page.goto('/admin/webhooks')
 
   await expect(heading(page, 'Webhooks')).toBeVisible()
+})
+
+test('fails on a resource that does not load, also after a request that should fail', async ({ page, api }) => {
+  test.fail()
+  api.failQuery('list_users', 0)
+  await page.route('**/broken.png', (route) => route.abort('failed'))
+  await page.goto('/admin/users')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  await page.evaluate(() => new Promise((resolve) => (Object.assign(new Image(), { onerror: resolve }).src = '/broken.png')))
 })
 
 test('lists the pages and marks the current one', async ({ page }) => {

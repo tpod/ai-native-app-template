@@ -160,14 +160,14 @@ Follow `skill:frontend-feature`. Access groups add:
 
 | Place | Change |
 |---|---|
-| New page `/admin/teams` | Create teams, add and remove members, with `<HistoryButton>`. Behind `teams.read`; the buttons behind `teams.manage` |
-| Create form | A team picker from `list_my_teams`. With one team, select it. A form with two fields needs its own dialog: `src/web/src/components/webhook-create-dialog.tsx` is the pattern |
-| List | A team column, and a team filter in the URL. The filter only narrows the list; the Api decides what is visible |
-| Detail page | The owning team, the teams it is shared with, a "Move to team" button and "Share with team" / "Stop sharing" buttons, each through `<PreviewConfirmDialog>` |
+| New page `/admin/teams` | Create teams, add and remove members, each team with an `<ActionMenu>` that includes `historyItem`. Behind `teams.read`; the menu items that change anything behind `teams.manage` |
+| Create form | A `<FormDialog>` with a team picker from `list_my_teams`. With one team, select it. `src/web/src/components/webhook-create-dialog.tsx` is the pattern for fields with options from a query |
+| List | A team column, and a team filter: a `ListFilter` whose `valuesOf` returns the record's teams, so a shared record matches each of them. The filter only narrows the list; the Api decides what is visible |
+| Detail page | The owning team, the teams it is shared with, and "Move to team", "Share with team" and "Stop sharing" in the record's `<ActionMenu>`: `<FormDialog>` for the two that pick a team, `<PreviewConfirmDialog>` for the third |
 | User without a team | Say so in place of the empty list and the create form: "You are not in any team yet. Ask an administrator to add you." |
-| Record the user lost access to | Nothing: the page shows `auth.record_forbidden` through `<ProblemAlert>` |
+| Record the user lost access to | Nothing: `<QueryView>` shows `auth.record_forbidden` (403) as "No access" |
 
-Put the filter in the query key: `['projects', { status, team }]`. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop what is not on screen and fetch the rest again. What is on screen stays until the answer is there, and goes when the request fails.
+A list loaded in full filters in the browser, so the query key stays `['projects']`; a list the server pages puts the filter in the query key. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop what is not on screen and fetch the rest again. What is on screen stays until the answer is there, and goes when the request fails.
 
 ## 7. Verify
 
