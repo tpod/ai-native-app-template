@@ -475,6 +475,20 @@ test('shows the latest changes beside the tasks, and below them on a phone', asy
   await expectNoSidewaysScroll(page)
 })
 
+test('tries the latest changes again after the server failed', async ({ page, api }) => {
+  mockProject(api)
+  api.failQuery('get_history', 500, 'internal.unexpected')
+  await page.goto(`/projects/${id}`)
+  const latest = page.getByRole('region', { name: 'Latest changes' })
+  await expect(latest.getByRole('alert')).toContainText('internal.unexpected')
+
+  api.onQuery('get_history', [change(1)])
+  await latest.getByRole('button', { name: 'Try again' }).click()
+
+  await expect(latest.getByRole('listitem')).toHaveCount(1)
+  await expect(latest.getByRole('alert')).toHaveCount(0)
+})
+
 test('leaves the latest changes out for a user who may not read history', async ({ page, api }) => {
   mockProject(api)
   api.signInAs({ permissions: ['projects.read'] })
