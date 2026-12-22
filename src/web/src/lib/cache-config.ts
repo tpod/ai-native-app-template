@@ -3,7 +3,7 @@
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
-/** Data is fresh this long while the page follows the change stream. A limit in case a hint was missed. */
+/** Data is fresh this long while the page follows the change stream, and is read again after it while on screen. A limit in case a hint was missed. */
 export const FRESH_MS = 10 * MINUTE
 /** A lost connection counts as lost after this long. Reconnecting is quicker as a rule, and replays what was missed. */
 export const DISCONNECTED_MS = 10 * SECOND

@@ -122,7 +122,7 @@ The browser keeps what the user opened last fresh in the background **(user)**:
 
 ### How long data stays
 
-- **Fresh** for 10 minutes while the stream is connected, unless a hint makes it stale. **(changed)** The earlier text said forever. The limit costs an unnoticed background refetch, and it ends the effect of a hint that never came: a commit slower than `LateCommitWindow`, or a dependency someone forgot to name.
+- **Fresh** for 10 minutes while the stream is connected, unless a hint makes it stale. **(changed)** The earlier text said forever. The limit costs an unnoticed background refetch, and it ends the effect of a hint that never came: a commit slower than `LateCommitWindow`, or a dependency someone forgot to name. Data that stays on screen is read again after that time, because being stale alone does not refetch it.
 - **Stale at once** when the stream has been disconnected for 10 seconds.
 - **Dropped** 4 hours after it was last on screen or fetched, also when it was recently viewed. **(changed)** The earlier text said 30 minutes, which a lunch break exceeds.
 

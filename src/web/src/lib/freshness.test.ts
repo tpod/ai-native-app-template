@@ -1,6 +1,7 @@
-import { QueryObserver, type QueryClient } from '@tanstack/react-query'
+import { environmentManager, QueryObserver, type QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CacheMeta } from '@/api/queries'
+import { FRESH_MS } from './cache-config'
 import { createFreshness, type Freshness } from './freshness'
 import { createQueryClient } from './query-client'
 
@@ -35,6 +36,31 @@ afterEach(() => {
   for (const stop of stops.splice(0)) stop()
   client.clear()
   vi.useRealTimers()
+})
+
+describe('on screen', () => {
+  // Without a window, TanStack Query takes this for a server and sets no timers.
+  const isServer = environmentManager.isServer()
+  beforeEach(() => environmentManager.setIsServer(() => false))
+  afterEach(() => environmentManager.setIsServer(() => isServer))
+
+  it('reads data again once it is no longer fresh, in case a hint was missed', async () => {
+    const read = await show(item('bob'))
+    await vi.advanceTimersByTimeAsync(FRESH_MS - 1000)
+    expect(read).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([[['preview', 'grant_role', 'bob']], [['session']], [['app', 'list_rules', {}]]])('leaves %j as it is', async (key) => {
+    const read = await show(key)
+
+    await vi.advanceTimersByTimeAsync(2 * FRESH_MS)
+
+    expect(read).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('hinted', () => {

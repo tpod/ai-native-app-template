@@ -32,6 +32,12 @@ export type Freshness = {
 /** Keys without an aggregate: nothing in the change stream says when their data changes. */
 const neverFresh = new Set<unknown>(['session', 'preview', 'app'])
 
+/**
+ * How often data on screen is read again although no change was reported. Being stale does not refetch what stays on
+ * screen, so a missed hint would otherwise leave it old for as long as the page is open.
+ */
+export const refetchInterval = ({ queryKey }: Pick<Query, 'queryKey'>) => (neverFresh.has(queryKey[0]) ? false : FRESH_MS)
+
 export function isAffected({ queryKey: [type, kind, id], meta }: Pick<Query, 'queryKey' | 'meta'>, hint: Hint): boolean {
   if (type === hint.type) return kind === 'list' || id === hint.id
   return meta?.alsoShows?.includes(hint.type) ?? false

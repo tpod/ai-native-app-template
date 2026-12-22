@@ -1,6 +1,7 @@
 import { QueryCache, QueryClient, type Query } from '@tanstack/react-query'
 import { isRefused, problemOf } from '@/api/problem-error'
 import { DROP_MS } from '@/lib/cache-config'
+import { refetchInterval } from '@/lib/freshness'
 
 /** `staleTime` says how long the data of a query counts as fresh, unless the query's definition says it itself. */
 export function createQueryClient(staleTime: (query: Query) => number = () => 0): QueryClient {
@@ -18,6 +19,7 @@ export function createQueryClient(staleTime: (query: Query) => number = () => 0)
         networkMode: 'always',
         gcTime: DROP_MS,
         staleTime: (query) => staleTime(query as unknown as Query),
+        refetchInterval,
       },
       mutations: { networkMode: 'always' },
     },
