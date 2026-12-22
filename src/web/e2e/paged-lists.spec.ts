@@ -197,6 +197,7 @@ test('keeps the search box while a search that the server refused is cleared', a
   await search(page).pressSequentially('a')
   await expect(page.getByRole('alert')).toBeVisible()
 
+  answerFrom(api, people)
   await page.keyboard.press('Backspace')
 
   await expect(search(page)).toBeFocused()
