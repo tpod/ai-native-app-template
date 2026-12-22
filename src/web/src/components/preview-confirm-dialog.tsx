@@ -55,7 +55,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
 
   const heading = useRef<HTMLHeadingElement>(null)
 
-  const handleOpenChange =(next: boolean) => {
+  const handleOpenChange = (next: boolean) => {
     // Closing mid-execute would let the late success close a later dialog.
     if (!next && review.pending) return
     control.onOpenChange(next)
