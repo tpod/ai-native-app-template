@@ -114,6 +114,8 @@ export default function WebhooksPage() {
             columns={columns}
             rows={rows}
             searchIn={searchIn}
+            // A URL's path or query can hold the receiver's credentials.
+            privateSearch
             empty={
               <EmptyState
                 icon={WebhookIcon}

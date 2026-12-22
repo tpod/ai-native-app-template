@@ -25,6 +25,8 @@ export type ListConfig<T> = {
   filters: ListFilter<T>[]
   /** Ids of the columns that may be sorted on. */
   sortable: string[]
+  /** Keeps the search out of the address, for texts that may hold a secret. A link or a reload then loses it. */
+  privateSearch?: boolean
 }
 
 const SEARCH = 'search'

@@ -20,6 +20,8 @@ type Props<T extends { id: string }> = {
   rows: T[]
   searchIn: (row: T) => readonly string[]
   filters?: ListFilter<T>[]
+  /** Keeps the search out of the address, where a shared link or a log would show it. For texts that may hold a secret. */
+  privateSearch?: boolean
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
   stale?: boolean
@@ -39,6 +41,7 @@ export function ListView<T extends { id: string }>({
   rows,
   searchIn,
   filters = noFilters,
+  privateSearch = false,
   empty,
   stale,
 }: Props<T>) {
@@ -47,8 +50,9 @@ export function ListView<T extends { id: string }>({
       searchIn,
       filters,
       sortable: columns.filter((c) => c.enableSorting !== false).map(columnId),
+      privateSearch,
     }),
-    [searchIn, filters, columns],
+    [searchIn, filters, columns, privateSearch],
   )
   // The first column names the row, and a column without a header text could not be named in the menu.
   const hideable = useMemo(
