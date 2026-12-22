@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { toLoadedPage, type LoadedPage, type PageAnswer, type PagedQueryName, type PagedRow, type PageInput } from '@/lib/paged-list'
+import type { PagedQueryName, PagedRow, PageInput } from '@/lib/paged-list'
 import type { QueryInput, QueryName, QueryResult } from './actions'
+import { toLoadedPage, type LoadedPage, type PageAnswer } from './loaded-page'
 import { readQuery } from './problem-error'
 
 /**
