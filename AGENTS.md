@@ -273,6 +273,7 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 
 - Add components with `npx shadcn@latest add <component>`, run from `src/web`. Never edit `src/web/src/components/ui/*`; compose on top.
 - Tailwind tokens only. No custom CSS.
+- Motion takes 100 to 200 ms, ease-out, and changes only opacity and transform. `<QueryView>` fades content in after a skeleton, and both list components highlight a row that changed while the page is open, so a page adds neither. One rule in `src/web/src/index.css` switches movement off for reduced motion.
 - Wrap each page's route in `<RequirePermission>` (`src/web/src/components/require-permission.tsx`), and show a mutation's button only when `useCan()` (`src/web/src/lib/session-context.ts`) allows it. This only hides what would fail; the Api decides.
 - A top-level page gets a line in `navItems` (`src/web/src/lib/nav.ts`), with the same permission as its route. The sidebar and the breadcrumbs read it.
 - Every page starts with `<PageHeader>` (`src/web/src/components/page-header.tsx`), its only `<h1>`. The "not found", "no access" and "no answer" states of a record page have none: `<EmptyState level={1}>` holds the `<h1>` there. A status is a `<StatusBadge>` (`src/web/src/components/status-badge.tsx`), which never relies on colour alone.
