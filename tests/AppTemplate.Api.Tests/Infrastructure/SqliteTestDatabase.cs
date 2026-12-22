@@ -7,6 +7,9 @@ namespace AppTemplate.Api.Tests.Infrastructure;
 /// <summary>One shared in-memory SQLite database; contexts come and go, the connection keeps the data alive.</summary>
 internal sealed class SqliteTestDatabase : IDisposable
 {
+    /// <summary>The migrations run once per test run, into this database; every test copies it.</summary>
+    private static readonly Lazy<SqliteTestDatabase> Template = new(CreateTemplate);
+
     public SqliteTestDatabase() => Connection.Open();
 
     public SqliteConnection Connection { get; } = new("DataSource=:memory:");
@@ -22,11 +25,10 @@ internal sealed class SqliteTestDatabase : IDisposable
 
     public void Migrate(IEnumerable<IModelContributor> contributors)
     {
-        // Base model only: contributor entities are not in the migration snapshot and would trip the
-        // pending-model-changes check. Their tables come from SchemaSql instead.
-        using (var context = NewContext())
+        // The template is one connection, which only one thread may use at a time.
+        lock (Template)
         {
-            context.Database.Migrate();
+            Template.Value.Connection.BackupDatabase(Connection);
         }
 
         foreach (var contributor in contributors)
@@ -39,4 +41,14 @@ internal sealed class SqliteTestDatabase : IDisposable
     }
 
     public void Dispose() => Connection.Dispose();
+
+    private static SqliteTestDatabase CreateTemplate()
+    {
+        var template = new SqliteTestDatabase();
+        // Base model only: contributor entities are not in the migration snapshot and would trip the
+        // pending-model-changes check. Their tables come from SchemaSql instead.
+        using var context = template.NewContext();
+        context.Database.Migrate();
+        return template;
+    }
 }

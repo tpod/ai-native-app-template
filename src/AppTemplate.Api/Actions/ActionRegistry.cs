@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
@@ -37,6 +38,9 @@ public sealed partial class ActionRegistry
 
     private static readonly MethodInfo CheckerOfMethod =
         typeof(ActionRegistry).GetMethod(nameof(CheckerOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    // Compiled once per process, not per registry: the delegates hold no state, and the test suites build a host per test.
+    private static readonly ConcurrentDictionary<(MethodInfo Method, Type Delegate), Delegate> Invokers = new();
 
     private readonly Dictionary<string, ActionDescriptor> _byName;
 
@@ -388,6 +392,9 @@ public sealed partial class ActionRegistry
     /// awaited and boxed to <see cref="IOneOf"/>.
     /// </summary>
     private static TDelegate Compile<TDelegate>(MethodInfo method) where TDelegate : Delegate
+        => (TDelegate)Invokers.GetOrAdd((method, typeof(TDelegate)), static key => CompileInvoker<TDelegate>(key.Method));
+
+    private static TDelegate CompileInvoker<TDelegate>(MethodInfo method) where TDelegate : Delegate
     {
         var handler = Expression.Parameter(typeof(object), "handler");
         var methodParameters = method.GetParameters();
