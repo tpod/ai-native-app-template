@@ -6,6 +6,7 @@ import { Pager } from '@/components/pager'
 import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
+import { useKeepFocus } from '@/hooks/use-keep-focus'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
@@ -55,6 +56,7 @@ export function PagedListView<N extends PagedQueryName>({
   )
   const list = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const keepFocus = useKeepFocus(list)
 
   const loaded = answer.data && 'data' in answer.data ? answer.data.data : undefined
   const marked = useRowMarks(
@@ -85,7 +87,7 @@ export function PagedListView<N extends PagedQueryName>({
   }
 
   return (
-    <div ref={list} className="flex flex-col gap-3">
+    <div ref={list} tabIndex={-1} className="flex flex-col gap-3" {...keepFocus}>
       {showToolbar && (
         <ListToolbar
           searchLabel={searchLabel}
