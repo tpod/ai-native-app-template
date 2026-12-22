@@ -136,6 +136,20 @@ test('adds a task straight to the review, and is empty after', async ({ page, ap
   await expect(field).toBeFocused()
 })
 
+test('keeps the review of a new task open when Enter is pressed twice', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('add_task')
+  await page.goto(`/projects/${id}`)
+
+  await page.getByRole('textbox', { name: 'New task' }).fill('Ship it')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByText('Preview of add_task')).toBeVisible()
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Add task' })).toBeFocused()
+  expect(api.calls.map(({ phase }) => phase)).toEqual(['preview'])
+})
+
 test('highlights a task that someone else completed', async ({ page, api }) => {
   mockProject(api)
   await page.goto(`/projects/${id}`)
