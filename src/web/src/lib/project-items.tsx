@@ -4,11 +4,17 @@ import { FormDialog } from '@/components/form-dialog'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { TextField } from '@/components/text-field'
 
+type Named = { id: string; name: string; status: 'active' | 'archived' }
+
+const archived = ({ status }: Named) => status === 'archived' && 'This project is archived.'
+
 /** The menu entry that renames a project, starting with its current name. */
-export function renameItem(project: { id: string; name: string }): MenuItem {
+export function renameItem(project: Named): MenuItem {
   return {
     label: 'Rename',
     icon: PencilIcon,
+    action: 'rename_project',
+    blocked: archived(project),
     dialog: (control) => (
       <FormDialog
         control={control}
@@ -27,11 +33,13 @@ export function renameItem(project: { id: string; name: string }): MenuItem {
 }
 
 /** The menu entry that archives a project, on the list and on the project's own page. */
-export function archiveItem(project: { id: string; name: string }): MenuItem {
+export function archiveItem(project: Named): MenuItem {
   return {
     label: 'Archive',
     icon: ArchiveIcon,
     destructive: true,
+    action: 'archive_project',
+    blocked: archived(project),
     dialog: (control) => (
       <PreviewConfirmDialog
         control={control}

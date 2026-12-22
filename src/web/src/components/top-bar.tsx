@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router'
+import { Hint } from '@/components/hint'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,9 +8,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
+import { Kbd } from '@/components/ui/kbd'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { currentNav } from '@/lib/nav'
 import { useCan } from '@/lib/session-context'
+
+/** The shortcut that shadcn's sidebar listens to. */
+const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ B' : 'Ctrl B'
 
 /**
  * Above every page: the sidebar toggle and where the user is.
@@ -27,7 +32,15 @@ export function TopBar({ pageTitle }: { pageTitle?: string }) {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-      <SidebarTrigger className="-ml-1" />
+      <Hint
+        text={
+          <>
+            Toggle sidebar <Kbd>{shortcut}</Kbd>
+          </>
+        }
+      >
+        <SidebarTrigger className="-ml-1" />
+      </Hint>
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="flex-nowrap">
           {list && (

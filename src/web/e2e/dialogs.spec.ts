@@ -294,7 +294,7 @@ test.describe('a two-step dialog', () => {
     api.onQuery('list_webhook_subscriptions', [])
     api.onQuery('list_webhook_events', ['project.created'])
     await page.goto('/admin/webhooks')
-    await page.getByRole('button', { name: 'New webhook' }).click()
+    await page.getByRole('button', { name: 'New webhook' }).first().click()
     await expect(dialog(page)).toContainText('Step 1 of 2')
     await urlField(page).fill(url)
   }
@@ -392,7 +392,7 @@ test.describe('a two-step dialog', () => {
     await fillIn(page, api)
 
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'New webhook' }).click()
+    await page.getByRole('button', { name: 'New webhook' }).first().click()
 
     await expect(urlField(page)).toHaveValue('')
   })

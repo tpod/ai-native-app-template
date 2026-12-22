@@ -4,13 +4,13 @@ import type { QueryResult } from '@/api/actions'
 import { projectDetail, projectList } from '@/api/project-queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
+import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
 import { PageHeader } from '@/components/page-header'
 import { PagedListView } from '@/components/paged-list-view'
 import { StatusBadge } from '@/components/status-badge'
 import { TextField } from '@/components/text-field'
-import { Button } from '@/components/ui/button'
 import type { ListPrefetch } from '@/hooks/use-list-prefetch'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
@@ -54,11 +54,12 @@ function ProjectActions({ project }: { project: Summary }) {
     <div className="flex md:justify-end">
       <ActionMenu
         label={`Actions for ${project.name}`}
+        subject={{ type: 'Project', id: project.id }}
         items={[
           { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
           historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
-          project.status === 'active' && can('projects.write') && renameItem(project),
-          project.status === 'active' && can('projects.write') && archiveItem(project),
+          can('projects.write') && renameItem(project),
+          can('projects.write') && archiveItem(project),
         ]}
       />
     </div>
@@ -78,6 +79,28 @@ const filters: PagedFilter<'list_projects'>[] = [
 
 const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', taskCount: 'task_count', openTaskCount: 'open_task_count' }
 
+/** In the header, and in the list while it is empty. */
+const newProject = (
+  <DialogButton
+    dialog={(control) => (
+      <FormDialog
+        control={control}
+        action="create_project"
+        title="Create project"
+        done="Project created"
+        initial={{ name: '' }}
+        toInput={({ name }) => (name.trim() ? { name } : null)}
+      >
+        {({ values, set, errors }) => (
+          <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
+        )}
+      </FormDialog>
+    )}
+  >
+    New project
+  </DialogButton>
+)
+
 /** Someone who filters is looking for a project to open. */
 const prefetch: ListPrefetch = { detail: projectDetail, rows: 'filtered' }
 
@@ -87,25 +110,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Projects"
-        actions={
-          canWrite && (
-            <FormDialog
-              action="create_project"
-              title="Create project"
-              done="Project created"
-              initial={{ name: '' }}
-              toInput={({ name }) => (name.trim() ? { name } : null)}
-              trigger={<Button>New project</Button>}
-            >
-              {({ values, set, errors }) => (
-                <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
-              )}
-            </FormDialog>
-          )
-        }
-      />
+      <PageHeader title="Projects" actions={canWrite && newProject} />
       <PagedListView
         id="projects"
         noun="projects"
@@ -119,7 +124,7 @@ export default function ProjectsPage() {
           <EmptyState
             icon={FolderIcon}
             title="No projects yet"
-            description={canWrite ? 'Create the first one with "New project".' : undefined}
+            action={canWrite && newProject}
           />
         }
       />

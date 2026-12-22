@@ -57,7 +57,7 @@ test('ignores a second press while it runs, and shows that it works', async ({ p
   await button(page, 'Grant viewer').press('Enter')
 
   await expect(page.getByText('Viewer granted')).toBeVisible()
-  await expect(button(page, 'Grant viewer')).toHaveAttribute('aria-busy', 'false')
+  await expect(button(page, 'Grant viewer')).not.toHaveAttribute('aria-busy')
   expect(phases(api)).toEqual(['preview grant_role', 'execute grant_role'])
 })
 
@@ -150,20 +150,20 @@ test('is not lost on another page, and can still ask there', async ({ page, api 
 })
 
 test('empties a text field, but not what was typed meanwhile', async ({ page, api }) => {
-  api.onAction('create_project')
-  const field = page.getByRole('textbox', { name: 'New project' })
+  api.onAction('register_user')
+  const field = page.getByRole('textbox', { name: 'New user' })
   await field.fill('One')
   await button(page, 'Add').click()
-  await expect(page.getByText('Project added')).toBeVisible()
+  await expect(page.getByText('User added')).toBeVisible()
   await expect(field).toHaveValue('')
   await expect(field).toBeFocused()
 
-  api.onAction('create_project', { executeDelayMs: 1000 })
+  api.onAction('register_user', { executeDelayMs: 1000 })
   await field.fill('Two')
   await field.press('Enter')
   await field.fill('Three')
 
-  await expect(page.getByText('Project added')).toHaveCount(2)
+  await expect(page.getByText('User added')).toHaveCount(2)
   await expect(field).toHaveValue('Three')
 })
 
@@ -173,24 +173,24 @@ test.describe('in a form', () => {
   async function submit(page: Page) {
     await button(page, 'Open form').click()
     await field(page).fill('Alpha')
-    await dialog(page).getByRole('button', { name: 'Create project' }).click()
+    await dialog(page).getByRole('button', { name: 'Register user' }).click()
   }
 
   test('has one step', async ({ page, api }) => {
-    api.onAction('create_project', { executeDelayMs: 1000 })
+    api.onAction('register_user', { executeDelayMs: 1000 })
 
     await submit(page)
 
-    await expect(dialog(page).getByRole('button', { name: 'Create project' })).toHaveAttribute('aria-busy', 'true')
+    await expect(dialog(page).getByRole('button', { name: 'Register user' })).toHaveAttribute('aria-busy', 'true')
     await expect(field(page)).toBeVisible()
     await page.keyboard.press('Escape') // closing would hide what comes of it
-    await expect(page.getByText('Project created')).toBeVisible()
+    await expect(page.getByText('User registered')).toBeVisible()
     await expect(dialog(page)).toBeHidden()
-    expect(phases(api)).toEqual(['preview create_project', 'execute create_project'])
+    expect(phases(api)).toEqual(['preview register_user', 'execute register_user'])
   })
 
   test('puts a validation error at its field', async ({ page, api }) => {
-    api.onAction('create_project', {
+    api.onAction('register_user', {
       preview: problem(422, 'validation.failed', { fields: [{ field: 'name', code: 'x', message: 'Too short.', suggestion: '' }] }),
     })
 
@@ -201,12 +201,12 @@ test.describe('in a form', () => {
   })
 
   test('goes to the review when there is a warning', async ({ page, api }) => {
-    api.onAction('create_project', { preview: { warnings: [warning] } })
+    api.onAction('register_user', { preview: { warnings: [warning] } })
 
     await submit(page)
 
     await expect(dialog(page).getByText('This is unusual.')).toBeVisible()
-    await expect(dialog(page).getByRole('heading', { name: 'Create project' })).toBeFocused()
+    await expect(dialog(page).getByRole('heading', { name: 'Register user' })).toBeFocused()
     await dialog(page).getByRole('button', { name: 'Back' }).click()
     await expect(field(page)).toHaveValue('Alpha')
     await expect(field(page)).toBeFocused()

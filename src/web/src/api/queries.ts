@@ -11,6 +11,8 @@ import { readQuery } from './problem-error'
 export type CacheMeta = {
   /** Aggregate types besides the key's own whose changes make this query stale. Without them it shows old data. */
   alsoShows?: readonly string[]
+  /** It shows records of any type, so every change makes it stale. */
+  showsAll?: boolean
   /** Opening it counts as viewed, so it is kept up to date for a while after it is left. */
   viewed?: boolean
 }
@@ -46,6 +48,7 @@ export type PagedListDefinition<N extends PagedQueryName> = ReturnType<typeof de
 /** A list that the server searches, filters, sorts and pages. */
 export function definePagedList<N extends PagedQueryName>(type: string, name: N, options: Options = {}) {
   return {
+    type,
     name,
     page: (input: PageInput) =>
       queryOptions({
@@ -87,6 +90,14 @@ export const webhookList = defineList('WebhookSubscription', 'list_webhook_subsc
 export const ruleList = queryOptions({ queryKey: keys.app('list_rules'), queryFn: () => readQuery('list_rules', {}) })
 export const webhookEvents = queryOptions({ queryKey: keys.app('list_webhook_events'), queryFn: () => readQuery('list_webhook_events', {}) })
 
+/** The business rules that stand in the way of each action on a record now. Time alone can change that, so it is never fresh. */
+export const rulesNow = (type: string, id: string) =>
+  queryOptions({
+    queryKey: keys.item(type, id, 'check_rules'),
+    queryFn: () => readQuery('check_rules', { aggregateType: type, aggregateId: id }),
+    staleTime: 0,
+  })
+
 /** The newest deliveries shown; there is no paging. */
 const DELIVERIES = 50
 
@@ -113,4 +124,24 @@ export const historyOf = (type: string, id: string) =>
     initialPageParam: undefined as HistoryItem['id'] | undefined,
     getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].id : undefined),
     meta: { alsoShows: ['User'] },
+  })
+
+export type ActivityInput = Omit<QueryInput<'list_activity'>, 'beforeId' | 'limit'>
+
+/** The newest changes of every record the user may read, in pages. */
+export const activityList = (input: ActivityInput) =>
+  infiniteQueryOptions({
+    queryKey: keys.list('activity', 'list_activity', input),
+    queryFn: ({ pageParam }) => readQuery('list_activity', { ...input, beforeId: pageParam, limit: HISTORY_PAGE }),
+    initialPageParam: undefined as HistoryItem['id'] | undefined,
+    getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].change.id : undefined),
+    meta: { showsAll: true },
+  })
+
+/** Who changed the records of one type lately. Read when a row on screen has just changed. */
+export const latestChangesOf = (type: string) =>
+  queryOptions({
+    queryKey: keys.list('activity', 'list_activity', { latest: type }),
+    queryFn: () => readQuery('list_activity', { aggregateType: [type], limit: HISTORY_PAGE }),
+    meta: { showsAll: true },
   })

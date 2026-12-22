@@ -21,6 +21,8 @@ import type { DialogControl } from '@/hooks/use-action-preview'
 
 const userId = '0199a000-0000-7000-8000-00000000000b'
 
+const asUser = (name: string) => ({ name, issuer: 'https://id.example.com', subject: name })
+
 const grant = (role: 'viewer' | 'member', done: string) => (control: DialogControl) => (
   <PreviewConfirmDialog control={control} action="grant_role" input={{ userId, role }} title={`Grant ${role}`} done={done} confirm="when-needed" />
 )
@@ -47,21 +49,21 @@ function Buttons() {
       </DialogButton>
       <ActionMenu label="Actions for bob" items={[{ label: 'Grant member', dialog: grant('member', 'Member granted') }]} />
       <InputActionForm
-        action="create_project"
-        label="New project"
+        action="register_user"
+        label="New user"
         submitLabel="Add"
-        title="Add project"
-        done="Project added"
+        title="Add user"
+        done="User added"
         field="name"
-        toInput={(name) => ({ name })}
+        toInput={asUser}
         confirm="when-needed"
       />
       <FormDialog
-        action="create_project"
-        title="Create project"
-        done="Project created"
+        action="register_user"
+        title="Register user"
+        done="User registered"
         initial={{ name: '' }}
-        toInput={({ name }) => (name.trim() ? { name } : null)}
+        toInput={({ name }) => (name.trim() ? asUser(name) : null)}
         trigger={<Button>Open form</Button>}
         confirm="when-needed"
       >

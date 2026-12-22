@@ -25,7 +25,7 @@ export function DialogButton({ dialog, returnFocus, children, ...button }: Props
       aria-haspopup="dialog"
       {...button}
       // Not disabled: it would lose focus.
-      aria-busy={working}
+      aria-busy={working || undefined}
       onClick={() => !working && openDialog(dialog, returnFocus ?? returnTarget(ref.current), setWorking)}
     >
       <WorkingLabel working={working}>{children}</WorkingLabel>
