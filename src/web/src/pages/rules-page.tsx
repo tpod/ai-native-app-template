@@ -76,7 +76,7 @@ const columns: DataTableColumn<Rule>[] = [
   },
 ]
 
-const searchIn = (rule: Rule) => [rule.id, rule.statement, rule.owner, ...rule.sources.map((s) => s.reference)]
+const searchIn = (rule: Rule) => [rule.id, rule.statement, rule.owner, ...rule.sources.flatMap((s) => [s.reference, s.establishes])]
 
 const filters: ListFilter<Rule>[] = [
   {
