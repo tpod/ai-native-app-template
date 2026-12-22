@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, pageOf, test, withoutStream } from './fixtures'
+import { expect, expectAccessible, pageOf, test, withoutStream } from './fixtures'
 
 const user = (name: string) => ({ id: '0199a000-0000-7000-8000-00000000000b', name, roles: ['member' as const] })
 const cell = (page: Page, name: string) => page.getByRole('cell', { name, exact: true })
@@ -21,16 +21,18 @@ const stored = (page: Page) =>
     return rows.map((row) => Object.values(row).map(text).join(' '))
   })
 
-/** Opens a page and waits until it is stored: one entry with its data, and one with what is known about it. */
+/**
+ * Opens a page and waits until it is stored: one entry with its data, and one with what is known about it. Without the
+ * stream, because the page reads everything again once it follows that, and a test would have to count the requests.
+ */
 async function visit(page: Page, url = '/admin/users') {
+  await withoutStream(page)
   await page.goto(url)
   await expect(cell(page, 'bob')).toBeVisible()
   await expect.poll(async () => (await stored(page)).length).toBe(2)
 }
 
-test.beforeEach(async ({ page, api }) => {
-  // The page reads everything again once it follows the stream, which these tests would have to count.
-  await withoutStream(page)
+test.beforeEach(({ api }) => {
   api.cacheKey('one')
   api.onQuery('list_users', pageOf([user('bob')]))
 })
@@ -118,6 +120,148 @@ test('stores nothing without a key', async ({ page, api }) => {
   await page.waitForTimeout(1500)
 
   expect(await stored(page)).toEqual([])
+})
+
+test.describe('while a page shows what is stored', () => {
+  const updating = (page: Page) => page.getByText('Updating…')
+
+  test('says "Updating…" until the answer is there', async ({ page, api }) => {
+    await visit(page)
+    api.onQuery('list_users', pageOf([user('robert')]), { delayMs: 3000 })
+
+    await page.reload()
+
+    await expect(cell(page, 'bob')).toBeVisible()
+    await expect(updating(page)).toBeVisible()
+    await expect(cell(page, 'robert')).toBeVisible()
+    await expect(updating(page)).toBeHidden()
+  })
+
+  test('says nothing during a normal refetch', async ({ page, api }) => {
+    await page.goto('/admin/users')
+    await api.connected()
+    await expect(cell(page, 'bob')).toBeVisible()
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        if (document.body.textContent?.includes('Updating')) document.documentElement.dataset.updatingSeen = 'yes'
+      }).observe(document.body, { childList: true, subtree: true, characterData: true })
+    })
+    api.onQuery('list_users', pageOf([user('robert')]), { delayMs: 500 })
+
+    await api.change('User', user('bob').id)
+
+    await expect(cell(page, 'robert')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-updating-seen')
+  })
+
+  test('keeps the data when there is no answer, with the error and its age', async ({ page, api }) => {
+    await visit(page)
+    api.failQuery('list_users', 0)
+
+    await page.reload()
+
+    await expect(page.getByText('Could not reach the server')).toBeVisible()
+    await expect(cell(page, 'bob')).toBeVisible()
+    await expect(page.getByText(/^From \d+ seconds? ago$/)).toBeVisible()
+    await expect(updating(page)).toBeHidden()
+
+    api.onQuery('list_users', pageOf([user('robert')]))
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(cell(page, 'robert')).toBeVisible()
+    await expect(page.getByText('Could not reach the server')).toBeHidden()
+    await expect(page.getByText(/^From/)).toBeHidden()
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`is accessible in the ${colorScheme} theme`, async ({ page, api }) => {
+      // The check waits for every animation to end, and a spinner turns for as long as it shows.
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await visit(page)
+      api.onQuery('list_users', pageOf([user('bob')]), { delayMs: 10_000 })
+
+      await page.reload()
+      await expect(updating(page)).toBeVisible()
+
+      await expectAccessible(page)
+      await expect(updating(page)).toBeVisible()
+    })
+  }
+
+  test('does not highlight rows that changed since the last visit', async ({ page, api }) => {
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('tr[data-marked]')) document.documentElement.dataset.markSeen = 'yes'
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-marked'] })
+    })
+    const webhook = (host: string) => ({
+      id: '0199a000-0000-7000-8000-0000000000ab',
+      url: `https://${host}.example.com/`,
+      events: ['*'],
+      createdAt: '2026-01-02T03:04:05Z',
+    })
+    api.onQuery('list_webhook_subscriptions', [webhook('old')])
+    await visit(page)
+    await page.goto('/admin/webhooks')
+    await expect(page.getByText('old.example.com')).toBeVisible()
+    await expect.poll(async () => (await stored(page)).length).toBe(4)
+
+    api.onQuery('list_users', pageOf([user('robert')]), { delayMs: 1500 })
+    api.onQuery('list_webhook_subscriptions', [webhook('new')], { delayMs: 1500 })
+    await page.reload()
+    await expect(page.getByText('old.example.com')).toBeVisible()
+    await expect(page.getByText('new.example.com')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-mark-seen')
+
+    await page.goto('/admin/users')
+    await expect(cell(page, 'bob')).toBeVisible()
+    await expect(cell(page, 'robert')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-mark-seen')
+  })
+
+  test('does not leave a page of the list on old numbers', async ({ page, api }) => {
+    const third = (name: string, total: number) => ({ items: total > 50 ? [user(name)] : [], total, counts: null })
+    api.onQuery('list_users', third('bob', 51))
+    await visit(page, '/admin/users?page=3')
+    // The same page is asked for again after the list got shorter, and that answer is stored.
+    api.onQuery('list_users', ({ page: asked }) => (asked === 3 ? third('bob', 50) : { ...third('bob', 50), items: [user('second')] }))
+    await page.reload()
+    await expect(page).toHaveURL('/admin/users?page=2')
+    await expect.poll(async () => (await stored(page)).length).toBe(4)
+
+    api.onQuery('list_users', third('robert', 51), { delayMs: 1500 })
+    await page.goto('/admin/users?page=3')
+    await expect(cell(page, 'robert')).toBeVisible()
+
+    await expect(page).toHaveURL('/admin/users?page=3')
+  })
+})
+
+test('loads what was viewed last, so it opens at once', async ({ page, api }) => {
+  // The menu loads the whole list by itself, but not a search. A short list has no search.
+  const list = (name: string) => ({ ...pageOf([user(name)]), total: 20 })
+  const searches = () => api.inputs('list_users').filter(({ search }) => search === 'bob').length
+  api.onQuery('list_rules', [])
+  api.onQuery('list_users', list('bob'))
+  await page.goto('/admin/users?search=bob')
+  await expect(cell(page, 'bob')).toBeVisible()
+  await expect.poll(async () => (await stored(page)).length).toBe(2)
+  await api.connected()
+  await expect.poll(searches).toBe(2) // the first load, and the refetch on connecting
+
+  api.onQuery('list_users', list('robert'))
+  await page.goto('/rules')
+  await expect.poll(searches).toBe(3)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users' }).click()
+  await expect(cell(page, 'robert')).toBeVisible()
+  api.onQuery('list_users', list('asked again'))
+  await page.getByRole('searchbox', { name: 'Search users' }).fill('bob')
+
+  await expect(page).toHaveURL(/search=bob/)
+  await expect(cell(page, 'robert')).toBeVisible()
+  await expect(page.getByText('Updating…')).toBeHidden()
+  // Long enough for a request to have gone out.
+  await page.waitForTimeout(500)
+  expect(searches()).toBe(3)
 })
 
 test('works when the database cannot be opened', async ({ page }) => {

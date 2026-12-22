@@ -96,7 +96,10 @@ export default function ActivityPage() {
         onHidden={() => {}}
         searchRef={search}
       />
-      <QueryView query={{ data: query.data, error: nextFailed ? null : query.error, refetch: query.refetch }} skeleton={<DetailSkeleton />}>
+      <QueryView
+        query={{ data: query.data, dataUpdatedAt: query.dataUpdatedAt, error: nextFailed ? null : query.error, refetch: query.refetch }}
+        skeleton={<DetailSkeleton />}
+      >
         {({ pages }) => {
           const entries = pages.flat()
           if (entries.length === 0)

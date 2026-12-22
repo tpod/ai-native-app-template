@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar } from '@/components/list-toolbar'
 import { NoMatch } from '@/components/no-match'
@@ -11,6 +11,7 @@ import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
 import { countOptions, filterRows, isFiltered, nextSort, SMALL_LIST, type ListConfig, type ListFilter } from '@/lib/list-state'
 import type { Rows } from '@/lib/prefetch-plan'
+import { StoredDataContext } from '@/lib/stored-data-context'
 
 type Props<T extends { id: string }> = {
   /** Names the list in this browser's settings, such as its hidden columns. */
@@ -73,8 +74,10 @@ export function ListView<T extends { id: string }>({
   const list = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const keepFocus = useKeepFocus(list)
-  // All rows, not those shown: a row that a filter brings back has not changed.
-  const marked = useRowMarks(useMemo(() => ({ question: '', rows }), [rows]))
+  // All rows, not those shown: a row that a filter brings back has not changed. Rows from an earlier visit are not
+  // compared with those of now: after a night, most of them would be highlighted.
+  const isStored = useContext(StoredDataContext)
+  const marked = useRowMarks(useMemo(() => ({ question: isStored ? 'an earlier visit' : '', rows }), [isStored, rows]))
   const markedBy = useMarkedBy(marked, changesOf)
 
   const shown = useMemo(() => filterRows(rows, state, config), [rows, state, config])
