@@ -68,70 +68,44 @@ Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 
 ## Todo
 
-Sizes are rough: **S** small, **M** medium, **L** large. Within a group, the first items matter most.
+Within a group, the first items matter most.
 
 ### In progress
 
 - [ ] **Encrypted browser cache**: show pages from the last visit at once, encrypted per user. Built; review findings are being fixed.
-- [ ] **TypeScript 7** upgrade ([#5](https://github.com/tpod/ai-native-app-template/pull/5)).
 
 ### Designed, not built
 
-- [ ] **Runtime settings** (L): business values that administrators change through actions, with history, start dates and a `/settings` page. Business rules read their numbers from them. The plan is written.
-- [ ] **Durable scheduler** (L): an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
-- [ ] **Recurring and background jobs** (M): built on the scheduler.
-- [ ] **The cause of every change in history** (L): what triggered a change, and the whole chain of changes that followed from it.
-- [ ] **Try the `add-access-groups` skill** on teams and projects, and fix the faults already found in it: the `AssignTo` example, who may share with which team, and errors that reveal a hidden record.
-
-### Needed for production
-
-- [ ] **Real sign-in for people and agents** (L):
-  - [ ] OpenID Connect with presets for Keycloak, WorkOS and Entra ID, and a skill to choose one
-  - [ ] OAuth for MCP clients
-  - [ ] the first administrator from configuration
-  - [ ] optional mapping of provider groups to roles
-  - [ ] secure cookies behind a proxy that terminates TLS
-- [ ] **Deployment path** (M): container image, example deploy workflow, a separate migration step, persisted and shared Data Protection keys.
-- [ ] **Licence file** (S).
-- [ ] **Error boundary in the web app** (S): one failing page must not blank the whole app.
-- [ ] **Personal data in history** (L): erase it on request, although history is append-only.
-- [ ] **History retention** (M): prune or archive old rows.
-- [ ] **Unique index for project names** (S): two creates at the same moment can both succeed today.
+- [ ] **Runtime settings**: business values that administrators change through actions, with history, start dates and a `/settings` page. Business rules read their numbers from them. The plan is written.
+- [ ] **Durable scheduler**: an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
+- [ ] **Recurring and background jobs**: built on the scheduler.
+- [ ] **The cause of every change in history**: what triggered a change, and the whole chain of changes that followed from it.
 
 ### Cheaper features
 
-- [ ] **Typed execute results** (M), and integers as `number` instead of `number | string` in the TypeScript client.
-- [ ] **Complete input kit** (M): number, date, date and time, select, multi-select, switch, multi-line text.
-- [ ] **Record picker** (M): choose a related record with search on the server.
-- [ ] **Validation while typing** (M), from the limits of the value objects.
-- [ ] **Forms generated from the input record** (L).
-- [ ] **More list filters** (M): date and number ranges, yes/no, belongs to a record.
-- [ ] **Admin console generated from the action registry** (L).
-
-### Common product needs
-
-- [ ] **File upload and download** (L).
-- [ ] **Email from domain events** (S).
-- [ ] **Change many records at once** (L): needs its own design for preview and confirmation.
-- [ ] **Security per property** (L): hide or lock single fields by permission.
-- [ ] **Tenancy as a skill** (L).
-- [ ] **Assistant inside the app** (L): uses the preview as its approval step.
+- [ ] **Typed execute results**, and integers as `number` instead of `number | string` in the TypeScript client.
+- [ ] **Complete input kit**: number, date, date and time, select, multi-select, switch, multi-line text.
+- [ ] **Record picker**: choose a related record with search on the server.
+- [ ] **Validation while typing**, from the limits of the value objects.
+- [ ] **Forms generated from the input record**.
+- [ ] **More list filters**: date and number ranges, yes/no, belongs to a record.
+- [ ] **Admin console generated from the action registry**.
 
 ### Small wins
 
-- [ ] **Access overview page** (S): which role may do what.
-- [ ] **"New version available" notice** (S) in the web app.
-- [ ] **API reference page in development** (S), with Scalar.
-- [ ] **MCP hints** (S): mark tools as idempotent and open-world where that is true.
-- [ ] **Demo data command** (S) that goes through actions.
+- [ ] **Access overview page**: which role may do what.
+- [ ] **"New version available" notice** in the web app.
+- [ ] **API reference page in development**, with Scalar.
+- [ ] **MCP hints**: mark tools as idempotent and open-world where that is true.
+- [ ] **Demo data command** that goes through actions.
 
 ### Help for projects made from the template
 
-- [ ] **Upgrade route** (M): changelog, version stamp and an `upgrade-template` skill.
-- [ ] **Roslyn analyzers for the golden rules** (M): errors while typing instead of in the tests.
-- [ ] **`dotnet new` template with options** (M).
-- [ ] **Test `remove-example` on a fresh clone** (S), from start to `VERIFY OK`.
-- [ ] **Finish `rename.sh`** (S): a new `UserSecretsId` and the npm package name.
+- [ ] **Upgrade route**: changelog, version stamp and an `upgrade-template` skill.
+- [ ] **Roslyn analyzers for the golden rules**: errors while typing instead of in the tests.
+- [ ] **`dotnet new` template with options**.
+- [ ] **Test `remove-example` on a fresh clone**, from start to `VERIFY OK`.
+- [ ] **Finish `rename.sh`**: a new `UserSecretsId` and the npm package name.
 
 ### Loose ends
 
@@ -141,16 +115,38 @@ Sizes are rough: **S** small, **M** medium, **L** large. Within a group, the fir
 - [ ] Document or support a web app hosted on another origin than the API (CORS).
 - [ ] Protect a business rule that counts rows no aggregate owns against concurrent writes.
 - [ ] Keep keyboard focus when the pager disappears.
-- [ ] Test switching users in two tabs of one browser.
 - [ ] Find out whether `Worker_HangingReceiver_DoesNotDelayOtherWebhook` is flaky.
 - [ ] Go through the older [v1 follow-ups](docs/superpowers/2026-11-20-template-v1-followups.md); some are already fixed.
 
 ### Ideas, not decided
 
-- **Approval:** a second person approves an action, an approval inbox for agents, confirmation enforced by the server.
 - **Agents:** MCP Apps, API keys and service accounts.
 - **Users:** custom roles at runtime, disabling and deleting users, linking a second sign-in.
 - **Lists:** saved views, export, a dashboard, resizing and reordering columns, full-text search and search indexes.
 - **Events:** pausing and updating webhooks, rotating their secrets, replaying past events, a ready-made message broker publisher.
 - **Undo** for actions that can be reversed.
-- **Sync engine**, only if searching across records in the browser is needed.
+
+### Needed for production
+
+- [ ] **Real sign-in for people and agents**:
+  - [ ] OpenID Connect with presets for Keycloak, WorkOS and Entra ID, and a skill to choose one
+  - [ ] OAuth for MCP clients
+  - [ ] the first administrator from configuration
+  - [ ] optional mapping of provider groups to roles
+  - [ ] secure cookies behind a proxy that terminates TLS
+- [ ] **Deployment path**: container image, example deploy workflow, a separate migration step, persisted and shared Data Protection keys.
+- [ ] **Error boundary in the web app**: one failing page must not blank the whole app.
+- [ ] **Personal data in history**: erase it on request, although history is append-only.
+- [ ] **History retention**: prune or archive old rows.
+- [ ] **Unique index for project names**: two creates at the same moment can both succeed today.
+
+### Common product needs
+
+- [ ] **File upload and download**.
+- [ ] **Email from domain events**.
+- [ ] **Change many records at once**: needs its own design for preview and confirmation.
+- [ ] **Security per property**: hide or lock single fields by permission.
+
+## Licence
+
+[MIT](LICENSE). Third-party skills and rules under `.claude/` keep their own licences.
