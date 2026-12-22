@@ -4,8 +4,8 @@ import type { Session } from '@/api/session'
 /** Previews are single-use: a refetch would replace the one the user is looking at. */
 const isData = (query: Query) => query.queryKey[0] !== 'preview'
 
-/** Queries whose running request will be followed by another. */
-const followedUp = new WeakSet<Query>()
+/** The request that will follow the running one of a query. Settles when that request is done too. */
+const followUps = new WeakMap<Query, Promise<void>>()
 
 /** Refetches everything on screen and marks the rest stale, as `refetchQueries` does. */
 export function refetchData(client: QueryClient) {
@@ -22,16 +22,23 @@ export function refetchData(client: QueryClient) {
  */
 export async function refetchQueries(client: QueryClient, queries: Query[], offScreen?: (query: Query) => void) {
   await Promise.all(
-    queries.map(async (query) => {
-      if (query.state.fetchStatus !== 'idle') {
-        if (followedUp.has(query)) return
-        followedUp.add(query)
-        await settled(client, query)
-        followedUp.delete(query)
+    queries.map((query) => {
+      const refetch = async () => {
+        const refetched = client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false })
+        if (!query.isActive()) offScreen?.(query)
+        await refetched
       }
-      const refetched = client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false })
-      if (!query.isActive()) offScreen?.(query)
-      await refetched
+      if (query.state.fetchStatus === 'idle') return refetch()
+
+      const waiting = followUps.get(query)
+      if (waiting) return waiting
+      const followUp = settled(client, query).then(() => {
+        // From here on the request may miss a later change, so that one needs its own.
+        followUps.delete(query)
+        return refetch()
+      })
+      followUps.set(query, followUp)
+      return followUp
     }),
   )
 }

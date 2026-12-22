@@ -68,6 +68,17 @@ describe('refetchData', () => {
     expect(answer).toHaveBeenCalledTimes(2)
   })
 
+  it('waits for the request that follows, also when an earlier change asked for it', async () => {
+    const answer = vi.fn().mockImplementationOnce(() => after(20, 'old')).mockImplementation(() => after(20, 'new'))
+    show(['projects'], answer)
+    void refetchData(client)
+
+    await refetchData(client)
+
+    expect(client.getQueryData(['projects'])).toBe('new')
+    expect(answer).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps going after a request that failed', async () => {
     const answer = vi.fn().mockImplementationOnce(() => after(20, '').then(() => Promise.reject(new Error('down')))).mockResolvedValue('new')
     show(['projects'], answer)
