@@ -164,11 +164,13 @@ Each record gets one menu, "Actions for <name>", in the last column of a list an
 ```tsx
 function ProjectActions({ project }: { project: Summary }) {
   const can = useCan()
+  const { search } = useLocation()
   return (
     <ActionMenu
       label={`Actions for ${project.name}`}
       items={[
-        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}` },
+        // With the list's search, so the breadcrumb on the record leads back to the same list.
+        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
         historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
         can('projects.write') && {
           label: 'Archive',
