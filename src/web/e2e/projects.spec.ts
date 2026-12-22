@@ -3,6 +3,7 @@ import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, 
 
 const id = '0199a000-0000-7000-8000-000000000001'
 const taskId = '0199a000-0000-7000-8000-000000000002'
+const alpha = { id, name: 'Alpha', status: 'active' as const, taskCount: 1, openTaskCount: 1 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: 'breadcrumb' })
@@ -27,16 +28,37 @@ test('leads back to the filtered list', async ({ page, api }) => {
   await expect(page).toHaveURL('/?status=active')
 })
 
+test('leads back to the page of the list the project was opened from', async ({ page, api }) => {
+  mockProject(api)
+  api.onQuery('list_projects', { ...pageOf([alpha]), total: 60 })
+  await page.goto('/?page=3&status=active')
+
+  await page.getByRole('link', { name: 'Alpha' }).click()
+  await breadcrumb(page).getByRole('link', { name: 'Projects' }).click()
+
+  await expect(page).toHaveURL('/?page=3&status=active')
+  await expect(page.getByText('Page 3 of 3')).toBeVisible()
+})
+
 test('filters the list by status from the address', async ({ page, api }) => {
-  api.onQuery('list_projects', pageOf([
-    { id, name: 'Alpha', status: 'active', taskCount: 1, openTaskCount: 1 },
-    { id: taskId, name: 'Beta', status: 'archived', taskCount: 0, openTaskCount: 0 },
-  ]))
+  api.onQuery('list_projects', pageOf([alpha]))
 
   await page.goto('/?status=active')
 
   await expect(page.getByRole('link', { name: 'Alpha' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Beta' })).toHaveCount(0)
+  expect(api.inputs('list_projects')[0].status).toEqual(['active'])
+})
+
+test('sorts by a computed column on the server', async ({ page, api }) => {
+  mockProject(api)
+  await page.goto('/')
+  const open = page.getByRole('columnheader', { name: 'Open' }).getByRole('button')
+
+  await open.click()
+  await open.click()
+
+  await expect(page).toHaveURL('/?sort=-openTaskCount')
+  await expect.poll(() => api.inputs('list_projects').at(-1)).toMatchObject({ sort: 'open_task_count', descending: true })
 })
 
 test('still leads back to the filtered list after filtering the tasks', async ({ page, api }) => {

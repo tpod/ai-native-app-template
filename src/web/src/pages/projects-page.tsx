@@ -1,21 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
 import { ArrowRightIcon, FolderIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { runQuery, type QueryResult } from '@/api/actions'
+import type { QueryResult } from '@/api/actions'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
-import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
-import { QueryView } from '@/components/query-view'
-import { ListSkeleton } from '@/components/skeletons'
+import { PagedListView } from '@/components/paged-list-view'
 import { StatusBadge } from '@/components/status-badge'
 import { TextField } from '@/components/text-field'
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
-import type { ListFilter } from '@/lib/list-state'
+import type { PagedFilter, PagedSorts } from '@/lib/paged-list'
 import { archiveItem, renameItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
@@ -66,9 +63,7 @@ function ProjectActions({ project }: { project: Summary }) {
   )
 }
 
-const searchIn = (project: Summary) => [project.name]
-
-const filters: ListFilter<Summary>[] = [
+const filters: PagedFilter<'list_projects'>[] = [
   {
     id: 'status',
     label: 'Status',
@@ -76,17 +71,14 @@ const filters: ListFilter<Summary>[] = [
       { value: 'active', label: 'Active' },
       { value: 'archived', label: 'Archived' },
     ],
-    valuesOf: (project) => [project.status],
   },
 ]
+
+const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', taskCount: 'task_count', openTaskCount: 'open_task_count' }
 
 export default function ProjectsPage() {
   usePageTitle('Projects')
   const canWrite = useCan()('projects.write')
-  const projects = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => runQuery('list_projects', {}),
-  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -109,26 +101,23 @@ export default function ProjectsPage() {
           )
         }
       />
-      <QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
-        {({ items }) => (
-          <ListView
-            id="projects"
-            noun="projects"
-            searchLabel="Search projects"
-            columns={columns}
-            rows={items}
-            searchIn={searchIn}
-            filters={filters}
-            empty={
-              <EmptyState
-                icon={FolderIcon}
-                title="No projects yet"
-                description={canWrite ? 'Create the first one with "New project".' : undefined}
-              />
-            }
+      <PagedListView
+        id="projects"
+        noun="projects"
+        searchLabel="Search projects"
+        query="list_projects"
+        queryKey="projects"
+        columns={columns}
+        filters={filters}
+        sorts={sorts}
+        empty={
+          <EmptyState
+            icon={FolderIcon}
+            title="No projects yet"
+            description={canWrite ? 'Create the first one with "New project".' : undefined}
           />
-        )}
-      </QueryView>
+        }
+      />
     </div>
   )
 }
