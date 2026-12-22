@@ -35,6 +35,7 @@ The OpenAPI snapshot `src/web/openapi.json` shows all of this except the MCP too
 | Rename a tool, input field or output field | **Breaking** | Add instead of rename (below) |
 | New required input field | **Breaking** | Make it optional with a default, or add a new action |
 | Remove or retype an input or output field | **Breaking** | Keep the old field and deprecate it in the description |
+| Turn a full list into a paged one | **Breaking**, also over MCP: both shapes have `items` there, so an old agent takes the first page for the whole list | Say so in the commit message, and search for callers and suggestions that rely on "every" row. Page a list that will grow from the start |
 | Change a field's meaning or units | **Breaking** | New field name |
 | Change an enum's values | **Breaking** | Add values; never rename or remove one |
 | Make a non-destructive action destructive, or change what a no-op does | **Breaking** in behavior | New action |

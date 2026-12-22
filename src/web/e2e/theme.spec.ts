@@ -2,7 +2,7 @@ import { expect, test } from './fixtures'
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`follows a system that prefers ${scheme}`, async ({ page, api }) => {
-    api.onQuery('list_users', [])
+    api.onQuery('list_users', { items: [], total: 0, counts: null })
     await page.emulateMedia({ colorScheme: scheme })
 
     await page.goto('/admin/users')
@@ -13,7 +13,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('keeps the chosen theme', async ({ page, api }) => {
-  api.onQuery('list_users', [])
+  api.onQuery('list_users', { items: [], total: 0, counts: null })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/admin/users')
 

@@ -1,27 +1,48 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Domain.Projects;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
 
 namespace AppTemplate.Api.Features.Projects;
 
-/// <param name="Status">Only projects in this status; null or omitted lists every project.</param>
-public sealed record ListProjectsInput(ProjectStatus? Status = null);
-
-[Query("list_projects", "List projects ordered by name, optionally filtered by status (active or archived).", Permission = "projects.read")]
-public sealed class ListProjects : IQuery<ListProjectsInput, IReadOnlyList<ProjectSummaryDto>>
+public enum ProjectSort
 {
-    public async Task<OneOf<IReadOnlyList<ProjectSummaryDto>>> Run(ListProjectsInput input, ActionContext ctx)
-    {
-        var projects = ctx.Db.Projects.AsNoTracking();
-        if (input.Status is { } status)
-        {
-            projects = projects.Where(p => p.Status == status);
-        }
+    Name,
+    Status,
+    TaskCount,
+    OpenTaskCount,
+}
 
-        return await projects
-            .OrderBy(p => p.Name)
-            .Select(p => new ProjectSummaryDto(p.Id.Value, p.Name.Value, p.Status, p.Tasks.Count, p.Tasks.Count(t => !t.Done)))
-            .ToListAsync(ctx.CancellationToken);
-    }
+public sealed record ListProjectsInput(
+    IReadOnlyList<ProjectStatus>? Status = null,
+    int? Page = null,
+    int? PageSize = null,
+    string? Search = null,
+    ProjectSort? Sort = null,
+    bool? Descending = null,
+    bool? IncludeCounts = null) : IListInput<ProjectSort>;
+
+[Query(
+    "list_projects",
+    "List projects, by default ordered by name. Search matches part of the name; status keeps projects in any of the given statuses (active, archived).",
+    Permission = "projects.read")]
+public sealed class ListProjects : IQuery<ListProjectsInput, Page<ProjectSummaryDto>>
+{
+    private static readonly ListDefinition<Project, ListProjectsInput, ProjectSort> List =
+        ListDefinition.For<Project, ListProjectsInput, ProjectSort>(p => p.Id)
+            .Search(p => p.Name)
+            .Filter(i => i.Status, p => p.Status)
+            .Sort(ProjectSort.Name, p => p.Name)
+            .Sort(ProjectSort.Status, p => p.Status)
+            .Sort(ProjectSort.TaskCount, p => p.Tasks.Count)
+            .Sort(ProjectSort.OpenTaskCount, p => p.Tasks.Count(t => !t.Done))
+            .Build();
+
+    public async Task<OneOf<Page<ProjectSummaryDto>>> Run(ListProjectsInput input, ActionContext ctx)
+        => await List.ToPage(
+            ctx.Db.Projects.AsNoTracking(),
+            input,
+            p => new ProjectSummaryDto(p.Id.Value, p.Name.Value, p.Status, p.Tasks.Count, p.Tasks.Count(t => !t.Done)),
+            ctx.CancellationToken);
 }

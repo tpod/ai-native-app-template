@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test } from './fixtures'
+import { expect, expectAccessible, pageOf, test } from './fixtures'
 
 const bob = { id: '0199a000-0000-7000-8000-00000000000b', name: 'bob', roles: ['member' as const] }
 
@@ -8,7 +8,7 @@ const empty = (page: Page) => page.locator('[data-slot="empty"]')
 const bobCell = (page: Page) => page.getByRole('cell', { name: 'bob', exact: true })
 
 test('shows nothing at first, then a skeleton, then the rows', async ({ page, api }) => {
-  api.onQuery('list_users', [bob], { delayMs: 2000 })
+  api.onQuery('list_users', pageOf([bob]), { delayMs: 2000 })
 
   await page.goto('/admin/users')
   await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
@@ -20,7 +20,7 @@ test('shows nothing at first, then a skeleton, then the rows', async ({ page, ap
 })
 
 test('shows no skeleton for a quick answer', async ({ page, api }) => {
-  api.onQuery('list_users', [bob])
+  api.onQuery('list_users', pageOf([bob]))
   await page.addInitScript(() => {
     new MutationObserver(() => {
       if (document.querySelector('[data-slot="skeleton"]')) document.documentElement.dataset.skeletonSeen = 'yes'
@@ -34,7 +34,7 @@ test('shows no skeleton for a quick answer', async ({ page, api }) => {
 })
 
 test('says loading once to a screen reader', async ({ page, api }) => {
-  api.onQuery('list_users', [bob], { delayMs: 2000 })
+  api.onQuery('list_users', pageOf([bob]), { delayMs: 2000 })
 
   await page.goto('/admin/users')
   await expect(skeletons(page).first()).toBeAttached()
@@ -48,7 +48,7 @@ test('offers to try again when the server does not answer', async ({ page, api }
   await page.goto('/admin/users')
   await expect(empty(page).getByText('Could not reach the server')).toBeVisible()
 
-  api.onQuery('list_users', [bob])
+  api.onQuery('list_users', pageOf([bob]))
   await page.getByRole('button', { name: 'Try again' }).click()
 
   await expect(bobCell(page)).toBeVisible()
@@ -64,7 +64,7 @@ test('says to a screen reader that the server did not answer', async ({ page, ap
 })
 
 test('keeps the rows when a refetch fails', async ({ page, api }) => {
-  api.onQuery('list_users', [bob])
+  api.onQuery('list_users', pageOf([bob]))
   await page.goto('/admin/users')
   await expect(bobCell(page)).toBeVisible()
   await api.connected()

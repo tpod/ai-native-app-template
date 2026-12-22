@@ -241,7 +241,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()

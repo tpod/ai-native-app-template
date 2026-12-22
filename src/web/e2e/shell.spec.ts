@@ -9,7 +9,7 @@ const toggle = (page: Page) => page.getByRole('button', { name: 'Toggle Sidebar'
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
 test.beforeEach(({ api }) => {
-  api.onQuery('list_users', [])
+  api.onQuery('list_users', { items: [], total: 0, counts: null })
   api.onQuery('list_rules', [])
 })
 
@@ -26,7 +26,7 @@ test('shows a change by another user without a reload', async ({ page, api }) =>
   await api.connected()
   await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
 
-  api.onQuery('list_users', [{ id: bobId, name: 'bob', roles: [] }])
+  api.onQuery('list_users', { items: [{ id: bobId, name: 'bob', roles: [] }], total: 1, counts: null })
   await page.clock.runFor('05:00')
   expect(api.queried('list_users')).toBe(2) // nothing polls
 

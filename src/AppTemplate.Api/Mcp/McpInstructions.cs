@@ -39,6 +39,10 @@ public static class McpInstructions
         A tool that returns a list puts it under "items", for example {"items": [...]}; a tool that returns a
         single scalar puts it under "value".
 
+        Some lists are paged. Their result also has total, the number of matching rows on all pages; never treat
+        one page as the whole list. Rows can move between pages while data changes, so reading every page is not
+        an exact snapshot.
+
         Errors come back with isError = true as RFC 9457 ProblemDetails JSON: type, title, status, detail,
         instance, plus code (stable, for example validation.failed or preview.stale), details, suggestion
         (what to do next) and traceId (quote it when reporting a problem). Act on code and suggestion; do not

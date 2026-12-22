@@ -187,7 +187,7 @@ public sealed class AuthorizationTests : ApiTestBase
         AuthForbidden.For("projects.write", UserWith(Role.Viewer)).Suggestion
             .ShouldBe("Ask an administrator to grant a role with 'projects.write'.");
         AuthForbidden.For("projects.write", UserWith(Role.Admin)).Suggestion
-            .ShouldBe("Ask an administrator to grant a role with 'projects.write'. list_users shows who has the admin role.");
+            .ShouldBe("Ask an administrator to grant a role with 'projects.write'. list_users with role [\"admin\"] shows who they are.");
         AuthForbidden.For(null, UserWith(Role.Viewer)).Suggestion
             .ShouldBe("Ask an administrator; only the admin role may do this.");
     }

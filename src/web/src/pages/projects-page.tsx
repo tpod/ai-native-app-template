@@ -19,7 +19,7 @@ import type { ListFilter } from '@/lib/list-state'
 import { archiveItem, renameItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
-type Summary = QueryResult<'list_projects'>[number]
+type Summary = QueryResult<'list_projects'>['items'][number]
 
 /** Passes the list's filter along, so the project page can link back to the same list. */
 function ProjectLink({ project }: { project: Summary }) {
@@ -110,13 +110,13 @@ export default function ProjectsPage() {
         }
       />
       <QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
-        {(rows) => (
+        {({ items }) => (
           <ListView
             id="projects"
             noun="projects"
             searchLabel="Search projects"
             columns={columns}
-            rows={rows}
+            rows={items}
             searchIn={searchIn}
             filters={filters}
             empty={

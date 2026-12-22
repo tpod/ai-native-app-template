@@ -28,7 +28,7 @@ src/
     Users/                      # users, their sign-in identities and their roles (framework; stays)
     Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
-    Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Telemetry/, LiveUpdates/
+    Actions/                    # framework: registry, pipeline, preview token, validation bridge, Http/, Lists/, Telemetry/, LiveUpdates/
     Auth/                       # sign-in and session, scopes, the role table; Dev/ is the development sign-in
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: every aggregate's business history
@@ -41,7 +41,7 @@ src/
 tests/
   AppTemplate.Api.Tests/        # WebApplicationFactory integration tests (HTTP + MCP)
     Infrastructure/             # ApiFactory, ApiTestBase, ApiResponseShouldly, CoversAttribute
-    Fixtures/Notes/             # fixture_* actions for framework tests
+    Fixtures/Notes/             # fixture_* actions for framework tests; Fixtures/Lists/ for paged lists
     Features/<Aggregate>/       # one {ActionClass}Tests per action
   AppTemplate.Api.PostgresTests/   # provider behaviour on real Postgres (Testcontainers on Podman)
   AppTemplate.Architecture.Tests/  # layering, banned types, error codes, [Covers] coverage, provider models
@@ -69,7 +69,7 @@ tests/
 - `CoverageTests` fails unless every action has HappyPath, every declared error code (including `validation.failed` when a validator exists), every business rule by its id and, for mutations, Stale.
 - Shouldly only, names `Method_State_Expected`, and pass `TestContext.Current.CancellationToken` where the analyzer asks.
 - Tests run as an administrator. To test who may call, use `Factory.CreateUser(name, roles)` or `Factory.SetRoles`, then `SignInAs(userId, scopes)` or `SignOut()`.
-- Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes` and never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
+- Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes`, those of server-side lists (`Lists/`) the ones in `Fixtures/Lists`, and they never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`; a list test calls `PageNotesFixture.Register` from `ConfigureServices`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
 
 ## Adding a feature
 
@@ -118,12 +118,22 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 - The UI follows the same flow through `<PreviewConfirmDialog>`.
 - Execute accepts an optional `reason` (string, at most 500 characters) beside `previewToken`. It is stored in history and not bound by the token. An action with soft rules also accepts `acknowledgedRules` (see "Business rules"). No input record may declare a property named `reason` or `acknowledgedRules`.
 
+## Lists
+
+A list is **paged** when its number of rows grows with use: `list_projects`, `list_users`. It loads **in full** only when code or a few administrator decisions bound it (`list_rules`, `list_webhook_subscriptions`), and then returns a plain list. A **log** keeps a cursor (`get_history`, `list_outbox_deliveries`), because new rows would shift every page. The code is in `src/AppTemplate.Api/Actions/Lists/`; `skill:add-action` has the recipe.
+
+- **One definition.** A paged query is a normal `[Query]` with a static `ListDefinition` that declares its search columns, filters and sorts, and calls `ToPage`. The first sort is the default, and the id ends every sort, so rows with equal values keep one order across pages.
+- **Input**: the record implements `IListInput<TSort>`, all optional: `page` (from 1), `pageSize` (25, at most 100), `search` (at most 200 characters), `sort`, `descending`, `includeCounts`, plus the list's own filters. A filter is a list of enum values, and a row matches any of them. The validator extends `ListInputValidator`; `PagedQueryRuleTests` checks that.
+- **Output** is `Page<TRow>`: `items`, `total` (matching rows on all pages) and `counts`, null unless asked for. An option's count follows the search and the other filters but not its own filter: it says how many rows choosing it would give. A page beyond the last is empty and has the real `total`.
+- **Access groups.** Pass `.VisibleTo(ctx)` as the source; items, total and counts all follow it.
+- **Search** matches part of the text, ignores case and scans the table. SQLite, and a Postgres database with the `C` locale, ignore the case of ASCII letters only: `ång` does not find `Ångström` there. For a list with very many rows, add an index for it in `src/AppTemplate.Api/Data`.
+
 ## Auth
 
 The sign-in provider answers *who is this*; the app answers *what may they do*. Users, roles and permissions live in the app's own code and database, so they work the same behind any provider.
 
 - **Permissions** are declared on the action: `Permission = "<area>.<verb>"`. The pipeline checks it before it validates the input or loads anything, the same way on HTTP and MCP, and `tools/list` holds only the tools the caller may use. There is no separate list of permissions.
-- **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, and its name in `src/web/src/pages/users-page.tsx`.
+- **Roles** are the `Role` enum; `src/AppTemplate.Api/Auth/RolePermissions.cs` says what each may do. A user can have many roles and may do whatever any of them allows. `admin` has every permission and no row. Roles are read from the database on every call, so a change applies to the next one. To add a role: a `Role` member, a row in the table, the same member in `UserRoleFilter` (`src/AppTemplate.Api/Features/Users/ListUsers.cs`), and its name in `src/web/src/lib/roles.ts`.
 - **Reading by type.** `get_history` and `check_rules` take any aggregate, so they also need that root's `[ReadPermission]`.
 - **Access per record.** A permission is about a whole type. When users may see only some records of a type, its root implements `IAccessGrouped`: each record holds a set of `AccessGroups` (`team:7f3a…`), and a user who is in any of them, by `IAccessGroups`, may see it. A record shared with two teams holds both groups; a record with none is for administrators and the system only, who see every group. The aggregate replaces the list in its domain methods (share, unshare, move), each group once. Register one `IAccessGroups` singleton for the app; its `ChangedBy` names the aggregate types whose changes can alter memberships. The default puts nobody in any group, so until then only administrators see a grouped record.
   - Mutations: the pipeline checks every grouped record that an action loaded as a tracked entity, against the groups it had before the change, and answers `auth.record_forbidden` (403). It cannot see two things, so the action handles them. A lookup that projects, such as `ProjectLookup.FindNameHolder`, must not reveal a record of another group in its error. And a group that comes from the input, to create a record in, share it with or move it to, needs `ctx.Access.CanSeeGroup(group)`, or anyone can put records into any group, and a check that the group exists, because administrators pass the first one for any name.
@@ -202,7 +212,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 - Define errors as `sealed record`s deriving from `AppError` with `[Error("area.snake_case", ErrorKind.X, "Stable title")]`. See `src/AppTemplate.Domain/Projects/ProjectErrors.cs`.
 - Codes match `^[a-z_]+\.[a-z_]+$` and are unique. Status comes from `ErrorKind`: Validation 422, NotFound 404, Conflict 409, Precondition 409, BadRequest 400, Unauthenticated 401, Forbidden 403, Unexpected 500.
 - `validation.failed` lists `details.fields[]` with `{ field, code, message, suggestion }`. Field codes come from the VO error (`project_name.too_long`) or `.WithErrorCode`.
-- A good `suggestion` is the next step an agent can take, and names a tool when one helps: "Choose a different name; list_projects shows existing names." It never just restates the error.
+- A good `suggestion` is the next step an agent can take, and names a tool when one helps: "Choose a different name; search list_projects for the name to see which exist." It never just restates the error.
 - Framework codes: `auth.required`, `auth.forbidden`, `auth.insufficient_scope`, `auth.record_forbidden`, `request.malformed`, `request.not_found`, `request.forbidden_origin`, `internal.unexpected`, `preview.token_invalid`, `preview.token_mismatch`, `preview.expired`, `preview.stale`, `preview.already_executed`, `rule.acknowledgement_required`.
 
 ## Security

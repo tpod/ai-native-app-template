@@ -17,6 +17,14 @@
     <Compile Include="..\AppTemplate.Api.Tests\Infrastructure\TestUsers.cs" Link="Infrastructure\TestUsers.cs" />
   </ItemGroup>
 
+  <!-- The rows of the server-side list tests are the same in both suites. -->
+  <ItemGroup>
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\ListedNote.cs" Link="Fixtures\Lists\ListedNote.cs" />
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\PageNotes.cs" Link="Fixtures\Lists\PageNotes.cs" />
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\NoteId.cs" Link="Fixtures\Notes\NoteId.cs" />
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\NoteText.cs" Link="Fixtures\Notes\NoteText.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

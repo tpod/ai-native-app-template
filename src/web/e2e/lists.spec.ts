@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, expectNoSidewaysScroll, phone, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
 
 const people = [
   { id: '0199a000-0000-7000-8000-00000000000a', name: 'alice', roles: ['admin' as const] },
@@ -12,7 +12,7 @@ const shown = (page: Page) => page.getByRole('status').filter({ hasText: / of / 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search users' })
 
 async function openUsers(page: Page, api: MockApi, query = '') {
-  api.onQuery('list_users', people)
+  api.onQuery('list_users', pageOf(people))
   await page.goto(`/admin/users${query}`)
   await expect(nameCells(page).first()).toBeVisible()
 }

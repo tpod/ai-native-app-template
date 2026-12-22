@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, expectNoSidewaysScroll, phone, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
 
 const id = '0199a000-0000-7000-8000-000000000001'
 const taskId = '0199a000-0000-7000-8000-000000000002'
@@ -8,7 +8,11 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: 'breadcrumb' })
 
 function mockProject(api: MockApi, name = 'Alpha') {
-  api.onQuery('list_projects', [{ id, name, status: 'active', taskCount: 1, openTaskCount: 1 }])
+  api.onQuery('list_projects', {
+    items: [{ id, name, status: 'active', taskCount: 1, openTaskCount: 1 }],
+    total: 1,
+    counts: null,
+  })
   api.onQuery('get_project', { id, name, status: 'active', version: 1, tasks: [{ id: taskId, title: 'Write it down', done: false }] })
 }
 
@@ -24,10 +28,10 @@ test('leads back to the filtered list', async ({ page, api }) => {
 })
 
 test('filters the list by status from the address', async ({ page, api }) => {
-  api.onQuery('list_projects', [
+  api.onQuery('list_projects', pageOf([
     { id, name: 'Alpha', status: 'active', taskCount: 1, openTaskCount: 1 },
     { id: taskId, name: 'Beta', status: 'archived', taskCount: 0, openTaskCount: 0 },
-  ])
+  ]))
 
   await page.goto('/?status=active')
 

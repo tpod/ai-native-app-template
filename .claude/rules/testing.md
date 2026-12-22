@@ -71,7 +71,7 @@ Execute_TaskAddedSincePreview_ReturnsStaleVersionChanged
 ## Fixtures and Mocking
 
 - **One fresh database and host per test.** `ApiTestBase` builds a new `ApiFactory` per test, so tests never share state and need no ordering. Feature tests derive from a base that passes `includeFixtures: false` (see `ProjectTestBase`).
-- **Framework tests use the Notes fixture, never the example feature.** Tests under `Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/` and `Infrastructure/` use only the `fixture_*` Note actions in `Fixtures/Notes`. They are registered through `ActionRegistryOptions.Types` (`NoteFixture.Register`), never by adding the test assembly to `ActionRegistryOptions.Assemblies`: it holds deliberately invalid handlers.
+- **Framework tests use the Notes fixture, never the example feature.** Tests under `Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/` and `Infrastructure/` use only the `fixture_*` Note actions in `Fixtures/Notes`, and those of server-side lists (`Lists/`) the ones in `Fixtures/Lists`. They are registered through `ActionRegistryOptions.Types` (`NoteFixture.Register`; a list test calls `PageNotesFixture.Register` from `ConfigureServices`), never by adding the test assembly to `ActionRegistryOptions.Assemblies`: it holds deliberately invalid handlers.
 - **No mocking frameworks for things you own.** If you control the code, use a real or test implementation. Mocking your own interfaces couples tests to implementation details and makes refactoring painful. Reserve mocks for third-party boundaries you cannot control. Control time with `FakeTimeProvider` (`Factory.Time`).
 
 ## Behavior Over Implementation

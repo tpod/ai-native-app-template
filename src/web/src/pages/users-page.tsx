@@ -16,7 +16,7 @@ import type { ListFilter } from '@/lib/list-state'
 import { roleNames, type Role } from '@/lib/roles'
 import { useCan } from '@/lib/session-context'
 
-type User = QueryResult<'list_users'>[number]
+type User = QueryResult<'list_users'>['items'][number]
 
 const roles = Object.keys(roleNames) as Role[]
 
@@ -117,13 +117,13 @@ export default function UsersPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Users" />
       <QueryView query={users} skeleton={<ListSkeleton columns={columns} />}>
-        {(rows) => (
+        {({ items }) => (
           <ListView
             id="users"
             noun="users"
             searchLabel="Search users"
             columns={columns}
-            rows={rows}
+            rows={items}
             searchIn={searchIn}
             filters={filters}
             empty={<EmptyState icon={UsersIcon} title="No users yet" description="A user appears here on their first sign-in." />}

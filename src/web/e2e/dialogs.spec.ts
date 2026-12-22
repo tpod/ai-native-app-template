@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, problem, settled, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, pageOf, problem, settled, test, type MockApi } from './fixtures'
 
 const aliceId = '0199a000-0000-7000-8000-00000000000a'
 const bobId = '0199a000-0000-7000-8000-00000000000b'
@@ -12,7 +12,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const confirm = (page: Page, title: string) => dialog(page).getByRole('button', { name: title, exact: true })
 
 async function openUsers(page: Page, api: MockApi) {
-  api.onQuery('list_users', [alice, bob])
+  api.onQuery('list_users', pageOf([alice, bob]))
   await page.goto('/admin/users')
   await expect(menuButton(page, 'bob')).toBeVisible()
 }
@@ -68,7 +68,7 @@ test('keeps its record when the list changes', async ({ page, api }) => {
   await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
   await expect(dialog(page).getByText('Preview of grant_role')).toBeVisible()
 
-  api.onQuery('list_users', [alice])
+  api.onQuery('list_users', pageOf([alice]))
   await api.change('User', bobId)
   // includeHidden: the open dialog hides the rest of the page from the accessibility tree.
   await expect(page.getByRole('cell', { name: 'bob', exact: true, includeHidden: true })).toHaveCount(0)
@@ -84,7 +84,7 @@ test('keeps its record when the list changes', async ({ page, api }) => {
 test('closes when the user goes back to another page', async ({ page, api }) => {
   api.onAction('grant_role')
   api.onQuery('list_rules', [])
-  api.onQuery('list_users', [alice, bob])
+  api.onQuery('list_users', pageOf([alice, bob]))
   await page.goto('/rules')
   await page.getByRole('link', { name: 'Users' }).click()
   await menuButton(page, 'bob').click()
@@ -104,7 +104,7 @@ test('is not closed by an earlier dialog that finishes late', async ({ page, api
   api.onQuery('list_webhook_subscriptions', [hook])
   await page.goto('/admin/webhooks')
   await expect(menuButton(page, hook.url)).toBeVisible()
-  api.onQuery('list_users', [alice, bob])
+  api.onQuery('list_users', pageOf([alice, bob]))
   await page.getByRole('link', { name: 'Users' }).click()
   await menuButton(page, 'bob').click()
   await page.getByRole('menuitem', { name: 'Grant Admin' }).click()

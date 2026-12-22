@@ -52,6 +52,6 @@ public sealed class CreateProjectTests : ProjectTestBase
         var e = await Execute("create_project", new { name = "Alpha" }, TokenOf(stale));
 
         e.ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
-        (await Query("list_projects", new { })).Body.GetArrayLength().ShouldBe(1);
+        (await Query("list_projects", new { })).Body.GetProperty("total").GetInt32().ShouldBe(1);
     }
 }

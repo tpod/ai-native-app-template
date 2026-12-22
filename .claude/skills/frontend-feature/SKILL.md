@@ -26,8 +26,8 @@ Never edit `src/web/src/api/schema.d.ts` by hand. `scripts/verify.sh` fails when
 
 | Need | Use |
 |---|---|
-| Run a query | `runQuery('list_projects', {})` |
-| Row or result type | `QueryResult<'list_projects'>[number]`, `QueryResult<'get_project'>['tasks'][number]` |
+| Run a query | `runQuery('list_projects', { status: ['active'] })` |
+| Row or result type | `QueryResult<'list_projects'>['items'][number]` for a paged list, `QueryResult<'list_rules'>[number]` for one that loads in full, `QueryResult<'get_project'>['tasks'][number]` |
 | Input type of an action | `ActionInput<'rename_project'>` |
 | Preview / execute by hand | `previewAction(name, input)`, `executeAction(name, input, previewToken)`; prefer the dialogs below |
 
@@ -44,7 +44,7 @@ const projects = useQuery({
 })
 
 <QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
-  {(rows) => <ListView … rows={rows} />}
+  {({ items }) => <ListView … rows={items} />}
 </QueryView>
 ```
 
@@ -58,8 +58,10 @@ Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-update
 
 `<ListView>` (`src/web/src/components/list-view.tsx`) is a whole list over rows that are all loaded: a search, filters with counts, sortable headers, a column menu and "3 of 24". The search, filters and sort live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. It shows `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
 
+**Paged lists are not finished in the web app.** `<ListView>` searches, filters, counts and sorts only the rows it is given and has no page controls, so for a paged query (`list_projects`, `list_users`) these examples cover the first 25 rows only. Doing that on the server comes with `<ListView>`'s server mode (`docs/superpowers/specs/2026-12-21-server-side-lists-design.md`). Do not build page controls for one page.
+
 ```tsx
-type Summary = QueryResult<'list_projects'>[number]
+type Summary = QueryResult<'list_projects'>['items'][number]
 
 // At module scope: they are the list's settings, and a new array each render rebuilds the table.
 const columns: DataTableColumn<Summary>[] = [
@@ -92,7 +94,7 @@ const filters: ListFilter<Summary>[] = [
   noun="projects"
   searchLabel="Search projects"
   columns={columns}
-  rows={rows}
+  rows={items}
   searchIn={searchIn}
   filters={filters}
   empty={<EmptyState icon={FolderIcon} title="No projects yet" />}

@@ -55,6 +55,9 @@ export class ProblemAnswer {
 
 export const problem = (status: number, code: string, details?: unknown) => new ProblemAnswer(status, code, details)
 
+/** The answer of a paged query that has only these rows. */
+export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: null })
+
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',
   name: 'alice',

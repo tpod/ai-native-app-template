@@ -26,9 +26,10 @@ public abstract class UserTestBase : ApiTestBase
     /// <summary>The user as <c>list_users</c> returns it now.</summary>
     protected async Task<JsonElement> GetUser(Guid userId)
     {
-        var q = await Query("list_users", new { });
+        var q = await Query("list_users", new { pageSize = 100 });
         q.ShouldSucceed();
-        return q.Body.EnumerateArray().Where(u => u.GetProperty("id").GetGuid() == userId).ShouldHaveSingleItem();
+        q.Body.GetProperty("total").GetInt32().ShouldBeLessThanOrEqualTo(100, "the user may be on another page");
+        return q.Body.GetProperty("items").EnumerateArray().Where(u => u.GetProperty("id").GetGuid() == userId).ShouldHaveSingleItem();
     }
 
     protected static List<string?> WarningCodesOf(ApiResponse preview)

@@ -57,7 +57,7 @@ public sealed class User : AggregateRoot<UserId>
             now,
             broken: changer is { IsAdmin: false } && changer.Id == Id,
             "You are not an administrator, so you cannot grant a role to yourself.",
-            "Ask an administrator to grant it; list_users shows who they are.");
+            "Ask an administrator to grant it; list_users with role [\"admin\"] shows who they are.");
         return role is { } chosen ? RuleCheck.Of(self, CheckAdminByAdmin(chosen, changer, now)) : RuleCheck.Of(self);
     }
 
@@ -128,7 +128,7 @@ public sealed class User : AggregateRoot<UserId>
             now,
             broken: role == Role.Admin && changer is { IsAdmin: false },
             "You are not an administrator, so you cannot grant or revoke the admin role.",
-            "Ask an administrator; list_users shows who they are.");
+            "Ask an administrator; list_users with role [\"admin\"] shows who they are.");
 
     private static string NameOf(Role role) => role.ToString().ToLowerInvariant();
 }
