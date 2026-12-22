@@ -221,7 +221,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 
 | Task | Command |
 |---|---|
-| Is it green? Always the final check | `scripts/verify.sh` (must print `VERIFY OK`) |
+| Is it green? The final check | `scripts/verify.sh` (must print `VERIFY OK`; for Markdown-only changes see "Which verify to run") |
 | Quick feedback while you work | `scripts/verify.sh <stage>` (see "Which verify to run") |
 | Run everything (dashboard, Postgres `appdb` on Podman, `api`, Vite `web`) | `dotnet run --project src/AppTemplate.AppHost` |
 | Full test suite (the Postgres project needs `DOCKER_HOST`, see "Databases") | `dotnet test --solution AppTemplate.slnx` |
@@ -247,9 +247,11 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | `scripts/verify.sh db` | Migrations, EF mappings, locking, outbox or change feed storage |
 | `scripts/verify.sh web` | Anything in `src/web`, including the live-update client in `src/web/src/lib/` |
 | `scripts/verify.sh e2e` | Pages, components, navigation, theme, live updates in the browser |
-| `scripts/verify.sh` | **Always, as the final check** |
+| `scripts/verify.sh` | **Always, as the final check**, unless only Markdown changed (see below) |
 
-A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. Run it once, at the end; run it again only after a further change or a failure. While you work, run only the tests for what you changed. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it.
+A change to an action's input, output or error codes needs `api` and `web`. Stages are for quick feedback only and end with `STAGE OK`. After the last change, and before you claim that work is done or open a pull request, `scripts/verify.sh` without arguments must print `VERIFY OK`. Run it once, at the end; run it again only after a further change or a failure. While you work, run only the tests for what you changed. A stage, or a run with `VERIFY_POSTGRES=0`, never replaces it, with one exception:
+
+**Only Markdown changed.** When every file changed on the branch since the last `VERIFY OK` is a `.md` file (docs, this file, rules, skills), `scripts/verify.sh api` with `STAGE OK` is the final check: it includes the skill lint. Ignore its reminder to run the full verify. Any other file, also a script or JSON file inside a skill, needs the full verify.
 
 ## Observability and debugging
 

@@ -46,7 +46,7 @@ description: >
 
 ## PR Process
 
-- **DO** run `scripts/verify.sh` before creating a PR; it must print `VERIFY OK`.
+- **DO** run `scripts/verify.sh` before creating a PR; it must print `VERIFY OK`. When only Markdown changed, `scripts/verify.sh api` with `STAGE OK` is enough.
   Rationale: Broken PRs waste reviewer time and block CI pipelines.
 
 - **DO** keep PRs focused on a single concern. Split large changes into stacked PRs.
