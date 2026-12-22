@@ -1,6 +1,8 @@
+using System.Net;
 using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Fixtures.Lists;
+using AppTemplate.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -86,6 +88,26 @@ public sealed class ServerSideListTests(PostgresContainerFixture postgres) : Pos
         var counts = page.Counts.ShouldNotBeNull();
         counts["colour"].ShouldBe(new Dictionary<string, int> { ["red"] = 1, ["dark_green"] = 1, ["blue"] = 0 }, ignoreOrder: true);
         counts["label"].ShouldBe(new Dictionary<string, int> { ["urgent"] = 1, ["later"] = 1 }, ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task ListUsers_NamesDifferOnlyByCase_KeepsBothAndSortsIgnoringCase()
+    {
+        await using (var db = NewContext())
+        {
+            foreach (var name in new[] { "Zoe", "sam", "bob", "Sam", "Anna" })
+            {
+                TestUsers.Insert(db, name);
+            }
+        }
+
+        var (status, body) = await Query("list_users", new { });
+
+        status.ShouldBe(HttpStatusCode.OK);
+        var names = body.EnumerateArray().Select(u => u.GetProperty("name").GetString()!).ToList();
+        names.ShouldBe(["Anna", "bob", "Sam", "sam", TestUsers.AdminName, "Zoe"], StringComparer.OrdinalIgnoreCase);
+        names.ShouldContain("Sam");
+        names.ShouldContain("sam");
     }
 
     private async Task<Page<PagedNoteDto>> ToPage(PageNotesInput input, params ListedNote[] notes)

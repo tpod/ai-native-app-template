@@ -12,7 +12,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(u => u.Id);
         builder.Property(u => u.Id).ValueGeneratedNever();
         builder.Property(u => u.Version).IsConcurrencyToken();
-        builder.Property(u => u.Name).IsRequired().HasMaxLength(UserName.MaxLength);
+        builder.Property(u => u.Name).IsRequired().HasMaxLength(UserName.MaxLength).IsCaseInsensitive();
 
         builder.Ignore(u => u.DomainEvents);
         builder.HasMany(u => u.Logins).WithOne().HasForeignKey(UserLoginConfiguration.UserId).IsRequired().OnDelete(DeleteBehavior.Cascade);

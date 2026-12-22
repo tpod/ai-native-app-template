@@ -252,7 +252,8 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("citext")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
