@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { currentNav, visibleNav } from './nav'
+import { projectList } from '@/api/project-queries'
+import { userList, webhookList } from '@/api/queries'
+import { readListState } from './list-state'
+import { currentNav, navItems, visibleNav } from './nav'
+import { toPageInput } from './paged-list'
 
 const labels = (...permissions: string[]) =>
   visibleNav((p) => permissions.includes(p)).map((group) => [group.label, group.items.map((item) => item.label)])
@@ -15,6 +19,22 @@ describe('visibleNav', () => {
   it('leaves out what the user may not open, and a group without links', () => {
     expect(labels('rules.read')).toEqual([[undefined, ['Rules']]])
     expect(labels()).toEqual([])
+  })
+})
+
+describe('preload', () => {
+  const preloaded = (label: string) => navItems.find((item) => item.label === label)?.preload?.().queryKey
+  /** What a paged page asks for when its address has no parameters. */
+  const plain = toPageInput(readListState(new URLSearchParams(), { filters: [], sortable: [], paged: true }), [], {})
+
+  it('is the query that the page itself runs, or the page would load it again', () => {
+    expect(preloaded('Users')).toEqual(userList.page(plain).queryKey)
+    expect(preloaded('Webhooks')).toEqual(webhookList({}).queryKey)
+  })
+
+  // Its own test, so that skill:remove-example can delete it.
+  it('is the query that the projects page runs', () => {
+    expect(preloaded('Projects')).toEqual(projectList.page(plain).queryKey)
   })
 })
 

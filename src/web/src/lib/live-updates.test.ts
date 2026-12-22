@@ -30,7 +30,10 @@ class FakeEventSource extends EventTarget {
 
 const sources: FakeEventSource[] = []
 const last = () => sources[sources.length - 1]
-const onChange = vi.fn()
+const hint = { type: 'User', id: 'bob', version: 2 }
+const onStart = vi.fn()
+const onHints = vi.fn()
+const onConnection = vi.fn()
 const onReset = vi.fn()
 const onOtherUser = vi.fn()
 const hasSession = vi.fn<() => Promise<boolean>>()
@@ -49,7 +52,9 @@ beforeEach(() => {
   sources.length = 0
   stop = startLiveUpdates({
     userId: 'alice',
-    onChange,
+    onStart,
+    onHints,
+    onConnection,
     onReset,
     onOtherUser,
     hasSession,
@@ -66,22 +71,23 @@ afterEach(() => {
 })
 
 describe('startLiveUpdates', () => {
-  it('first hello calls onChange once', () => {
+  it('first hello calls onStart once', () => {
     expect(sources.map((s) => s.url)).toEqual(['/api/changes'])
 
     last().send('hello', { userId: 'alice' }, '5')
     vi.advanceTimersByTime(1000)
 
-    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onStart).toHaveBeenCalledTimes(1)
   })
 
-  it('hello after a reconnect does not call onChange', () => {
+  it('hello after a reconnect does not call onStart, and says whether the stream is connected', () => {
     last().send('hello', { userId: 'alice' }, '5')
     last().fail(CONNECTING)
     last().send('hello', { userId: 'alice' }, '5')
     vi.advanceTimersByTime(1000)
 
-    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onStart).toHaveBeenCalledTimes(1)
+    expect(onConnection.mock.calls).toEqual([[true], [false], [true]])
   })
 
   it('hello for another user calls onOtherUser', () => {
@@ -89,34 +95,39 @@ describe('startLiveUpdates', () => {
     vi.advanceTimersByTime(1000)
 
     expect(onOtherUser).toHaveBeenCalledTimes(1)
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onStart).not.toHaveBeenCalled()
+    expect(onConnection).not.toHaveBeenCalled()
   })
 
-  it('several changes within the delay call onChange once', () => {
-    for (let i = 0; i < 3; i++) last().send('changes', { changes: [] }, `${i}`)
-    expect(onChange).not.toHaveBeenCalled()
+  it('several changes within the delay call onHints once, with the newest version of each', () => {
+    const carol = { type: 'User', id: 'carol', version: 7 }
+    last().send('changes', { changes: [hint] }, '1')
+    last().send('changes', { changes: [{ ...hint, version: 4 }, carol] }, '2')
+    // A resumed stream may repeat hints.
+    last().send('changes', { changes: [{ ...hint, version: 3 }] }, '3')
+    expect(onHints).not.toHaveBeenCalled()
 
     vi.advanceTimersByTime(500)
 
-    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onHints.mock.calls).toEqual([[[{ ...hint, version: 4 }, carol]]])
   })
 
-  it('a change after the delay calls onChange again', () => {
-    last().send('changes', { changes: [] }, '1')
+  it('a change after the delay calls onHints again', () => {
+    last().send('changes', { changes: [hint] }, '1')
     vi.advanceTimersByTime(500)
-    last().send('changes', { changes: [] }, '2')
+    last().send('changes', { changes: [hint] }, '2')
     vi.advanceTimersByTime(500)
 
-    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(onHints).toHaveBeenCalledTimes(2)
   })
 
   it.each([true, false])('reset passes clear: %s', (clear) => {
-    last().send('changes', { changes: [] }, '1')
+    last().send('changes', { changes: [hint] }, '1')
     last().send('reset', { clear }, '5')
 
     expect(onReset.mock.calls).toEqual([[clear]])
     vi.advanceTimersByTime(1000)
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onHints).not.toHaveBeenCalled()
   })
 
   it('a closed stream without a session stops', async () => {
@@ -130,12 +141,12 @@ describe('startLiveUpdates', () => {
 
   it('a closed stream without a session drops a change that was waiting', async () => {
     hasSession.mockResolvedValue(false)
-    last().send('changes', { changes: [] }, '1')
+    last().send('changes', { changes: [hint] }, '1')
 
     await close()
     await vi.advanceTimersByTimeAsync(1000)
 
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onHints).not.toHaveBeenCalled()
   })
 
   it('a closed stream keeps trying while the session cannot be read', async () => {
@@ -193,13 +204,13 @@ describe('startLiveUpdates', () => {
   })
 
   it('stop closes the stream and cancels timers', async () => {
-    last().send('changes', { changes: [] }, '1')
+    last().send('changes', { changes: [hint] }, '1')
 
     stop()
     await vi.advanceTimersByTimeAsync(120_000)
 
     expect(last().readyState).toBe(CLOSED)
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onHints).not.toHaveBeenCalled()
   })
 
   it('stop while the session is checked opens nothing', async () => {

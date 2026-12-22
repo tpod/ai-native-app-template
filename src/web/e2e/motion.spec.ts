@@ -33,8 +33,8 @@ const marked = (page: Page) => page.locator('tr[data-marked]')
 async function follow(page: Page, api: MockApi, path: string, query: QueryName) {
   await page.goto(path)
   await api.connected()
-  // The first load, and the refetch on connecting.
-  await expect.poll(() => api.queried(query)).toBe(2)
+  // The first load, and the refetch on connecting. After that, the next page may load ahead.
+  await expect.poll(() => api.queried(query)).toBeGreaterThanOrEqual(2)
   await expect(page.locator('tbody tr').first()).toBeVisible()
 }
 
@@ -102,7 +102,7 @@ test('does not highlight a row again when a search is cleared', async ({ page, a
   api.onQuery('list_rules', [firstRule, secondRule])
   await follow(page, api, '/rules', 'list_rules')
   api.onQuery('list_rules', [{ ...firstRule, owner: 'HR' }, secondRule])
-  await api.change('Rule', firstRule.id)
+  await api.reset() // rules are not in the change stream
   await expect(marked(page)).toHaveCount(1)
   await expect(marked(page)).toHaveCount(0)
   const before = await marksSoFar(page)
@@ -276,6 +276,10 @@ test('does not highlight an old change when a search that failed is cleared', as
   await search.fill('bob')
   await expect(page.getByText('Failed with 422')).toBeVisible()
 
+  const asked = api.queried('list_users')
+  await api.change('User', bob.id)
+  await expect.poll(() => api.queried('list_users')).toBeGreaterThan(asked) // the change has reached the page
+  await expect(page.getByText('Failed with 422')).toBeVisible()
   api.onQuery('list_users', pageOf([promoted(bob), carol]))
   await search.fill('')
   // First the rows from the cache, where bob is still a member, then the new ones.

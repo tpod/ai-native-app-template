@@ -138,6 +138,30 @@
         ],
         "type": "object"
       },
+      "ChangedAggregate": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version"
+        ],
+        "type": "object"
+      },
       "CheckRulesInput": {
         "properties": {
           "aggregateId": {
@@ -236,6 +260,12 @@
           "action": {
             "type": "string"
           },
+          "aggregates": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedAggregate"
+            },
+            "type": "array"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/Change"
@@ -247,7 +277,8 @@
         "required": [
           "action",
           "result",
-          "changes"
+          "changes",
+          "aggregates"
         ],
         "type": "object"
       },
@@ -308,6 +339,21 @@
         },
         "required": [
           "projectId"
+        ],
+        "type": "object"
+      },
+      "GetProjectsInput": {
+        "properties": {
+          "projectIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projectIds"
         ],
         "type": "object"
       },
@@ -3867,6 +3913,90 @@
               }
             },
             "description": "Possible codes: project.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/get_projects": {
+      "post": {
+        "description": "Get up to 100 projects with their tasks by id, in the order asked. Ids that do not exist are left out of the result. Possible error codes: validation.failed.",
+        "operationId": "get_projects",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetProjectsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {

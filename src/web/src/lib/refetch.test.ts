@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@/api/session'
-import { refetchData, refreshSession, startOver } from './refetch'
+import { refetchData, refetchQueries, refreshSession, startOver } from './refetch'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always' } } })
 const stops: (() => void)[] = []
@@ -68,6 +68,17 @@ describe('refetchData', () => {
     expect(answer).toHaveBeenCalledTimes(2)
   })
 
+  it('waits for the request that follows, also when an earlier change asked for it', async () => {
+    const answer = vi.fn().mockImplementationOnce(() => after(20, 'old')).mockImplementation(() => after(20, 'new'))
+    show(['projects'], answer)
+    void refetchData(client)
+
+    await refetchData(client)
+
+    expect(client.getQueryData(['projects'])).toBe('new')
+    expect(answer).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps going after a request that failed', async () => {
     const answer = vi.fn().mockImplementationOnce(() => after(20, '').then(() => Promise.reject(new Error('down')))).mockResolvedValue('new')
     show(['projects'], answer)
@@ -75,6 +86,18 @@ describe('refetchData', () => {
     await refetchData(client)
 
     expect(client.getQueryData(['projects'])).toBe('new')
+  })
+
+  it('of some queries leaves the others alone', async () => {
+    client.setQueryData(['project', 1], 'data')
+    client.setQueryData(['project', 2], 'data')
+    const offScreen = vi.fn()
+
+    await refetchQueries(client, client.getQueryCache().findAll({ queryKey: ['project', 1] }), offScreen)
+
+    expect(client.getQueryState(['project', 1])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['project', 2])?.isInvalidated).toBe(false)
+    expect(offScreen.mock.calls.map(([query]) => query.queryKey)).toEqual([['project', 1]])
   })
 
   it('leaves previews alone', async () => {

@@ -69,7 +69,7 @@ scripts/update-openapi.sh
 cd src/web && npm run gen:api
 ```
 
-Add a page with `skill:frontend-feature`, with a `<HistoryButton aggregateType="<Aggregate>" …>` on each entity it shows. Then `scripts/verify.sh` must print `VERIFY OK`.
+Add a page with `skill:frontend-feature`, with a `<HistoryButton aggregateType="<Aggregate>" …>` on each entity it shows. Its queries are defined in a file of their own, such as `src/web/src/api/project-queries.ts`, under the aggregate's type name. Give the page's line in `src/web/src/lib/nav.ts` a `preload` with the list it opens on. Then `scripts/verify.sh` must print `VERIFY OK`.
 
 ## Done when
 

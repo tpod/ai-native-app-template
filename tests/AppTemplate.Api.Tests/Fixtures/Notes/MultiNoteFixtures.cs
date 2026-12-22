@@ -13,7 +13,7 @@ public sealed record EditTwoNotesInput(Guid NoteId, Guid OtherNoteId, string Tex
 /// </summary>
 public static class MultiNoteFixtures
 {
-    public static readonly Type[] Types = [typeof(EditTwoNotes), typeof(EditNoteTouchOther)];
+    public static readonly Type[] Types = [typeof(EditTwoNotes), typeof(EditNoteTouchOther), typeof(EditNoteTwice)];
 
     internal static async Task<OneOf<Note, NoteNotFound>> LoadBoth(EditTwoNotesInput input, ActionContext ctx)
     {
@@ -62,6 +62,23 @@ public sealed class EditNoteTouchOther : IMutation<EditTwoNotesInput, Note>
     }
 
     public string Summarize(Note target, EditTwoNotesInput input) => $"Edit note to '{input.Text}' and touch another";
+
+    public object ToResult(Note target) => NoteDto.From(target);
+}
+
+[Action("fixture_edit_note_twice", "Test fixture: edit one note twice in one execute, which raises two events.", Permission = "notes.write")]
+public sealed class EditNoteTwice : IMutation<EditNoteInput, Note>
+{
+    public async Task<OneOf<Note, NoteNotFound>> Load(EditNoteInput input, ActionContext ctx)
+        => await NoteFixture.FindNote(input.NoteId, ctx) is { } note ? note : new NoteNotFound(NoteId.From(input.NoteId));
+
+    public Task<OneOf<Success, NoteLocked>> Apply(Note target, EditNoteInput input, ActionContext ctx)
+    {
+        var first = target.Edit(NoteText.Create($"{input.Text} (draft)").AsT0);
+        return Task.FromResult(first.IsT1 ? first.AsT1 : target.Edit(NoteText.Create(input.Text).AsT0));
+    }
+
+    public string Summarize(Note target, EditNoteInput input) => $"Edit note to '{input.Text}' in two steps";
 
     public object ToResult(Note target) => NoteDto.From(target);
 }

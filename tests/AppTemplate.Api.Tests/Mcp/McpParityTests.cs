@@ -100,6 +100,7 @@ public sealed class McpParityTests : ApiTestBase
         var execute = await client.CallToolAsync("fixture_create_note", Args(("text", "hello"), ("previewToken", token)), cancellationToken: Ct);
         execute.IsError.ShouldNotBe(true);
         var id = Structured(execute).GetProperty("result").GetProperty("id").GetString()!;
+        Structured(execute).GetProperty("aggregates").EnumerateArray().ShouldHaveSingleItem().GetProperty("id").GetString().ShouldBe(id);
 
         var query = await client.CallToolAsync("fixture_get_note", Args(("noteId", id)), cancellationToken: Ct);
         query.IsError.ShouldNotBe(true);

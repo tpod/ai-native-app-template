@@ -32,19 +32,25 @@ describe('toLoadedPage', () => {
   it('remembers the page, and turns the numbers of the answer into numbers', () => {
     const input = toPageInput({ search: '', filters: {}, page: 2 }, filters, sorts)
 
-    expect(toLoadedPage(answer, input, filters)).toMatchObject({ items: [0, 1], total: 27, counts: { status: { active: 2 } }, page: 2, filtered: false })
+    expect(toLoadedPage(answer, input)).toMatchObject({ items: [0, 1], total: 27, counts: { status: { active: 2 } }, page: 2, filtered: false })
   })
 
   it.each<Pick<ListState, 'search' | 'filters'>>([
     { search: 'a', filters: {} },
     { search: '', filters: { status: ['active'] } },
   ])('remembers that $search$filters narrowed the list', (state) => {
-    expect(toLoadedPage(answer, toPageInput({ ...state, page: 1 }, filters, sorts), filters).filtered).toBe(true)
+    expect(toLoadedPage(answer, toPageInput({ ...state, page: 1 }, filters, sorts)).filtered).toBe(true)
+  })
+
+  it('a sort or another page does not narrow the list', () => {
+    const state = { search: '', filters: {}, sort: { id: 'openTaskCount', desc: true }, page: 2 }
+
+    expect(toLoadedPage(answer, toPageInput(state, filters, sorts)).filtered).toBe(false)
   })
 
   it('answers the same question only for the same page, search, filters and sort', () => {
     const question = (change: Partial<ListState>) =>
-      toLoadedPage(answer, toPageInput({ search: '', filters: {}, page: 1, ...change }, filters, sorts), filters).question
+      toLoadedPage(answer, toPageInput({ search: '', filters: {}, page: 1, ...change }, filters, sorts)).question
 
     expect(question({})).toBe(question({}))
     const others = [
@@ -59,7 +65,7 @@ describe('toLoadedPage', () => {
   it('has no counts when the server sent none', () => {
     const input = toPageInput({ search: '', filters: {}, page: 1 }, filters, sorts)
 
-    expect(toLoadedPage({ ...answer, counts: null }, input, filters).counts).toEqual({})
+    expect(toLoadedPage({ ...answer, counts: null }, input).counts).toEqual({})
   })
 })
 

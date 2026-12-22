@@ -1,5 +1,7 @@
 import { WifiOffIcon } from 'lucide-react'
+import { problemOf } from '@/api/problem-error'
 import { EmptyState } from '@/components/empty-state'
+import { ProblemAlert } from '@/components/problem-alert'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -21,6 +23,12 @@ const retry = (onRetry: () => unknown) => (
     Try again
   </Button>
 )
+
+/** Why a query failed: the problem the server answered with, or that it did not answer. Goes above data still shown. */
+export function QueryError({ error, onRetry }: Props) {
+  const problem = problemOf(error)
+  return problem ? <ProblemAlert problem={problem} /> : <LoadError error={error} onRetry={onRetry} />
+}
 
 /** A refetch got no answer, above data that is still shown. An error the server did answer with is a ProblemAlert. */
 export function LoadError({ error, onRetry }: Props) {

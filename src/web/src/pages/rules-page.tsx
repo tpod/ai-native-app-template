@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ScaleIcon } from 'lucide-react'
-import { runQuery, type QueryResult } from '@/api/actions'
+import type { QueryResult } from '@/api/actions'
+import { ruleList } from '@/api/queries'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
 import { ListView } from '@/components/list-view'
@@ -103,10 +104,7 @@ const filters: ListFilter<Rule>[] = [
 export default function RulesPage() {
   usePageTitle('Business rules')
   // All of them: a catalogue is short, and searching here also finds a rule by its sources.
-  const rules = useQuery({
-    queryKey: ['rule-catalogue'],
-    queryFn: () => runQuery('list_rules', {}),
-  })
+  const rules = useQuery(ruleList)
 
   return (
     <div className="flex flex-col gap-4">

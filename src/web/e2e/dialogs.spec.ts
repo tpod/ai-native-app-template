@@ -35,6 +35,24 @@ test('grants a role from the row menu', async ({ page, api }) => {
   ])
 })
 
+test('closes only once the page shows what the action changed', async ({ page, api }) => {
+  api.onAction('grant_role', { execute: { aggregates: [{ type: 'User', id: bobId, version: 2 }] } })
+  await openUsers(page, api)
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+  await menuButton(page, 'bob').click()
+  await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
+  api.onQuery('list_users', pageOf([alice, { ...bob, name: 'robert' }]), { delayMs: 1000 })
+
+  await confirm(page, 'Grant Admin to bob').click()
+
+  await expect.poll(() => api.queried('list_users')).toBe(3)
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page)).toBeHidden()
+  // Not waited for: it has to be there by now.
+  expect(await menuButton(page, 'robert').count()).toBe(1)
+})
+
 test('works with the keyboard only', async ({ page, api }) => {
   api.onAction('grant_role')
   await openUsers(page, api)
@@ -336,7 +354,7 @@ test.describe('a two-step dialog', () => {
     await dialog(page).getByRole('checkbox', { name: 'Every event' }).click()
     await dialog(page).getByRole('checkbox', { name: 'project.created' }).click()
     api.failQuery('list_webhook_events', 0)
-    await api.change('Project', bobId)
+    await api.reset()
     const retry = dialog(page).getByRole('button', { name: 'Try again' })
     await expect(retry).toBeVisible()
 

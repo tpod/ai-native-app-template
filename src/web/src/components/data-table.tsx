@@ -12,10 +12,11 @@ import {
 } from '@tanstack/react-table'
 import { cn } from 'cn'
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type PointerEvent } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FOCUS_FALLBACK } from '@/lib/focus'
 import type { Sort } from '@/lib/list-state'
+import type { RowIntent } from '@/lib/row-intent'
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -43,9 +44,19 @@ type Props<TData extends RowData> = {
   sortedByServer?: boolean
   /** Ids of the rows to highlight, from `useRowMarks`. */
   marked?: ReadonlySet<string>
+  /** Told when the user points at a row or acts in it, by its id. */
+  intent?: RowIntent
 }
 
 const noHidden: string[] = []
+
+const reportTo = (intent: RowIntent, id: string) => ({
+  // A finger enters a row only to press it or to scroll past it.
+  onPointerEnter: (event: PointerEvent) => event.pointerType === 'mouse' && intent.enter(id),
+  onPointerLeave: () => intent.leave(),
+  onPointerDownCapture: () => intent.act(id),
+  onFocusCapture: () => intent.act(id),
+})
 
 /**
  * TanStack Table (v9) + shadcn table with sort headers. Used for every list, mostly through `<ListView>`, which keeps
@@ -64,6 +75,7 @@ export function DataTable<TData extends RowData & { id: string }>({
   stale = false,
   sortedByServer = false,
   marked,
+  intent,
 }: Props<TData>) {
   const state = useMemo(
     () => ({
@@ -131,6 +143,7 @@ export function DataTable<TData extends RowData & { id: string }>({
             <TableRow
               key={row.id}
               role="row"
+              {...(intent && reportTo(intent, row.id))}
               data-marked={marked?.has(row.id) ? '' : undefined}
               // In light, a stronger tint takes muted text below the contrast it needs. The row's own transition fades it.
               className="data-marked:bg-primary/10 dark:data-marked:bg-primary/20 max-md:flex max-md:flex-col max-md:gap-2 max-md:p-3"

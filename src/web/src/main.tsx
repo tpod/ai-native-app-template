@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import './index.css'
 import App from './App.tsx'
+import { CacheProvider } from '@/components/cache-provider'
 import { LiveUpdates } from '@/components/live-updates'
 import { RequirePermission } from '@/components/require-permission'
 import { SessionGate } from '@/components/session-gate'
@@ -17,15 +17,6 @@ import RulesPage from '@/pages/rules-page'
 import UsersPage from '@/pages/users-page'
 import WebhooksPage from '@/pages/webhooks-page'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    // One retry hides a blip; more only keep "Loading…" up for seconds before the error and its "Try again" button.
-    // `always`: without it, an offline browser pauses a request instead of failing it.
-    queries: { retry: 1, networkMode: 'always' },
-    mutations: { networkMode: 'always' },
-  },
-})
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Its script is for server rendering. Here it never runs and React warns about it, so it is marked as data. */}
@@ -36,7 +27,7 @@ createRoot(document.getElementById('root')!).render(
       disableTransitionOnChange
       scriptProps={{ type: 'application/json' }}
     >
-      <QueryClientProvider client={queryClient}>
+      <CacheProvider>
         <TooltipProvider>
           <SessionGate>
             <LiveUpdates />
@@ -91,7 +82,7 @@ createRoot(document.getElementById('root')!).render(
           </SessionGate>
         </TooltipProvider>
         <Toaster />
-      </QueryClientProvider>
+      </CacheProvider>
     </ThemeProvider>
   </StrictMode>,
 )

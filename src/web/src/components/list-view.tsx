@@ -4,10 +4,12 @@ import { ListToolbar } from '@/components/list-toolbar'
 import { NoMatch } from '@/components/no-match'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
 import { useKeepFocus } from '@/hooks/use-keep-focus'
+import { useListPrefetch, type ListPrefetch } from '@/hooks/use-list-prefetch'
 import { useListState } from '@/hooks/use-list-state'
 import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
-import { countOptions, filterRows, nextSort, type ListConfig, type ListFilter } from '@/lib/list-state'
+import { countOptions, filterRows, isFiltered, nextSort, type ListConfig, type ListFilter } from '@/lib/list-state'
+import type { Rows } from '@/lib/prefetch-plan'
 
 type Props<T extends { id: string }> = {
   /** Names the list in this browser's settings, such as its hidden columns. */
@@ -25,6 +27,10 @@ type Props<T extends { id: string }> = {
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
   stale?: boolean
+  /** The record a row opens, to load it before it is asked for. A module-scope definition from `src/web/src/api`. */
+  prefetch?: ListPrefetch<Exclude<Rows, number>>
+  /** When the rows were read: `dataUpdatedAt` of their query. Goes with `prefetch`. */
+  updatedAt?: number
 }
 
 const noFilters: ListFilter<unknown>[] = []
@@ -43,7 +49,9 @@ export function ListView<T extends { id: string }>({
   filters = noFilters,
   privateSearch = false,
   empty,
-  stale,
+  stale = false,
+  prefetch,
+  updatedAt = 0,
 }: Props<T>) {
   const config = useMemo<ListConfig<T>>(
     () => ({
@@ -72,6 +80,9 @@ export function ListView<T extends { id: string }>({
       }),
     [filters, rows, state, config],
   )
+
+  const ids = useMemo(() => shown.map((row) => row.id), [shown])
+  const intent = useListPrefetch({ ids, total: ids.length, filtered: isFiltered(state), stale, updatedAt, prefetch })
 
   if (rows.length === 0) return empty
 
@@ -105,6 +116,7 @@ export function ListView<T extends { id: string }>({
           hidden={hidden}
           stale={stale}
           marked={marked}
+          intent={intent}
         />
       )}
     </div>

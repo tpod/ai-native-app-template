@@ -51,6 +51,19 @@ describe('X-Background', () => {
     expect(marks()).toEqual(['1', '1'])
   })
 
+  it('a request that is not sent with it counts as use of the session', async () => {
+    const { runQuery } = await load()
+    const { sinceLastUse } = await import('./background')
+    vi.advanceTimersByTime(MINUTE - 1)
+    await runQuery('list_rules', {})
+    expect(sinceLastUse()).toBe(0)
+
+    vi.advanceTimersByTime(MINUTE)
+    await runQuery('list_rules', {})
+
+    expect(sinceLastUse()).toBe(MINUTE)
+  })
+
   it.each(['pointerdown', 'keydown', 'click'])('is not sent after a %s', async (type) => {
     const { runQuery } = await load()
     vi.advanceTimersByTime(MINUTE + 1)

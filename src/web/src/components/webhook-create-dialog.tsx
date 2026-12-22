@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { runQuery } from '@/api/actions'
+import { webhookEvents } from '@/api/queries'
 import { FormDialog, type FormFields } from '@/components/form-dialog'
-import { LoadError, Loading } from '@/components/load-state'
-import { ProblemAlert } from '@/components/problem-alert'
+import { Loading, QueryError } from '@/components/load-state'
 import { TextField } from '@/components/text-field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -36,10 +35,7 @@ export function WebhookCreateDialog({ onCreated }: Props) {
 
 function WebhookFields({ values, set, errors }: FormFields<Values>) {
   // Only once the dialog is open, as these fields are.
-  const events = useQuery({
-    queryKey: ['webhook-events'],
-    queryFn: () => runQuery('list_webhook_events', {}),
-  })
+  const events = useQuery(webhookEvents)
   const toggle = (name: string, on: boolean) =>
     set({ names: on ? [...values.names, name] : values.names.filter((n) => n !== name) }, 'events')
 
@@ -66,13 +62,11 @@ function WebhookFields({ values, set, errors }: FormFields<Values>) {
         </Label>
         {!values.every &&
           (events.error ? (
-            <LoadError error={events.error} onRetry={events.refetch} />
+            <QueryError error={events.error} onRetry={events.refetch} />
           ) : events.isPending ? (
             <Loading />
-          ) : 'problem' in events.data ? (
-            <ProblemAlert problem={events.data.problem} />
           ) : (
-            events.data.data.map((name) => (
+            events.data.map((name) => (
               <Label key={name} className="font-mono font-normal">
                 <Checkbox checked={values.names.includes(name)} onCheckedChange={(on) => toggle(name, on === true)} />
                 {name}

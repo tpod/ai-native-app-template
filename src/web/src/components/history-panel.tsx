@@ -1,12 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { runQuery, type QueryResult } from '@/api/actions'
+import { historyOf, type HistoryItem } from '@/api/queries'
 import { HistoryEntry } from '@/components/history-entry'
-import { LoadError, Loading } from '@/components/load-state'
-import { ProblemAlert } from '@/components/problem-alert'
+import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
-
-type Entry = QueryResult<'get_history'>[number]
+import { isBackground } from '@/lib/background'
+import { useCache } from '@/lib/cache-context'
 
 export type HistoryFilter = { key: string; value: string }
 
@@ -18,10 +17,7 @@ type Props = {
   enabled: boolean
 }
 
-/** The page size asked of get_history. Pages run newest first; "Load more" fetches older entries. */
-const PAGE_SIZE = 50
-
-function matches(entry: Entry, filter: HistoryFilter) {
+function matches(entry: HistoryItem, filter: HistoryFilter) {
   const value = (entry.payload as Record<string, unknown> | null)?.[filter.key]
   return value !== undefined && String(value).toLowerCase() === filter.value.toLowerCase()
 }
@@ -29,31 +25,37 @@ function matches(entry: Entry, filter: HistoryFilter) {
 /** The business history of one aggregate, newest first, from get_history. */
 export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Props) {
   const [showAll, setShowAll] = useState(false)
-  const query = useInfiniteQuery({
-    queryKey: ['history', aggregateType, aggregateId],
-    queryFn: ({ pageParam }) =>
-      runQuery('get_history', { aggregateType, aggregateId, newestFirst: true, beforeId: pageParam, limit: PAGE_SIZE }),
-    // int64 ids arrive typed as string | number from the OpenAPI schema; they are passed back unchanged.
-    initialPageParam: undefined as Entry['id'] | undefined,
-    getNextPageParam: (last) => ('data' in last && last.data.length === PAGE_SIZE ? last.data[last.data.length - 1].id : undefined),
-    enabled,
-  })
+  // One page more than is shown is loaded, so that "Load more" has it at once.
+  const [shown, setShown] = useState(1)
+  const query = useInfiniteQuery({ ...historyOf(aggregateType, aggregateId), enabled })
+  const { fetchNextPage, isFetchNextPageError: nextFailed } = query
+  const pages = query.data?.pages ?? []
+  const { freshness } = useCache()
 
-  if (query.error) {
-    // After a failed "Load more", only the missing page is asked for again.
-    return <LoadError error={query.error} onRetry={query.isFetchNextPageError ? query.fetchNextPage : query.refetch} />
-  }
+  // Fewer pages than shown: the history was refused for a while, and starts again with its first page.
+  const loadAhead = enabled && pages.length > 0 && pages.length <= shown && query.hasNextPage && !query.isFetching && !nextFailed
+  useEffect(() => {
+    if (loadAhead && freshness.isFollowing() && !isBackground()) void fetchNextPage()
+  }, [loadAhead, pages.length, fetchNextPage, freshness])
+
   if (query.isPending) return <Loading />
+  if (!query.data) return query.error && <QueryError error={query.error} onRetry={query.refetch} />
 
-  const problem = query.data.pages.find((p) => 'problem' in p)
-  if (problem && 'problem' in problem) return <ProblemAlert problem={problem.problem} />
-
-  const all = query.data.pages.flatMap((p) => ('data' in p ? p.data : []))
+  const all = pages.slice(0, shown).flat()
   const filtered = filter && !showAll
   const entries = filtered ? all.filter((e) => matches(e, filter)) : all
+  // A page asked for ahead can turn out to be empty.
+  const hasMore = query.hasNextPage || pages.slice(shown).some((page) => page.length > 0)
+  const missing = shown > pages.length
+
+  const showMore = () => {
+    setShown(Math.min(shown, pages.length) + 1)
+    if (pages.length <= shown && !query.isFetchingNextPage) void fetchNextPage()
+  }
 
   return (
     <div className="space-y-4">
+      {query.error && !nextFailed && <QueryError error={query.error} onRetry={query.refetch} />}
       {filter && !showAll && (
         <p className="text-sm text-muted-foreground">
           Showing entries for this task —{' '}
@@ -62,16 +64,21 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
           </Button>
         </p>
       )}
-      {entries.length === 0 && !query.hasNextPage && <p className="text-muted-foreground">No history recorded yet.</p>}
+      {entries.length === 0 && !hasMore && <p className="text-muted-foreground">No history recorded yet.</p>}
       <ol className="space-y-3">
         {entries.map((entry) => (
           <HistoryEntry key={entry.id} entry={entry} />
         ))}
       </ol>
-      {query.hasNextPage && (
-        <Button variant="outline" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-          Load more
-        </Button>
+      {query.error && nextFailed && missing ? (
+        // Only the missing page is asked for again.
+        <QueryError error={query.error} onRetry={fetchNextPage} />
+      ) : (
+        hasMore && (
+          <Button variant="outline" onClick={showMore} disabled={missing && query.isFetching}>
+            Load more
+          </Button>
+        )
       )}
     </div>
   )

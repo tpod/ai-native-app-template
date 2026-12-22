@@ -1,5 +1,6 @@
 import { UsersIcon } from 'lucide-react'
 import type { QueryResult } from '@/api/actions'
+import { userList } from '@/api/queries'
 import { ActionMenu, type MenuItem } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
@@ -112,8 +113,7 @@ export default function UsersPage() {
         id="users"
         noun="users"
         searchLabel="Search users"
-        query="list_users"
-        queryKey="users"
+        list={userList}
         columns={columns}
         filters={filters}
         sorts={sorts}

@@ -24,6 +24,8 @@ export type MockApi = {
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
   change(type: string, id: string): Promise<void>
+  /** Sends a `reset`, after which the page reads everything on screen again. */
+  reset(): Promise<void>
   /** How many times the page has asked for this query so far. */
   queried(name: QueryName): number
   /**
@@ -65,6 +67,13 @@ export const problem = (status: number, code: string, details?: unknown) => new 
 /** The answer of a paged query that has only these rows. */
 export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: null })
 
+/** Every page loads the lists behind the menu ahead, so these have an answer in tests that are about something else. */
+const menuLists: { [N in QueryName]?: QueryResult<N> } = {
+  list_projects: pageOf([]),
+  list_users: pageOf([]),
+  list_webhook_subscriptions: [],
+}
+
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',
   name: 'alice',
@@ -89,6 +98,7 @@ const alice: SessionUser = {
 function mockStream(userId: () => string) {
   let position = 0
   let deliver: ((route: Route) => Promise<void>) | undefined
+  let handled: (() => void) | undefined
 
   const answer = (route: Route, event: string, data: unknown) =>
     route.fulfill({
@@ -97,15 +107,20 @@ function mockStream(userId: () => string) {
     })
 
   return {
-    answer: (route: Route) => (deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })),
+    answer: (route: Route) => {
+      handled?.()
+      handled = undefined
+      return deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })
+    },
     // React's strict mode opens the stream twice. A third request is a reconnect, so the page has handled a `hello`.
     connected: () => expect.poll(() => position).toBeGreaterThanOrEqual(3),
     send: (event: string, data: unknown) =>
       new Promise<void>((resolve) => {
         deliver = async (route) => {
           deliver = undefined
+          // The browser reconnects after it has passed the event on, so the next request says that the page has it.
+          handled = resolve
           await answer(route, event, data)
-          resolve()
         }
       }),
   }
@@ -117,11 +132,13 @@ export const test = base.extend<{ api: MockApi }>({
     async ({ page }, use) => {
       let user = alice
       const results = new Map<string, (route: Route) => Promise<void>>()
+      for (const [name, json] of Object.entries(menuLists)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
       const inputs = new Map<string, unknown[]>()
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
       const calls: MockApi['calls'] = []
       let tokens = 0
+      let version = 1
       const problems: string[] = []
       const stream = mockStream(() => user.id)
       // The browser logs every failed request. One log entry is expected for each request that a test made fail.
@@ -188,7 +205,8 @@ export const test = base.extend<{ api: MockApi }>({
           })
         },
         connected: stream.connected,
-        change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
+        change: (type, id) => stream.send('changes', { changes: [{ type, id, version: ++version }] }),
+        reset: () => stream.send('reset', { clear: false }),
         queried: (name) => queried.get(name) ?? 0,
         calls,
         onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
@@ -219,7 +237,7 @@ export const test = base.extend<{ api: MockApi }>({
                 expectFailure(route)
                 return answer.fulfill(route).catch(() => {})
               }
-              await route.fulfill({ json: answer }).catch(() => {})
+              await route.fulfill({ json: { aggregates: [], ...(answer as object) } }).catch(() => {})
             },
           })
         },

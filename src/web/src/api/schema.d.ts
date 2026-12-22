@@ -429,6 +429,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/get_projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Get up to 100 projects with their tasks by id, in the order asked. Ids that do not exist are left out of the result. Possible error codes: validation.failed. */
+        post: operations["get_projects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_outbox_deliveries": {
         parameters: {
             query?: never;
@@ -567,6 +584,12 @@ export interface components {
             id: string;
             op: string;
         };
+        ChangedAggregate: {
+            id: string;
+            type: string;
+            /** Format: int32 */
+            version: number | string;
+        };
         CheckRulesInput: {
             /** Format: uuid */
             aggregateId: string;
@@ -596,6 +619,7 @@ export interface components {
         };
         ExecuteResponse: {
             action: string;
+            aggregates: components["schemas"]["ChangedAggregate"][];
             changes: components["schemas"]["Change"][];
             result: unknown;
         };
@@ -613,6 +637,9 @@ export interface components {
         GetProjectInput: {
             /** Format: uuid */
             projectId: string;
+        };
+        GetProjectsInput: {
+            projectIds: string[];
         };
         GrantRoleInput: {
             role: components["schemas"]["Role"];
@@ -2848,6 +2875,75 @@ export interface operations {
             };
             /** @description Possible codes: project.not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_projects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetProjectsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

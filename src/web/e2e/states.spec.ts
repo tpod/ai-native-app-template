@@ -85,6 +85,34 @@ test('keeps the rows when a refetch fails', async ({ page, api }) => {
   await expect(bobCell(page)).toBeVisible()
 })
 
+test('shows a problem above the rows when a refetch fails with one', async ({ page, api }) => {
+  api.onQuery('list_users', pageOf([bob]))
+  await page.goto('/admin/users')
+  await expect(bobCell(page)).toBeVisible()
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+
+  api.failQuery('list_users', 500, 'internal.unexpected')
+  await api.change('User', bob.id)
+
+  await expect(page.getByRole('alert')).toContainText('internal.unexpected')
+  await expect(bobCell(page)).toBeVisible()
+})
+
+test('replaces the rows when a refetch is refused', async ({ page, api }) => {
+  api.onQuery('list_users', pageOf([bob]))
+  await page.goto('/admin/users')
+  await expect(bobCell(page)).toBeVisible()
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+
+  api.failQuery('list_users', 403, 'auth.forbidden')
+  await api.change('User', bob.id)
+
+  await expect(empty(page).getByText('No access')).toBeVisible()
+  await expect(bobCell(page)).toHaveCount(0)
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme}`, () => {
     test.use({ colorScheme })

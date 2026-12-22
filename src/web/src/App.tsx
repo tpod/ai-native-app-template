@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
 import { DialogHost } from '@/components/dialog-host'
 import { TopBar } from '@/components/top-bar'
 import { Button } from '@/components/ui/button'
 import { SidebarProvider } from '@/components/ui/sidebar'
+import { sinceLastUse } from '@/lib/background'
+import { SESSION_REFRESH_MS } from '@/lib/cache-config'
 import { MAIN_ID, focusMain } from '@/lib/focus'
 import { PageTitleContext } from '@/lib/page-title-context'
 import { useSession } from '@/lib/session-context'
@@ -21,6 +24,15 @@ function useFocusOnNavigation() {
     // On back and forward the browser restores the scroll position; leave it alone.
     focusMain({ preventScroll: navigationType === 'POP' })
   }, [pathname, navigationType])
+}
+
+/** A page shown from the cache sends no request, so moving around would otherwise not extend the session. */
+function useSessionInUse() {
+  const client = useQueryClient()
+  const { pathname, search } = useLocation()
+  useEffect(() => {
+    if (sinceLastUse() > SESSION_REFRESH_MS) void client.invalidateQueries({ queryKey: ['session'] })
+  }, [client, pathname, search])
 }
 
 /** First in the tab order, and visible only while it has focus. It does not follow its link, which would add to the address. */
@@ -45,6 +57,7 @@ export default function App() {
   const { user } = useSession()
   const [pageTitle, setPageTitle] = useState<string>()
   useFocusOnNavigation()
+  useSessionInUse()
   return (
     <SidebarProvider defaultOpen={sidebarWasOpen(document.cookie)}>
       <SkipLink />
