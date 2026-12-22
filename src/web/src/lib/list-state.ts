@@ -114,7 +114,7 @@ export function nextSort(current: Sort | undefined, id: string): Sort | undefine
 }
 
 /** Whether anything narrows the list. A sort does not. */
-export const isFiltered = (state: Pick<ListState, 'search' | 'filters'>) =>
+export const isFiltered = (state: ListState) =>
   state.search.trim() !== '' || Object.values(state.filters).some((values) => values.length > 0)
 
 function matches<T>(row: T, state: ListState, config: ListConfig<T>) {

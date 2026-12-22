@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Page, type Route } from '@playwright/test'
-import type { QueryName, QueryResult } from '@/api/actions'
+import type { QueryInput, QueryName, QueryResult } from '@/api/actions'
 import type { components } from '@/api/schema'
 import type { SessionUser } from '@/api/session'
 
@@ -10,7 +10,14 @@ export type MockApi = {
   /** Replaces parts of the signed-in user. The default is alice, an admin with every permission the web app asks for. */
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
-  onQuery<N extends QueryName>(name: N, result: QueryResult<N>, options?: { delayMs?: number }): void
+  onQuery<N extends QueryName>(
+    name: N,
+    /** A function answers each request by its body, such as a page of a list. */
+    result: QueryResult<N> | ((input: QueryInput<N>) => QueryResult<N>),
+    options?: { delayMs?: number },
+  ): void
+  /** The body of every request for this query so far. */
+  inputs<N extends QueryName>(name: N): QueryInput<N>[]
   /** Makes `POST /api/queries/<name>` fail: with a ProblemDetails of this status and code, or with no answer at all for 0. */
   failQuery(name: QueryName, status: number, code?: string): void
   /** Waits until the page follows the change stream. It refetches once then: wait for that request with `queried` before replacing an answer. */
@@ -111,6 +118,7 @@ export const test = base.extend<{ api: MockApi }>({
       let user = alice
       const results = new Map<string, (route: Route) => Promise<void>>()
       const queried = new Map<string, number>()
+      const inputs = new Map<string, unknown[]>()
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
       const calls: MockApi['calls'] = []
       let tokens = 0
@@ -149,6 +157,7 @@ export const test = base.extend<{ api: MockApi }>({
           }
           const query = path.replace('/api/queries/', '')
           queried.set(query, (queried.get(query) ?? 0) + 1)
+          inputs.set(query, [...(inputs.get(query) ?? []), route.request().postDataJSON()])
           const answer = results.get(query)
           if (answer) return answer(route)
           problems.push(`No mock for ${route.request().method()} ${path}`)
@@ -160,10 +169,12 @@ export const test = base.extend<{ api: MockApi }>({
         signInAs: (changes) => (user = { ...user, ...changes }),
         onQuery: (name, result, { delayMs = 0 } = {}) =>
           results.set(name, async (route) => {
+            const json = typeof result === 'function' ? (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
             if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
             // The page may be gone by then.
-            await route.fulfill({ json: result }).catch(() => {})
+            await route.fulfill({ json }).catch(() => {})
           }),
+        inputs: (name) => (inputs.get(name) ?? []) as never[],
         failQuery: (name, status, code = 'request.not_found') => {
           results.set(name, (route) => {
             expectFailure(route)
