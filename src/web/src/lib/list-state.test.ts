@@ -44,11 +44,12 @@ const config: ListConfig<Person> = {
   ],
   sortable: ['name', 'status'],
 }
+const paged = { ...config, paged: true }
 
+const all: ListState = { search: '', filters: {}, page: 1 }
 const read = (query: string) => readListState(new URLSearchParams(query), config)
 const write = (query: string, state: ListState) => writeListState(new URLSearchParams(query), state, config).toString()
-const names = (state: Partial<ListState>) =>
-  filterRows(people, { search: '', filters: {}, ...state }, config).map((p) => p.name)
+const names = (state: Partial<ListState>) => filterRows(people, { ...all, ...state }, config).map((p) => p.name)
 
 describe('readListState', () => {
   it('reads search, filters and sort from the address', () => {
@@ -56,6 +57,7 @@ describe('readListState', () => {
       search: 'portal',
       filters: { status: ['active', 'archived'] },
       sort: { id: 'name', desc: true },
+      page: 1,
     })
   })
 
@@ -64,23 +66,47 @@ describe('readListState', () => {
       search: '',
       filters: { status: ['active'] },
       sort: undefined,
+      page: 1,
     })
+  })
+
+  it('reads the page of a paged list only', () => {
+    expect(readListState(new URLSearchParams('page=3'), paged).page).toBe(3)
+    expect(read('page=3').page).toBe(1)
+  })
+
+  it.each(['0', '-1', 'abc', '1.5', '99999999', ''])('reads page=%s as the first page', (page) => {
+    expect(readListState(new URLSearchParams({ page }), paged).page).toBe(1)
+  })
+
+  it('cuts what the server would refuse from the search of a paged list', () => {
+    expect(readListState(new URLSearchParams({ search: 'x'.repeat(300) }), paged).search).toHaveLength(200)
+    expect(readListState(new URLSearchParams({ search: 'a\0b' }), paged).search).toBe('ab')
   })
 })
 
 describe('writeListState', () => {
   it('leaves defaults out and other parameters alone', () => {
-    expect(write('tab=2&status=active&sort=name', { search: '', filters: { status: [] } })).toBe('tab=2')
+    expect(write('tab=2&status=active&sort=name', { ...all, filters: { status: [] } })).toBe('tab=2')
   })
 
   it('writes the options in their own order', () => {
-    expect(write('', { search: 'x', filters: { status: ['archived', 'active'] }, sort: { id: 'name', desc: true } })).toBe(
+    expect(write('', { ...all, search: 'x', filters: { status: ['archived', 'active'] }, sort: { id: 'name', desc: true } })).toBe(
       'search=x&status=active%2Carchived&sort=-name',
     )
   })
 
+  it('writes the page of a paged list, and leaves out the first', () => {
+    expect(writeListState(new URLSearchParams(), { ...all, page: 3 }, paged).toString()).toBe('page=3')
+    expect(writeListState(new URLSearchParams('page=3'), all, paged).toString()).toBe('')
+  })
+
+  it('leaves a parameter named page alone when the list is not paged', () => {
+    expect(write('page=3', all)).toBe('page=3')
+  })
+
   it('keeps a space while someone is typing', () => {
-    expect(readListState(writeListState(new URLSearchParams(), { search: 'a ', filters: {} }, config), config).search).toBe('a ')
+    expect(readListState(writeListState(new URLSearchParams(), { ...all, search: 'a ' }, config), config).search).toBe('a ')
   })
 })
 
@@ -100,7 +126,7 @@ describe('filterRows', () => {
 
 describe('countOptions', () => {
   it('counts an option with the search and the other filters, but not its own filter', () => {
-    const state: ListState = { search: '', filters: { status: ['active'], role: ['none'] } }
+    const state: ListState = { ...all, filters: { status: ['active'], role: ['none'] } }
     expect(countOptions(people, state, config, 'role')).toEqual({ admin: 1, member: 1, none: 0 })
     expect(countOptions(people, state, config, 'status')).toEqual({ active: 0, archived: 1 })
   })
@@ -116,10 +142,10 @@ describe('nextSort', () => {
 })
 
 describe('isFiltered', () => {
-  it('is true for a search or a chosen option, not for a sort', () => {
-    expect(isFiltered({ search: '', filters: { status: [] }, sort: { id: 'name', desc: false } })).toBe(false)
-    expect(isFiltered({ search: ' ', filters: {} })).toBe(false)
-    expect(isFiltered({ search: 'a', filters: {} })).toBe(true)
-    expect(isFiltered({ search: '', filters: { status: ['active'] } })).toBe(true)
+  it('is true for a search or a chosen option, not for a sort or a page', () => {
+    expect(isFiltered({ ...all, filters: { status: [] }, sort: { id: 'name', desc: false }, page: 2 })).toBe(false)
+    expect(isFiltered({ ...all, search: ' ' })).toBe(false)
+    expect(isFiltered({ ...all, search: 'a' })).toBe(true)
+    expect(isFiltered({ ...all, filters: { status: ['active'] } })).toBe(true)
   })
 })
