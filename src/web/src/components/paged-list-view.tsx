@@ -7,6 +7,7 @@ import { QueryView } from '@/components/query-view'
 import { ListSkeleton } from '@/components/skeletons'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
 import { usePagedList } from '@/hooks/use-paged-list'
+import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
 import { isFiltered, MAX_SEARCH, nextSort } from '@/lib/list-state'
 import { lastPage, rangeText, type PagedFilter, type PagedQueryName, type PagedRow, type PagedSorts } from '@/lib/paged-list'
@@ -56,6 +57,12 @@ export function PagedListView<N extends PagedQueryName>({
   const search = useRef<HTMLInputElement>(null)
 
   const loaded = answer.data && 'data' in answer.data ? answer.data.data : undefined
+  const marked = useRowMarks(
+    useMemo(
+      () => loaded && { question: loaded.question, rows: loaded.items, paging: { page: loaded.page, total: loaded.total } },
+      [loaded],
+    ),
+  )
   // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
   // empty, also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
@@ -112,6 +119,7 @@ export function PagedListView<N extends PagedQueryName>({
                 hidden={hidden}
                 stale={stale}
                 sortedByServer
+                marked={marked}
               />
               <Pager page={state.page} last={lastPage(page.total)} onPage={goTo} />
             </>
