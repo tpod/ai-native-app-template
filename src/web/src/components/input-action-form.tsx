@@ -19,6 +19,7 @@ type Props<N extends ActionName & PreviewName> = {
   toInput: (value: string) => ActionInput<N>
   /** See `<PreviewConfirmDialog>`. */
   confirm?: Confirm
+  destructive?: boolean
 }
 
 /**
@@ -35,6 +36,7 @@ export function InputActionForm<N extends ActionName & PreviewName>({
   field,
   toInput,
   confirm,
+  destructive,
 }: Props<N>) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string>()
@@ -65,13 +67,15 @@ export function InputActionForm<N extends ActionName & PreviewName>({
                 title={title}
                 done={done}
                 confirm={confirm}
+                destructive={destructive}
                 onExecuted={() => {
                   // The next one may have been typed already.
                   setValue((current) => (current === value ? '' : current))
                   setError(undefined)
                 }}
                 onRefused={(problem) => {
-                  setError(fieldErrors(problem)[field])
+                  // Not under other text, typed while this one was sent.
+                  if (input.current?.value === value) setError(fieldErrors(problem)[field])
                   return false
                 }}
               />

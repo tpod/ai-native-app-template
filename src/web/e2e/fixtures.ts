@@ -33,7 +33,7 @@ export type MockApi = {
    * new token each time; the default execute answers `{}`. A list of execute answers is used in turn, the last one
    * again and again. Make an answer fail with `problem(…)`.
    */
-  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; executeDelayMs?: number }): void
+  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; previewDelayMs?: number; executeDelayMs?: number }): void
   /** Every action request so far, in order. */
   calls: { name: string; phase: 'preview' | 'execute'; body: Record<string, unknown> }[]
 }
@@ -214,10 +214,11 @@ export const test = base.extend<{ api: MockApi }>({
         reset: () => stream.send('reset', { clear: false }),
         queried: (name) => queried.get(name) ?? 0,
         calls,
-        onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
+        onAction: (name, { preview = {}, execute = {}, previewDelayMs = 0, executeDelayMs = 0 } = {}) => {
           const executes = Array.isArray(execute) ? [...execute] : [execute]
           actions.set(name, {
-            preview: (route) => {
+            preview: async (route) => {
+              if (previewDelayMs) await new Promise((resolve) => setTimeout(resolve, previewDelayMs))
               if (preview instanceof ProblemAnswer) {
                 expectFailure(route)
                 return preview.fulfill(route)

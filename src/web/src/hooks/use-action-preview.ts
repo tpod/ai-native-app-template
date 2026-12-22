@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -89,9 +89,11 @@ export function useActionPreview<N extends ActionName & PreviewName>({
   }
   const { freshness } = useCache()
 
-  // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview".
+  // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview". The id keeps two buttons
+  // that do the same at the same time from sharing a token.
+  const id = useId()
   const preview = useQuery({
-    queryKey: ['preview', action, previewed],
+    queryKey: ['preview', action, previewed, id],
     queryFn: () => previewAction(action, previewed as PreviewInput<N>),
     enabled,
     gcTime: 0,

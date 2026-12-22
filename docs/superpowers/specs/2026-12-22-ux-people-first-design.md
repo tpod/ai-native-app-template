@@ -24,7 +24,7 @@ The shell and the lists are good, but previews, history, agents and rules still 
 - All examples in the template keep `"always"` **(user)**. `AGENTS.md` and `skill:frontend-feature` tell the reader that this can be changed, and when it is a good idea.
 - With `"when-needed"` the action is still previewed and executed with its token. The dialog opens when a business rule is broken **(user)**, and also on any other warning, on a problem and when nothing would change **(my call)**.
 - A destructive action always asks, whatever the setting **(my call)**.
-- Several can run at the same time, and going to another page does not lose one. A second press of the same button while it runs does nothing.
+- Several can run at the same time, and going to another page does not lose one, except one that runs in a form, which closes with its page. A second press of the same button while it runs does nothing.
 - Agents are not affected. The preview protocol does not change.
 
 ### 2. A review people can read

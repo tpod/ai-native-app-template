@@ -32,6 +32,7 @@ function Buttons() {
     <div className="flex flex-col items-start gap-4 p-6">
       <h1>Buttons</h1>
       <DialogButton dialog={grant('viewer', 'Viewer granted')}>Grant viewer</DialogButton>
+      <DialogButton dialog={grant('viewer', 'Viewer granted too')}>Grant viewer too</DialogButton>
       <DialogButton
         dialog={(control) => (
           <PreviewConfirmDialog
@@ -70,6 +71,29 @@ function Buttons() {
         {({ values, set, errors }) => (
           <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
         )}
+      </FormDialog>
+      <InputActionForm
+        action="register_user"
+        label="Risky user"
+        submitLabel="Risk it"
+        title="Add risky user"
+        done="Risky user added"
+        field="name"
+        toInput={asUser}
+        destructive
+        confirm="when-needed"
+      />
+      <FormDialog
+        action="register_user"
+        title="Register risky user"
+        done="Risky user registered"
+        initial={{ name: 'Alpha' }}
+        toInput={({ name }) => asUser(name)}
+        trigger={<Button>Open risky form</Button>}
+        destructive
+        confirm="when-needed"
+      >
+        {({ values, set }) => <TextField label="Name" value={values.name} onChange={(name) => set({ name })} />}
       </FormDialog>
       <Link to="/other">Other page</Link>
     </div>

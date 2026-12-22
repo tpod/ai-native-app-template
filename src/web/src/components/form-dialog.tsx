@@ -36,6 +36,8 @@ type Props<N extends ActionName & PreviewName, V> = {
   toInput: (values: V) => ActionInput<N> | null
   /** `when-needed` has one step, and shows the review only when a rule is broken or something else needs attention. */
   confirm?: Confirm
+  /** Always shows the review, whatever `confirm` says. */
+  destructive?: boolean
   onExecuted?: (result: unknown) => void
   children: (fields: FormFields<V>) => ReactNode
 } & ({ trigger: ReactNode; control?: never } | { control: DialogControl; trigger?: never })
@@ -77,6 +79,7 @@ function FormSteps<N extends ActionName & PreviewName, V>({
   initial,
   toInput,
   confirm = 'always',
+  destructive = false,
   onExecuted,
   children,
   onBusy,
@@ -96,11 +99,12 @@ function FormSteps<N extends ActionName & PreviewName, V>({
     enabled: step === 'review',
     title,
     done,
+    destructive,
     confirm,
     onExecuted,
     onDone,
   })
-  const oneStep = confirm === 'when-needed'
+  const oneStep = confirm === 'when-needed' && !destructive
   const view = review.working ? 'working' : step
 
   // A validation error belongs next to its field, so it goes back to the form; any other problem stays on the review.
@@ -154,7 +158,10 @@ function FormSteps<N extends ActionName & PreviewName, V>({
       </DialogHeader>
       {view !== 'review' ? (
         <form ref={form} className="flex flex-col gap-4" onSubmit={submit} noValidate>
-          {children({ values, set, errors })}
+          {/* What was submitted is what runs, so nothing typed meanwhile may seem to count. */}
+          <fieldset disabled={view === 'working'} className="flex min-w-0 flex-col gap-4">
+            {children({ values, set, errors })}
+          </fieldset>
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={view === 'working'}>

@@ -58,7 +58,12 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   })
 
   const hold = useEffectEvent((held: boolean) => control.hold?.(held))
-  useEffect(() => hold(review.working), [review.working])
+  // Also let go when the host drops the dialog, or the button that opened it would stay busy.
+  useEffect(() => {
+    if (!review.working) return
+    hold(true)
+    return () => hold(false)
+  }, [review.working])
 
   const heading = useRef<HTMLHeadingElement>(null)
 

@@ -268,7 +268,7 @@ Don't list rules on a detail page. The dialogs show a rule and its source when t
 | `"always"` (default) | Shows the review, and executes on confirm. Every example in the template uses it |
 | `"when-needed"` | Previews and executes at once, with a spinner on the button. The review opens only when a business rule is broken, the preview has another warning, nothing would change, or the server refuses |
 
-A `destructive` action always asks. `when-needed` suits a frequent, harmless action that is easy to correct, such as completing a task. Keep `"always"` when the review tells the user something they need before they decide, or when the action reaches people outside the app. Ask the user which buttons should skip it; do not decide that alone. Several can run at once, and going to another page does not stop one. In a `<FormDialog>` it takes one step instead of two. A new button that uses it gets a browser test of its own; the shared behaviour is tested in `src/web/e2e/confirm.spec.ts`.
+A `destructive` action always asks. `when-needed` suits a frequent, harmless action that is easy to correct, such as completing a task. Keep `"always"` when the review tells the user something they need before they decide, or when the action reaches people outside the app. Ask the user which buttons should skip it; do not decide that alone. Several can run at once, and going to another page does not stop one. In a `<FormDialog>` it takes one step instead of two, and the dialog stays on screen while it runs; going to another page then closes it, as it closes any form, also when the server still had something to ask. A new button that uses it gets a browser test of its own; the shared behaviour is tested in `src/web/e2e/confirm.spec.ts`.
 
 ### What the review says
 

@@ -121,6 +121,40 @@ test('always asks before something destructive', async ({ page, api }) => {
   expect(phases(api)).toEqual(['preview revoke_role'])
 })
 
+test('always asks before something destructive in a text field', async ({ page, api }) => {
+  api.onAction('register_user')
+  await page.getByRole('textbox', { name: 'Risky user' }).fill('Alpha')
+
+  await button(page, 'Risk it').click()
+
+  await expect(dialog(page).getByText('Preview of register_user')).toBeVisible()
+  expect(phases(api)).toEqual(['preview register_user'])
+})
+
+test('gives each button its own preview, also for the same action and input', async ({ page, api }) => {
+  api.onAction('grant_role', { previewDelayMs: 1500 })
+
+  await button(page, 'Grant viewer').click()
+  await button(page, 'Grant viewer too').click()
+
+  await expect(page.getByText('Viewer granted', { exact: true })).toBeVisible()
+  await expect(page.getByText('Viewer granted too')).toBeVisible()
+  const tokens = api.calls.filter(({ phase }) => phase === 'execute').map(({ body }) => body.previewToken)
+  expect(tokens).toEqual(['token-1', 'token-2'])
+})
+
+test('frees the button when a lost permission takes its dialog away', async ({ page, api }) => {
+  api.onAction('grant_role', { executeDelayMs: 1000 })
+  await button(page, 'Grant viewer').click()
+  await expect(button(page, 'Grant viewer')).toHaveAttribute('aria-busy', 'true')
+
+  api.signInAs({ permissions: ['users.read', 'users.manage'] })
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+
+  await expect(page.getByText('Viewer granted')).toBeVisible()
+  await expect(button(page, 'Grant viewer')).not.toHaveAttribute('aria-busy')
+})
+
 test('runs from a menu, next to another one, and returns focus to the menu button', async ({ page, api }) => {
   api.onAction('grant_role', { executeDelayMs: 2000 })
   await button(page, 'Grant viewer').click()
@@ -167,6 +201,26 @@ test('empties a text field, but not what was typed meanwhile', async ({ page, ap
   await expect(field).toHaveValue('Three')
 })
 
+test('puts a refusal at the text it is about, not at what was typed meanwhile', async ({ page, api }) => {
+  const refusal = problem(422, 'validation.failed', { fields: [{ field: 'name', code: 'x', message: 'Too short.', suggestion: '' }] })
+  api.onAction('register_user', { execute: refusal, executeDelayMs: 1000 })
+  const field = page.getByRole('textbox', { name: 'New user' })
+  await field.fill('One')
+  await field.press('Enter')
+  await field.fill('Two')
+  await expect(dialog(page).getByText('Too short.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(field).toBeFocused()
+  await expect(page.getByText('Too short.')).toHaveCount(0)
+
+  await field.press('Enter')
+  await expect(dialog(page).getByText('Too short.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.getByText('Too short.')).toBeVisible()
+})
+
 test.describe('in a form', () => {
   const field = (page: Page) => dialog(page).getByRole('textbox', { name: 'Name' })
 
@@ -182,11 +236,21 @@ test.describe('in a form', () => {
     await submit(page)
 
     await expect(dialog(page).getByRole('button', { name: 'Register user' })).toHaveAttribute('aria-busy', 'true')
-    await expect(field(page)).toBeVisible()
+    await expect(field(page)).toBeDisabled() // what was submitted is what runs
     await page.keyboard.press('Escape') // closing would hide what comes of it
     await expect(page.getByText('User registered')).toBeVisible()
     await expect(dialog(page)).toBeHidden()
     expect(phases(api)).toEqual(['preview register_user', 'execute register_user'])
+  })
+
+  test('has two steps for something destructive', async ({ page, api }) => {
+    api.onAction('register_user')
+    await button(page, 'Open risky form').click()
+
+    await dialog(page).getByRole('button', { name: 'Review' }).click()
+
+    await expect(dialog(page).getByText('Preview of register_user')).toBeVisible()
+    expect(phases(api)).toEqual(['preview register_user'])
   })
 
   test('puts a validation error at its field', async ({ page, api }) => {
