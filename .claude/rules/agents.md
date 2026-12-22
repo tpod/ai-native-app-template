@@ -44,10 +44,10 @@ These tools come from the `cwm-roslyn-navigator` MCP server. When it is not conn
 - **DO** use Sonnet, or Opus at low effort, for well-defined routine work that you check yourself.
   Rationale: Faster and cheaper when the result is easy to verify.
 
-- **DO** use Fable to lead a large team of agents or for days of unattended work.
-  Rationale: That is where it is still ahead of Opus.
+- **DON'T** use Fable for anything, including subagents and long or unattended work. Use Opus instead.
+  Rationale: The project owner's decision.
 
-- **DO** use model aliases (`fable`, `opus`, `sonnet`, `haiku`) in agent frontmatter and configs — never pinned version IDs.
+- **DO** use model aliases (`opus`, `sonnet`, `haiku`) in agent frontmatter and configs — never pinned version IDs.
   Rationale: Aliases track the latest version of each tier; pinned IDs rot when new versions ship.
 
 ## Skill Loading
