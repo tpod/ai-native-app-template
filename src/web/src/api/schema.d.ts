@@ -351,7 +351,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Who is signed in, with their roles and permissions, and which sign-in provider is active. user is null when nobody is. */
+        /** @description Who is signed in, with their roles and permissions, and which sign-in provider is active. user is null when nobody is. cacheKey encrypts what the web app stores in the browser; null when that is off. */
         get: operations["get_session"];
         put?: never;
         post?: never;
@@ -898,6 +898,7 @@ export interface components {
         /** @enum {unknown} */
         RuleStrength: "hard" | "soft";
         SessionResponse: {
+            cacheKey: null | string;
             provider: null | string;
             user: null | components["schemas"]["SessionUser"];
         };

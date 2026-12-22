@@ -61,6 +61,9 @@ public static class AuthSetup
         builder.Services.AddSingleton<UserProvisioning>();
         builder.Services.AddScoped<RecordAccessLoader>();
         builder.Services.TryAddSingleton<IAccessGroups, NoAccessGroups>();
+        builder.Services.AddOptions<ClientCacheOptions>().BindConfiguration(ClientCacheOptions.Section).ValidateOnStart();
+        builder.Services.AddSingleton<IValidateOptions<ClientCacheOptions>, ClientCacheOptionsValidator>();
+        builder.Services.AddSingleton<ClientCacheKeys>();
         AddProvider(builder);
         return builder;
     }

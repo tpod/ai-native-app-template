@@ -19,11 +19,19 @@ var webhookSigningKey = builder.AddParameter(
     secret: true,
     persist: true);
 
+// Derives the key each user's browser encrypts its stored pages with; changing it makes every browser start empty.
+var clientCacheMasterKey = builder.AddParameter(
+    "client-cache-master-key",
+    new GenerateParameterDefault { MinLength = 48, Special = false },
+    secret: true,
+    persist: true);
+
 var api = builder.AddDotnetProject("api", "../AppTemplate.Api/AppTemplate.Api.csproj")
     .WithReference(db)
     .WaitFor(db)
     .WithEnvironment("Preview__SigningKey", signingKey)
-    .WithEnvironment("Webhooks__SigningKey", webhookSigningKey);
+    .WithEnvironment("Webhooks__SigningKey", webhookSigningKey)
+    .WithEnvironment("ClientCache__MasterKey", clientCacheMasterKey);
 
 builder.AddViteApp("web", "../web")
     .WithNpm(install: true, installCommand: "ci")
