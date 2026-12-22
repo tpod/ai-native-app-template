@@ -5,6 +5,7 @@ description: >
   and agent selection guidance for .NET projects.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on when to delegate and on the agent routing table (this repo has none). See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/agents.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Agent & Tool Usage Rules
@@ -25,14 +26,11 @@ description: >
 
 ## Subagent Routing
 
-- **DO** use subagents for parallel research, exploration, and independent tasks.
-  Rationale: Subagents keep the main context window clean and enable concurrent work.
+- **DO** use subagents for large, independent pieces of work, such as a wide investigation across unrelated modules. Do work you could finish in a handful of tool calls yourself, including checking your own changes.
+  Rationale: Each subagent re-reads its context and you then read its report, so only sizeable pieces repay the cost.
 
 - **DO** assign one task per subagent for focused execution.
   Rationale: Mixed-task subagents produce unfocused results and harder-to-review outputs.
-
-- **DO** route to specialist agents for domain-specific work. Check AGENTS.md for the routing table.
-  Rationale: Specialist agents carry pre-loaded skills and domain context that generalists lack.
 
 - **DON'T** use subagents for trivial, single-step tasks. The overhead is not worth it.
   Rationale: Spawning a subagent for a one-liner adds latency without benefit.

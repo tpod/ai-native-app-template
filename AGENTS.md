@@ -82,7 +82,7 @@ Detail: `skill:add-action`. Write the tests first (`skill:tdd`).
 5. EF mapping in `src/AppTemplate.Api/Data/` and a migration (see Commands).
 6. `{ActionClass}Tests` in `tests/AppTemplate.Api.Tests/Features/<Aggregate>/` with `[Covers]` for HappyPath, each error code and Stale.
 7. `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api`.
-8. Optional UI: a page using `<DataTable>` and `<PreviewConfirmDialog>` (`skill:frontend-feature`).
+8. Optional UI: a page using `<ListView>`, `<ActionMenu>` and `<PreviewConfirmDialog>` (`skill:frontend-feature`).
 9. `scripts/verify.sh` must print `VERIFY OK`.
 
 Skill map:
@@ -312,7 +312,7 @@ dotnet-claude-kit is the base. Where it conflicts with this file, this file wins
 | `/verify` or `dotnet build` + `dotnet test` before a PR | `scripts/verify.sh` is required: it also checks client drift and the web build |
 | "Check AGENTS.md for the routing table / skill maps" | Use the skill map under "Adding a feature". There is no agent routing table; the kit's agents work as its plugin describes |
 
-The edited kit rules in `.claude/rules/` (`architecture.md`, `error-handling.md`, `testing.md`) carry the same overrides.
+The edited kit rules in `.claude/rules/` (`agents.md`, `architecture.md`, `error-handling.md`, `hooks.md`, `testing.md`) carry the same overrides.
 
 **Where the kit agrees, follow it** (skills `dotnet-claude-kit:ef-core`, `dotnet-claude-kit:testing`, `dotnet-claude-kit:opentelemetry`, `dotnet-claude-kit:logging`, `dotnet-claude-kit:modern-csharp`): DbContext as the unit of work with no repositories, `IEntityTypeConfiguration<T>`, no lazy loading, `.Select()` projections, never auto-migrating in production, xUnit v3, `FakeTimeProvider`, `IMeterFactory`, `[LoggerMessage]`, low-cardinality tags and strongly typed ids.
 

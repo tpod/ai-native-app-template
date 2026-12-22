@@ -5,6 +5,7 @@ description: >
   Never bypass hooks; investigate failures instead.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on test output (never piped into a hook script) and on where the hooks live (the plugin, not this repo). See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/hooks.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Hook Rules
@@ -25,14 +26,9 @@ description: >
 - **DO** investigate and fix the root cause when a hook blocks a commit.
   Rationale: The hook is telling you something is wrong. Silencing it hides the problem.
 
-## Post-Test Analysis
-
-- **DO** pipe test output through `hooks/post-test-analyze.sh` when running test workflows (`dotnet test 2>&1 | bash hooks/post-test-analyze.sh`), and act on its summary.
-  Rationale: The structured summary surfaces failures and next steps that raw test output buries.
-
 ## Hook Infrastructure
 
-- **DON'T** interfere with hook configuration. Claude Code hooks (pre-bash-guard, post-edit-format, post-scaffold-restore) run automatically via `hooks/hooks.json`; pre-commit scripts run via git. See `hooks/README.md` for the full map.
+- **DON'T** interfere with hook configuration. Claude Code hooks (pre-bash-guard, post-edit-format, post-scaffold-restore) run automatically from the `dotnet-claude-kit` plugin; pre-commit scripts run via git.
   Rationale: Hooks are configured intentionally. Ad-hoc changes break the automated workflow.
 
 - **DO** wait for post-scaffold-restore to complete after `.csproj` changes before building.
