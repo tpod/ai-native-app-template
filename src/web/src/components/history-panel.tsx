@@ -5,6 +5,7 @@ import { HistoryEntry } from '@/components/history-entry'
 import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
 import { isBackground } from '@/lib/background'
+import { useCache } from '@/lib/cache-context'
 
 export type HistoryFilter = { key: string; value: string }
 
@@ -29,11 +30,13 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
   const query = useInfiniteQuery({ ...historyOf(aggregateType, aggregateId), enabled })
   const { fetchNextPage, isFetchNextPageError: nextFailed } = query
   const pages = query.data?.pages ?? []
+  const { freshness } = useCache()
 
-  const loadAhead = enabled && pages.length === shown && query.hasNextPage && !query.isFetching && !nextFailed
+  // Fewer pages than shown: the history was refused for a while, and starts again with its first page.
+  const loadAhead = enabled && pages.length > 0 && pages.length <= shown && query.hasNextPage && !query.isFetching && !nextFailed
   useEffect(() => {
-    if (loadAhead && !isBackground()) void fetchNextPage()
-  }, [loadAhead, fetchNextPage])
+    if (loadAhead && freshness.isFollowing() && !isBackground()) void fetchNextPage()
+  }, [loadAhead, pages.length, fetchNextPage, freshness])
 
   if (query.isPending) return <Loading />
   if (!query.data) return query.error && <QueryError error={query.error} onRetry={query.refetch} />
@@ -43,11 +46,11 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
   const entries = filtered ? all.filter((e) => matches(e, filter)) : all
   // A page asked for ahead can turn out to be empty.
   const hasMore = query.hasNextPage || pages.slice(shown).some((page) => page.length > 0)
-  const waiting = shown > pages.length
+  const missing = shown > pages.length
 
   const showMore = () => {
-    setShown(shown + 1)
-    if (pages.length === shown && !query.isFetchingNextPage) void fetchNextPage()
+    setShown(Math.min(shown, pages.length) + 1)
+    if (pages.length <= shown && !query.isFetchingNextPage) void fetchNextPage()
   }
 
   return (
@@ -67,12 +70,12 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
           <HistoryEntry key={entry.id} entry={entry} />
         ))}
       </ol>
-      {query.error && nextFailed && waiting ? (
+      {query.error && nextFailed && missing ? (
         // Only the missing page is asked for again.
         <QueryError error={query.error} onRetry={fetchNextPage} />
       ) : (
         hasMore && (
-          <Button variant="outline" onClick={showMore} disabled={waiting}>
+          <Button variant="outline" onClick={showMore} disabled={missing && query.isFetching}>
             Load more
           </Button>
         )

@@ -86,3 +86,38 @@ test('keeps the entries when the page ahead fails, and says so only after "Load 
   await expect(page.getByRole('alert')).toContainText('request.malformed')
   await expect(entries(page)).toHaveCount(100)
 })
+
+test('loads no page ahead while changes would not reach it', async ({ page, api }) => {
+  // The stream never answers.
+  await page.route((url) => url.pathname === '/api/changes', () => {})
+  answerFrom(api, 120)
+  api.onQuery('list_users', pageOf([bob]))
+  await page.goto('/admin/users')
+  await page.getByRole('button', { name: 'Actions for bob' }).click()
+  await page.getByRole('menuitem', { name: 'Business history' }).click()
+  await expect(entries(page)).toHaveCount(50)
+
+  await loadMore(page).click()
+
+  await expect(entries(page)).toHaveCount(100)
+  await expect(loadMore(page)).toBeEnabled()
+  expect(api.queried('get_history')).toBe(2)
+})
+
+test('shows as much as before once a refused history can be read again', async ({ page, api }) => {
+  answerFrom(api, 170)
+  await openHistory(page, api)
+  await expect.poll(() => api.queried('get_history')).toBe(2)
+  await loadMore(page).click()
+  await expect.poll(() => api.queried('get_history')).toBe(3)
+  api.failQuery('get_history', 404)
+  await api.change('User', bob.id)
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await expect(entries(page)).toHaveCount(0)
+
+  answerFrom(api, 170)
+  await api.change('User', bob.id)
+
+  await expect(entries(page)).toHaveCount(100)
+  await expect(loadMore(page)).toBeEnabled()
+})
