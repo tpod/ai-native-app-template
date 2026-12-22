@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Api.Actions.Validation;
 using AppTemplate.Domain.Projects;
 using FluentValidation;
@@ -43,9 +44,9 @@ public sealed class ArchiveProjectInputValidator : AbstractValidator<ArchiveProj
     public ArchiveProjectInputValidator() => RuleFor(x => x.ProjectId).NotEmpty().WithSuggestion(ProjectIdSuggestion.Text);
 }
 
-public sealed class ListProjectsInputValidator : AbstractValidator<ListProjectsInput>
+public sealed class ListProjectsInputValidator : ListInputValidator<ListProjectsInput, ProjectSort>
 {
-    public ListProjectsInputValidator() => RuleFor(x => x.Status).IsInEnum().WithSuggestion("Use \"active\" or \"archived\", or omit status.");
+    public ListProjectsInputValidator() => Filter(x => x.Status);
 }
 
 public sealed class GetProjectInputValidator : AbstractValidator<GetProjectInput>

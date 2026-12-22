@@ -8,7 +8,11 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: 'breadcrumb' })
 
 function mockProject(api: MockApi, name = 'Alpha') {
-  api.onQuery('list_projects', [{ id, name, status: 'active', taskCount: 1, openTaskCount: 1 }])
+  api.onQuery('list_projects', {
+    items: [{ id, name, status: 'active', taskCount: 1, openTaskCount: 1 }],
+    total: 1,
+    counts: null,
+  })
   api.onQuery('get_project', { id, name, status: 'active', version: 1, tasks: [{ id: taskId, title: 'Write it down', done: false }] })
 }
 

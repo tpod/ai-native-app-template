@@ -13,7 +13,7 @@ import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
 
 type Status = 'active' | 'archived' | null
-type Summary = QueryResult<'list_projects'>[number]
+type Summary = QueryResult<'list_projects'>['items'][number]
 
 /** Passes the list's filter along, so the project page can link back to the same list. */
 function ProjectLink({ project }: { project: Summary }) {
@@ -56,7 +56,7 @@ export default function ProjectsPage() {
   const status = filters.find((f) => f.value === params.get('status'))?.value ?? null
   const { data, error, refetch, isPlaceholderData } = useQuery({
     queryKey: ['projects', status],
-    queryFn: () => runQuery('list_projects', { status }),
+    queryFn: () => runQuery('list_projects', { status: status ? [status] : null }),
     placeholderData: keepPreviousData,
   })
 
@@ -100,7 +100,7 @@ export default function ProjectsPage() {
       ) : (
         <DataTable
           columns={columns}
-          data={data.data}
+          data={data.data.items}
           emptyText={status ? `No ${status} projects.` : 'No projects yet.'}
           stale={isPlaceholderData}
         />

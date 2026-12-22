@@ -6,7 +6,7 @@ namespace AppTemplate.Domain.Projects;
 public sealed record ProjectNotFound(ProjectId ProjectId) : AppError
 {
     public override string Message => $"Project {ProjectId.Value} does not exist.";
-    public override string Suggestion => "Check the id; list_projects returns valid project ids.";
+    public override string Suggestion => "Search list_projects for the project's name to find its id.";
     public override object? Details => new { projectId = ProjectId.Value };
 }
 
@@ -14,7 +14,7 @@ public sealed record ProjectNotFound(ProjectId ProjectId) : AppError
 public sealed record ProjectNameTaken(string Name, ProjectId ExistingProjectId) : AppError
 {
     public override string Message => $"An active project named '{Name}' already exists.";
-    public override string Suggestion => "Choose a different name; list_projects shows existing names.";
+    public override string Suggestion => "Choose a different name; search list_projects for the name to see which exist.";
     public override object? Details => new { name = Name, existingProjectId = ExistingProjectId.Value };
 }
 

@@ -485,14 +485,59 @@
       },
       "ListProjectsInput": {
         "properties": {
-          "status": {
+          "descending": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "includeCounts": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "page": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sort": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/ProjectStatus"
+                "$ref": "#/components/schemas/ProjectSort"
               }
+            ]
+          },
+          "status": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectStatus"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           }
         },
@@ -687,6 +732,47 @@
           "id",
           "statement",
           "message"
+        ],
+        "type": "object"
+      },
+      "PageOfProjectSummaryDto": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "format": "int32",
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectSummaryDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
         ],
         "type": "object"
       },
@@ -889,6 +975,15 @@
           "tasks"
         ],
         "type": "object"
+      },
+      "ProjectSort": {
+        "enum": [
+          "name",
+          "status",
+          "task_count",
+          "open_task_count",
+          null
+        ]
       },
       "ProjectStatus": {
         "enum": [
@@ -3877,7 +3972,7 @@
     },
     "/api/queries/list_projects": {
       "post": {
-        "description": "List projects ordered by name, optionally filtered by status (active or archived). Possible error codes: validation.failed.",
+        "description": "List projects, by default ordered by name. Search matches part of the name; status keeps projects in any of the given statuses (active, archived). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
         "operationId": "list_projects",
         "requestBody": {
           "content": {
@@ -3894,10 +3989,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProjectSummaryDto"
-                  },
-                  "type": "array"
+                  "$ref": "#/components/schemas/PageOfProjectSummaryDto"
                 }
               }
             },

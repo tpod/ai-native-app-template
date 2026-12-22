@@ -455,7 +455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List projects ordered by name, optionally filtered by status (active or archived). Possible error codes: validation.failed. */
+        /** @description List projects, by default ordered by name. Search matches part of the name; status keeps projects in any of the given statuses (active, archived). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
         post: operations["list_projects"];
         delete?: never;
         options?: never;
@@ -655,7 +655,15 @@ export interface components {
             subscriber?: null | string;
         };
         ListProjectsInput: {
-            status?: null | components["schemas"]["ProjectStatus"];
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["ProjectSort"];
+            status?: null | components["schemas"]["ProjectStatus"][];
         };
         ListRulesInput: {
             action?: null | string;
@@ -700,6 +708,16 @@ export interface components {
             id: string;
             message: string;
             statement: string;
+        };
+        PageOfProjectSummaryDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["ProjectSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         PageOfUserDto: {
             counts: null | {
@@ -751,6 +769,8 @@ export interface components {
             /** Format: int32 */
             version: number | string;
         };
+        /** @enum {unknown} */
+        ProjectSort: "name" | "status" | "task_count" | "open_task_count" | null;
         /** @enum {unknown} */
         ProjectStatus: "active" | "archived";
         ProjectSummaryDto: {
@@ -2941,7 +2961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectSummaryDto"][];
+                    "application/json": components["schemas"]["PageOfProjectSummaryDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */
