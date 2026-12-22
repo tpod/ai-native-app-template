@@ -95,7 +95,7 @@ The encryption and the hash use separate keys, both derived from `cacheKey`. The
 | Total size | 50 MB |
 | One entry | 1 MB; a larger one is not stored |
 
-Whatever was viewed longest ago goes first. Cleaning up runs once the first page has its data, and needs no key, so it also removes the entries of users who never return.
+Whatever was viewed longest ago goes first. An entry past its 7 days is never shown. Cleaning up runs shortly after the page is loaded, also without the change stream, and needs no key, so it also removes the entries of users who never return.
 
 ## Showing stored data
 
@@ -115,6 +115,8 @@ After the first page has its data, the 20 records and 5 lists viewed last are re
 ## Signing out and shared computers
 
 Entries survive signing out **(user)**. Another user of the same browser gets another key and sees none of them.
+
+**Someone else signs in in another tab.** The tabs share one cookie, so the first tab's requests are answered for the new user before it knows. Each answer names its user in the header `X-User-Id`; when that is not the page's own user, the page drops the answer and loads again.
 
 | Protected against | Not protected against |
 |---|---|

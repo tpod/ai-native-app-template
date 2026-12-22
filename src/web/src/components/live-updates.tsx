@@ -64,6 +64,9 @@ export function LiveUpdates() {
     }
   }, [client, freshness, storedPages, userId])
 
+  // Not with what follows the stream: what is too old must go, also when there is no stream.
+  useEffect(() => whenIdle(() => void storedPages.tidyUp()), [storedPages])
+
   // A hidden page can be closed at any moment, without another word.
   useEffect(() => page.onHidden(() => void storedPages.flush()), [storedPages])
 

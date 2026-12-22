@@ -98,7 +98,7 @@ for (const refused of [false, true]) {
   })
 }
 
-test('signing out and in again keeps it',async ({ page, api }) => {
+test('signing out and in again keeps it', async ({ page, api }) => {
   await visit(page)
   await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 204 }))
   await page.getByRole('button', { name: /alice/ }).click()
@@ -288,6 +288,35 @@ test('loads what was viewed last, so it opens at once', async ({ page, api }) =>
   // Long enough for a request to have gone out.
   await page.waitForTimeout(500)
   expect(searches()).toBe(3)
+})
+
+test('deletes what nobody viewed for a week, also without the change stream', async ({ page, api }) => {
+  api.onQuery('list_rules', [])
+  await visit(page)
+  const id = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        indexedDB.open('app-cache').onsuccess = function () {
+          const db = this.result
+          const transaction = db.transaction('info', 'readwrite')
+          const infos = transaction.objectStore('info')
+          infos.getAll().onsuccess = function () {
+            const [info] = this.result as { id: string }[]
+            infos.put({ ...info, viewedAt: 1 })
+            transaction.oncomplete = () => {
+              db.close()
+              resolve(info.id)
+            }
+          }
+        }
+      }),
+  )
+  const found = async () => (await stored(page)).filter((row) => row.includes(id)).length
+  expect(await found()).toBe(2)
+
+  await page.goto('/rules')
+
+  await expect.poll(found).toBe(0)
 })
 
 test('works when the database cannot be opened', async ({ page }) => {

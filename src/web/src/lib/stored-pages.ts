@@ -17,11 +17,10 @@ export type StoredPages = {
   setKey(userId: string, cacheKey: string | null): Promise<void>
   /** Deletes what this user has stored, and goes on. */
   clear(): Promise<void>
-  /**
-   * Loads what was viewed last into the cache, as stale data, and returns it, newest first. Then cleans up what is too
-   * old or too much, of every user.
-   */
+  /** Loads what was viewed last into the cache, as stale data, and returns it, newest first. */
   warmUp(): Promise<Query[]>
+  /** Deletes what is too old or too much, of every user. */
+  tidyUp(): Promise<void>
   /** Saves at once what still waits. */
   flush(): Promise<void>
   stop(): void
@@ -164,12 +163,15 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
           found.push(query)
         }
       })
+      await idle()
+      return found
+    },
+    tidyUp: () => {
       enqueue(async () => {
         const db = await (database ??= openDb())
         if (db) await tidy(db, Date.now())
       })
-      await idle()
-      return found
+      return idle()
     },
     flush: () => {
       for (const [hash, { query }] of [...waiting]) {

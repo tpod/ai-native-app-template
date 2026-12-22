@@ -14,7 +14,7 @@ export type EntryInfo = {
 }
 
 export type EntryDb = {
-  get(id: string): Promise<Sealed | undefined>
+  get(id: string): Promise<(Sealed & Pick<EntryInfo, 'viewedAt'>) | undefined>
   /** Everything known about the entries, without their data. */
   infos(): Promise<EntryInfo[]>
   /** In one transaction: does nothing when an entry with a later `updatedAt` is there. Keeps the later `viewedAt`. */
@@ -77,8 +77,12 @@ function entryDb(db: IDBDatabase): EntryDb {
 
   return {
     get: async (id) => {
-      const entry = await run<(Sealed & { id: string }) | undefined>([ENTRIES], 'readonly', (transaction) => transaction.objectStore(ENTRIES).get(id))
-      return entry && { iv: entry.iv, data: entry.data }
+      let info: IDBRequest<EntryInfo | undefined> | undefined
+      const entry = await run<(Sealed & { id: string }) | undefined>([ENTRIES, INFO], 'readonly', (transaction) => {
+        info = transaction.objectStore(INFO).get(id)
+        return transaction.objectStore(ENTRIES).get(id)
+      })
+      return entry && { iv: entry.iv, data: entry.data, viewedAt: info?.result?.viewedAt ?? 0 }
     },
     infos: async () => (await run<EntryInfo[]>([INFO], 'readonly', (transaction) => transaction.objectStore(INFO).getAll())) ?? [],
     put: async (info, sealed) => {

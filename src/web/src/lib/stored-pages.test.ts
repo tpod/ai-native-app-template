@@ -361,12 +361,27 @@ describe('warmUp', () => {
     expect((await db.infos())[0]).toMatchObject({ viewedAt, updatedAt: viewedAt + 5000 })
   })
 
-  it('deletes what is too old, also of others and without a key', async () => {
+})
+
+describe('what nobody viewed for 7 days', () => {
+  it('is not shown', async () => {
+    await visitOnce('old')
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + STORE_MS + 1000 })
+
+    const now = await visit()
+    const page = open(now, query(heldBack().ask))
+    await now.pages.flush()
+
+    expect(page.result().data).toBeUndefined()
+    expect(await saved()).toBe(0)
+  })
+
+  it('is deleted by tidyUp, also when it is of others and without a key', async () => {
     await visitOnce('old')
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + STORE_MS + 1000 })
     const now = await visit({ key: null })
 
-    await now.pages.warmUp()
+    await now.pages.tidyUp()
 
     expect(await saved()).toBe(0)
   })

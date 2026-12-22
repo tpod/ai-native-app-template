@@ -5,7 +5,10 @@ import type { EntryDb, EntryInfo } from './entry-db'
 export function createMemoryEntryDb(): EntryDb {
   const entries = new Map<string, { info: EntryInfo; sealed: Sealed }>()
   return {
-    get: async (id) => entries.get(id)?.sealed,
+    get: async (id) => {
+      const entry = entries.get(id)
+      return entry && { ...entry.sealed, viewedAt: entry.info.viewedAt }
+    },
     infos: async () => [...entries.values()].map(({ info }) => info),
     put: async (info, sealed) => {
       const old = entries.get(info.id)?.info

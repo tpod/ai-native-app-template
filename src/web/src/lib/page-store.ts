@@ -29,19 +29,20 @@ export type PageStore = {
   clear(): Promise<void>
 }
 
-export function createPageStore(db: EntryDb, sealer: Sealer): PageStore {
+export function createPageStore(db: EntryDb, sealer: Sealer, now = () => Date.now()): PageStore {
   const { owner } = sealer
   let isFull = false
 
   async function readEntry(id: string): Promise<StoredPage | undefined> {
-    const sealed = await db.get(id)
-    if (!sealed) return undefined
+    const entry = await db.get(id)
+    if (!entry) return undefined
     try {
-      return (await sealer.open(id, sealed)) as StoredPage
+      if (!isTooOld(entry, now())) return (await sealer.open(id, entry)) as StoredPage
     } catch {
-      await db.remove([id])
-      return undefined
+      // It was changed, or is not ours. It goes, like one that is too old.
     }
+    await db.remove([id])
+    return undefined
   }
 
   async function write(info: EntryInfo, sealed: Sealed) {
@@ -103,9 +104,9 @@ export function tidy(db: EntryDb, now: number): Promise<void> {
   return orElse(undefined, async () => {
     let bytes = 0
     let isOver = false
-    const dropped = newestFirst(await db.infos()).filter(({ viewedAt, size }, i) => {
-      bytes += size
-      isOver ||= i >= STORE_ENTRIES || bytes > STORE_BYTES || viewedAt < now - STORE_MS
+    const dropped = newestFirst(await db.infos()).filter((info, i) => {
+      bytes += info.size
+      isOver ||= i >= STORE_ENTRIES || bytes > STORE_BYTES || isTooOld(info, now)
       return isOver
     })
     if (dropped.length > 0) await db.remove(dropped.map(({ id }) => id))
@@ -117,6 +118,8 @@ async function makeRoom(db: EntryDb) {
   const infos = newestFirst(await db.infos())
   await db.remove(infos.slice(Math.floor(infos.length * 0.75)).map(({ id }) => id))
 }
+
+const isTooOld = ({ viewedAt }: Pick<EntryInfo, 'viewedAt'>, now: number) => viewedAt < now - STORE_MS
 
 const newestFirst = (infos: EntryInfo[]) => infos.toSorted((a, b) => b.viewedAt - a.viewedAt)
 

@@ -6,7 +6,8 @@ import { createMemoryEntryDb } from './memory-entry-db'
 import { createPageStore, tidy, type StoredPage } from './page-store'
 
 const keyOf = (byte: number) => btoa(String.fromCharCode(...new Uint8Array(32).fill(byte)))
-const storeOf = async (db: EntryDb, { key = 1, format = 'v1' } = {}) => createPageStore(db, await createSealer(keyOf(key), format))
+const storeOf = async (db: EntryDb, { key = 1, format = 'v1', now = 100 } = {}) =>
+  createPageStore(db, await createSealer(keyOf(key), format), () => now)
 
 const page = (data: unknown, updatedAt = 1): StoredPage => ({ queryKey: ['Note', 'list', 'x'], data, updatedAt })
 const record = (id: string): StoredPage => ({ queryKey: ['Note', 'item', id, 'get_note'], data: id, updatedAt: 1 })
@@ -90,6 +91,19 @@ describe('a page store', () => {
     new Uint8Array((await db.get(id))!.data)[0] ^= 1
 
     expect(await store.read('a')).toBeUndefined()
+    expect(await db.infos()).toEqual([])
+  })
+
+  it('finds a page until nobody viewed it for 7 days, and then deletes it', async () => {
+    const db = createMemoryEntryDb()
+    await (await storeOf(db)).save('a', page('data'), 1)
+    const onTime = await storeOf(db, { now: STORE_MS + 1 })
+    const tooLate = await storeOf(db, { now: STORE_MS + 2 })
+
+    expect((await onTime.read('a'))?.data).toBe('data')
+    expect(await onTime.recent({ records: 1, lists: 1 })).toHaveLength(1)
+    expect(await tooLate.recent({ records: 1, lists: 1 })).toEqual([])
+    expect(await tooLate.read('a')).toBeUndefined()
     expect(await db.infos()).toEqual([])
   })
 
