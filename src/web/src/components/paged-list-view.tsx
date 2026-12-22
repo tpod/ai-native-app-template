@@ -47,7 +47,7 @@ export function PagedListView<N extends PagedQueryName>({
   sorts,
   empty,
 }: Props<N>) {
-  const { state, set, reset, answer, stale } = usePagedList({ query, queryKey, filters, sorts })
+  const { state, set, reset, answer, stale, fetching } = usePagedList({ query, queryKey, filters, sorts })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(
@@ -64,6 +64,7 @@ export function PagedListView<N extends PagedQueryName>({
       () => loaded && { question: loaded.question, rows: loaded.items, paging: { page: loaded.page, total: loaded.total } },
       [loaded],
     ),
+    fetching,
   )
   // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
   // empty, also when a request fails: someone may be typing in it.

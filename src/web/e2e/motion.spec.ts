@@ -239,3 +239,30 @@ test.describe('with reduced motion', () => {
     await expect(marked(page)).toHaveCount(0)
   })
 })
+
+test('does not highlight an old change again when a search is cleared on a paged list', async ({ page, api }) => {
+  await recordMarks(page)
+  let users: { id: string; name: string; roles: ('member' | 'admin')[] }[] = [bob, carol]
+  api.onQuery('list_users', ({ search }) => pageOf(users.filter((user) => user.name.includes(search ?? ''))))
+  await follow(page, api, '/admin/users', 'list_users')
+  const rows = page.locator('tbody tr')
+  const search = page.getByRole('searchbox', { name: 'Search users' })
+  await search.fill('bob')
+  await expect(rows).toHaveCount(1)
+
+  users = [promoted(bob), carol]
+  await api.change('User', bob.id)
+  await expect(marked(page)).toHaveCount(1)
+  await expect(marked(page)).toHaveCount(0)
+  const before = await marksSoFar(page)
+  await search.fill('')
+  await expect(rows).toHaveCount(2)
+  // First the rows from the cache, where bob is still a member, then the new ones.
+  await expect(rows.filter({ hasText: 'bob' })).toContainText('Admin')
+  expect(await marksSoFar(page)).toEqual(before)
+
+  // From here on, a change counts again.
+  users = [promoted(bob), promoted(carol)]
+  await api.change('User', carol.id)
+  await expect(marked(page)).toContainText('carol')
+})
