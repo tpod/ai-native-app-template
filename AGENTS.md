@@ -69,7 +69,7 @@ tests/
 - `CoverageTests` fails unless every action has HappyPath, every declared error code (including `validation.failed` when a validator exists), every business rule by its id and, for mutations, Stale.
 - Shouldly only, names `Method_State_Expected`, and pass `TestContext.Current.CancellationToken` where the analyzer asks.
 - Tests run as an administrator. To test who may call, use `Factory.CreateUser(name, roles)` or `Factory.SetRoles`, then `SignInAs(userId, scopes)` or `SignOut()`.
-- Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes`, those of server-side lists (`Lists/`) the ones in `Fixtures/Lists`, and they never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
+- Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes`, those of server-side lists (`Lists/`) the ones in `Fixtures/Lists`, and they never reference the Projects example. Register fixtures through `ActionRegistryOptions.Types` (`NoteFixture.Register`; a list test calls `PageNotesFixture.Register` from `ConfigureServices`), never by scanning the Api.Tests assembly: it holds deliberately invalid handlers.
 
 ## Adding a feature
 
@@ -126,7 +126,7 @@ A list is **paged** when its number of rows grows with use: `list_projects`, `li
 - **Input**: the record implements `IListInput<TSort>`, all optional: `page` (from 1), `pageSize` (25, at most 100), `search` (at most 200 characters), `sort`, `descending`, `includeCounts`, plus the list's own filters. A filter is a list of enum values, and a row matches any of them. The validator extends `ListInputValidator`; `PagedQueryRuleTests` checks that.
 - **Output** is `Page<TRow>`: `items`, `total` (matching rows on all pages) and `counts`, null unless asked for. An option's count follows the search and the other filters but not its own filter: it says how many rows choosing it would give. A page beyond the last is empty and has the real `total`.
 - **Access groups.** Pass `.VisibleTo(ctx)` as the source; items, total and counts all follow it.
-- **Search** matches part of the text, ignores case and scans the table. For a list with very many rows, add an index for it in `src/AppTemplate.Api/Data`.
+- **Search** matches part of the text, ignores case and scans the table. SQLite, and a Postgres database with the `C` locale, ignore the case of ASCII letters only: `ång` does not find `Ångström` there. For a list with very many rows, add an index for it in `src/AppTemplate.Api/Data`.
 
 ## Auth
 

@@ -64,6 +64,8 @@ Keep a list's filter or search in the URL with `useSearchParams` and `{ replace:
 
 `src/web/src/components/data-table.tsx`, with click-to-sort headers.
 
+**Paged lists are not finished in the web app.** `<DataTable>` sorts only the rows it is given and has no page controls, so for a paged query (`list_projects`, `list_users`) these examples show the first 25 rows and sort only those. Paging and sorting on the server come with `<DataTable>`'s server mode (`docs/superpowers/specs/2026-12-21-server-side-lists-design.md`). Do not build page controls for one page.
+
 ```tsx
 type Summary = QueryResult<'list_projects'>['items'][number]
 

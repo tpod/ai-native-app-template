@@ -279,7 +279,7 @@ In the Postgres class add one test each for: default page and total, every `Note
 - `Descending` reverses the chosen sort. The id is always ascending.
 - Doc comment on `ToPage`: a grouped type passes `.VisibleTo(ctx)`, and conditions without counts are a `Where` on the source. On `Sort`: nullable keys are not supported, because the providers place nulls differently.
 
-- [ ] **Step 4: Run `ListDefinitionTests` and `ServerSideListTests`** with the two commands of Task 1 in parallel. Expected: exit 0 for both.
+- [ ] **Step 4: Run `ListDefinitionTests` and `ServerSideListTests`** with the two commands of Task 1, using the filter `FullyQualifiedName~ListDefinitionTests` in the SQLite one. Expected: exit 0 for both.
 
 - [ ] **Step 5: Commit** — `feat(lists): page, sort, filter and count from one definition`
 
