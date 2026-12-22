@@ -319,7 +319,7 @@ test.describe('a two-step dialog', () => {
     await dialog(page).getByRole('checkbox', { name: 'Every event' }).click()
     await dialog(page).getByRole('checkbox', { name: 'project.created' }).click()
     api.failQuery('list_webhook_events', 0)
-    await api.change('Project', bobId)
+    await api.reset()
     const retry = dialog(page).getByRole('button', { name: 'Try again' })
     await expect(retry).toBeVisible()
 

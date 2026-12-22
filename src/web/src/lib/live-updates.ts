@@ -1,4 +1,5 @@
 import { baseUrl } from '@/api/client'
+import type { Hint } from '@/lib/freshness'
 
 /** Changes within this time become one refetch. Random up to here, so the browsers that see one change do not all ask at once. */
 const MERGE_MS = 500
@@ -11,7 +12,12 @@ const CLOSED = 2
 export type LiveUpdates = {
   /** The user this page was loaded for. */
   userId: string
-  onChange: () => void
+  /** The stream is there for the first time, so all that was read before may be old. */
+  onStart: () => void
+  /** What changed since the last call: the newest version of each. */
+  onHints: (hints: Hint[]) => void
+  /** Whether the stream is connected now. Each failed attempt says so again. */
+  onConnection: (connected: boolean) => void
   onReset: (clear: boolean) => void
   onOtherUser: () => void
   /** False ends the updates. A rejection means "unknown": try again. */
@@ -22,7 +28,9 @@ export type LiveUpdates = {
 /** Follows `GET /api/changes` until the returned function is called. */
 export function startLiveUpdates({
   userId,
-  onChange,
+  onStart,
+  onHints,
+  onConnection,
   onReset,
   onOtherUser,
   hasSession,
@@ -35,6 +43,8 @@ export function startLiveUpdates({
   let retryMs = FIRST_RETRY_MS
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let changeTimer: ReturnType<typeof setTimeout> | undefined
+  /** The newest hint of each record until the timer ends. */
+  const waiting = new Map<string, Hint>()
 
   function connect() {
     source = open(`${baseUrl}/api/changes${position && `?after=${position}`}`)
@@ -45,13 +55,19 @@ export function startLiveUpdates({
         return
       }
       // The first screen may have been read before the stream was there. Later, the server replays what was missed.
-      if (!wasConnected) onChange()
+      onConnection(true)
+      if (!wasConnected) onStart()
       wasConnected = true
     })
-    on('changes', () => {
+    on('changes', (data) => {
+      for (const hint of (data as { changes: Hint[] }).changes) {
+        const name = `${hint.type}/${hint.id}`
+        if (hint.version > (waiting.get(name)?.version ?? 0)) waiting.set(name, hint)
+      }
       changeTimer ??= setTimeout(() => {
-        changeTimer = undefined
-        onChange()
+        const hints = [...waiting.values()]
+        cancelChange()
+        onHints(hints)
       }, Math.random() * MERGE_MS)
     })
     on('reset', (data) => {
@@ -60,6 +76,7 @@ export function startLiveUpdates({
     })
     on('ping', () => {})
     source.addEventListener('error', () => {
+      onConnection(false)
       if (source.readyState === CLOSED) void reopen()
     })
   }
@@ -86,6 +103,7 @@ export function startLiveUpdates({
   function cancelChange() {
     clearTimeout(changeTimer)
     changeTimer = undefined
+    waiting.clear()
   }
 
   connect()

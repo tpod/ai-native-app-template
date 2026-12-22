@@ -17,3 +17,15 @@ for (const type of ['pointerdown', 'keydown', 'click'] as const) {
 export function isBackground(): boolean {
   return Date.now() - lastInput > ATTENDED_MS
 }
+
+let lastUse = Date.now()
+
+/** Call for each request that is sent. Returns whether it is a background one; any other extends the session. */
+export function noteRequest(): boolean {
+  const background = isBackground()
+  if (!background) lastUse = Date.now()
+  return background
+}
+
+/** How long ago a request last extended the session. */
+export const sinceLastUse = () => Date.now() - lastUse

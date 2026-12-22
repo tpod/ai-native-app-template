@@ -75,7 +75,13 @@ export function defineRecord<T>(type: string, name: QueryName, read: (id: string
   }
 }
 
-export const userList = definePagedList('User', 'list_users')
+/** A record that can also be read together with others: the definition of the record, plus `readMany`. */
+export type BatchRecordDefinition<T extends { id: string }> = RecordDefinition<T> & {
+  /** Leaves out what does not exist or the user may not see. */
+  readMany: (ids: string[]) => Promise<T[]>
+}
+
+export const userList =definePagedList('User', 'list_users')
 export const webhookList = defineList('WebhookSubscription', 'list_webhook_subscriptions')
 
 export const ruleList = queryOptions({ queryKey: keys.app('list_rules'), queryFn: () => readQuery('list_rules', {}) })

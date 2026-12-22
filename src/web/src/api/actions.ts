@@ -1,4 +1,4 @@
-import { isBackground } from '@/lib/background'
+import { noteRequest } from '@/lib/background'
 import { api, backgroundHeaders } from './client'
 import type { paths } from './schema'
 import { redirectToSignIn } from './session'
@@ -61,7 +61,7 @@ type RawPost = (
 async function post<T>(path: string, body: unknown): Promise<Result<T>> {
   const { data, error, response } = await (api.POST as unknown as RawPost)(path, {
     body,
-    headers: isBackground() ? backgroundHeaders : undefined,
+    headers: noteRequest() ? backgroundHeaders : undefined,
   })
   if (response.ok) return { data: data as T }
   if (isProblem(error)) {

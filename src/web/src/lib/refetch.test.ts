@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@/api/session'
-import { refetchData, refreshSession, startOver } from './refetch'
+import { refetchData, refetchQueries, refreshSession, startOver } from './refetch'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: 'always' } } })
 const stops: (() => void)[] = []
@@ -75,6 +75,18 @@ describe('refetchData', () => {
     await refetchData(client)
 
     expect(client.getQueryData(['projects'])).toBe('new')
+  })
+
+  it('of some queries leaves the others alone', async () => {
+    client.setQueryData(['project', 1], 'data')
+    client.setQueryData(['project', 2], 'data')
+    const offScreen = vi.fn()
+
+    await refetchQueries(client, client.getQueryCache().findAll({ queryKey: ['project', 1] }), offScreen)
+
+    expect(client.getQueryState(['project', 1])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['project', 2])?.isInvalidated).toBe(false)
+    expect(offScreen.mock.calls.map(([query]) => query.queryKey)).toEqual([['project', 1]])
   })
 
   it('leaves previews alone', async () => {

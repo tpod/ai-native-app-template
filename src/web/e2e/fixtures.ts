@@ -24,6 +24,8 @@ export type MockApi = {
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
   change(type: string, id: string): Promise<void>
+  /** Sends a `reset`, after which the page reads everything on screen again. */
+  reset(): Promise<void>
   /** How many times the page has asked for this query so far. */
   queried(name: QueryName): number
   /**
@@ -122,6 +124,7 @@ export const test = base.extend<{ api: MockApi }>({
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
       const calls: MockApi['calls'] = []
       let tokens = 0
+      let version = 1
       const problems: string[] = []
       const stream = mockStream(() => user.id)
       // The browser logs every failed request. One log entry is expected for each request that a test made fail.
@@ -188,7 +191,8 @@ export const test = base.extend<{ api: MockApi }>({
           })
         },
         connected: stream.connected,
-        change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
+        change: (type, id) => stream.send('changes', { changes: [{ type, id, version: ++version }] }),
+        reset: () => stream.send('reset', { clear: false }),
         queried: (name) => queried.get(name) ?? 0,
         calls,
         onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {

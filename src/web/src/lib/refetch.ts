@@ -7,14 +7,20 @@ const isData = (query: Query) => query.queryKey[0] !== 'preview'
 /** Queries whose running request will be followed by another. */
 const followedUp = new WeakSet<Query>()
 
+/** Refetches everything on screen and marks the rest stale, as `refetchQueries` does. */
+export function refetchData(client: QueryClient) {
+  return refetchQueries(client, client.getQueryCache().findAll({ predicate: isData }))
+}
+
 /**
- * Something changed: refetches what is on screen and marks the rest stale.
+ * The data of these queries changed: refetches those on screen and marks the others stale.
  *
  * A request that is already running may have read the old data, so another one follows it. It is not cancelled: while
  * changes keep coming, a page whose requests are slow would then never load.
+ *
+ * @param offScreen is called with each query that is stale now and not on screen.
  */
-export async function refetchData(client: QueryClient) {
-  const queries = client.getQueryCache().findAll({ predicate: isData })
+export async function refetchQueries(client: QueryClient, queries: Query[], offScreen?: (query: Query) => void) {
   await Promise.all(
     queries.map(async (query) => {
       if (query.state.fetchStatus !== 'idle') {
@@ -23,7 +29,9 @@ export async function refetchData(client: QueryClient) {
         await settled(client, query)
         followedUp.delete(query)
       }
-      await client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false })
+      const refetched = client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false })
+      if (!query.isActive()) offScreen?.(query)
+      await refetched
     }),
   )
 }

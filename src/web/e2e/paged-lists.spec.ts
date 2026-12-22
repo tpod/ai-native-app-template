@@ -109,6 +109,35 @@ for (const [what, change] of narrowings) {
   })
 }
 
+test('asks again after a change to what it shows, and not after another one', async ({ page, api }) => {
+  answerFrom(api, people.slice(0, 20))
+  await openUsers(page)
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+
+  await api.change('WebhookSubscription', people[0].id)
+  await page.waitForTimeout(1000) // longer than changes wait to be merged
+  expect(api.queried('list_users')).toBe(2)
+
+  await api.change('User', people[0].id)
+  await expect.poll(() => api.queried('list_users')).toBe(3)
+})
+
+test('is there at once on the way back, without asking again', async ({ page, api }) => {
+  api.onQuery('list_rules', [])
+  answerFrom(api, people.slice(0, 20))
+  await openUsers(page)
+  await api.connected()
+  await expect.poll(() => api.queried('list_users')).toBe(2) // the first load, and the refetch on connecting
+  await page.getByRole('link', { name: 'Rules' }).click()
+  await expect(page.getByRole('heading', { name: 'Business rules', level: 1 })).toBeVisible()
+
+  await page.goBack()
+
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+  expect(api.queried('list_users')).toBe(2)
+})
+
 test('sends the filter and shows the counts of the server', async ({ page, api }) => {
   answerFrom(api, people)
   await openUsers(page)
@@ -175,8 +204,8 @@ test('goes to the last page when the page no longer exists', async ({ page, api 
 
 test('keeps the search when it matches nothing, and does not flash the empty list on the way back', async ({ page, api }) => {
   answerFrom(api, people)
-  await openUsers(page)
-  await search(page).fill('zzz')
+  // Straight to the search, so the list without it still has to load.
+  await page.goto('/admin/users?search=zzz')
   await expect(page.getByRole('heading', { name: 'No users match' })).toBeVisible()
   await expect(search(page)).toHaveValue('zzz')
 

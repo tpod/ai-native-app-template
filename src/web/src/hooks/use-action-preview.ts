@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   executeAction,
@@ -12,6 +12,7 @@ import {
   type Problem,
 } from '@/api/actions'
 import type { components } from '@/api/schema'
+import { useCache } from '@/lib/cache-context'
 
 /** What a dialog that someone else opens needs: its open state, and where focus goes when it closes. */
 export type DialogControl = {
@@ -71,7 +72,7 @@ export function useActionPreview<N extends ActionName & PreviewName>({
       setRefused(undefined)
     }
   }
-  const queryClient = useQueryClient()
+  const { freshness } = useCache()
 
   // Preview tokens are single-use, so never cache: refetch on every open and on "Re-preview".
   const preview = useQuery({
@@ -93,8 +94,8 @@ export function useActionPreview<N extends ActionName & PreviewName>({
       }
       // First: a refetch below may unmount the caller, and a result can hold something shown only once.
       onExecuted?.(result.data)
-      // Any query may show data this action changed, so refetch them all; previews are single-use and never cached.
-      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'preview' })
+      const { aggregates } = result.data as components['schemas']['ExecuteResponse']
+      await freshness.executed(aggregates.map(({ type, id, version }) => ({ type, id, version: Number(version) })))
       toast.success(done)
       onDone()
     },
