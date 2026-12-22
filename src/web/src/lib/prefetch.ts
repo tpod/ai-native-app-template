@@ -34,6 +34,8 @@ export function createPrefetcher(client: QueryClient, freshness: Freshness, isUn
   let queue: { scope: object; run: () => Promise<void> }[] = []
   let running = 0
   const asked = new Map<object, Asked>()
+  /** Records in a batch request that is running. The cache does not know about those. */
+  const inBatch = new Set<string>()
 
   const load = (query: AnyQuery) => client.prefetchQuery(query as FetchQueryOptions)
   const mayLoad = () => freshness.isFollowing() && !isUnattended()
@@ -65,12 +67,14 @@ export function createPrefetcher(client: QueryClient, freshness: Freshness, isUn
 
   async function loadMany<T extends { id: string }>({ type, query, readMany }: BatchRecordDefinition<T>, wanted: string[]) {
     // Some may have been opened while this waited for its turn.
-    const ids = wanted.filter((id) => isMissing(query(id)))
+    const ids = wanted.filter((id) => isMissing(query(id)) && !inBatch.has(`${type}/${id}`))
     if (ids.length === 0) return
+    for (const id of ids) inBatch.add(`${type}/${id}`)
     const mark = freshness.mark()
     const startedAt = Date.now()
     // Nobody asked for it, so nobody hears that it failed. Opening the record asks again.
     const records = await readMany(ids).catch(() => [])
+    for (const id of ids) inBatch.delete(`${type}/${id}`)
     for (const record of records) {
       // Changed meanwhile, so this may be how it was before.
       if (freshness.changedSince(mark, type, record.id)) continue
@@ -93,9 +97,9 @@ export function createPrefetcher(client: QueryClient, freshness: Freshness, isUn
     let wait = REFETCH_EVERY_MS
     for (const id of ids.filter((id) => isMissing(definition.query(id)))) {
       const left = (at.get(id) ?? -Infinity) + REFETCH_EVERY_MS - now
-      if (left > 0) {
+      if (left > 0 || inBatch.has(`${definition.type}/${id}`)) {
         again.add(id)
-        wait = Math.min(wait, left)
+        if (left > 0) wait = Math.min(wait, left)
       } else {
         at.set(id, now)
         due.push(id)

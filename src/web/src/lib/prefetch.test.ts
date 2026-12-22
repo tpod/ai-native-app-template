@@ -250,6 +250,20 @@ describe('details', () => {
     expect(readMany).toHaveBeenCalledTimes(2)
   })
 
+  it('does not ask again for a record while a slow request for it runs, and does when that did not bring it', async () => {
+    readMany.mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve([]), 8000)))
+    prefetcher.details(page, batch, ['a'])
+    await passes(6000)
+
+    prefetcher.details(page, batch, ['a'])
+    prefetcher.details({}, batch, ['a'])
+    await passes(1000)
+    expect(readMany).toHaveBeenCalledTimes(1)
+
+    await passes(5000)
+    expect(dataOf('a')?.name).toBe('many')
+  })
+
   it('does not ask again after its list is gone', async () => {
     prefetcher.details(page, batch, ['a'])
     await passes(1000)
