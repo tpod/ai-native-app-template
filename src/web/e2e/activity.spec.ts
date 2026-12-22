@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { QueryResult } from '@/api/actions'
-import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, withoutStream, type MockApi } from './fixtures'
 
 type Entry = QueryResult<'list_activity'>[number]
 
@@ -104,6 +104,31 @@ test('loads older changes from the last one on, and tries again when that fails'
   await expect(rows(page)).toHaveCount(51)
   expect(api.inputs('list_activity').at(-1)?.beforeId).toBe(51)
   await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
+})
+
+test('loads nothing older onto entries from the last visit', async ({ page, api }) => {
+  const entries = (last: number) => Array.from({ length: 50 }, (_, i) => entry(last - i))
+  const loadMore = page.getByRole('button', { name: 'Load more' })
+  await withoutStream(page)
+  api.cacheKey('one')
+  await open(page, api, entries(100))
+  await expect(loadMore).toBeVisible()
+  // The entries are stored a second after they came.
+  await page.waitForTimeout(1500)
+
+  api.failQuery('list_activity', 0, undefined, { delayMs: 1500 })
+  await page.reload()
+  await expect(page.getByText('Updating…')).toBeVisible()
+  await expect(rows(page)).toHaveCount(50)
+  await expect(loadMore).toHaveCount(0)
+  await expect(page.getByText('Could not reach the server')).toBeVisible()
+  await expect(page.getByText('Updating…')).toBeHidden()
+  await expect(loadMore).toHaveCount(0)
+
+  api.onQuery('list_activity', entries(120))
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(loadMore).toBeVisible()
+  await expect(rows(page)).toHaveCount(50)
 })
 
 test('shows a change to any record as it happens', async ({ page, api }) => {

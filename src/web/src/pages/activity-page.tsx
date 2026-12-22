@@ -20,6 +20,7 @@ import { useSettledState } from '@/hooks/use-settled-state'
 import { isFiltered, MAX_SEARCH, type FilterChoice, type ListState } from '@/lib/list-state'
 import { recordLabel, recordTypes } from '@/lib/records'
 import { useSession } from '@/lib/session-context'
+import { isFromStore } from '@/lib/stored-pages'
 
 type Entry = QueryResult<'list_activity'>[number]
 
@@ -116,7 +117,8 @@ export default function ActivityPage() {
                 ))}
               </ol>
               {nextFailed && query.error && <QueryError error={query.error} onRetry={query.fetchNextPage} />}
-              {query.hasNextPage && !nextFailed && (
+              {/* Not on entries from the last visit: it would stop the request for the newest ones, and keep these as if they were. */}
+              {query.hasNextPage && !nextFailed && !isFromStore(query.dataUpdatedAt) && (
                 <PendingButton variant="outline" pending={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
                   Load more
                 </PendingButton>
