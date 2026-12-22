@@ -116,6 +116,7 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 - An action whose decision rests on an aggregate it only reads calls `ctx.DependOn(aggregate)`. The save then checks that aggregate's `Version` too, and a write to it in between gives reason `concurrent_write`. `RevokeRole` does this for the administrator who stays.
 - An action may change several aggregates in one execute (prefer one; use more only when one rule spans them). Each changed aggregate gets a new `Version` and must raise its own event, or the call fails as `internal.unexpected`. A change to a child entity counts against the root it belongs to.
 - The UI follows the same flow through `<PreviewConfirmDialog>`.
+- Execute answers with `aggregates`: the type, id and new version of each aggregate it changed.
 - Execute accepts an optional `reason` (string, at most 500 characters) beside `previewToken`. It is stored in history and not bound by the token. An action with soft rules also accepts `acknowledgedRules` (see "Business rules"). No input record may declare a property named `reason` or `acknowledgedRules`.
 
 ## Lists
@@ -178,7 +179,7 @@ Every committed execute stores each domain event it raised as an append-only row
 
 ## Live updates
 
-An open page follows changes by other users and agents within about a second. Nothing needs to be added per feature: every committed change is in `History`, and every open page refetches its queries on a hint. The code is in `src/AppTemplate.Api/Actions/LiveUpdates/`.
+An open page follows changes by other users and agents within about a second. Every committed change is in `History`, and every open page refetches the queries that a hint affects (see "Client cache"). The code is in `src/AppTemplate.Api/Actions/LiveUpdates/`.
 
 - **The feed.** Each instance polls `History` (`ChangeFeedPoller`) and passes the rows to its own streams (`ChangeHub`). Never use an outbox subscriber to reach browsers: the outbox gives each event to one instance, and the streams are spread over all of them.
 - **The stream** is `GET /api/changes` (server-sent events), with optional `types=Project,User`. It needs the `app.read` scope. Events: `hello` (user id), `changes` (`type`, `id` and `version` of each changed aggregate), `reset` and `ping`.
@@ -189,6 +190,19 @@ An open page follows changes by other users and agents within about a second. No
 - **Settings**, section `LiveUpdates`: `WorkerEnabled` (true), `PollInterval` (500 ms), `LateCommitWindow` (5 s), `MaxReplayRows` (5000), `MaxStreamLifetime` (15 min, varied by 20 percent; the browser then reconnects and is checked again), `HeartbeatInterval` (20 s).
 - **Meters** on `AppTemplate.Actions`: `live_updates.streams`, `live_updates.hints`, `live_updates.replays`, `live_updates.resets` (by `reason`) and `live_updates.lag`.
 - **Tests.** The worker is off in tests. Call `ChangeFeedPoller.PollOnceAsync` once before opening a stream, and again after the change. Never turn the worker on in the fast suite: all contexts there share one SQLite connection, which is not safe to use from two threads.
+
+## Client cache
+
+The browser keeps what it has read, and reads ahead, so that a page opens at once. The cache is TanStack Query's, in memory; a reload starts empty.
+
+- **Definitions.** Every cached query is defined once, in `src/web/src/api/queries.ts` or a `<aggregate>-queries.ts` beside it, with `definePagedList`, `defineList` or `defineRecord`. Pages, live updates and prefetching all use that definition. Never write a `queryKey` in a page.
+- **Name every type it shows.** A hint refetches the lists of its type and the record it names. A query that also shows data of another type, such as the name of a user, must list that type in `alsoShows`, **or it shows old data** until something else refetches it.
+- **What refetches.** An affected query on screen refetches at once. One that is not on screen becomes stale and refetches when it is opened. The 20 records and 5 lists opened last also refetch in the background.
+- **Own changes.** The execute response names what the action changed in `aggregates` (`type`, `id`, `version`), so the dialogs refetch without waiting for the change stream, and its echo is skipped.
+- **Freshness.** While the page follows the change stream, data counts as fresh for 10 minutes; without the stream it is stale at once, as before. Data of no aggregate, such as `list_rules`, is never fresh.
+- **Prefetching.** Lists load ahead the record under the mouse or focus, every record of a list with at most 5 rows, and the next page. A page's `prefetch` can add more. The menu's lists (`preload` in `src/web/src/lib/nav.ts`) load once the first page has its data. Only pointing at a row skips the limits: 2 requests at a time, and none while nobody is at the page.
+- **Access.** A refused refetch removes the data from the screen and the cache, and a `reset` with `clear: true` drops everything not on screen.
+- **Numbers** are in `src/web/src/lib/cache-config.ts`, and only there.
 
 ## Outbox and side effects
 
@@ -280,7 +294,7 @@ Debug in this order (`skill:investigate`): error `code` → `traceId` → trace 
 - A query's states render through `<QueryView>` (`src/web/src/components/query-view.tsx`): skeleton, not found, no access, no answer, problem, and the data with `<LoadError>` above it when a refetch fails.
 - A list of a paged query, one that answers with `Page<…>`, uses `<PagedListView>` (`src/web/src/components/paged-list-view.tsx`), which runs the query and lets the server search, filter, sort and page. A list that loads in full uses `<ListView>` (`src/web/src/components/list-view.tsx`), which does that over its rows. Never give one page of rows to `<ListView>`: it would search that page only. Both keep the search, filters and sort in the URL, a paged list also its page, and hidden columns in the browser, and show an `<EmptyState>` for an empty list or a filter that leaves nothing.
 - A record's actions go in one `<ActionMenu>` (`src/web/src/components/action-menu.tsx`), "Actions for <name>", with destructive items last. A mutation without input goes through `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`); one with input through `<FormDialog>` (`src/web/src/components/form-dialog.tsx`), which fills in and reviews in one dialog. Errors render with `<ProblemAlert>`.
-- Pages update by themselves: `<LiveUpdates>` refetches every active query when something changes. Don't add a `refetchInterval` for data that raises domain events.
+- Pages update by themselves: `<LiveUpdates>` refetches what a change affects. Don't add a `refetchInterval` for data that raises domain events. Define every query in `src/web/src/api` and name the other types it shows in `alsoShows` (see "Client cache").
 - Every page calls `usePageTitle`. A button that repeats per row gets an `aria-label` naming its row.
 - Every entity a page shows offers its history, in its menu (`historyItem`, `src/web/src/lib/history-item.tsx`) or as a `<HistoryButton>`. A child entity passes its root's type and id plus a `filter` on its own id key, e.g. `{ key: 'taskId', value: task.id }`.
 - Call the Api only through the typed client (`src/web/src/api/client.ts`, `src/web/src/api/actions.ts`). Never hand-edit `src/web/src/api/schema.d.ts`; regenerate it with `npm run gen:api`.

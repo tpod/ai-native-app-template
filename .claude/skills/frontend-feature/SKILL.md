@@ -37,11 +37,27 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 
 `<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays.
 
-```tsx
-const rules = useQuery({
-  queryKey: ['rule-catalogue'],
-  queryFn: () => runQuery('list_rules', {}),
+Define the query first, in a file for your aggregate such as `src/web/src/api/project-queries.ts`. Everything that is cached, refetched or loaded ahead uses the definition, so a page never writes a `queryKey` itself:
+
+```ts
+// The first argument is the aggregate type as its history names it, such as 'Project'.
+export const invoiceList = definePagedList('Invoice', 'list_invoices', { alsoShows: ['Customer'] })
+export const invoiceDetail = defineRecord('Invoice', 'get_invoice', (id) => readQuery('get_invoice', { invoiceId: id }), {
+  alsoShows: ['Customer'],
 })
+```
+
+| The query answers with | Define it with |
+|---|---|
+| One page: `{ items, total, counts }` | `definePagedList` |
+| A plain list | `defineList` |
+| One record, by id | `defineRecord` |
+| Data of no aggregate, such as `list_rules` | `queryOptions` with `keys.app(name)`, as `ruleList` in `src/web/src/api/queries.ts` |
+
+**Ask for every query: does it show data of another aggregate, such as a customer's name on an invoice?** Then name that type in `alsoShows`. Without it the page shows the old name after the customer is renamed, and no test or type check tells you.
+
+```tsx
+const rules = useQuery(ruleList)
 
 <QueryView query={rules} skeleton={<ListSkeleton columns={columns} />}>
   {(rows) => <ListView … rows={rows} />}
@@ -52,9 +68,7 @@ A paged list needs neither `useQuery` nor `<QueryView>` in the page: `<PagedList
 
 A record page passes `level={1}` and `<DetailSkeleton />`: nothing above it names the page while it loads. Skeletons are in `src/web/src/components/skeletons.tsx`; `<EmptyState>` (`src/web/src/components/empty-state.tsx`) is the one layout for an empty list, nothing matching, not found and no access.
 
-Key queries by aggregate: `['<aggregates>']` for lists and `['<aggregate>', id]` for detail. After a successful execute, the dialogs invalidate every query except previews, so your page refetches without any change to them.
-
-Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
+Pages update by themselves. After a successful execute the dialogs refetch what the action changed, and `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches what a change by someone else affects: the lists of the changed type, the record itself, and the queries that name the type in `alsoShows`. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
 
 ## 4. Lists use `<PagedListView>` or `<ListView>`
 
@@ -106,14 +120,32 @@ const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', tas
   id="projects"
   noun="projects"
   searchLabel="Search projects"
-  query="list_projects"
-  queryKey="projects"
+  list={projectList}
+  prefetch={prefetch}
   columns={columns}
   filters={filters}
   sorts={sorts}
   empty={<EmptyState icon={FolderIcon} title="No projects yet" />}
 />
 ```
+
+`prefetch` names the record that a row opens, so that it is there before the user opens it:
+
+```tsx
+// At module scope as well.
+const prefetch: ListPrefetch = { detail: projectDetail, rows: 'filtered' }
+```
+
+With `detail` alone, a record loads when the mouse rests on its row or the row gets focus, and a list with at most 5 rows loads all of its records. The next page always loads ahead, also without `prefetch`. `rows` adds more:
+
+| `rows` | Loads | Choose it when |
+|---|---|---|
+| `'none'` (default) | nothing more | records are large or rarely opened, or there is no batch query |
+| `'filtered'` | every row on the page, once a search or a filter is set | people filter to find one record and open it |
+| `'page'` | every row on the page | people go through the list one record after another |
+| a number | the first so many rows; only in `<PagedListView>` | the first few are the ones people open, such as the newest |
+
+Every value but `'none'` needs a record that can be read together with others: add `readMany` to its definition, as `projectDetail` has, on top of a batch query (`skill:add-action`). The type check refuses it otherwise.
 
 The type check refuses a filter, an option or a sort that the query does not know. The search always goes into the address, so the query must not search a text that may hold a secret.
 
@@ -248,7 +280,7 @@ For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (
    />
    ```
 
-3. If the page is top-level, add a line to `navItems` in `src/web/src/lib/nav.ts`, with the same permission, a lucide icon and a group. The sidebar and the breadcrumbs read it. A page with record pages below it also sets `section`, such as `/invoices/`: the link then stays marked on those pages, and they get a breadcrumb back to it.
+3. If the page is top-level, add a line to `navItems` in `src/web/src/lib/nav.ts`, with the same permission, a lucide icon and a group. The sidebar and the breadcrumbs read it. `preload` is the list the page opens on, such as `() => invoiceList.page(firstPage)`: it loads once the user's first page has its data. Give that query an empty answer in `menuLists` in `src/web/e2e/fixtures.ts`, because every page now asks for it. A page with record pages below it also sets `section`, such as `/invoices/`: the link then stays marked on those pages, and they get a breadcrumb back to it.
 4. Start the page with `<PageHeader>` (`src/web/src/components/page-header.tsx`). It holds the only `<h1>`; children go beside the title, `actions` at the other end of the row. Show a status with `<StatusBadge>` (`src/web/src/components/status-badge.tsx`). A record page needs no back link.
 
    ```tsx
@@ -303,7 +335,7 @@ test('voids an invoice from its menu', async ({ page, api }) => {
 })
 ```
 
-A paged query is mocked with one page, `api.onQuery('list_projects', pageOf(rows))`, or with a function that answers each request by its input, as in `src/web/e2e/paged-lists.spec.ts`; `api.inputs(name)` lists what was asked for. The shared behaviour of paged lists is tested there, so a page's own test checks its filters and sorts.
+A paged query is mocked with one page, `api.onQuery('list_projects', pageOf(rows))`, or with a function that answers each request by its input, as in `src/web/e2e/paged-lists.spec.ts`; `api.inputs(name)` lists what was asked for. The shared behaviour of paged lists is tested there, so a page's own test checks its filters and sorts. A list with `prefetch` and at most 5 rows also asks for the records of those rows, so mock that query as well (`mockProject` in `src/web/e2e/projects.spec.ts`), and count requests by their input rather than in total.
 
 `api.onAction(name, { preview, execute, executeDelayMs })` sets the answers; `problem(status, code, details)` makes one fail, and a list of execute answers is used in turn. Run the accessibility check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. While a dialog is open, the rest of the page is hidden from `getByRole`; pass `includeHidden: true` to look at it. A violation is a fault in the page: fix it there, and never exclude it from the check.
 

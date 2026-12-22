@@ -41,7 +41,9 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
 | Pages and their menu items | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx`, `src/web/src/lib/project-items.tsx` | delete; add a placeholder page (step 8) |
-| Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay |
+| Query definitions of those pages | `src/web/src/api/project-queries.ts`, `src/web/src/api/project-queries.test.ts` | delete |
+| Client cache and prefetching | `src/web/src/api/queries*.ts`, `src/web/src/components/cache-provider.tsx`, `src/web/src/hooks/use-list-prefetch.ts`, `src/web/src/lib/cache-*.ts`, `src/web/src/lib/freshness*.ts`, `src/web/src/lib/prefetch*.ts`, `src/web/src/lib/recent*.ts`, `src/web/src/lib/row-intent*.ts` | keep; framework |
+| Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay, `src/web/e2e/fixtures.ts` with one line less (step 8) |
 | Routes and the sidebar's Projects link | `src/web/src/main.tsx`, `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
 
@@ -53,6 +55,7 @@ No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`)
 git rm -r -q src/AppTemplate.Domain/Projects src/AppTemplate.Api/Features/Projects src/AppTemplate.Api/Data/ProjectConfiguration.cs
 git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs
 git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/src/lib/project-items.tsx src/web/e2e/projects.spec.ts
+git rm -q src/web/src/api/project-queries.ts src/web/src/api/project-queries.test.ts
 git rm -r -q src/AppTemplate.Api/Data/Migrations
 git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs
 ```
@@ -179,7 +182,7 @@ with `import HomePage from '@/pages/home-page'`. Then replace the two routes
 
 with `<Route index element={<HomePage />} />`, keeping the 18-space indentation. The home page needs no permission. Keep the `rules`, `admin/webhooks` and `admin/users` routes and their imports.
 
-**8c. Edit `src/web/src/lib/nav.ts`.** Delete the line `{ to: '/', label: 'Projects', icon: FolderIcon, group: 'main', permission: 'projects.read', section: '/projects/' },` from `navItems`, and `FolderIcon` from the import. The app name in the sidebar already links to the home page. Then delete the test `finds the page of a project`, with the comment above it, from `src/web/src/lib/nav.test.ts`.
+**8c. Edit `src/web/src/lib/nav.ts`.** Delete the entry with `label: 'Projects'` from `navItems`, `FolderIcon` from the import, and the import of `projectList`. The app name in the sidebar already links to the home page. Then delete the tests `finds the page of a project` and `is the query that the projects page runs`, each with the comment above it, and the import of `projectList` from `src/web/src/lib/nav.test.ts`. Last, delete the line `list_projects: pageOf([]),` from `menuLists` in `src/web/e2e/fixtures.ts`.
 
 **8d. Check the home page in both themes.** Every page gets a browser test. Add this test inside the `for (const colorScheme …)` block of `src/web/e2e/accessibility.spec.ts`, next to the others:
 

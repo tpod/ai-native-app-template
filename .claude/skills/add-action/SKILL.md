@@ -147,6 +147,8 @@ Commit `src/web/openapi.json` and `src/web/src/api/schema.d.ts` with the action.
 
 A paged list is shown with `<PagedListView>`, a list that loads in full with `<ListView>`.
 
+A list can load the records of its rows before the user opens one. To load a whole page of them, add a batch query beside the one for a single record, so that it is one request and not 25: `src/AppTemplate.Api/Features/Projects/GetProjects.cs` with its validator is the example. It takes at most 100 ids, returns the same DTO as the single query, and leaves out ids that do not exist. Over an `IAccessGrouped` aggregate it adds `.VisibleTo(ctx)`.
+
 ### 9. Verify
 
 `scripts/verify.sh` must print `VERIFY OK`. Then try the tool as a runtime agent would: run `dotnet run --project src/AppTemplate.AppHost` and call `preview_<name>` and `<name>` through the `app` MCP server.

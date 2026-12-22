@@ -167,7 +167,7 @@ Follow `skill:frontend-feature`. Access groups add:
 | User without a team | Say so in place of the empty list and the create form: "You are not in any team yet. Ask an administrator to add you." |
 | Record the user lost access to | Nothing: `<QueryView>` shows `auth.record_forbidden` (403) as "No access" |
 
-A list loaded in full filters in the browser, so the query key stays `['projects']`; a list the server pages puts the filter in the query key. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop what is not on screen and fetch the rest again. What is on screen stays until the answer is there, and goes when the request fails.
+The query definitions in `src/web/src/api` need no filter for access. A list or record that shows a team's name needs `alsoShows: ['Team']`, or it keeps the old name after a rename. A batch query such as `get_projects`, which loads records ahead, needs `.VisibleTo(ctx)` too: it leaves out what the caller may not see, without an error that would tell it exists. Live updates need no work. A hint reaches every group of the record, and after a move or unshare also the groups it left. When a membership changes, open pages of that user drop what is not on screen and fetch the rest again. What is on screen stays until the answer is there, and goes when the request fails.
 
 ## 7. Verify
 
