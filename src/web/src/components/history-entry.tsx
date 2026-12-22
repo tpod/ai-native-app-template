@@ -2,11 +2,10 @@ import type { ReactNode } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import type { QueryResult } from '@/api/actions'
+import { RelativeTime } from '@/components/relative-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { channelLabel, sentence } from '@/lib/labels'
-import { relativeTime } from '@/lib/relative-time'
 
 type Entry = QueryResult<'get_history'>[number]
 
@@ -59,12 +58,7 @@ export function HistoryEntry({ entry }: { entry: Entry }) {
           {entry.userName && `${entry.userName} · `}
           {channelLabel(entry.channel)}
           {entry.client && ` (${entry.client})`} ·{' '}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <time dateTime={entry.occurredAt}>{relativeTime(entry.occurredAt)}</time>
-            </TooltipTrigger>
-            <TooltipContent>{new Date(entry.occurredAt).toLocaleString()}</TooltipContent>
-          </Tooltip>
+          <RelativeTime iso={entry.occurredAt} />
         </span>
       </div>
 

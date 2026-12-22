@@ -1,12 +1,12 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { runQuery, type QueryResult } from '@/api/actions'
 import { LoadError, Loading } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { relativeTime } from '@/lib/relative-time'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import type { DialogControl } from '@/hooks/use-action-preview'
+import { focusOnClose } from '@/lib/focus'
+import { RelativeTime } from '@/components/relative-time'
 
 type Delivery = QueryResult<'list_outbox_deliveries'>[number]
 
@@ -14,11 +14,11 @@ type Delivery = QueryResult<'list_outbox_deliveries'>[number]
 const LIMIT = 50
 const REFRESH_MS = 2000
 
-type Props = { subscriptionId: string; label: string }
+type Props = { subscriptionId: string; label: string; control: DialogControl }
 
-/** Opens one webhook's newest deliveries in a side panel, refreshed while it is open. */
-export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
-  const [open, setOpen] = useState(false)
+/** One webhook's newest deliveries in a side panel, refreshed while it is open. */
+export function WebhookDeliveriesSheet({ subscriptionId, label, control }: Props) {
+  const { open } = control
   // Reading dataUpdatedAt re-renders on every poll, even an unchanged one, so relative times stay current.
   const { data, isPending, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['deliveries', subscriptionId],
@@ -28,13 +28,8 @@ export function WebhookDeliveriesButton({ subscriptionId, label }: Props) {
   })
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`Deliveries to ${label}`}>
-          Deliveries
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+    <Sheet open={open} onOpenChange={control.onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md" onCloseAutoFocus={focusOnClose(control.returnFocus)}>
         <SheetHeader>
           <SheetTitle>Deliveries</SheetTitle>
           <SheetDescription className="break-all">{label}</SheetDescription>
@@ -74,8 +69,18 @@ function DeliveryItem({ delivery: d, now }: { delivery: Delivery; now: number })
       </div>
       <p className="text-xs text-muted-foreground">
         id {d.id} · {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
-        {d.completedAt && ` · delivered ${relativeTime(d.completedAt, now)}`}
-        {retrying && ` · next attempt ${relativeTime(d.nextAttemptAt, now)}`}
+        {d.completedAt && (
+          <>
+            {' · delivered '}
+            <RelativeTime iso={d.completedAt} now={now} />
+          </>
+        )}
+        {retrying && (
+          <>
+            {' · next attempt '}
+            <RelativeTime iso={d.nextAttemptAt} now={now} />
+          </>
+        )}
       </p>
       {d.lastError && <p className="text-sm break-words text-destructive">{d.lastError}</p>}
     </li>

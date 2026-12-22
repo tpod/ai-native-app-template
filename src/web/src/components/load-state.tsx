@@ -1,10 +1,14 @@
+import { WifiOffIcon } from 'lucide-react'
+import { EmptyState } from '@/components/empty-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 
-/** Shown while a query has no data yet. */
+/** A small part of a page that is still loading, such as a side panel. A whole page uses `QueryView`. */
 export function Loading() {
   return (
-    <p role="status" className="text-muted-foreground">
+    <p role="status" className="flex items-center gap-2 text-muted-foreground">
+      <Spinner role={undefined} aria-label={undefined} aria-hidden />
       Loading…
     </p>
   )
@@ -12,17 +16,34 @@ export function Loading() {
 
 type Props = { error: Error; onRetry: () => unknown }
 
-/** A query that got no answer at all. An error the server did answer with is a ProblemAlert. */
+const retry = (onRetry: () => unknown) => (
+  <Button type="button" variant="outline" size="sm" onClick={() => void onRetry()}>
+    Try again
+  </Button>
+)
+
+/** A refetch got no answer, above data that is still shown. An error the server did answer with is a ProblemAlert. */
 export function LoadError({ error, onRetry }: Props) {
   return (
     <Alert variant="destructive">
       <AlertTitle>Could not reach the server</AlertTitle>
       <AlertDescription>
         <p>Check your connection, then try again. ({error.message})</p>
-        <Button variant="outline" size="sm" className="mt-2" onClick={() => void onRetry()}>
-          Try again
-        </Button>
+        <div className="mt-2">{retry(onRetry)}</div>
       </AlertDescription>
     </Alert>
+  )
+}
+
+/** A query got no answer, and there is nothing to show instead. */
+export function NoAnswer({ error, onRetry, level }: Props & { level?: 1 | 2 }) {
+  return (
+    <EmptyState
+      icon={WifiOffIcon}
+      title="Could not reach the server"
+      description={`Check your connection, then try again. (${error.message})`}
+      action={retry(onRetry)}
+      level={level}
+    />
   )
 }

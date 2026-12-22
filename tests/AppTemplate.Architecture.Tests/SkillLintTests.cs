@@ -48,6 +48,7 @@ public sealed partial class SkillLintTests
         "tests/AppTemplate.Api.Tests/Domain/TaskTitle",
         "src/web/src/pages/project",
         "src/web/e2e/projects.spec.ts",
+        "src/web/src/lib/project-items.tsx",
         "tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs",
         "tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs",
         "tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs",

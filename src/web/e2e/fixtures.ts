@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Page, type Route } from '@playwright/test'
 import type { QueryName, QueryResult } from '@/api/actions'
+import type { components } from '@/api/schema'
 import type { SessionUser } from '@/api/session'
 
 export { expect }
@@ -9,14 +10,50 @@ export type MockApi = {
   /** Replaces parts of the signed-in user. The default is alice, an admin with every permission the web app asks for. */
   signInAs(user: Partial<SessionUser>): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
-  onQuery<N extends QueryName>(name: N, result: QueryResult<N>): void
+  onQuery<N extends QueryName>(name: N, result: QueryResult<N>, options?: { delayMs?: number }): void
+  /** Makes `POST /api/queries/<name>` fail: with a ProblemDetails of this status and code, or with no answer at all for 0. */
+  failQuery(name: QueryName, status: number, code?: string): void
   /** Waits until the page follows the change stream. It refetches once then: wait for that request with `queried` before replacing an answer. */
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
   change(type: string, id: string): Promise<void>
   /** How many times the page has asked for this query so far. */
   queried(name: QueryName): number
+  /**
+   * Answers `POST /api/actions/<name>/preview` and `POST /api/actions/<name>`. The default preview has one change and a
+   * new token each time; the default execute answers `{}`. A list of execute answers is used in turn, the last one
+   * again and again. Make an answer fail with `problem(…)`.
+   */
+  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; executeDelayMs?: number }): void
+  /** Every action request so far, in order. */
+  calls: { name: string; phase: 'preview' | 'execute'; body: Record<string, unknown> }[]
 }
+
+export type Preview = components['schemas']['PreviewResponse']
+
+/** An answer that fails with a ProblemDetails. */
+export class ProblemAnswer {
+  readonly status: number
+  readonly code: string
+  readonly details: unknown
+
+  constructor(status: number, code: string, details: unknown = null) {
+    this.status = status
+    this.code = code
+    this.details = details
+  }
+
+  fulfill(route: Route) {
+    const { status, code, details } = this
+    return route.fulfill({
+      status,
+      contentType: 'application/problem+json',
+      json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, details, suggestion: 'Try something else.', traceId: 'trace-1' },
+    })
+  }
+}
+
+export const problem = (status: number, code: string, details?: unknown) => new ProblemAnswer(status, code, details)
 
 const alice: SessionUser = {
   id: '0199a000-0000-7000-8000-00000000000a',
@@ -69,14 +106,27 @@ export const test = base.extend<{ api: MockApi }>({
   api: [
     async ({ page }, use) => {
       let user = alice
-      const results = new Map<string, unknown>()
+      const results = new Map<string, (route: Route) => Promise<void>>()
       const queried = new Map<string, number>()
+      const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
+      const calls: MockApi['calls'] = []
+      let tokens = 0
       const problems: string[] = []
       const stream = mockStream(() => user.id)
+      // The browser logs every failed request. One log entry is expected for each request that a test made fail.
+      const expected = new Map<string, number>()
+      const expectFailure = (route: Route) => {
+        const url = route.request().url()
+        expected.set(url, (expected.get(url) ?? 0) + 1)
+      }
 
       page.on('pageerror', (error) => problems.push(`Uncaught: ${error.message}`))
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(`console.error: ${message.text()}`)
+        if (message.type() !== 'error') return
+        const { url } = message.location()
+        const left = expected.get(url) ?? 0
+        if (left > 0 && message.text().startsWith('Failed to load resource')) return void expected.set(url, left - 1)
+        problems.push(`console.error: ${message.text()}`)
       })
       // A function, because a glob such as **/api/** also matches Vite's own /src/api/actions.ts.
       await page.route(
@@ -85,9 +135,19 @@ export const test = base.extend<{ api: MockApi }>({
           const path = new URL(route.request().url()).pathname
           if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user } })
           if (path === '/api/changes') return stream.answer(route)
+          if (path.startsWith('/api/actions/')) {
+            const [name, preview] = path.replace('/api/actions/', '').split('/')
+            const phase = preview === 'preview' ? 'preview' : 'execute'
+            calls.push({ name, phase, body: route.request().postDataJSON() as Record<string, unknown> })
+            const action = actions.get(name)
+            if (action) return action[phase](route)
+            problems.push(`No mock for ${phase} of ${name}`)
+            return route.fulfill({ status: 500 })
+          }
           const query = path.replace('/api/queries/', '')
           queried.set(query, (queried.get(query) ?? 0) + 1)
-          if (results.has(query)) return route.fulfill({ json: results.get(query) })
+          const answer = results.get(query)
+          if (answer) return answer(route)
           problems.push(`No mock for ${route.request().method()} ${path}`)
           return route.fulfill({ status: 500 })
         },
@@ -95,10 +155,60 @@ export const test = base.extend<{ api: MockApi }>({
 
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
-        onQuery: (name, result) => results.set(name, result),
+        onQuery: (name, result, { delayMs = 0 } = {}) =>
+          results.set(name, async (route) => {
+            if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
+            // The page may be gone by then.
+            await route.fulfill({ json: result }).catch(() => {})
+          }),
+        failQuery: (name, status, code = 'request.not_found') => {
+          results.set(name, (route) => {
+            expectFailure(route)
+            return status === 0
+              ? route.abort('failed')
+              : route.fulfill({
+                  status,
+                  contentType: 'application/problem+json',
+                  json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
+                })
+          })
+        },
         connected: stream.connected,
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: 2 }] }),
         queried: (name) => queried.get(name) ?? 0,
+        calls,
+        onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
+          const executes = Array.isArray(execute) ? [...execute] : [execute]
+          actions.set(name, {
+            preview: (route) => {
+              if (preview instanceof ProblemAnswer) {
+                expectFailure(route)
+                return preview.fulfill(route)
+              }
+              return route.fulfill({
+                json: {
+                  action: name,
+                  summary: `Preview of ${name}`,
+                  changes: [{ entity: 'Thing', id: '1', field: 'state', op: 'update', before: 'old', after: 'new' }],
+                  sideEffects: [],
+                  warnings: [],
+                  expiresAt: '2030-01-01T00:00:00Z',
+                  previewToken: `token-${++tokens}`,
+                  ...preview,
+                } satisfies Preview,
+              })
+            },
+            execute: async (route) => {
+              const answer = executes.length > 1 ? executes.shift() : executes[0]
+              if (executeDelayMs) await new Promise((resolve) => setTimeout(resolve, executeDelayMs))
+              if (answer instanceof ProblemAnswer) {
+                expectFailure(route)
+                return answer.fulfill(route).catch(() => {})
+              }
+              await route.fulfill({ json: answer }).catch(() => {})
+            },
+          })
+        },
       })
 
       expect(problems).toEqual([])
@@ -115,8 +225,15 @@ export async function expectNoSidewaysScroll(page: Page) {
   await expect.poll(overflow).toBe(0)
 }
 
+/** Waits until every running animation and transition is over, such as a dialog that zooms in. */
+export async function settled(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
+}
+
 /** Fails with what an automatic check of WCAG 2.0 and 2.1, levels A and AA, finds on the page. */
 export async function expectAccessible(page: Page) {
+  // Colours halfway through a transition, such as a button that was just enabled, are not what anyone reads.
+  await settled(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   const found = violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary}`))
   expect(found).toEqual([])

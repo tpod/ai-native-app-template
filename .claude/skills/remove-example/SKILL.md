@@ -28,7 +28,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
 | Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
 | Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it skips itself until a property uses `IsCaseInsensitive()` (step 4) |
-| Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx` | keep; framework, tested on the Notes fixture |
+| Business history (`History` table, `get_history`, `<HistoryButton>`) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx`, `src/web/src/lib/history-item.tsx` | keep; framework, tested on the Notes fixture |
 | Outbox (`OutboxDeliveries` table, `list_outbox_deliveries`) | `src/AppTemplate.Api/Actions/Outbox/`, `src/AppTemplate.Api/Features/Outbox/`, `tests/AppTemplate.Api.Tests/Outbox/` | keep; framework, tested on the Notes fixture |
 | Webhooks (`WebhookSubscriptions` table, four operations) | `src/AppTemplate.Domain/Webhooks/`, `src/AppTemplate.Api/Actions/Webhooks/`, `src/AppTemplate.Api/Features/Webhooks/`, `tests/AppTemplate.Api.Tests/Webhooks/`, `tests/AppTemplate.Api.Tests/Features/Webhooks/` | keep; a framework aggregate, off until a host is allowed |
 | Business rules (`RuleOverrides` table, `list_rules`, `check_rules`, the `/rules` page) | `src/AppTemplate.Domain/Common/Rules/`, `src/AppTemplate.Api/Features/Rules/`, `src/AppTemplate.Api/Data/Rule*.cs`, `tests/AppTemplate.Api.Tests/Rules/`, `tests/AppTemplate.Api.Tests/Features/Rules/`, `src/web/src/components/rule-*.tsx`, `src/web/src/pages/rules-page.tsx` | keep; framework, tested on the Notes fixture |
@@ -39,7 +39,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | What the roles may do with Projects | `src/AppTemplate.Api/Auth/RolePermissions.cs` | edit (step 2) |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
 | Generated client | `src/web/src/api/schema.d.ts` | regenerate (step 7) |
-| Pages | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx` | delete; add a placeholder page (step 8) |
+| Pages and their menu items | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx`, `src/web/src/lib/project-items.tsx` | delete; add a placeholder page (step 8) |
 | Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay |
 | Routes and the sidebar's Projects link | `src/web/src/main.tsx`, `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts` | edit (step 8) |
 | Docs | `AGENTS.md` | edit two lines (step 9) |
@@ -51,7 +51,7 @@ No change is needed in the webhooks page (`src/web/src/pages/webhooks-page.tsx`)
 ```bash
 git rm -r -q src/AppTemplate.Domain/Projects src/AppTemplate.Api/Features/Projects src/AppTemplate.Api/Data/ProjectConfiguration.cs
 git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs
-git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/e2e/projects.spec.ts
+git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/src/lib/project-items.tsx src/web/e2e/projects.spec.ts
 git rm -r -q src/AppTemplate.Api/Data/Migrations
 git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs
 ```
@@ -134,7 +134,7 @@ cd src/web && npm run gen:api
 
 ## 8. Fix the web app
 
-`npm run typecheck` in `src/web` now fails in `src/web/src/main.tsx` (missing pages). Make these changes. `preview-confirm-dialog.tsx`, `history-button.tsx` and `history-panel.tsx` need none: their operations are still in the schema.
+`npm run typecheck` in `src/web` now fails in `src/web/src/main.tsx` (missing pages). Make these changes. The shared components (`list-view.tsx`, `action-menu.tsx`, `preview-confirm-dialog.tsx`, `form-dialog.tsx`, `history-*.tsx` and the others in `src/web/src/components/`) need none: the operations they use are still in the schema, and the users, rules and webhooks pages still use them.
 
 **8a. Create `home-page.tsx` in `src/web/src/pages/`**:
 

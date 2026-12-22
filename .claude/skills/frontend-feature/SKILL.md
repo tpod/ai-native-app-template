@@ -1,13 +1,13 @@
 ---
 name: frontend-feature
-description: Use when adding or changing a page in src/web for an action or query, using the generated client, TanStack Query, DataTable, PreviewConfirmDialog and shadcn components.
+description: Use when adding or changing a page in src/web for an action or query, using the generated client, TanStack Query, QueryView, ListView, ActionMenu, PreviewConfirmDialog, FormDialog and shadcn components.
 ---
 
 # Frontend feature
 
 The web app is React + Vite + TypeScript with Tailwind v4, shadcn/ui (radix base, lucide icons), TanStack Query, TanStack Table v9 and react-router. It talks to the Api only through the client generated from `src/web/openapi.json`. Run every npm and shadcn command from `src/web`.
 
-Worked examples: `src/web/src/pages/projects-page.tsx` (list, filter, create) and `src/web/src/pages/project-detail-page.tsx` (detail, child table, row actions, destructive action).
+Worked examples: `src/web/src/pages/projects-page.tsx` (list, filter, create, row menu) and `src/web/src/pages/project-detail-page.tsx` (detail, child list, page menu, a quick inline form).
 
 ## 1. Make sure the client knows the action
 
@@ -26,47 +26,42 @@ Never edit `src/web/src/api/schema.d.ts` by hand. `scripts/verify.sh` fails when
 
 | Need | Use |
 |---|---|
-| Run a query | `runQuery('list_projects', { status })` |
+| Run a query | `runQuery('list_projects', {})` |
 | Row or result type | `QueryResult<'list_projects'>[number]`, `QueryResult<'get_project'>['tasks'][number]` |
 | Input type of an action | `ActionInput<'rename_project'>` |
-| Preview / execute by hand | `previewAction(name, input)`, `executeAction(name, input, previewToken)`; prefer the dialog below |
+| Preview / execute by hand | `previewAction(name, input)`, `executeAction(name, input, previewToken)`; prefer the dialogs below |
 
-Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetails body (`code`, `suggestion`, `traceId`, …). It never throws for an error response. Check `'problem' in result` and render `<ProblemAlert problem={result.problem} />` (`src/web/src/components/problem-alert.tsx`).
+Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetails body (`code`, `suggestion`, `traceId`, …). It never throws for an error response.
 
-## 3. Reads with TanStack Query
+## 3. Reads go through `<QueryView>`
+
+`<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays.
 
 ```tsx
-const { data, error, refetch, isPlaceholderData } = useQuery({
-  queryKey: ['projects', status],
-  queryFn: () => runQuery('list_projects', { status }),
-  placeholderData: keepPreviousData, // only for a list with a filter or search
+const projects = useQuery({
+  queryKey: ['projects'],
+  queryFn: () => runQuery('list_projects', {}),
 })
 
-{error && <LoadError error={error} onRetry={refetch} />}
-{!data ? (
-  !error && <Loading />
-) : 'problem' in data ? (
-  <ProblemAlert problem={data.problem} />
-) : (
-  <DataTable columns={columns} data={data.data} emptyText="No projects yet." stale={isPlaceholderData} />
-)}
+<QueryView query={projects} skeleton={<ListSkeleton columns={columns} />}>
+  {(rows) => <ListView … rows={rows} />}
+</QueryView>
 ```
 
-Key queries by aggregate: `['<aggregates>', filters]` for lists and `['<aggregate>', id]` for detail. After a successful execute, `PreviewConfirmDialog` (`src/web/src/components/preview-confirm-dialog.tsx`) invalidates every query except previews, so your page refetches without any change to the dialog.
+A record page passes `level={1}` and `<DetailSkeleton />`: nothing above it names the page while it loads. Skeletons are in `src/web/src/components/skeletons.tsx`; `<EmptyState>` (`src/web/src/components/empty-state.tsx`) is the one layout for an empty list, nothing matching, not found and no access.
 
-`<LoadError>` and `<Loading>` are in `src/web/src/components/load-state.tsx`. Show the error above data you already have, never instead of it: a failed background refetch must not unmount a form someone is typing in.
+Key queries by aggregate: `['<aggregates>']` for lists and `['<aggregate>', id]` for detail. After a successful execute, the dialogs invalidate every query except previews, so your page refetches without any change to them.
 
 Pages update by themselves: `<LiveUpdates>` (`src/web/src/components/live-updates.tsx`) refetches every active query, except previews, when anything the user may see changes. So do not add a `refetchInterval`, except for data that changes without a domain event, such as outbox deliveries. Refetches do not keep an idle session alive: `isBackground` (`src/web/src/lib/background.ts`) marks queries, actions and session reads as background once nobody has touched the page for a minute. The change stream cannot send the header; the Api knows it by its path.
 
-Keep a list's filter or search in the URL with `useSearchParams` and `{ replace: true }`, so back, reload and sharing keep it. Pass typed text through `useDebouncedValue` (`src/web/src/hooks/use-debounced-value.ts`) before it goes into a query key.
+## 4. Lists use `<ListView>`
 
-## 4. Lists use `<DataTable>`
-
-`src/web/src/components/data-table.tsx`, with click-to-sort headers.
+`<ListView>` (`src/web/src/components/list-view.tsx`) is a whole list over rows that are all loaded: a search, filters with counts, sortable headers, a column menu and "3 of 24". The search, filters and sort live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. It shows `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
 
 ```tsx
 type Summary = QueryResult<'list_projects'>[number]
 
+// At module scope: they are the list's settings, and a new array each render rebuilds the table.
 const columns: DataTableColumn<Summary>[] = [
   { accessorKey: 'name', header: 'Name' },
   {
@@ -76,64 +71,118 @@ const columns: DataTableColumn<Summary>[] = [
       <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>
     ),
   },
+  { accessorKey: 'taskCount', header: 'Tasks', numeric: true },
+  { id: 'actions', header: '', enableSorting: false, cell: ({ row }) => <ProjectActions project={row.original} /> },
+]
+const searchIn = (project: Summary) => [project.name]
+const filters: ListFilter<Summary>[] = [
+  {
+    id: 'status', // also its name in the address: ?status=active
+    label: 'Status',
+    options: [
+      { value: 'active', label: 'Active' },
+      { value: 'archived', label: 'Archived' },
+    ],
+    valuesOf: (project) => [project.status],
+  },
 ]
 
-<DataTable columns={columns} data={data.data} emptyText="No projects yet." />
+<ListView
+  id="projects"
+  noun="projects"
+  searchLabel="Search projects"
+  columns={columns}
+  rows={rows}
+  searchIn={searchIn}
+  filters={filters}
+  empty={<EmptyState icon={FolderIcon} title="No projects yet" />}
+/>
 ```
 
-Every row needs a string `id`: rows are keyed by it, so a dialog opened from one row stays with that entity when the list changes. Keep `columns` stable: define it at module scope, or in `useMemo` when it needs props (row action buttons). A new array on every render rebuilds the table. Set `enableSorting: false` on action columns.
+The search goes into the address, where a shared link shows it. Pass `privateSearch` when `searchIn` holds texts that may contain a secret, such as a webhook's URL.
 
-Below the `md` breakpoint each row becomes a card: the first column is its title, the others get their header as a label. So put the name first, and check a new list at 375 px. A button that repeats per row needs an `aria-label` that starts with its visible text and names the row, e.g. `Complete ${task.title}`.
+Every row needs a string `id`. A filter's `valuesOf` returns every option a row belongs to, so a user with two roles matches both; give rows without any value an option of their own, such as "No role". The first column names the row and cannot be hidden, nor can a column without a header text. `numeric` aligns a column to the right. The list functions are in `src/web/src/lib/list-state.ts`; a list that the server pages reuses them with `<ListToolbar>` and `<DataTable>` and passes the server's counts.
 
-### Every entity gets a history button
+Below the `md` breakpoint each row becomes a card: the first column is its title, the others get their header as a label. So put the name first, and check a new list at 375 px.
 
-Every page that shows an aggregate or a child entity puts a `<HistoryButton>` (`src/web/src/components/history-button.tsx`) on it: beside a detail page's title, and in a column of each list row. It opens the entity's business history from `get_history` in a side panel.
+A text that may be long goes in `<TruncatedText>`, and a time in `<RelativeTime>` (`src/web/src/components/truncated-text.tsx`, `relative-time.tsx`): both take focus and show the whole value in a tooltip.
+
+## 5. Actions go in an `<ActionMenu>`
+
+Each record gets one menu, "Actions for <name>", in the last column of a list and in the `actions` of a record page's `<PageHeader>`. It renders nothing when the user may do none of its items, and puts destructive items last, after a line.
 
 ```tsx
-<HistoryButton aggregateType="Project" aggregateId={project.id} label={project.name} />
-{/* A child entity has no history of its own: pass its root, plus a filter on its id key in the event payloads. */}
-<HistoryButton aggregateType="Project" aggregateId={projectId} filter={{ key: 'taskId', value: task.id }} label={task.title} />
+function ProjectActions({ project }: { project: Summary }) {
+  const can = useCan()
+  return (
+    <ActionMenu
+      label={`Actions for ${project.name}`}
+      items={[
+        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}` },
+        historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
+        can('projects.write') && {
+          label: 'Archive',
+          icon: ArchiveIcon,
+          destructive: true,
+          dialog: (control) => (
+            <PreviewConfirmDialog
+              control={control}
+              action="archive_project"
+              input={{ projectId: project.id }}
+              title={`Archive ${project.name}`}
+              done="Project archived"
+              destructive
+            />
+          ),
+        },
+      ]}
+    />
+  )
+}
 ```
 
-The panel's query key is `['history', aggregateType, aggregateId]` and it fetches only while open, so the invalidate-after-execute rule keeps it fresh.
+The menu opens the dialog above the page (`<DialogHost>` in `src/web/src/App.tsx`), so the dialog stays on its record when a refetch removes the row, and focus returns to the menu button, or to the list when the button is gone. Going to another page closes it. The one action a user repeats down a list, such as "Complete", may stay a button beside the menu: a `<DialogButton>` (`src/web/src/components/dialog-button.tsx`), whose `dialog` works as in a menu item; its `aria-label` names the row: `Complete ${task.title}`.
+
+### Every entity offers its history
+
+Every aggregate and child entity a page shows offers its business history: `historyItem` (`src/web/src/lib/history-item.tsx`) in its menu, or a `<HistoryButton>` (`src/web/src/components/history-button.tsx`) where it has no menu. Both open `get_history` in a side panel and leave themselves out for users without `history.read`.
+
+```tsx
+historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can)
+// A child entity has no history of its own: pass its root, plus a filter on its id key in the event payloads.
+historyItem({ aggregateType: 'Project', aggregateId: projectId, filter: { key: 'taskId', value: task.id }, label: task.title }, can)
+```
 
 ### Business rules stay out of the way
 
-Don't list rules on a detail page. `<PreviewConfirmDialog>` shows a rule and its source when the user tries an action that breaks it, the history panel shows overridden rules, and `/rules` is the catalogue.
+Don't list rules on a detail page. The dialogs show a rule and its source when the user tries an action that breaks it, the history panel shows overridden rules, and `/rules` is the catalogue.
 
-## 5. Every mutation goes through `<PreviewConfirmDialog>`
+## 6. Every mutation is previewed
 
-```tsx
-<PreviewConfirmDialog
-  action="archive_project"
-  input={{ projectId: id }}
-  title="Archive project"
-  done="Project archived"
-  destructive
-  trigger={<Button variant="destructive">Archive</Button>}
-/>
-```
+An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
 
-It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
-
-For an action whose input is one text value, use `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`). It wraps the dialog and shows a validation error of `field` under the input:
+An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.tsx`): the form, then the preview, in one dialog. "Back" keeps the values and closing drops them. A `validation.failed` from the preview returns to the form with the message under its field; any other problem stays on the review.
 
 ```tsx
-<InputActionForm
+<FormDialog
   action="rename_project"
-  label="Name"
-  initialValue={project.name}
-  submitLabel="Rename"
-  title="Rename project"
+  title={`Rename ${project.name}`}
   done="Project renamed"
-  field="name"
-  toInput={(name) => ({ projectId: id, name })}
-/>
+  initial={{ name: project.name }}
+  toInput={({ name }) => (name.trim() ? { projectId: project.id, name } : null)} // null keeps "Review" disabled
+  control={control} // or trigger={<Button>Rename</Button>} for a button that a refetch never removes
+>
+  {({ values, set, errors }) => (
+    <TextField label="Name" value={values.name} onChange={(name) => set({ name })} error={errors.name} />
+  )}
+</FormDialog>
 ```
 
-In a larger form, pass `onRefused` to the dialog and read the message with `fieldError` (`src/web/src/lib/problem.ts`), as `src/web/src/components/webhook-create-dialog.tsx` does.
+`errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. `set` clears the errors of the values it changes; name the input field too when it differs: `set({ names }, 'events')`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`.
 
-## 6. Page and route
+For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`) goes straight from one input to the review, and leaves the input empty and focused after a success.
+
+## 7. Page and route
 
 1. Create `src/web/src/pages/<aggregate>-page.tsx` (kebab-case) with a default export that calls `usePageTitle` (`src/web/src/hooks/use-page-title.ts`).
 2. Add the route in `src/web/src/main.tsx`, inside the `<Route element={<App />}>` layout route, with the permission of the query the page runs:
@@ -155,51 +204,56 @@ In a larger form, pass `onRefused` to the dialog and read the message with `fiel
    ```tsx
    usePageTitle(invoice?.number ?? 'Invoice') // names the tab and the last breadcrumb
 
-   <PageHeader title={invoice.number} actions={canWrite && <VoidInvoice id={invoice.id} />}>
+   <PageHeader title={invoice.number} actions={<ActionMenu label={`Actions for ${invoice.number}`} items={[…]} />}>
      <StatusBadge tone="success">paid</StatusBadge>
    </PageHeader>
    ```
 
-5. In a list that filters through the URL, pass the search along on links to a record, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
+5. On links from a list to a record, pass the list's search along, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
 
 ### Hide what the user may not do
 
-`useCan()` (`src/web/src/lib/session-context.ts`) says whether the signed-in user has a permission. Put every button and form that starts an action behind its action's permission:
+`useCan()` (`src/web/src/lib/session-context.ts`) says whether the signed-in user has a permission. Put every menu item, button and form that starts an action behind its action's permission:
 
 ```tsx
-const canWrite = useCan()('projects.write')
+const can = useCan()
 
-{canWrite && <PreviewConfirmDialog action="archive_project" … />}
+items={[can('projects.write') && archiveItem(project)]}
 ```
 
-In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed button ends in `auth.forbidden`. `<HistoryButton>` hides itself. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
+In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed item ends in `auth.forbidden`. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
 
 When the records of a type belong to access groups, the page also needs a group picker, a filter and an empty state: see the web app step of `skill:add-access-groups`.
 
-## 7. Components and styling
+## 8. Components and styling
 
 - Check what is installed in `src/web/src/components/ui/` first. Add a missing component with `npx shadcn@latest add <component>`, run from `src/web`. Never edit files in `src/web/src/components/ui/`; compose on top in `src/web/src/components/`.
 - Follow `skill:shadcn` for component choice and composition (Field/FieldGroup for forms, `Empty`, `Alert`, `Badge`, `size-*`, `data-icon` on icons in buttons, `gap-*` rather than `space-y-*` in new markup). Its context command `npx shadcn@latest info --json` only works from `src/web`, where `components.json` is.
 - The `shadcn` MCP server starts at the repo root, where there is no `components.json`. Pass `registries: ["@shadcn"]` to its search and list tools.
 - Tailwind semantic tokens only (`bg-background`, `text-muted-foreground`, `text-destructive`). No custom CSS and no raw colors.
-- Use `toast` from `sonner` for success messages; `PreviewConfirmDialog` already toasts on execute.
+- Use `toast` from `sonner` for success messages; the dialogs already toast on execute. A button that waits on the server is a `<PendingButton>` (`src/web/src/components/pending-button.tsx`), which keeps its width.
 
-## 8. Verify
+## 9. Verify
 
-Write a browser test for the page in `src/web/e2e/<aggregate>.spec.ts`; `src/web/e2e/projects.spec.ts` is the worked example. Import `test` and `expect` from `src/web/e2e/fixtures.ts`, not from Playwright: that `test` mocks the Api, signs in `alice` as an administrator, and fails on a request without a mock or an error in the console.
+Write a browser test for the page in `src/web/e2e/<aggregate>.spec.ts`; `src/web/e2e/projects.spec.ts` and `src/web/e2e/dialogs.spec.ts` are the worked examples. Import `test` and `expect` from `src/web/e2e/fixtures.ts`, not from Playwright: that `test` mocks the Api, signs in `alice` as an administrator, and fails on a request without a mock or an error in the console.
 
 ```ts
-test('the list is accessible', async ({ page, api }) => {
+test('voids an invoice from its menu', async ({ page, api }) => {
   api.onQuery('list_invoices', [{ id, number: 'INV-1', status: 'paid' }])
+  api.onAction('void_invoice') // a default preview with one change; execute answers {}
 
   await page.goto('/invoices')
+  await page.getByRole('button', { name: 'Actions for INV-1' }).click()
+  await page.getByRole('menuitem', { name: 'Void' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Void INV-1' }).click()
 
-  await expect(page.getByRole('link', { name: 'INV-1' })).toBeVisible()
+  await expect(page.getByText('Invoice voided')).toBeVisible()
+  expect(api.calls.map((c) => c.phase)).toEqual(['preview', 'execute'])
   await expectAccessible(page)
 })
 ```
 
-Run the check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. A violation is a fault in the page: fix it there, and never exclude it from the check.
+`api.onAction(name, { preview, execute, executeDelayMs })` sets the answers; `problem(status, code, details)` makes one fail, and a list of execute answers is used in turn. Run the accessibility check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. While a dialog is open, the rest of the page is hidden from `getByRole`; pass `includeHidden: true` to look at it. A violation is a fault in the page: fix it there, and never exclude it from the check.
 
 While you work, from the repository root (the commands above run in `src/web`):
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
+import { DialogHost } from '@/components/dialog-host'
 import { TopBar } from '@/components/top-bar'
 import { Button } from '@/components/ui/button'
 import { SidebarProvider } from '@/components/ui/sidebar'
@@ -57,7 +58,9 @@ export default function App() {
               <p className="text-muted-foreground">You have no access yet. Ask an administrator for a role.</p>
             ) : (
               <PageTitleContext value={setPageTitle}>
-                <Outlet />
+                <DialogHost>
+                  <Outlet />
+                </DialogHost>
               </PageTitleContext>
             )}
           </div>

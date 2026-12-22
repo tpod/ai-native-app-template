@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { PageHeader } from '@/components/page-header'
+import { LockIcon } from 'lucide-react'
+import { EmptyState } from '@/components/empty-state'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useCan } from '@/lib/session-context'
 
@@ -10,5 +11,5 @@ export function RequirePermission({ permission, children }: { permission: string
 
 function NoAccess() {
   usePageTitle('No access')
-  return <PageHeader title="No access" description="You do not have access to this page." />
+  return <EmptyState icon={LockIcon} title="No access" description="You do not have access to this page." level={1} />
 }
