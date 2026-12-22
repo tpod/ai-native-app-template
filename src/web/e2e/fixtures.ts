@@ -98,6 +98,7 @@ const alice: SessionUser = {
 function mockStream(userId: () => string) {
   let position = 0
   let deliver: ((route: Route) => Promise<void>) | undefined
+  let handled: (() => void) | undefined
 
   const answer = (route: Route, event: string, data: unknown) =>
     route.fulfill({
@@ -106,15 +107,20 @@ function mockStream(userId: () => string) {
     })
 
   return {
-    answer: (route: Route) => (deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })),
+    answer: (route: Route) => {
+      handled?.()
+      handled = undefined
+      return deliver ? deliver(route) : answer(route, 'hello', { userId: userId() })
+    },
     // React's strict mode opens the stream twice. A third request is a reconnect, so the page has handled a `hello`.
     connected: () => expect.poll(() => position).toBeGreaterThanOrEqual(3),
     send: (event: string, data: unknown) =>
       new Promise<void>((resolve) => {
         deliver = async (route) => {
           deliver = undefined
+          // The browser reconnects after it has passed the event on, so the next request says that the page has it.
+          handled = resolve
           await answer(route, event, data)
-          resolve()
         }
       }),
   }
