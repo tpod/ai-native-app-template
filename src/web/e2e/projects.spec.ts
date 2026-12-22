@@ -17,6 +17,7 @@ function mockProject(api: MockApi, name = 'Alpha') {
   const project = { id, name, status: 'active' as const, version: 1, tasks: [{ id: taskId, title: 'Write it down', done: false }] }
   api.onQuery('get_project', project)
   api.onQuery('get_projects', [project])
+  api.onQuery('get_history', [])
 }
 
 const many = Array.from({ length: 30 }, (_, i) => {
@@ -33,6 +34,7 @@ function mockProjects(api: MockApi, projects: typeof many) {
   })
   api.onQuery('get_project', ({ projectId }) => detail(projectId))
   api.onQuery('get_projects', ({ projectIds }) => projectIds.map(detail))
+  api.onQuery('get_history', [])
 }
 
 /** From here on nothing answers in time, so what is shown was there already. */
@@ -179,6 +181,10 @@ test('sorts by a computed column on the server', async ({ page, api }) => {
 
 test('still leads back to the filtered list after filtering the tasks', async ({ page, api }) => {
   mockProject(api)
+  const tasks = Array.from({ length: 11 }, (_, i) => ({ id: `t${i}`, title: `Task ${i}`, done: false })) // enough for filters
+  const project = { id, name: 'Alpha', status: 'active' as const, version: 1, tasks }
+  api.onQuery('get_project', project)
+  api.onQuery('get_projects', [project])
   await page.goto('/?status=active')
   await page.getByRole('link', { name: 'Alpha' }).click()
 
@@ -396,4 +402,85 @@ test('marks the list as current in the sidebar, also on a project', async ({ pag
   await page.getByRole('link', { name: 'Alpha' }).click()
 
   await expect(nav(page).getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'true')
+})
+
+test('shows an archived project what it can no longer do, and why', async ({ page, api }) => {
+  mockProject(api)
+  api.onQuery('get_project', { id, name: 'Alpha', status: 'archived', version: 2, tasks: [{ id: taskId, title: 'Write it down', done: false }] })
+  await page.goto(`/projects/${id}`)
+  await expect(page.getByText('This project is archived, so it can no longer be changed.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Complete/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+
+  for (const name of ['Rename', 'Archive']) {
+    await expect(page.getByRole('menuitem', { name: `${name} This project is archived.` })).toHaveAttribute('aria-disabled', 'true')
+  }
+})
+
+test('keeps the form of the first project when someone else creates one meanwhile', async ({ page, api }) => {
+  mockProject(api)
+  api.onQuery('list_projects', pageOf([]))
+  await page.goto('/')
+  await api.connected()
+  await page.locator('[data-slot="empty"]').getByRole('button', { name: 'New project' }).click()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Gamma')
+
+  api.onQuery('list_projects', pageOf([alpha]))
+  await api.change('Project', id)
+  await expect(page.getByRole('link', { name: 'Alpha', includeHidden: true })).toHaveCount(1)
+
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toHaveValue('Gamma')
+})
+
+const change = (n: number) => ({
+  id: n,
+  occurredAt: '2026-01-02T03:04:05Z',
+  eventType: 'project.task_added',
+  eventVersion: 1,
+  payload: { projectId: id, taskId, title: `Task ${n}` },
+  action: 'add_task',
+  channel: 'mcp',
+  client: null,
+  executionId: '0199a000-0000-7000-8000-0000000000e1',
+  userId: null,
+  userName: 'bob',
+  reason: null,
+  traceId: null,
+  aggregateVersion: n,
+  overriddenRules: [],
+})
+
+test('shows the latest changes beside the tasks, and below them on a phone', async ({ page, api }) => {
+  mockProject(api)
+  api.onQuery('get_history', [7, 6, 5, 4, 3, 2, 1].map(change))
+  await page.goto(`/projects/${id}`)
+  const latest = page.getByRole('region', { name: 'Latest changes' })
+  const tasks = page.getByRole('table')
+
+  await expect(latest.getByRole('listitem')).toHaveCount(5)
+  await expect(latest.getByRole('listitem').first()).toContainText('Task added')
+  await expect(latest.getByRole('listitem').first()).toContainText('Task 7')
+  await expect(latest.getByRole('listitem').first()).toContainText('bob · AI agent')
+  await expectAccessible(page)
+  expect((await latest.boundingBox())!.x).toBeGreaterThan((await tasks.boundingBox())!.x)
+
+  await latest.getByRole('button', { name: 'Show all changes' }).click()
+  await expect(page.getByRole('dialog').locator('ol > li')).toHaveCount(7)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.setViewportSize(phone)
+  expect((await latest.boundingBox())!.y).toBeGreaterThan((await tasks.boundingBox())!.y)
+  await expectNoSidewaysScroll(page)
+})
+
+test('leaves the latest changes out for a user who may not read history', async ({ page, api }) => {
+  mockProject(api)
+  api.signInAs({ permissions: ['projects.read'] })
+  await page.goto(`/projects/${id}`)
+
+  await expect(page.getByText('Write it down')).toBeVisible()
+  await expect(page.getByText('Latest changes')).toHaveCount(0)
+  expect(api.queried('get_history')).toBe(0)
 })

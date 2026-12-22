@@ -13,6 +13,7 @@ import {
 import { cn } from 'cn'
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useMemo, type PointerEvent } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FOCUS_FALLBACK } from '@/lib/focus'
 import type { Sort } from '@/lib/list-state'
@@ -44,6 +45,8 @@ type Props<TData extends RowData> = {
   sortedByServer?: boolean
   /** Ids of the rows to highlight, from `useRowMarks`. */
   marked?: ReadonlySet<string>
+  /** Who changed a highlighted row, by its id, where that is known and worth saying. */
+  markedBy?: ReadonlyMap<string, string>
   /** Told when the user points at a row or acts in it, by its id. */
   intent?: RowIntent
 }
@@ -75,6 +78,7 @@ export function DataTable<TData extends RowData & { id: string }>({
   stale = false,
   sortedByServer = false,
   marked,
+  markedBy,
   intent,
 }: Props<TData>) {
   const state = useMemo(
@@ -169,6 +173,11 @@ export function DataTable<TData extends RowData & { id: string }>({
                       </span>
                     )}
                     <table.FlexRender cell={cell} />
+                    {i === 0 && marked?.has(row.id) && markedBy?.has(row.id) && (
+                      <Badge variant="outline" className="ml-2 bg-background">
+                        {markedBy.get(row.id)}
+                      </Badge>
+                    )}
                   </TableCell>
                 )
               })}

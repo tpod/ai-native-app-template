@@ -23,9 +23,14 @@ const rules = [
   rule('user.two_admins', 'soft', twoAdmins, { reference: 'Access policy, section 2', establishes: 'Two.' }),
   rule('user.no_self_grant', 'hard', noSelfGrant, { reference: 'Separation of duties', establishes: 'No self-service.' }),
   rule('user.admin_by_admin', 'hard', adminByAdmin, { reference: 'Access policy, section 3', establishes: 'Who appoints.' }),
+  // A short list has no search and no filters.
+  ...Array.from({ length: 8 }, (_, i) => rule(`other.rule_${i}`, 'soft', `Another rule, number ${i}.`, { reference: 'Handbook', establishes: 'It.' })),
 ]
 
 const webhookId = '0199a000-0000-7000-8000-00000000000a'
+
+const webhook = (n: number) => ({ id: `0199a000-0000-7000-8000-0000000000${n + 10}`, url: `https://${n}.example.com/key-${n}`, events: ['*'], createdAt: '2026-01-02T03:04:05Z' })
+const webhooks = (count: number) => Array.from({ length: count }, (_, i) => webhook(i + 1))
 
 const statements = (page: Page) => page.locator('tbody tr td:first-child p')
 const shown = (page: Page) => page.getByRole('status').filter({ hasText: / of / })
@@ -47,17 +52,17 @@ test('filters by the options of one filter, and counts them', async ({ page, api
   await page.keyboard.press('Escape')
   await strength(page).click()
   const options = page.getByRole('dialog')
-  await expect(options.getByRole('checkbox', { name: 'Needs a reason 1' })).toBeVisible()
+  await expect(options.getByRole('checkbox', { name: 'Needs a reason 9' })).toBeVisible()
   await options.getByRole('checkbox', { name: 'Blocked 2' }).click()
 
   await expect(page).toHaveURL(/strength=hard$/)
   await expect(statements(page)).toHaveText([noSelfGrant, adminByAdmin])
-  await expect(shown(page)).toHaveText('2 of 3')
+  await expect(shown(page)).toHaveText('2 of 11')
 
   // A row matches any of the chosen options.
-  await options.getByRole('checkbox', { name: 'Needs a reason 1' }).click()
+  await options.getByRole('checkbox', { name: 'Needs a reason 9' }).click()
   await expect(page).toHaveURL(/strength=hard%2Csoft$/)
-  await expect(shown(page)).toHaveText('3 of 3')
+  await expect(shown(page)).toHaveText('11 of 11')
 })
 
 test('keeps search, filters and sort after a reload', async ({ page, api }) => {
@@ -76,7 +81,7 @@ test('says that nothing matches, and clears the filters', async ({ page, api }) 
   await expect(page.getByRole('heading', { name: 'No rules match' })).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
 
-  await expect(statements(page)).toHaveCount(3)
+  await expect(statements(page)).toHaveCount(11)
   await expect(search(page)).toBeFocused()
   await expect(page).toHaveURL('/rules')
 })
@@ -91,7 +96,7 @@ test('sorts ascending, descending and back to the default', async ({ page, api }
   await expect(page).toHaveURL(/sort=statement$/)
   await sortButton.click()
   await expect(header).toHaveAttribute('aria-sort', 'descending')
-  await expect(statements(page)).toHaveText([adminByAdmin, noSelfGrant, twoAdmins])
+  await expect(statements(page)).toHaveText(rules.map(({ statement }) => statement).sort().reverse())
   await sortButton.click()
 
   await expect(header).not.toHaveAttribute('aria-sort')
@@ -99,9 +104,7 @@ test('sorts ascending, descending and back to the default', async ({ page, api }
 })
 
 test('remembers a hidden column, and never hides the first one', async ({ page, api }) => {
-  api.onQuery('list_webhook_subscriptions', [
-    { id: webhookId, url: 'https://hooks.example.com/a', events: ['*'], createdAt: '2026-01-02T03:04:05Z' },
-  ])
+  api.onQuery('list_webhook_subscriptions', webhooks(11))
   await page.goto('/admin/webhooks')
 
   await page.getByRole('button', { name: 'Columns' }).click()
@@ -109,7 +112,7 @@ test('remembers a hidden column, and never hides the first one', async ({ page, 
   await page.getByRole('menuitemcheckbox', { name: 'Events' }).click()
   await page.reload()
 
-  await expect(page.getByRole('cell', { name: 'https://hooks.example.com/a', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: webhook(1).url, exact: true })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Events' })).toHaveCount(0)
 })
 
@@ -127,16 +130,15 @@ test('shows the whole value of a shortened cell when it gets focus', async ({ pa
 })
 
 test('keeps what is searched among webhooks out of the address', async ({ page, api }) => {
-  const webhook = (n: number, url: string) => ({ id: `0199a000-0000-7000-8000-0000000000d${n}`, url, events: ['*'], createdAt: '2026-01-02T03:04:05Z' })
-  api.onQuery('list_webhook_subscriptions', [webhook(1, 'https://a.example.com/key-1'), webhook(2, 'https://b.example.com/key-2')])
+  api.onQuery('list_webhook_subscriptions', webhooks(11))
   await page.goto('/admin/webhooks')
 
   await page.getByRole('searchbox', { name: 'Search webhooks' }).fill('key-2')
 
-  await expect(page.getByText('1 of 2')).toBeVisible()
+  await expect(page.getByText('1 of 11')).toBeVisible()
   await expect(page).toHaveURL('/admin/webhooks')
   await page.getByRole('button', { name: 'Reset' }).click()
-  await expect(page.getByText('2 of 2')).toBeVisible()
+  await expect(page.getByText('11 of 11')).toBeVisible()
 })
 
 test('works with the keyboard', async ({ page, api }) => {
@@ -178,12 +180,11 @@ test('finds a rule by its id and its source', async ({ page, api }) => {
 })
 
 test.describe('when a live update removes a row', () => {
-  const webhook = (n: number) => ({ id: `0199a000-0000-7000-8000-0000000000d${n}`, url: `https://${n}.example.com/`, events: ['*'], createdAt: '2026-01-02T03:04:05Z' })
-  const menuButton = (page: Page, n: number) => page.getByRole('button', { name: `Actions for https://${n}.example.com/` })
+  const menuButton = (page: Page, n: number) => page.getByRole('button', { name: `Actions for ${webhook(n).url}` })
 
   /** Opens the webhooks and waits for the refetch on connecting, so that the next answer counts as a change. */
   async function openWebhooks(page: Page, api: MockApi, count: number) {
-    api.onQuery('list_webhook_subscriptions', Array.from({ length: count }, (_, i) => webhook(i + 1)))
+    api.onQuery('list_webhook_subscriptions', webhooks(count))
     await page.goto('/admin/webhooks')
     await api.connected()
     await expect.poll(() => api.queried('list_webhook_subscriptions')).toBe(2)
@@ -213,14 +214,37 @@ test.describe('when a live update removes a row', () => {
   })
 
   test('leaves focus where it is outside the row', async ({ page, api }) => {
-    await openWebhooks(page, api, 2)
+    await openWebhooks(page, api, 11)
     await menuButton(page, 1).focus()
     await page.getByRole('searchbox', { name: 'Search webhooks' }).focus()
 
-    api.onQuery('list_webhook_subscriptions', [webhook(2)])
+    api.onQuery('list_webhook_subscriptions', webhooks(11).slice(1)) // short now, but the toolbar stays
     await api.change('WebhookSubscription', webhook(1).id)
     await expect(menuButton(page, 1)).toHaveCount(0)
 
     await expect(page.getByRole('searchbox', { name: 'Search webhooks' })).toBeFocused()
+  })
+})
+
+test.describe('a list of ten', () => {
+  const toolbar = (page: Page) => page.getByRole('searchbox').or(page.getByRole('button', { name: 'Columns' }))
+
+  test('has no toolbar', async ({ page, api }) => {
+    api.onQuery('list_rules', rules.slice(0, 10))
+    await page.goto('/rules')
+
+    await expect(statements(page)).toHaveCount(10)
+    await expect(toolbar(page)).toHaveCount(0)
+  })
+
+  test('has one when the address holds a search, also once it is cleared', async ({ page, api }) => {
+    api.onQuery('list_rules', rules.slice(0, 10))
+    await page.goto('/rules?search=grants')
+    await expect(statements(page)).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Reset' }).click()
+
+    await expect(statements(page)).toHaveCount(10)
+    await expect(search(page)).toBeFocused()
   })
 })

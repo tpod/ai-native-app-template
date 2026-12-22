@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { QueryView } from '@/components/query-view'
 import { DetailSkeleton } from '@/components/skeletons'
+import { RecentChanges } from '@/components/recent-changes'
 import { StatusBadge } from '@/components/status-badge'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
@@ -22,6 +23,8 @@ import { archiveItem, renameItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
+
+const changesOf = { type: 'Project', idKey: 'taskId' }
 
 const searchIn = (task: Task) => [task.title]
 
@@ -52,7 +55,7 @@ export default function ProjectDetailPage() {
   const { id = '' } = useParams()
   const query = useQuery(projectDetail.query(id))
   const project = query.data
-  // The domain refuses every change to an archived project, so the page offers none.
+  // The domain refuses every change to an archived project. The page says so once; its menu says it at each item.
   const active = project?.status === 'active'
   const can = useCan()
   const canWrite = can('projects.write')
@@ -108,47 +111,50 @@ export default function ProjectDetailPage() {
             actions={
               <ActionMenu
                 label={`Actions for ${name}`}
-                items={[
-                  historyItem({ aggregateType: 'Project', aggregateId: id, label: name }, can),
-                  canChange && renameItem({ id, name }),
-                  canChange && archiveItem({ id, name }),
-                ]}
+                subject={{ type: 'Project', id }}
+                items={[canWrite && renameItem({ id, name, status }), canWrite && archiveItem({ id, name, status })]}
               />
             }
           >
             <StatusBadge tone={active ? 'success' : 'neutral'}>{status}</StatusBadge>
           </PageHeader>
-          {canChange && (
-            <InputActionForm
-              action="add_task"
-              label="New task"
-              placeholder="Task title"
-              submitLabel="Add task"
-              title="Add task"
-              done="Task added"
-              field="title"
-              toInput={(title) => ({ projectId: id, title })}
-            />
-          )}
-          {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
-          <ListView
-            // The tasks of another project are another list, not changes to this one.
-            key={id}
-            id="tasks"
-            noun="tasks"
-            searchLabel="Search tasks"
-            columns={columns}
-            rows={tasks}
-            searchIn={searchIn}
-            filters={filters}
-            empty={
-              <EmptyState
-                icon={ListTodoIcon}
-                title="No tasks yet"
-                description={canChange ? 'Add the first one with "Add task".' : undefined}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              {canChange && (
+                <InputActionForm
+                  action="add_task"
+                  label="New task"
+                  placeholder="Task title"
+                  submitLabel="Add task"
+                  title="Add task"
+                  done="Task added"
+                  field="title"
+                  toInput={(title) => ({ projectId: id, title })}
+                />
+              )}
+              {!active && <p className="text-sm text-muted-foreground">This project is archived, so it can no longer be changed.</p>}
+              <ListView
+                // The tasks of another project are another list, not changes to this one.
+                key={id}
+                id="tasks"
+                changesOf={changesOf}
+                noun="tasks"
+                searchLabel="Search tasks"
+                columns={columns}
+                rows={tasks}
+                searchIn={searchIn}
+                filters={filters}
+                empty={
+                  <EmptyState
+                    icon={ListTodoIcon}
+                    title="No tasks yet"
+                    description={canChange ? 'Add the first one with "Add task".' : undefined}
+                  />
+                }
               />
-            }
-          />
+            </div>
+            {can('history.read') && <RecentChanges aggregateType="Project" aggregateId={id} label={name} />}
+          </div>
         </div>
       )}
     </QueryView>

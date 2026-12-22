@@ -332,6 +332,20 @@ test('shows the empty state without a toolbar when there are no users', async ({
   await expect(pager(page)).toHaveCount(0)
 })
 
+test('has a toolbar above ten rows, or when the address holds a filter', async ({ page, api }) => {
+  answerFrom(api, people.slice(0, 10))
+  await openUsers(page)
+  await expect(search(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Role' })).toHaveCount(0)
+
+  await openUsers(page, '?role=member')
+  await expect(search(page)).toBeVisible()
+
+  answerFrom(api, people.slice(0, 11))
+  await openUsers(page)
+  await expect(search(page)).toBeVisible()
+})
+
 test('keeps keyboard focus in the list when the next page does not load', async ({ page, api }) => {
   answerFrom(api, people)
   // Without the change stream nothing loads ahead, so the next page is not there yet.
