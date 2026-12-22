@@ -3,6 +3,7 @@ import type { ActionInput, ActionName, PreviewName } from '@/api/actions'
 import { DialogButton } from '@/components/dialog-button'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { TextField } from '@/components/text-field'
+import type { Confirm } from '@/hooks/use-action-preview'
 import { fieldErrors } from '@/lib/problem'
 
 type Props<N extends ActionName & PreviewName> = {
@@ -16,6 +17,9 @@ type Props<N extends ActionName & PreviewName> = {
   field: keyof ActionInput<N> & string
   /** Builds the action input from the typed text. */
   toInput: (value: string) => ActionInput<N>
+  /** See `<PreviewConfirmDialog>`. */
+  confirm?: Confirm
+  destructive?: boolean
 }
 
 /**
@@ -31,6 +35,8 @@ export function InputActionForm<N extends ActionName & PreviewName>({
   done,
   field,
   toInput,
+  confirm,
+  destructive,
 }: Props<N>) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string>()
@@ -60,12 +66,16 @@ export function InputActionForm<N extends ActionName & PreviewName>({
                 input={toInput(value)}
                 title={title}
                 done={done}
+                confirm={confirm}
+                destructive={destructive}
                 onExecuted={() => {
-                  setValue('')
+                  // The next one may have been typed already.
+                  setValue((current) => (current === value ? '' : current))
                   setError(undefined)
                 }}
                 onRefused={(problem) => {
-                  setError(fieldErrors(problem)[field])
+                  // Not under other text, typed while this one was sent.
+                  if (input.current?.value === value) setError(fieldErrors(problem)[field])
                   return false
                 }}
               />

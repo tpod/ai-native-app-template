@@ -27,6 +27,9 @@ const webhook = (letter: string) => ({
   createdAt: '2026-01-01T00:00:00Z',
 })
 
+/** One page of a list that is long enough to have a search. */
+const longPageOf = <T>(items: T[]) => ({ ...pageOf(items), total: 20 })
+
 const marked = (page: Page) => page.locator('tr[data-marked]')
 
 /** Opens a page and waits until it follows the change stream, so that the next answer counts as a change. */
@@ -80,7 +83,7 @@ test('highlights only the new row', async ({ page, api }) => {
 test('does not highlight the first load, a sort, a filter or a search', async ({ page, api }) => {
   await recordMarks(page)
   api.onQuery('list_rules', [firstRule, secondRule])
-  await follow(page, api, '/rules', 'list_rules')
+  await follow(page, api, '/rules?search=rule', 'list_rules') // a short list has a search only when one is in use
   const rows = page.locator('tbody tr')
 
   await page.getByRole('button', { name: 'Rule', exact: true }).click()
@@ -100,7 +103,7 @@ test('does not highlight the first load, a sort, a filter or a search', async ({
 test('does not highlight a row again when a search is cleared', async ({ page, api }) => {
   await recordMarks(page)
   api.onQuery('list_rules', [firstRule, secondRule])
-  await follow(page, api, '/rules', 'list_rules')
+  await follow(page, api, '/rules?search=rule', 'list_rules')
   api.onQuery('list_rules', [{ ...firstRule, owner: 'HR' }, secondRule])
   await api.reset() // rules are not in the change stream
   await expect(marked(page)).toHaveCount(1)
@@ -156,10 +159,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme })
 
     test('a highlighted row is readable', async ({ page, api }) => {
-      // The check takes longer than the two seconds that a row stays marked.
+      // The check takes longer than the four seconds that a row stays marked.
       await page.addInitScript(() => {
         const original = window.setTimeout
-        window.setTimeout = ((run: () => void, ms?: number) => original(run, ms === 2000 ? 60_000 : ms)) as typeof window.setTimeout
+        window.setTimeout = ((run: () => void, ms?: number) => original(run, ms === 4000 ? 60_000 : ms)) as typeof window.setTimeout
       })
       api.onQuery('list_users', pageOf([bob, { ...carol, roles: [] }]))
       await follow(page, api, '/admin/users', 'list_users')
@@ -243,7 +246,7 @@ test.describe('with reduced motion', () => {
 test('does not highlight an old change again when a search is cleared on a paged list', async ({ page, api }) => {
   await recordMarks(page)
   let users: { id: string; name: string; roles: ('member' | 'admin')[] }[] = [bob, carol]
-  api.onQuery('list_users', ({ search }) => pageOf(users.filter((user) => user.name.includes(search ?? ''))))
+  api.onQuery('list_users', ({ search }) => (search ? pageOf : longPageOf)(users.filter((user) => user.name.includes(search ?? ''))))
   await follow(page, api, '/admin/users', 'list_users')
   const rows = page.locator('tbody tr')
   const search = page.getByRole('searchbox', { name: 'Search users' })
@@ -269,7 +272,7 @@ test('does not highlight an old change again when a search is cleared on a paged
 
 test('does not highlight an old change when a search that failed is cleared', async ({ page, api }) => {
   await recordMarks(page)
-  api.onQuery('list_users', pageOf([bob, carol]))
+  api.onQuery('list_users', longPageOf([bob, carol]))
   await follow(page, api, '/admin/users', 'list_users')
   const search = page.getByRole('searchbox', { name: 'Search users' })
   api.failQuery('list_users', 422, 'validation.failed')
@@ -280,14 +283,14 @@ test('does not highlight an old change when a search that failed is cleared', as
   await api.change('User', bob.id)
   await expect.poll(() => api.queried('list_users')).toBeGreaterThan(asked) // the change has reached the page
   await expect(page.getByText('Failed with 422')).toBeVisible()
-  api.onQuery('list_users', pageOf([promoted(bob), carol]))
+  api.onQuery('list_users', longPageOf([promoted(bob), carol]))
   await search.fill('')
   // First the rows from the cache, where bob is still a member, then the new ones.
   await expect(page.locator('tbody tr').filter({ hasText: 'bob' })).toContainText('Admin')
   expect(await marksSoFar(page)).toEqual([])
 
   // From here on, a change counts again.
-  api.onQuery('list_users', pageOf([promoted(bob), promoted(carol)]))
+  api.onQuery('list_users', longPageOf([promoted(bob), promoted(carol)]))
   await api.change('User', carol.id)
   await expect(marked(page)).toContainText('carol')
 })

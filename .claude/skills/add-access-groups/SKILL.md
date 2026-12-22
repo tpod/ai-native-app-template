@@ -9,7 +9,7 @@ A permission says what a user may do with a whole type. An access group says wit
 
 The worked example is `Team` as the holder of memberships and `Project` as the type that becomes grouped: each project belongs to one team and can be shared with others. The template ships neither the team nor a grouped project. Replace the names with your own.
 
-**The framework checks** mutations (records loaded as tracked entities), `get_history`, `check_rules` and live update hints. **You must handle** queries, lookups that project, groups that come from input, and webhooks. Nothing fails by itself when you forget one of these, so step 5 tests each.
+**The framework checks** mutations (records loaded as tracked entities), `get_history`, `list_activity`, `check_rules` and live update hints. **You must handle** queries, lookups that project, groups that come from input, and webhooks. Nothing fails by itself when you forget one of these, so step 5 tests each.
 
 ## 0. Does it fit?
 
@@ -144,7 +144,7 @@ As `bob`, test:
 
 - [ ] each list and count leaves out ann's project, and still returns bob's own. For a paged list, check `items`, `total` and, with `includeCounts`, `counts`;
 - [ ] each query for one record gives `auth.record_forbidden` (`[Covers]`);
-- [ ] one mutation, `get_history` and `check_rules` on ann's project give `auth.record_forbidden`;
+- [ ] one mutation, `get_history` and `check_rules` on ann's project give `auth.record_forbidden`, and `list_activity` leaves it out;
 - [ ] creating in ann's team, moving a project there and sharing one with it are refused with the same error as a team that does not exist;
 - [ ] the taken-name error says nothing about ann's project;
 - [ ] after ann shares the project with bob's team, bob's lists and queries return it; after she unshares it, they no longer do;

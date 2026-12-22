@@ -8,7 +8,9 @@ namespace AppTemplate.Api.Actions;
 /// <param name="User">The signed-in user. Null is refused with <c>auth.required</c>, except for <see cref="InProcess"/>.</param>
 public sealed record ActionCaller(string Channel, string? Client, CallerIdentity? User)
 {
-    private const string InProcessChannel = "in_process";
+    public const string HttpChannel = "http";
+    public const string McpChannel = "mcp";
+    public const string InProcessChannel = "in_process";
 
     /// <summary>The system itself (imports, jobs, event handlers), through <see cref="ActionRunner"/>. It has no user and may do everything.</summary>
     public static ActionCaller InProcess { get; } = new(InProcessChannel, null, null);
@@ -16,7 +18,7 @@ public sealed record ActionCaller(string Channel, string? Client, CallerIdentity
     /// <summary>The only caller that skips the permission check. A missing user on any other channel never does.</summary>
     public bool IsSystem => Channel == InProcessChannel && User is null;
 
-    public static ActionCaller Http(CallerIdentity? user) => new("http", null, user);
+    public static ActionCaller Http(CallerIdentity? user) => new(HttpChannel, null, user);
 
     /// <summary>
     /// The client name is client-supplied, so it is trimmed and cut to <see cref="ClientMaxLength"/>: an over-long name
@@ -25,7 +27,7 @@ public sealed record ActionCaller(string Channel, string? Client, CallerIdentity
     public static ActionCaller Mcp(string? client, CallerIdentity? user)
     {
         var name = client?.Trim();
-        return new("mcp", string.IsNullOrEmpty(name) ? null : name[..Math.Min(name.Length, ClientMaxLength)], user);
+        return new(McpChannel, string.IsNullOrEmpty(name) ? null : name[..Math.Min(name.Length, ClientMaxLength)], user);
     }
 
     /// <summary>Matches the <c>History.Client</c> column length.</summary>

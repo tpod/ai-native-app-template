@@ -27,6 +27,7 @@ export default tseslint.config(
   {
     // Playwright hands a fixture its callback as `use`, which looks like React's hook.
     files: ['e2e/**'],
-    rules: { 'react-hooks/rules-of-hooks': 'off' },
+    // A test page is an entry point: nothing imports it.
+    rules: { 'react-hooks/rules-of-hooks': 'off', 'react-refresh/only-export-components': 'off' },
   },
 )

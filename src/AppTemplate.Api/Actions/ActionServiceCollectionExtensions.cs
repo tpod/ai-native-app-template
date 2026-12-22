@@ -6,6 +6,7 @@ using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Actions.Webhooks;
+using AppTemplate.Api.Features.History;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -61,6 +62,11 @@ public static class ActionServiceCollectionExtensions
         });
 
         services.AddPreviewTokens();
+        foreach (var names in typeof(Program).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IRecordNames))))
+        {
+            services.AddSingleton(typeof(IRecordNames), names);
+        }
+
         services.AddValidatorsFromAssembly(typeof(Program).Assembly);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ActionMetrics>();

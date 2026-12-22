@@ -1,0 +1,19 @@
+import { sentence } from '@/lib/labels'
+
+export type RecordType = {
+  label: string
+  /** The same permission as the type's `[ReadPermission]` in the Api. */
+  permission: string
+  /** The record's own page, if it has one. */
+  path?: (id: string) => string
+}
+
+/** Every type of record with a history, by its name in the Api. */
+export const recordTypes: Record<string, RecordType> = {
+  Project: { label: 'Project', permission: 'projects.read', path: (id) => `/projects/${id}` },
+  User: { label: 'User', permission: 'users.read' },
+  WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },
+}
+
+/** What a person calls this type of record, also one that has no entry yet. */
+export const recordLabel = (type: string) => recordTypes[type]?.label ?? sentence(type)

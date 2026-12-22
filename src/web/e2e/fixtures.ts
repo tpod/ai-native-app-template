@@ -33,7 +33,7 @@ export type MockApi = {
    * new token each time; the default execute answers `{}`. A list of execute answers is used in turn, the last one
    * again and again. Make an answer fail with `problem(…)`.
    */
-  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; executeDelayMs?: number }): void
+  onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; previewDelayMs?: number; executeDelayMs?: number }): void
   /** Every action request so far, in order. */
   calls: { name: string; phase: 'preview' | 'execute'; body: Record<string, unknown> }[]
 }
@@ -67,11 +67,16 @@ export const problem = (status: number, code: string, details?: unknown) => new 
 /** The answer of a paged query that has only these rows. */
 export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: null })
 
-/** Every page loads the lists behind the menu ahead, so these have an answer in tests that are about something else. */
-const menuLists: { [N in QueryName]?: QueryResult<N> } = {
+/**
+ * What pages ask for by themselves: the lists behind the menu ahead, the rules when a menu opens, and who changed a
+ * row. These have an answer in tests that are about something else.
+ */
+const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_projects: pageOf([]),
   list_users: pageOf([]),
   list_webhook_subscriptions: [],
+  list_activity: [],
+  check_rules: { checkedAt: '2026-01-02T03:04:05Z', actions: [] },
 }
 
 const alice: SessionUser = {
@@ -132,7 +137,7 @@ export const test = base.extend<{ api: MockApi }>({
     async ({ page }, use) => {
       let user = alice
       const results = new Map<string, (route: Route) => Promise<void>>()
-      for (const [name, json] of Object.entries(menuLists)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
+      for (const [name, json] of Object.entries(byThemselves)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
       const inputs = new Map<string, unknown[]>()
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
@@ -209,10 +214,11 @@ export const test = base.extend<{ api: MockApi }>({
         reset: () => stream.send('reset', { clear: false }),
         queried: (name) => queried.get(name) ?? 0,
         calls,
-        onAction: (name, { preview = {}, execute = {}, executeDelayMs = 0 } = {}) => {
+        onAction: (name, { preview = {}, execute = {}, previewDelayMs = 0, executeDelayMs = 0 } = {}) => {
           const executes = Array.isArray(execute) ? [...execute] : [execute]
           actions.set(name, {
-            preview: (route) => {
+            preview: async (route) => {
+              if (previewDelayMs) await new Promise((resolve) => setTimeout(resolve, previewDelayMs))
               if (preview instanceof ProblemAnswer) {
                 expectFailure(route)
                 return preview.fulfill(route)
@@ -248,6 +254,12 @@ export const test = base.extend<{ api: MockApi }>({
     { auto: true },
   ],
 })
+
+/**
+ * Leaves the change stream unanswered. The page reads everything again once it follows the stream, so it can recover
+ * from a failure by itself, before a test gets to press "Try again".
+ */
+export const withoutStream = (page: Page) => page.route((url) => url.pathname === '/api/changes', () => {})
 
 /** The narrowest screen every page must work on. */
 export const phone = { width: 375, height: 812 }

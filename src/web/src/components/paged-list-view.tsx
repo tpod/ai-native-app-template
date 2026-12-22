@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { problemOf } from '@/api/problem-error'
 import type { PagedListDefinition } from '@/api/queries'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar, type ToolbarFilter } from '@/components/list-toolbar'
@@ -10,10 +9,11 @@ import { ListSkeleton } from '@/components/skeletons'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
 import { useKeepFocus } from '@/hooks/use-keep-focus'
 import { useListPrefetch, type ListPrefetch } from '@/hooks/use-list-prefetch'
+import { useMarkedBy } from '@/hooks/use-marked-by'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
-import { isFiltered, MAX_SEARCH, nextSort } from '@/lib/list-state'
+import { isFiltered, MAX_SEARCH, nextSort, SMALL_LIST } from '@/lib/list-state'
 import { lastPage, rangeText, type PagedFilter, type PagedQueryName, type PagedRow, type PagedSorts } from '@/lib/paged-list'
 
 type Props<N extends PagedQueryName> = {
@@ -39,6 +39,7 @@ type Props<N extends PagedQueryName> = {
 /**
  * A list that the server searches, filters, sorts and pages. It runs the query itself, because what the query asks for
  * is what the list shows. The search, filters, sort and page live in the address; the hidden columns in this browser.
+ * A list of at most `SMALL_LIST` rows shows no toolbar until one of them is in use.
  */
 export function PagedListView<N extends PagedQueryName>({
   id,
@@ -81,13 +82,13 @@ export function PagedListView<N extends PagedQueryName>({
     ),
     fetching,
   )
+  const markedBy = useMarkedBy(marked, definition)
 
-  // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
-  // empty, also when a request fails: someone may be typing in it.
+  // With little to search the toolbar only distracts. Once it is there it stays until the list turns out to be empty,
+  // also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
   const [toolbar, setToolbar] = useState(false)
-  const noAnswer = !!answer.error && !problemOf(answer.error)
-  const showToolbar = !emptyList && (toolbar || !!loaded || noAnswer || isFiltered(state))
+  const showToolbar = !emptyList && (toolbar || isFiltered(state) || hidden.length > 0 || (loaded?.total ?? 0) > SMALL_LIST)
   if (toolbar !== showToolbar) setToolbar(showToolbar)
   const toolbarFilters = (filters as unknown as ToolbarFilter[]).map((filter) => ({
     ...filter,
@@ -140,6 +141,7 @@ export function PagedListView<N extends PagedQueryName>({
                 stale={stale}
                 sortedByServer
                 marked={marked}
+                markedBy={markedBy}
                 intent={intent}
               />
               <Pager page={state.page} last={lastPage(page.total)} onPage={goTo} />

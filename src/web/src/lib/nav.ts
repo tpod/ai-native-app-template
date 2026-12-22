@@ -1,4 +1,4 @@
-import { FolderIcon, ScaleIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
+import { ActivityIcon, FolderIcon, ScaleIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -28,6 +28,8 @@ export const navItems: NavItem[] = [
     section: '/projects/',
     preload: () => projectList.page(firstPage),
   },
+  // No preload: every change of any record would make it load again.
+  { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
   // No preload: the change stream says nothing about rules, so they are read again each time they are shown.
   { to: '/rules', label: 'Rules', icon: ScaleIcon, group: 'main', permission: 'rules.read' },
   {

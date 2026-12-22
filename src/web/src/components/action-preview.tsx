@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react'
+import { AlsoNotifies } from '@/components/also-notifies'
 import { PendingButton } from '@/components/pending-button'
 import { ProblemAlert } from '@/components/problem-alert'
 import { RuleAcknowledgement } from '@/components/rule-acknowledgement'
+import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ActionReview } from '@/hooks/use-action-preview'
+import { changeLabels } from '@/lib/change-labels'
+import { readableChanges, webhookIds } from '@/lib/readable-changes'
 
 const show = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v))
 
 /**
- * What a preview from `useActionPreview` says: the problem, the changes, the side effects, the warnings and the rules
- * to acknowledge.
+ * What a preview from `useActionPreview` says: the problem, or the changes in words, who is notified, the warnings and
+ * the rules to acknowledge. Ids, event names and payloads are folded away.
  */
 export function ActionPreview({ review }: { review: ActionReview }) {
   const { problem, previewData, noop, notes, rules } = review
@@ -25,46 +28,22 @@ export function ActionPreview({ review }: { review: ActionReview }) {
       </ProblemAlert>
     )
   if (!previewData) return null
+  const lines = readableChanges(previewData.changes, changeLabels)
+  const notified = webhookIds(previewData.sideEffects)
   return (
     <div className="space-y-3 text-sm">
       {noop && <p role="status">Nothing would change, so there is nothing to confirm.</p>}
-      {previewData.changes.length > 0 && (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Entity</TableHead>
-              <TableHead>Field</TableHead>
-              <TableHead>Before → After</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {previewData.changes.map((c, i) => (
-              <TableRow key={`${c.entity}-${c.id}-${c.field}-${i}`}>
-                <TableCell>
-                  {c.entity} <span className="text-muted-foreground">({c.op})</span>
-                </TableCell>
-                <TableCell>{c.field}</TableCell>
-                <TableCell className="whitespace-normal">
-                  {show(c.before)} → {show(c.after)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      {lines.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          {lines.map(({ label, before, after }, i) => (
+            <DetailRow key={i} label={label}>
+              {before !== undefined && <span className="text-muted-foreground">{before} → </span>}
+              {after ?? 'Removed'}
+            </DetailRow>
+          ))}
+        </dl>
       )}
-      {previewData.sideEffects.length > 0 && (
-        <div>
-          <p className="font-medium">Side effects</p>
-          <ul className="list-disc pl-5 text-muted-foreground">
-            {previewData.sideEffects.map((s, i) => (
-              <li key={`${s.event}-${i}`}>
-                {s.event} <span className="font-mono text-xs">{show(s.payload)}</span>
-                {s.subscribers.length > 0 && <p className="text-xs">Sent to: {s.subscribers.join(', ')}</p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {notified.length > 0 && <AlsoNotifies ids={notified} />}
       {notes.length > 0 && (
         <div>
           <p className="font-medium text-destructive">Warnings</p>
@@ -77,6 +56,23 @@ export function ActionPreview({ review }: { review: ActionReview }) {
       )}
       {rules.length > 0 && (
         <RuleAcknowledgement rules={rules} value={review.acknowledgement} onChange={review.setAcknowledgement} />
+      )}
+      {!noop && (
+        <TechnicalDetails>
+          {previewData.changes.map((c, i) => (
+            <DetailRow key={i} label={c.op}>
+              {c.entity} {c.id} {c.field}: {show(c.before)} → {show(c.after)}
+            </DetailRow>
+          ))}
+          {previewData.sideEffects.map((s, i) => (
+            <DetailRow key={i} label="event">
+              {s.eventType} {show(s.payload)}
+              {s.subscribers.map((subscriber) => (
+                <p key={subscriber}>{subscriber}</p>
+              ))}
+            </DetailRow>
+          ))}
+        </TechnicalDetails>
       )}
     </div>
   )

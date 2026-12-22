@@ -54,6 +54,8 @@ export const invoiceDetail = defineRecord('Invoice', 'get_invoice', (id) => read
 | One record, by id | `defineRecord` |
 | Data of no aggregate, such as `list_rules` | `queryOptions` with `keys.app(name)`, as `ruleList` in `src/web/src/api/queries.ts` |
 
+A query over records of every type sets `showsAll` in its `meta`, as `activityList` does.
+
 **Ask for every query: does it show data of another aggregate, such as a customer's name on an invoice?** Then name that type in `alsoShows`. Without it the page shows the old name after the customer is renamed, and no test or type check tells you.
 
 ```tsx
@@ -82,6 +84,10 @@ The query decides:
 Never give one page of rows to `<ListView>`: it would search that page only.
 
 Both look the same: a search, filters with counts, sortable headers, a column menu and which rows are shown. The search, filters, sort and page live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. They show `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
+
+A list of at most 10 rows (`SMALL_LIST` in `src/web/src/lib/list-state.ts`) has no search, filters or column menu until one of them is in use, such as from a link. Once there, they stay while the page is open. A browser test that uses them needs more rows, a larger `total`, or a search in the address.
+
+Give `empty` the button that creates the first record, the same `<DialogButton>` as in the page header (`newProject` in `src/web/src/pages/projects-page.tsx`). Not a `<FormDialog>` with a `trigger`: that one goes away, with what the user typed, when someone else creates a record meanwhile.
 
 ### A paged list
 
@@ -125,7 +131,7 @@ const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', tas
   columns={columns}
   filters={filters}
   sorts={sorts}
-  empty={<EmptyState icon={FolderIcon} title="No projects yet" />}
+  empty={<EmptyState icon={FolderIcon} title="No projects yet" action={canWrite && newProject} />}
 />
 ```
 
@@ -189,7 +195,7 @@ Below the `md` breakpoint each row becomes a card: the first column is its title
 
 A text that may be long goes in `<TruncatedText>`, and a time in `<RelativeTime>` (`src/web/src/components/truncated-text.tsx`, `relative-time.tsx`): both take focus and show the whole value in a tooltip.
 
-A row that changes or appears while the page is open is highlighted for two seconds, so a change by someone else is noticed. The lists do this themselves (`src/web/src/hooks/use-row-marks.ts`). They compare a row's content between two answers, so a row must not hold a value that differs on every request, such as "seconds ago". A `<ListView>` of a record's children gets `key={id}` of the record: the children of another record are another list, not changes.
+A row that changes or appears while the page is open is highlighted for four seconds, so a change by someone else is noticed. The lists do this themselves (`src/web/src/hooks/use-row-marks.ts`), and say who made the change to a user who may read history. A `<ListView>` needs `changesOf` for the name: `{ type: 'WebhookSubscription' }`, or `{ type: 'Project', idKey: 'taskId' }` for the children of a record. Keep it at module scope. They compare a row's content between two answers, so a row must not hold a value that differs on every request, such as "seconds ago". A `<ListView>` of a record's children gets `key={id}` of the record: the children of another record are another list, not changes.
 
 ## 5. Actions go in an `<ActionMenu>`
 
@@ -202,6 +208,7 @@ function ProjectActions({ project }: { project: Summary }) {
   return (
     <ActionMenu
       label={`Actions for ${project.name}`}
+      subject={{ type: 'Project', id: project.id }}
       items={[
         // With the list's search, so the breadcrumb on the record leads back to the same list.
         { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
@@ -210,6 +217,8 @@ function ProjectActions({ project }: { project: Summary }) {
           label: 'Archive',
           icon: ArchiveIcon,
           destructive: true,
+          action: 'archive_project',
+          blocked: project.status === 'archived' && 'This project is archived.',
           dialog: (control) => (
             <PreviewConfirmDialog
               control={control}
@@ -227,11 +236,16 @@ function ProjectActions({ project }: { project: Summary }) {
 }
 ```
 
+Leave an item out when the user has no permission for it. When the record does not allow it now, keep it and say why, so nobody has to look for it:
+
+- `blocked` is the reason in the record's own state, or `false`. The item is grey, shows the reason under its label, can be reached with the keyboard and does nothing.
+- `action` names the action the item runs. With `subject` on the menu, `check_rules` is read when the menu opens, and an item whose action a hard business rule blocks now shows that rule. A soft rule does not block: the dialog asks for a reason. The rules cover business rules only, so an item that looks possible can still be refused by the preview.
+
 The menu opens the dialog above the page (`<DialogHost>` in `src/web/src/App.tsx`), so the dialog stays on its record when a refetch removes the row, and focus returns to the menu button, or to the list when the button is gone. Going to another page closes it. The one action a user repeats down a list, such as "Complete", may stay a button beside the menu: a `<DialogButton>` (`src/web/src/components/dialog-button.tsx`), whose `dialog` works as in a menu item; its `aria-label` names the row: `Complete ${task.title}`.
 
 ### Every entity offers its history
 
-Every aggregate and child entity a page shows offers its business history: `historyItem` (`src/web/src/lib/history-item.tsx`) in its menu, or a `<HistoryButton>` (`src/web/src/components/history-button.tsx`) where it has no menu. Both open `get_history` in a side panel and leave themselves out for users without `history.read`.
+Every aggregate and child entity a page shows offers its business history. A record's own page has `<RecentChanges>` (`src/web/src/components/recent-changes.tsx`) beside its content: the five newest changes and "Show all", behind `can('history.read')`. A row in a list has `historyItem` (`src/web/src/lib/history-item.tsx`) in its menu, or a `<HistoryButton>` (`src/web/src/components/history-button.tsx`) where it has no menu. Both open `get_history` in a side panel and leave themselves out for users without `history.read`.
 
 ```tsx
 historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can)
@@ -245,7 +259,24 @@ Don't list rules on a detail page. The dialogs show a rule and its source when t
 
 ## 6. Every mutation is previewed
 
-An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows `summary`, `changes`, `sideEffects` and `warnings`, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. It opens with focus on its title, so a second Enter from what opened it neither confirms nor cancels. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. Don't offer an action the domain refuses in the entity's current state, such as renaming an archived project.
+### With or without the dialog
+
+`<PreviewConfirmDialog>`, `<FormDialog>` and `<InputActionForm>` take `confirm`:
+
+| `confirm` | What a press does |
+|---|---|
+| `"always"` (default) | Shows the review, and executes on confirm. Every example in the template uses it |
+| `"when-needed"` | Previews and executes at once, with a spinner on the button. The review opens only when a business rule is broken, the preview has another warning, nothing would change, or the server refuses |
+
+A `destructive` action always asks. `when-needed` suits a frequent, harmless action that is easy to correct, such as completing a task. Keep `"always"` when the review tells the user something they need before they decide, or when the action reaches people outside the app. Ask the user which buttons should skip it; do not decide that alone. Several can run at once, and going to another page does not stop one. In a `<FormDialog>` it takes one step instead of two, and the dialog stays on screen while it runs; going to another page then closes it, as it closes any form, also when the server still had something to ask. A new button that uses it gets a browser test of its own; the shared behaviour is tested in `src/web/e2e/confirm.spec.ts`.
+
+### What the review says
+
+Each change is one line with the field's name and its values in words: `dueDate` reads "Due date", `true` reads "Yes". Ids, event names and payloads are under "Technical details", and webhooks are named by host. When a name or a value does not say enough, add words for it to `src/web/src/lib/change-labels.ts`, by entity class and field.
+
+### The components
+
+An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows the summary, the changes, who is notified and the warnings, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. It opens with focus on its title, so a second Enter from what opened it neither confirms nor cancels. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. An action the domain refuses in the entity's current state, such as renaming an archived project, is `blocked` in the menu (section 5).
 
 An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.tsx`): the form, then the preview, in one dialog. "Back" keeps the values and closing drops them. A `validation.failed` from the preview returns to the form with the message under its field; any other problem stays on the review.
 
@@ -284,7 +315,7 @@ For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (
    />
    ```
 
-3. If the page is top-level, add a line to `navItems` in `src/web/src/lib/nav.ts`, with the same permission, a lucide icon and a group. The sidebar and the breadcrumbs read it. `preload` is the list the page opens on, such as `() => invoiceList.page(firstPage)`: it loads once the user's first page has its data. Give that query an empty answer in `menuLists` in `src/web/e2e/fixtures.ts`, because every page now asks for it. A page with record pages below it also sets `section`, such as `/invoices/`: the link then stays marked on those pages, and they get a breadcrumb back to it.
+3. If the page is top-level, add a line to `navItems` in `src/web/src/lib/nav.ts`, with the same permission, a lucide icon and a group. The sidebar and the breadcrumbs read it. `preload` is the list the page opens on, such as `() => invoiceList.page(firstPage)`: it loads once the user's first page has its data. Give that query an empty answer in `byThemselves` in `src/web/e2e/fixtures.ts`, because every page now asks for it. A page with record pages below it also sets `section`, such as `/invoices/`: the link then stays marked on those pages, and they get a breadcrumb back to it.
 4. Start the page with `<PageHeader>` (`src/web/src/components/page-header.tsx`). It holds the only `<h1>`; children go beside the title, `actions` at the other end of the row. Show a status with `<StatusBadge>` (`src/web/src/components/status-badge.tsx`). A record page needs no back link.
 
    ```tsx
@@ -295,7 +326,8 @@ For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (
    </PageHeader>
    ```
 
-5. On links from a list to a record, pass the list's search along, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
+5. Add the aggregate to `recordTypes` in `src/web/src/lib/records.ts`: its label, its read permission and the path of its page. The Activity page filters by it and links to it.
+6. On links from a list to a record, pass the list's search along, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
 
 ### Hide what the user may not do
 
@@ -317,7 +349,7 @@ When the records of a type belong to access groups, the page also needs a group 
 - Follow `skill:shadcn` for component choice and composition (Field/FieldGroup for forms, `Empty`, `Alert`, `Badge`, `size-*`, `data-icon` on icons in buttons, `gap-*` rather than `space-y-*` in new markup). Its context command `npx shadcn@latest info --json` only works from `src/web`, where `components.json` is.
 - The `shadcn` MCP server starts at the repo root, where there is no `components.json`. Pass `registries: ["@shadcn"]` to its search and list tools.
 - Tailwind semantic tokens only (`bg-background`, `text-muted-foreground`, `text-destructive`). No custom CSS and no raw colors.
-- Use `toast` from `sonner` for success messages; the dialogs already toast on execute. A button that waits on the server is a `<PendingButton>` (`src/web/src/components/pending-button.tsx`), which keeps its width.
+- Use `toast` from `sonner` for success messages; the dialogs already toast on execute. A button that waits on the server is a `<PendingButton>` (`src/web/src/components/pending-button.tsx`), which keeps its width. A button with only an icon gets a `<Hint>` (`src/web/src/components/hint.tsx`) besides its `aria-label`.
 
 ## 9. Verify
 

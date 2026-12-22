@@ -446,6 +446,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The newest changes to every record the caller may read, by people, agents and the system, newest first. Use it to see what happened lately; get_history has the whole history of one record. Filter with aggregateType, madeBy (person, agent or system) and userName. Page back with beforeId: the change.id of the last entry. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed. */
+        post: operations["list_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_outbox_deliveries": {
         parameters: {
             query?: never;
@@ -555,6 +572,12 @@ export interface components {
         ActionRulesDto: {
             action: string;
             rules: components["schemas"]["RuleStateDto"][];
+        };
+        ActivityEntryDto: {
+            aggregateId: string;
+            aggregateType: string;
+            change: components["schemas"]["HistoryEntryDto"];
+            recordName: null | string;
         };
         AddTaskInput: {
             /** Format: uuid */
@@ -671,6 +694,15 @@ export interface components {
         };
         JsonElement: unknown;
         JsonNode: unknown;
+        ListActivityInput: {
+            aggregateType?: null | string[];
+            /** Format: int64 */
+            beforeId?: null | number | string;
+            /** Format: int32 */
+            limit?: null | number | string;
+            madeBy?: null | components["schemas"]["MadeBy"][];
+            userName?: null | string;
+        };
         ListOutboxDeliveriesInput: {
             aggregateId?: null | string;
             aggregateType?: null | string;
@@ -709,6 +741,8 @@ export interface components {
         };
         ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
+        /** @enum {unknown} */
+        MadeBy: "person" | "agent" | "system";
         OutboxDeliveryDto: {
             aggregateId: string;
             aggregateType: string;
@@ -2925,6 +2959,75 @@ export interface operations {
                 };
             };
             /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListActivityInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityEntryDto"][];
+                };
+            };
+            /** @description Possible codes: history.unknown_aggregate_type, request.malformed. */
             400: {
                 headers: {
                     [name: string]: unknown;

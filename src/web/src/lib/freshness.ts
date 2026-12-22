@@ -40,7 +40,7 @@ export const refetchInterval = ({ queryKey }: Pick<Query, 'queryKey'>) => (never
 
 export function isAffected({ queryKey: [type, kind, id], meta }: Pick<Query, 'queryKey' | 'meta'>, hint: Hint): boolean {
   if (type === hint.type) return kind === 'list' || id === hint.id
-  return meta?.alsoShows?.includes(hint.type) ?? false
+  return meta?.showsAll || (meta?.alsoShows?.includes(hint.type) ?? false)
 }
 
 export function createFreshness(client: QueryClient): Freshness {

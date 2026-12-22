@@ -13,14 +13,21 @@ internal static class AggregateTypes
     /// <summary>The aggregate root in the model with this type name, ignoring case.</summary>
     public static OneOf<Type, UnknownAggregateType> Find(AppDbContext db, string name)
     {
-        List<Type> known = [.. db.Model.GetEntityTypes()
-            .Select(t => t.ClrType)
-            .Where(t => typeof(IAggregateRoot).IsAssignableFrom(t))
-            .OrderBy(t => t.Name, StringComparer.Ordinal)];
+        var known = All(db);
         return known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is { } type
             ? type
             : new UnknownAggregateType(name, known.ConvertAll(t => t.Name));
     }
+
+    /// <summary>Every aggregate root whose <see cref="ReadPermissionAttribute"/> the caller has. The system reads everything.</summary>
+    public static List<Type> AllReadable(ActionContext ctx)
+        => All(ctx.Db).FindAll(type => ctx.User is not { } user || user.Can(AggregateReadPermissions.Of(type)));
+
+    private static List<Type> All(AppDbContext db)
+        => [.. db.Model.GetEntityTypes()
+            .Select(t => t.ClrType)
+            .Where(t => typeof(IAggregateRoot).IsAssignableFrom(t))
+            .OrderBy(t => t.Name, StringComparer.Ordinal)];
 
     /// <summary>
     /// <see cref="Find"/>, for a query that reaches every type: its own permission says nothing about the type, so the

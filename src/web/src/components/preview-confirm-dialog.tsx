@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import type { ActionInput, ActionName, PreviewName, Problem } from '@/api/actions'
 import { ActionPreview, ActionPreviewFooter } from '@/components/action-preview'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useActionPreview, type DialogControl } from '@/hooks/use-action-preview'
+import { useActionPreview, type Confirm, type DialogControl } from '@/hooks/use-action-preview'
 import { focusOnClose } from '@/lib/focus'
 
 type Props<N extends ActionName & PreviewName> = {
@@ -21,6 +21,8 @@ type Props<N extends ActionName & PreviewName> = {
   /** What the success message says: "Project archived". */
   done: string
   destructive?: boolean
+  /** `when-needed` does it at once, and asks only when a rule is broken or something else needs attention. */
+  confirm?: Confirm
   onExecuted?: (result: unknown) => void
   /** Called when the dialog closes on a problem. Return true after moving focus, or `control.returnFocus` decides. */
   onRefused?: (problem: Problem) => boolean
@@ -30,7 +32,7 @@ type Props<N extends ActionName & PreviewName> = {
 
 /**
  * Every UI mutation goes through here: preview on open, show what will change, execute with the
- * preview token on confirm.
+ * preview token on confirm. `confirm="when-needed"` leaves the dialog out while nothing needs attention.
  */
 export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   action,
@@ -39,6 +41,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   title,
   done,
   destructive = false,
+  confirm,
   onExecuted,
   onRefused,
 }: Props<N>) {
@@ -49,9 +52,18 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
     title,
     done,
     destructive,
+    confirm,
     onExecuted,
     onDone: () => control.onOpenChange(false),
   })
+
+  const hold = useEffectEvent((held: boolean) => control.hold?.(held))
+  // Also let go when the host drops the dialog, or the button that opened it would stay busy.
+  useEffect(() => {
+    if (!review.working) return
+    hold(true)
+    return () => hold(false)
+  }, [review.working])
 
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -70,7 +82,7 @@ export function PreviewConfirmDialog<N extends ActionName & PreviewName>({
   }
 
   return (
-    <Dialog open={control.open} onOpenChange={handleOpenChange}>
+    <Dialog open={control.open && review.asks} onOpenChange={handleOpenChange}>
       {/* grid-cols-1 lets the column shrink, so a long unbroken value wraps instead of pushing the buttons off screen. */}
       <DialogContent
         className="max-h-[calc(100%-2rem)] grid-cols-1 overflow-y-auto wrap-anywhere sm:max-w-xl"

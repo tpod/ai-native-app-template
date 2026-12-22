@@ -3,20 +3,21 @@ import { webhookEvents } from '@/api/queries'
 import { FormDialog, type FormFields } from '@/components/form-dialog'
 import { Loading, QueryError } from '@/components/load-state'
 import { TextField } from '@/components/text-field'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import type { DialogControl } from '@/hooks/use-action-preview'
 
-type Props = { onCreated: (secret: string) => void }
+type Props = { onCreated: (secret: string) => void; control: DialogControl }
 
 type Values = { url: string; every: boolean; names: string[] }
 
 const initial: Values = { url: '', every: true, names: [] }
 
 /** Collects a webhook's URL and events, then previews and creates it, in one dialog. */
-export function WebhookCreateDialog({ onCreated }: Props) {
+export function WebhookCreateDialog({ onCreated, control }: Props) {
   return (
     <FormDialog
+      control={control}
       action="create_webhook_subscription"
       title="Create webhook"
       done="Webhook created"
@@ -26,7 +27,6 @@ export function WebhookCreateDialog({ onCreated }: Props) {
         url.trim() === '' || (!every && names.length === 0) ? null : { url, events: every ? ['*'] : names }
       }
       onExecuted={(response) => onCreated((response as { result: { secret: string } }).result.secret)}
-      trigger={<Button>New webhook</Button>}
     >
       {(fields) => <WebhookFields {...fields} />}
     </FormDialog>

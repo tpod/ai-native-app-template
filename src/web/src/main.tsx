@@ -10,6 +10,7 @@ import { RequirePermission } from '@/components/require-permission'
 import { SessionGate } from '@/components/session-gate'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import ActivityPage from '@/pages/activity-page'
 import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
 import ProjectsPage from '@/pages/projects-page'
@@ -48,6 +49,14 @@ createRoot(document.getElementById('root')!).render(
                     element={
                       <RequirePermission permission="projects.read">
                         <ProjectDetailPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="activity"
+                    element={
+                      <RequirePermission permission="history.read">
+                        <ActivityPage />
                       </RequirePermission>
                     }
                   />

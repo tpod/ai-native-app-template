@@ -27,7 +27,9 @@ const retry = (onRetry: () => unknown) => (
 /** Why a query failed: the problem the server answered with, or that it did not answer. Goes above data still shown. */
 export function QueryError({ error, onRetry }: Props) {
   const problem = problemOf(error)
-  return problem ? <ProblemAlert problem={problem} /> : <LoadError error={error} onRetry={onRetry} />
+  if (!problem) return <LoadError error={error} onRetry={onRetry} />
+  // The Api refuses the same request again, but a failure of the server may be over.
+  return <ProblemAlert problem={problem}>{problem.status >= 500 && <div className="mt-2">{retry(onRetry)}</div>}</ProblemAlert>
 }
 
 /** A refetch got no answer, above data that is still shown. An error the server did answer with is a ProblemAlert. */

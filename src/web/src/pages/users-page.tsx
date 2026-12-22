@@ -56,6 +56,7 @@ function UserActions({ user }: { user: User }) {
         return user.roles.includes(role)
           ? {
               label: `Revoke ${name}`,
+              action: 'revoke_role',
               destructive: true,
               dialog: (control) => (
                 <PreviewConfirmDialog
@@ -70,6 +71,7 @@ function UserActions({ user }: { user: User }) {
             }
           : {
               label: `Grant ${name}`,
+              action: 'grant_role',
               dialog: (control) => (
                 <PreviewConfirmDialog
                   control={control}
@@ -86,6 +88,7 @@ function UserActions({ user }: { user: User }) {
     <div className="flex md:justify-end">
       <ActionMenu
         label={`Actions for ${user.name}`}
+        subject={{ type: 'User', id: user.id }}
         items={[...roleItems, historyItem({ aggregateType: 'User', aggregateId: user.id, label: user.name }, can)]}
       />
     </div>

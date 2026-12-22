@@ -45,6 +45,9 @@ export type ListConfig<T> = Omit<ListSettings, 'filters'> & {
   filters: ListFilter<T>[]
 }
 
+/** A list with no more rows than this fits on a screen, so it shows no search, filters or column menu. */
+export const SMALL_LIST = 10
+
 /** The longest search the Api accepts for a paged list. */
 export const MAX_SEARCH = 200
 

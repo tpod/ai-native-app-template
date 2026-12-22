@@ -5,7 +5,12 @@ import type { DialogControl } from '@/hooks/use-action-preview'
 export type RenderDialog = (control: DialogControl) => ReactNode
 
 /** Opens a dialog that outlives the element that asked for it, such as a row that a refetch removes. */
-export type OpenDialog = (render: RenderDialog, returnFocus: () => HTMLElement | null) => void
+export type OpenDialog = (
+  render: RenderDialog,
+  returnFocus: () => HTMLElement | null,
+  /** Told when the dialog starts and stops working without being on screen. */
+  onHold?: (held: boolean) => void,
+) => void
 
 export const DialogHostContext = createContext<OpenDialog | null>(null)
 

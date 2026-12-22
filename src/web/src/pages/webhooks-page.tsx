@@ -5,6 +5,7 @@ import type { QueryResult } from '@/api/actions'
 import { webhookList } from '@/api/queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
+import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { ListView } from '@/components/list-view'
 import { QueryView } from '@/components/query-view'
@@ -55,6 +56,8 @@ const columns: DataTableColumn<Webhook>[] = [
   },
 ]
 
+const changesOf = { type: 'WebhookSubscription' }
+
 const searchIn = (webhook: Webhook) => [webhook.url]
 
 function RowActions({ webhook }: { webhook: Webhook }) {
@@ -98,15 +101,20 @@ export default function WebhooksPage() {
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
   const webhooks = useQuery(webhookList({}))
+  // In the header, and in the list while it is empty.
+  const newWebhook = can('webhooks.manage') && (
+    <DialogButton dialog={(control) => <WebhookCreateDialog control={control} onCreated={setSecret} />}>New webhook</DialogButton>
+  )
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Webhooks" actions={can('webhooks.manage') && <WebhookCreateDialog onCreated={setSecret} />} />
+      <PageHeader title="Webhooks" actions={newWebhook} />
       <WebhookSecretDialog secret={secret} onClose={() => setSecret(null)} />
       <QueryView query={webhooks} skeleton={<ListSkeleton columns={columns} />}>
         {(rows) => (
           <ListView
             id="webhooks"
+            changesOf={changesOf}
             noun="webhooks"
             searchLabel="Search webhooks"
             columns={columns}
@@ -119,6 +127,7 @@ export default function WebhooksPage() {
                 icon={WebhookIcon}
                 title="No webhooks yet"
                 description="A webhook sends the app's events to another system as they happen."
+                action={newWebhook}
               />
             }
           />

@@ -38,7 +38,7 @@ test('fails on a request that has no mock', async ({ page }) => {
   test.fail()
 
   await page.goto('/admin/webhooks')
-  await page.getByRole('button', { name: 'New webhook' }).click() // reads the events it can send
+  await page.getByRole('button', { name: 'New webhook' }).first().click() // reads the events it can send
 
   await expect(page.getByRole('dialog')).toBeVisible()
 })

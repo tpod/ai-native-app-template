@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { changedRows, type Answer } from '@/lib/changed-rows'
 
-/** Long enough to be noticed by someone who looks up, short enough not to pile up. */
-const MARK_MS = 2000
+/** Long enough to read who made the change, short enough not to pile up. */
+const MARK_MS = 4000
 
 type Batch = { key: number; ids: string[] }
 
