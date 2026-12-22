@@ -148,6 +148,20 @@ test.describe('a highlighted row', () => {
     await expect(page.getByText("carol's agent")).toHaveCount(0)
   })
 
+  test('has no name when who made this change is not known', async ({ page, api }) => {
+    api.onQuery('list_activity', [entry(1)])
+    await changeBob(page, api)
+    await expect(marked(page)).toContainText("carol's agent")
+    await expect(marked(page)).toHaveCount(0)
+
+    api.failQuery('list_activity', 500, 'internal.unexpected')
+    api.onQuery('list_users', pageOf([{ ...bob, roles: ['viewer'] }]))
+    await api.change('User', bobId)
+
+    await expect(marked(page)).toHaveCount(1)
+    expect(await marked(page).textContent()).not.toContain('carol')
+  })
+
   test('has no name for a user who may not read history', async ({ page, api }) => {
     api.signInAs({ permissions: ['users.read'] })
 

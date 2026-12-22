@@ -9,12 +9,15 @@ export type ChangesOf = { type: string; idKey?: string }
 
 /**
  * Who changed the highlighted rows, for users who may read history. The change stream carries no names, so they are
- * read once a row is highlighted.
+ * read once a row is highlighted. Until they are, and when that fails, there is no name: what was read before the change
+ * could name someone else.
  */
 export function useMarkedBy(marked: ReadonlySet<string>, changesOf?: ChangesOf): ReadonlyMap<string, string> {
   const { id: userId, permissions } = useSession().user
   const enabled = !!changesOf && marked.size > 0 && permissions.includes('history.read')
-  const { data, dataUpdatedAt } = useQuery({ ...latestChangesOf(changesOf?.type ?? ''), enabled })
+  const latest = useQuery({ ...latestChangesOf(changesOf?.type ?? ''), enabled, staleTime: 0 })
+  const data = latest.isFetching || latest.isError ? undefined : latest.data
+  const { dataUpdatedAt } = latest
   const idKey = changesOf?.idKey
   return useMemo(
     () => changedBy([...marked], data ?? [], { userId, now: dataUpdatedAt, idKey }),
