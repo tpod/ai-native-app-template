@@ -39,10 +39,15 @@ export function LiveUpdates() {
   })
 
   useEffect(() => {
+    const recent = keepRecentFresh(client, freshness, page)
+    const loadMore = () => {
+      loadMenu()
+      void storedPages.warmUp().then(recent.add)
+    }
     const stop = startLiveUpdates({
       userId,
-      // The page the user came for first, and then what the menu leads to.
-      onStart: () => void freshness.started().then(() => whenIdle(loadMenu)),
+      // The page the user came for first, and then what the menu leads to and what was viewed last.
+      onStart: () => void freshness.started().then(() => whenIdle(loadMore)),
       onHints: (hints) => void freshness.hinted(hints),
       onReset: (clear) => {
         if (clear) void storedPages.clear()
@@ -54,11 +59,10 @@ export function LiveUpdates() {
     })
     return () => {
       stop()
+      recent.stop()
       freshness.connected(false)
     }
   }, [client, freshness, storedPages, userId])
-
-  useEffect(() => keepRecentFresh(client, freshness, page), [client, freshness])
 
   // A hidden page can be closed at any moment, without another word.
   useEffect(() => page.onHidden(() => void storedPages.flush()), [storedPages])

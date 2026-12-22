@@ -59,7 +59,8 @@ describe('isStored', () => {
 })
 
 describe('optionsFor', () => {
-  const record = defineRecord('Note', 'get_project', async (id) => id, { alsoShows: ['User'] })
+  // Any query name does. Not one of the example's, which skill:remove-example deletes.
+  const record = defineRecord('Note', 'list_webhook_events', async (id) => id, { alsoShows: ['User'] })
 
   it.each([
     ['a paged list', userList.page({ page: 2, pageSize: 25, includeCounts: true })],

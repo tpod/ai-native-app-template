@@ -2,8 +2,8 @@ import { QueryObserver, type QueryClient, type QueryKey } from '@tanstack/react-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Problem } from '@/api/actions'
 import { ProblemError } from '@/api/problem-error'
-import type { CacheMeta } from '@/api/queries'
-import { SAVE_AFTER_MS } from './cache-config'
+import { userList, webhookList, type CacheMeta } from '@/api/queries'
+import { SAVE_AFTER_MS, STORE_MS } from './cache-config'
 import type { EntryDb } from './entry-db'
 import { createMemoryEntryDb } from './memory-entry-db'
 import { createQueryClient } from './query-client'
@@ -56,9 +56,11 @@ function heldBack() {
 }
 
 /** Opens the page, waits for its answer and saves it. */
-async function visitOnce(data: unknown, options: Parameters<typeof visit>[0] = {}) {
+async function visitOnce(data: unknown, options: Parameters<typeof visit>[0] = {}, queryKey?: QueryKey) {
+  // Two pages that were viewed in the same millisecond have no order.
+  await new Promise((resolve) => setTimeout(resolve, 2))
   const before = await visit(options)
-  const page = open(before, query(async () => data))
+  const page = open(before, query(async () => data, { viewed: true }, queryKey))
   await vi.waitFor(() => expect(page.result().data).toEqual(data))
   await before.pages.flush()
   page.leave()
@@ -305,6 +307,67 @@ describe('the key', () => {
     await changed
 
     expect(page.result().data).toBeUndefined()
+    expect(await saved()).toBe(0)
+  })
+})
+
+describe('warmUp', () => {
+  const page = { page: 1, pageSize: 25, includeCounts: true } as const
+  const list = userList.page(page)
+
+  it('loads what was viewed last with its definition, as stale data', async () => {
+    await visitOnce('users', {}, list.queryKey)
+    await visitOnce('webhooks', {}, webhookList({}).queryKey)
+    const { client, pages } = await visit()
+
+    const queries = await pages.warmUp()
+
+    expect(queries.map(({ queryKey }) => queryKey)).toEqual([webhookList({}).queryKey, list.queryKey])
+    const [, users] = queries
+    expect(users.state).toMatchObject({ data: 'users', isInvalidated: true })
+    expect(isFromStore(users.state.dataUpdatedAt)).toBe(true)
+    expect(users.meta).toEqual(list.meta)
+    expect(users.options.queryFn).toBeTypeOf('function')
+    expect(client.isFetching()).toBe(0)
+  })
+
+  it('skips what has no definition, has data or is loading', async () => {
+    const loading = userList.page({ ...page, page: 2 })
+    await visitOnce('no definition', {}, ['User', 'list', 'gone', {}])
+    await visitOnce('old', {}, list.queryKey)
+    await visitOnce('old', {}, loading.queryKey)
+    const now = await visit()
+    now.client.setQueryData(list.queryKey, 'new' as never)
+    void now.client.prefetchQuery(query(heldBack().ask, {}, loading.queryKey))
+
+    expect(await now.pages.warmUp()).toEqual([])
+
+    expect(now.client.getQueryData(list.queryKey)).toBe('new')
+    expect(now.client.getQueryData(loading.queryKey)).toBeUndefined()
+  })
+
+  it('does not count as a view', async () => {
+    await visitOnce('users', {}, list.queryKey)
+    const [{ viewedAt }] = await db.infos()
+    vi.useFakeTimers({ toFake: ['Date'], now: viewedAt + 5000 })
+    const now = await visit()
+
+    const [users] = await now.pages.warmUp()
+    expect((await db.infos())[0].viewedAt).toBe(viewedAt)
+
+    // Newer data is stored, for the visit after this one.
+    users.setData('newer')
+    await now.pages.flush()
+    expect((await db.infos())[0]).toMatchObject({ viewedAt, updatedAt: viewedAt + 5000 })
+  })
+
+  it('deletes what is too old, also of others and without a key', async () => {
+    await visitOnce('old')
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + STORE_MS + 1000 })
+    const now = await visit({ key: null })
+
+    await now.pages.warmUp()
+
     expect(await saved()).toBe(0)
   })
 })

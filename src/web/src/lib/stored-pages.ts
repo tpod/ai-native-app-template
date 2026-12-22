@@ -1,10 +1,10 @@
-import type { Query, QueryClient } from '@tanstack/react-query'
+import type { Query, QueryClient, QueryObserverOptions } from '@tanstack/react-query'
 import { isRefused, problemOf } from '@/api/problem-error'
-import { isStored } from '@/api/queries'
-import { SAVE_AFTER_MS } from '@/lib/cache-config'
+import { isStored, optionsFor } from '@/api/queries'
+import { RECENT_LISTS, RECENT_RECORDS, SAVE_AFTER_MS } from '@/lib/cache-config'
 import { createSealer } from '@/lib/cache-crypto'
 import type { EntryDb } from '@/lib/entry-db'
-import { createPageStore, type PageStore, type StoredPage } from '@/lib/page-store'
+import { createPageStore, tidy, type PageStore, type StoredPage } from '@/lib/page-store'
 
 /** Just before this page was loaded. Data from the store is never marked newer than this. */
 export const LOADED_AT = Date.now()
@@ -17,6 +17,11 @@ export type StoredPages = {
   setKey(userId: string, cacheKey: string | null): Promise<void>
   /** Deletes what this user has stored, and goes on. */
   clear(): Promise<void>
+  /**
+   * Loads what was viewed last into the cache, as stale data, and returns it, newest first. Then cleans up what is too
+   * old or too much, of every user.
+   */
+  warmUp(): Promise<Query[]>
   /** Saves at once what still waits. */
   flush(): Promise<void>
   stop(): void
@@ -140,6 +145,31 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
       current = before.then((open) => open && { ...open, since })
       enqueue(async () => (await before)?.store.clear())
       return idle()
+    },
+    warmUp: async () => {
+      const found: Query[] = []
+      enqueue(async () => {
+        const open = await current
+        if (!open) return
+        const pages = await open.store.recent({ records: RECENT_RECORDS, lists: RECENT_LISTS })
+        if (open !== (await current)) return
+        for (const page of pages) {
+          const options = optionsFor(page.queryKey)
+          if (!options) continue
+          const query = client.getQueryCache().build(client, client.defaultQueryOptions(options as QueryObserverOptions))
+          if (query.state.data !== undefined || query.state.fetchStatus !== 'idle') continue
+          fill(query, page)
+          // Newer data is saved, but nobody has looked at it during this visit.
+          if (!openedAt.has(query.queryHash)) openedAt.set(query.queryHash, 0)
+          found.push(query)
+        }
+      })
+      enqueue(async () => {
+        const db = await (database ??= openDb())
+        if (db) await tidy(db, Date.now())
+      })
+      await idle()
+      return found
     },
     flush: () => {
       for (const [hash, { query }] of [...waiting]) {
