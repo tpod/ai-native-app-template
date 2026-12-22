@@ -1,6 +1,6 @@
 # Server-side lists: design
 
-Date: 2026-12-21. Status: proposed, waiting for approval.
+Date: 2026-12-21. Status: approved on 2026-12-22, not built yet.
 
 Items marked **(user)** were decided by the user on 2026-12-21. Items marked **(my call)** were settled by the author and are open to correction.
 
