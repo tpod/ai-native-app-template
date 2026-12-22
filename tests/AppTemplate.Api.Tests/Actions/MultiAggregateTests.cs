@@ -47,6 +47,57 @@ public sealed class MultiAggregateTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Execute_EditTwoNotes_ReturnsBothAggregatesAsInHistory()
+    {
+        var first = await CreateNote("one");
+        var second = await CreateNote("two");
+
+        var (_, e) = await PreviewAndExecute("fixture_edit_two_notes", new { noteId = first, otherNoteId = second, text = "both" });
+
+        e.ShouldSucceed();
+        var aggregates = Aggregates(e);
+        aggregates.Count.ShouldBe(2);
+        aggregates.Select(a => a.Id).ShouldBe([first, second], ignoreOrder: true);
+        aggregates.ShouldAllBe(a => a.Version == 2);
+        aggregates.ShouldBe(
+            (await Rows()).Where(r => r.EventType == "note.edited").Select(r => (r.AggregateType, r.AggregateId, r.AggregateVersion)));
+    }
+
+    [Fact]
+    public async Task Execute_CreateNote_ReturnsTheNewAggregate()
+    {
+        var (p, e) = await PreviewAndExecute("fixture_create_note", new { text = "one" });
+
+        e.ShouldSucceed();
+        var aggregate = Aggregates(e).ShouldHaveSingleItem();
+        aggregate.Id.ShouldBe(IdFromChanges(p));
+        aggregate.Version.ShouldBe((await Rows()).ShouldHaveSingleItem().AggregateVersion);
+    }
+
+    [Fact]
+    public async Task Execute_NothingChanged_ReturnsNoAggregates()
+    {
+        var note = await CreateNote("same");
+
+        var (_, e) = await PreviewAndExecute("fixture_edit_note", new { noteId = note, text = "same" });
+
+        e.ShouldSucceed();
+        Aggregates(e).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Execute_SeveralEventsOnOneNote_ReturnsItOnce()
+    {
+        var note = await CreateNote("one");
+
+        var (_, e) = await PreviewAndExecute("fixture_edit_note_twice", new { noteId = note, text = "two" });
+
+        e.ShouldSucceed();
+        (await Rows()).Count(r => r.EventType == "note.edited").ShouldBe(2);
+        Aggregates(e).ShouldHaveSingleItem().Id.ShouldBe(note);
+    }
+
+    [Fact]
     public async Task Execute_SecondNoteEditedSincePreview_ReturnsStaleVersionChanged()
     {
         var first = await CreateNote("one");
@@ -77,6 +128,11 @@ public sealed class MultiAggregateTests : ApiTestBase
         e.ShouldSucceed();
         return IdFromChanges(p);
     }
+
+    private static List<(string Type, string Id, int Version)> Aggregates(ApiResponse execute)
+        => execute.Body.GetProperty("aggregates").EnumerateArray()
+            .Select(a => (a.GetProperty("type").GetString()!, a.GetProperty("id").GetString()!, a.GetProperty("version").GetInt32()))
+            .ToList();
 
     private async Task<int> NoteVersion(string id)
     {

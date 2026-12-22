@@ -138,6 +138,30 @@
         ],
         "type": "object"
       },
+      "ChangedAggregate": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version"
+        ],
+        "type": "object"
+      },
       "CheckRulesInput": {
         "properties": {
           "aggregateId": {
@@ -236,6 +260,12 @@
           "action": {
             "type": "string"
           },
+          "aggregates": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedAggregate"
+            },
+            "type": "array"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/Change"
@@ -247,7 +277,8 @@
         "required": [
           "action",
           "result",
-          "changes"
+          "changes",
+          "aggregates"
         ],
         "type": "object"
       },

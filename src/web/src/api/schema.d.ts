@@ -567,6 +567,12 @@ export interface components {
             id: string;
             op: string;
         };
+        ChangedAggregate: {
+            id: string;
+            type: string;
+            /** Format: int32 */
+            version: number | string;
+        };
         CheckRulesInput: {
             /** Format: uuid */
             aggregateId: string;
@@ -596,6 +602,7 @@ export interface components {
         };
         ExecuteResponse: {
             action: string;
+            aggregates: components["schemas"]["ChangedAggregate"][];
             changes: components["schemas"]["Change"][];
             result: unknown;
         };

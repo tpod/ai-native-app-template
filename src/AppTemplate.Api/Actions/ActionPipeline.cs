@@ -295,13 +295,15 @@ public sealed partial class ActionPipeline(
             subject.Property(nameof(IAggregateRoot.Version)).IsModified = true;
         }
 
+        List<HistoryEntry> historyRows = [];
+
         // History rows are added after the change set is read and hashed, so they never appear in a response,
         // and they commit in the same SaveChanges as the aggregate.
         if (changes.Count > 0 || events.Count > 0)
         {
             var occurredAt = time.GetUtcNow();
             var executionId = Guid.CreateVersion7();
-            var historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
+            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Rule.Statement, f.Message, occurredAt)));
 
@@ -334,7 +336,9 @@ public sealed partial class ActionPipeline(
             }
         }
 
-        return new ExecuteResponse(action.Name, action.ToResult!(handler, target), changes);
+        // From the history rows, because the change stream makes its hints from them too: the ids and versions match.
+        var aggregates = historyRows.Select(r => new ChangedAggregate(r.AggregateType, r.AggregateId, r.AggregateVersion)).Distinct().ToList();
+        return new ExecuteResponse(action.Name, action.ToResult!(handler, target), changes, aggregates);
     }
 
     /// <summary>Runs a query in its own scope and returns its output.</summary>

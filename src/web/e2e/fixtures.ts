@@ -219,7 +219,7 @@ export const test = base.extend<{ api: MockApi }>({
                 expectFailure(route)
                 return answer.fulfill(route).catch(() => {})
               }
-              await route.fulfill({ json: answer }).catch(() => {})
+              await route.fulfill({ json: { aggregates: [], ...(answer as object) } }).catch(() => {})
             },
           })
         },
