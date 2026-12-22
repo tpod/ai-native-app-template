@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { ListTodoIcon } from 'lucide-react'
-import { runQuery, type QueryResult } from '@/api/actions'
+import type { QueryResult } from '@/api/actions'
+import { projectDetail } from '@/api/project-queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { DialogButton } from '@/components/dialog-button'
@@ -49,11 +50,8 @@ function TaskMenu({ projectId, task }: { projectId: string; task: Task }) {
 
 export default function ProjectDetailPage() {
   const { id = '' } = useParams()
-  const query = useQuery({
-    queryKey: ['project', id],
-    queryFn: () => runQuery('get_project', { projectId: id }),
-  })
-  const project = query.data && 'data' in query.data ? query.data.data : undefined
+  const query = useQuery(projectDetail.query(id))
+  const project = query.data
   // The domain refuses every change to an archived project, so the page offers none.
   const active = project?.status === 'active'
   const can = useCan()

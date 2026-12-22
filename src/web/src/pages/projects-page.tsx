@@ -1,6 +1,7 @@
 import { ArrowRightIcon, FolderIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import type { QueryResult } from '@/api/actions'
+import { projectList } from '@/api/project-queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
@@ -105,8 +106,7 @@ export default function ProjectsPage() {
         id="projects"
         noun="projects"
         searchLabel="Search projects"
-        query="list_projects"
-        queryKey="projects"
+        list={projectList}
         columns={columns}
         filters={filters}
         sorts={sorts}

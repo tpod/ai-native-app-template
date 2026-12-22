@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { SendIcon, Trash2Icon, WebhookIcon } from 'lucide-react'
-import { runQuery, type QueryResult } from '@/api/actions'
+import type { QueryResult } from '@/api/actions'
+import { webhookList } from '@/api/queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
@@ -96,10 +97,7 @@ export default function WebhooksPage() {
   const can = useCan()
   // Only here, never in a query cache: the server does not return it again.
   const [secret, setSecret] = useState<string | null>(null)
-  const webhooks = useQuery({
-    queryKey: ['webhooks'],
-    queryFn: () => runQuery('list_webhook_subscriptions', {}),
-  })
+  const webhooks = useQuery(webhookList({}))
 
   return (
     <div className="flex flex-col gap-4">

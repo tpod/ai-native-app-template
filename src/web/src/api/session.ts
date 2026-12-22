@@ -22,8 +22,9 @@ function leaveTo(url: string) {
 }
 
 // The Back button can restore the page we left, frozen as it was. Start it again instead of showing an old session.
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && leaving) window.location.reload()
+// Optional: tests run without a page.
+globalThis.addEventListener?.('pageshow', (event) => {
+  if ((event as PageTransitionEvent).persisted && leaving) window.location.reload()
 })
 
 /** Leaves for the sign-in page, which returns here. Several calls can fail at once, so only the first one navigates. */

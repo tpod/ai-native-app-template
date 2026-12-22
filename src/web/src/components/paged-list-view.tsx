@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { problemOf } from '@/api/problem-error'
+import type { PagedListDefinition } from '@/api/queries'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar, type ToolbarFilter } from '@/components/list-toolbar'
 import { NoMatch } from '@/components/no-match'
@@ -17,9 +19,8 @@ type Props<N extends PagedQueryName> = {
   /** Plural, lower case: "No users match". */
   noun: string
   searchLabel: string
-  query: N
-  /** The first part of the query's key, such as `users`. */
-  queryKey: string
+  /** The query, from `src/web/src/api`. */
+  list: PagedListDefinition<N>
   /** Keep `columns`, `filters` and `sorts` at module scope: they make up the list's settings. */
   columns: DataTableColumn<PagedRow<N>>[]
   /** Each is a filter of the query: its id is a field of the input, and its options are values of that field. */
@@ -38,14 +39,13 @@ export function PagedListView<N extends PagedQueryName>({
   id,
   noun,
   searchLabel,
-  query,
-  queryKey,
+  list: definition,
   columns,
   filters,
   sorts,
   empty,
 }: Props<N>) {
-  const { state, set, reset, answer, stale } = usePagedList({ query, queryKey, filters, sorts })
+  const { state, set, reset, answer, stale } = usePagedList({ list: definition, filters, sorts })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(
@@ -55,12 +55,13 @@ export function PagedListView<N extends PagedQueryName>({
   const list = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
 
-  const loaded = answer.data && 'data' in answer.data ? answer.data.data : undefined
+  const loaded = answer.data
   // Without anything to search the toolbar only distracts. Once it is there it stays until the list turns out to be
   // empty, also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
   const [toolbar, setToolbar] = useState(false)
-  const showToolbar = !emptyList && (toolbar || !!loaded || !!answer.error || isFiltered(state))
+  const noAnswer = !!answer.error && !problemOf(answer.error)
+  const showToolbar = !emptyList && (toolbar || !!loaded || noAnswer || isFiltered(state))
   if (toolbar !== showToolbar) setToolbar(showToolbar)
   const toolbarFilters = (filters as unknown as ToolbarFilter[]).map((filter) => ({
     ...filter,

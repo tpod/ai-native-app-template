@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { runQuery, type QueryResult } from '@/api/actions'
-import { LoadError, Loading } from '@/components/load-state'
-import { ProblemAlert } from '@/components/problem-alert'
+import type { QueryResult } from '@/api/actions'
+import { webhookDeliveries } from '@/api/queries'
+import { Loading, QueryError } from '@/components/load-state'
 import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { DialogControl } from '@/hooks/use-action-preview'
@@ -10,8 +10,6 @@ import { RelativeTime } from '@/components/relative-time'
 
 type Delivery = QueryResult<'list_outbox_deliveries'>[number]
 
-/** The newest deliveries shown; there is no paging. */
-const LIMIT = 50
 const REFRESH_MS = 2000
 
 type Props = { subscriptionId: string; label: string; control: DialogControl }
@@ -21,8 +19,7 @@ export function WebhookDeliveriesSheet({ subscriptionId, label, control }: Props
   const { open } = control
   // Reading dataUpdatedAt re-renders on every poll, even an unchanged one, so relative times stay current.
   const { data, isPending, error, refetch, dataUpdatedAt } = useQuery({
-    queryKey: ['deliveries', subscriptionId],
-    queryFn: () => runQuery('list_outbox_deliveries', { subscriber: `webhook:${subscriptionId}`, limit: LIMIT }),
+    ...webhookDeliveries(subscriptionId),
     enabled: open,
     refetchInterval: open ? REFRESH_MS : false,
   })
@@ -36,16 +33,14 @@ export function WebhookDeliveriesSheet({ subscriptionId, label, control }: Props
         </SheetHeader>
         <div className="px-4 pb-4">
           {error ? (
-            <LoadError error={error} onRetry={refetch} />
+            <QueryError error={error} onRetry={refetch} />
           ) : isPending ? (
             <Loading />
-          ) : 'problem' in data ? (
-            <ProblemAlert problem={data.problem} />
-          ) : data.data.length === 0 ? (
+          ) : data.length === 0 ? (
             <p className="text-muted-foreground">No deliveries yet.</p>
           ) : (
             <ol className="flex flex-col gap-3">
-              {data.data.map((d) => (
+              {data.map((d) => (
                 <DeliveryItem key={d.id} delivery={d} now={dataUpdatedAt} />
               ))}
             </ol>

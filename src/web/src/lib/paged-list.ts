@@ -65,7 +65,13 @@ export function toPageInput(state: ListState, filters: FilterChoice[], sorts: Re
   return input
 }
 
-export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput, filters: FilterChoice[]): LoadedPage<T> {
+/** What a list asks for that shows its first page as it comes: the page its link in the menu opens. */
+export const firstPage: PageInput = { page: 1, pageSize: PAGE_SIZE, includeCounts: true }
+
+/** Every other field of the input narrows the list: the search or a filter. */
+const notNarrowing = new Set(['page', 'pageSize', 'includeCounts', 'sort', 'descending'])
+
+export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput): LoadedPage<T> {
   const numbers = (counts: Record<string, number | string>) =>
     Object.fromEntries(Object.entries(counts).map(([option, count]) => [option, Number(count)]))
   return {
@@ -73,7 +79,7 @@ export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput, filters
     total: Number(answer.total),
     counts: Object.fromEntries(Object.entries(answer.counts ?? {}).map(([filter, counts]) => [filter, numbers(counts)])),
     page: input.page,
-    filtered: input.search !== undefined || filters.some(({ id }) => input[id] !== undefined),
+    filtered: Object.keys(input).some((field) => !notNarrowing.has(field)),
   }
 }
 

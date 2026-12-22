@@ -1,0 +1,29 @@
+/** How long the browser keeps what it has read, and how much it reads ahead. The only place with these numbers. */
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+
+/** Data is fresh this long while the page follows the change stream. A limit in case a hint was missed. */
+export const FRESH_MS = 10 * MINUTE
+/** A lost connection counts as lost after this long. Reconnecting is quicker as a rule, and replays what was missed. */
+export const DISCONNECTED_MS = 10 * SECOND
+/** Data nobody looks at is dropped after this long. */
+export const DROP_MS = 4 * 60 * MINUTE
+
+/** The records and the lists opened last that are kept up to date in the background. */
+export const RECENT_RECORDS = 20
+export const RECENT_LISTS = 5
+/** Something off screen is loaded again at most once in this time. */
+export const REFETCH_EVERY_MS = 5 * SECOND
+
+/** The mouse rests on a row this long before its record is loaded. */
+export const HOVER_MS = 80
+/** A list with at most this many rows always loads their records. */
+export const SMALL_LIST = 5
+/** Requests that nobody asked for yet, at the same time. */
+export const PREFETCH_AT_ONCE = 2
+/** The most records in one batch request. */
+export const BATCH_SIZE = 100
+
+/** Moving to another page reads the session when no request has extended it for this long. */
+export const SESSION_REFRESH_MS = 5 * MINUTE
