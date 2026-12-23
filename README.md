@@ -2,6 +2,9 @@
 
 # ai-native-app-template
 
+> [!WARNING]
+> **Work in progress.** Contracts, database migrations and conventions still change without notice. There is no real sign-in provider yet, so the app does not start in production. See the [todo list](#todo) for what is missing.
+
 A full-stack .NET 10 + React template for apps that AI agents both **build** and **use**.
 
 - **Coding agents** add features. The conventions are strict and enforced by tests, so an agent can follow them without guessing. [`AGENTS.md`](AGENTS.md) is the manual.
@@ -62,3 +65,84 @@ Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 - `remove-example`: delete the Projects example.
 - `event-storming`: discover and model your domain first, from research and your own schemas, code and docs, into a Brandolini specification.
 - `add-aggregate`, `add-action`: build your own domain.
+
+## Todo
+
+Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md) hold the designs, dependencies and pitfalls: read them before you start on an item.
+
+### Designed, not built
+
+- [ ] **Runtime settings**: business values that administrators change through actions, with history, start dates and a `/settings` page. Business rules read their numbers from them. The plan is written.
+- [ ] **Durable scheduler**: an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
+- [ ] **Recurring and background jobs**: built on the scheduler.
+- [ ] **The cause of every change in history**: what triggered a change, and the whole chain of changes that followed from it.
+
+### Cheaper features
+
+- [ ] **Typed execute results**, and integers as `number` instead of `number | string` in the TypeScript client.
+- [ ] **Complete input kit**: number, date, date and time, select, multi-select, switch, multi-line text.
+- [ ] **Record picker**: choose a related record with search on the server.
+- [ ] **Validation while typing**, from the limits of the value objects.
+- [ ] **Forms generated from the input record**.
+- [ ] **More list filters**: date and number ranges, yes/no, belongs to a record.
+- [ ] **Admin console generated from the action registry**.
+
+### Small wins
+
+- [ ] **Access overview page**: which role may do what.
+- [ ] **"New version available" notice** in the web app.
+- [ ] **API reference page in development**, with Scalar.
+- [ ] **MCP hints**: mark tools as idempotent and open-world where that is true.
+- [ ] **Demo data command** that goes through actions.
+
+### Help for projects made from the template
+
+- [ ] **Upgrade route**: changelog, version stamp and an `upgrade-template` skill.
+- [ ] **Roslyn analyzers for the golden rules**: errors while typing instead of in the tests.
+- [ ] **`dotnet new` template with options**.
+- [ ] **Test `remove-example` on a fresh clone**, from start to `VERIFY OK`.
+- [ ] **Finish `rename.sh`**: a new `UserSecretsId` and the npm package name.
+
+### Loose ends
+
+- [ ] Give aggregate types a stable name in history, so that renaming a class does not orphan its rows.
+- [ ] Filter the history of a child entity on the server.
+- [ ] Return `request.method_not_allowed` for a wrong HTTP method.
+- [ ] Document or support a web app hosted on another origin than the API (CORS).
+- [ ] Protect a business rule that counts rows no aggregate owns against concurrent writes.
+- [ ] Keep keyboard focus when the pager disappears.
+- [ ] Find out whether `Worker_HangingReceiver_DoesNotDelayOtherWebhook` is flaky.
+- [ ] Go through the older [v1 follow-ups](docs/superpowers/2026-11-20-template-v1-followups.md); some are already fixed.
+
+### Ideas, not decided
+
+- **Agents:** MCP Apps, API keys and service accounts.
+- **Users:** custom roles at runtime, disabling and deleting users, linking a second sign-in.
+- **Lists:** saved views, export, a dashboard, resizing and reordering columns, full-text search and search indexes.
+- **Events:** pausing and updating webhooks, rotating their secrets, replaying past events, a ready-made message broker publisher.
+- **Undo** for actions that can be reversed.
+
+### Needed for production
+
+- [ ] **Real sign-in for people and agents**:
+  - [ ] OpenID Connect with presets for Keycloak, WorkOS and Entra ID, and a skill to choose one
+  - [ ] OAuth for MCP clients
+  - [ ] the first administrator from configuration
+  - [ ] optional mapping of provider groups to roles
+  - [ ] secure cookies behind a proxy that terminates TLS
+- [ ] **Deployment path**: container image, example deploy workflow, a separate migration step, persisted and shared Data Protection keys.
+- [ ] **Error boundary in the web app**: one failing page must not blank the whole app.
+- [ ] **Personal data in history**: erase it on request, although history is append-only.
+- [ ] **History retention**: prune or archive old rows.
+- [ ] **Unique index for project names**: two creates at the same moment can both succeed today.
+
+### Common product needs
+
+- [ ] **File upload and download**.
+- [ ] **Email from domain events**.
+- [ ] **Change many records at once**: needs its own design for preview and confirmation.
+- [ ] **Security per property**: hide or lock single fields by permission.
+
+## Licence
+
+[MIT](LICENSE). Third-party skills and rules under `.claude/` keep their own licences.
