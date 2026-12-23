@@ -29,6 +29,21 @@ public sealed class WithdrawSettingChangeTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Execute_ClockMovedSincePreview_Withdraws()
+    {
+        var (settingId, _, planned) = FiveNowEightPlanned();
+        var preview = await Preview("withdraw_setting_change", new { settingId, entryId = planned });
+        Factory.Time.Advance(TimeSpan.FromSeconds(30));
+
+        var execute = await Execute("withdraw_setting_change", new { settingId, entryId = planned }, TokenOf(preview));
+
+        execute.ShouldSucceed();
+        var change = preview.Body.GetProperty("changes")[0];
+        change.GetProperty("field").GetString().ShouldBe("withdrawnAt");
+        change.GetProperty("after").GetString().ShouldBe("when saved");
+    }
+
+    [Fact]
     public async Task Preview_AlreadyWithdrawn_WarnsUnchanged()
     {
         var (settingId, _, planned) = FiveNowEightPlanned();

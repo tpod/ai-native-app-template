@@ -29,6 +29,7 @@ public sealed class SettingEntry : Entity<SettingEntryId>, ICommitStamped
     public DateTimeOffset? RecordedAt { get; private set; }
 
     /// <summary>Set when a planned entry is withdrawn before it starts. A withdrawn entry never applies.</summary>
+    [WhenSaved]
     public DateTimeOffset? WithdrawnAt { get; private set; }
 
     /// <summary>When the entry applies from; null until a "now" entry has committed.</summary>
