@@ -16,10 +16,11 @@ function cacheFormat() {
   const api = path.resolve(import.meta.dirname, 'src/api')
   const files = readdirSync(api, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
-    .map((file) => path.join(api, file))
+    // The same names on every system, so that every build of the same code has the same hash.
+    .map((file) => `src/api/${file.replaceAll(path.sep, '/')}`)
   const hash = createHash('sha256')
-  for (const file of [path.resolve(import.meta.dirname, 'openapi.json'), ...files.sort()]) {
-    hash.update(path.relative(import.meta.dirname, file)).update('\0').update(readFileSync(file)).update('\0')
+  for (const file of ['openapi.json', ...files.sort()]) {
+    hash.update(file).update('\0').update(readFileSync(path.resolve(import.meta.dirname, file))).update('\0')
   }
   return hash.digest('hex')
 }
