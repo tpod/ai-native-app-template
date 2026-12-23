@@ -42,6 +42,31 @@ public sealed class ResetSettingTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Preview_PinWithLaterPlannedPin_WarnsPlanned()
+    {
+        PinTeamTo3();
+        Factory.InsertSettingRecord("test.limit", "team", TeamId, ("3", Now.AddDays(-1)), ("4", Now.AddDays(10)));
+
+        var preview = await Preview("reset_setting", new { name = "test.limit", level = "team", scopeId = TeamId });
+
+        preview.ShouldSucceed();
+        WarningCodes(preview).ShouldBe(["setting.change_planned"]);
+    }
+
+    [Fact]
+    public async Task Preview_OnlyAPlannedPin_WarnsUnchangedAndPlanned()
+    {
+        Teams.Visible.Add(TeamId);
+        Factory.InsertSettingRecord("test.limit", "team", TeamId, ("4", Now.AddDays(10)));
+
+        var preview = await Preview("reset_setting", new { name = "test.limit", level = "team", scopeId = TeamId });
+
+        preview.ShouldSucceed();
+        WarningCodes(preview).ShouldBe(["setting.unchanged", "setting.change_planned"]);
+        preview.Body.GetProperty("warnings")[1].GetProperty("message").GetString()!.ShouldContain("withdraw_setting_change");
+    }
+
+    [Fact]
     [Covers("reset_setting", "setting.not_found")]
     public async Task Preview_UnknownName_ReturnsNotFound()
         => (await Preview("reset_setting", new { name = "test.nope", level = "team", scopeId = TeamId })).ShouldFailWith("setting.not_found", HttpStatusCode.NotFound);
