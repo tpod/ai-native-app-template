@@ -164,6 +164,41 @@
         ],
         "type": "object"
       },
+      "ChangeSettingInput": {
+        "properties": {
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsOn": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
       "ChangedAggregate": {
         "properties": {
           "id": {
@@ -1998,6 +2033,219 @@
               }
             },
             "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/change_setting": {
+      "post": {
+        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_change_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "change_setting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ChangeSettingInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.not_found, setting.scope_not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.level_not_allowed, setting.out_of_range, setting.starts_in_past, validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/change_setting/preview": {
+      "post": {
+        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for change_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed.",
+        "operationId": "preview_change_setting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSettingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.not_found, setting.scope_not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.level_not_allowed, setting.out_of_range, setting.starts_in_past, validation.failed."
           },
           "500": {
             "content": {

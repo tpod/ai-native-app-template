@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Settings;
 using OneOf;
 
 namespace AppTemplate.Domain.Common.Settings;
@@ -47,4 +48,7 @@ public interface ISetting
 
     /// <summary>Whether a specific level is declared for this setting. Standard always is.</summary>
     bool Allows(string level);
+
+    /// <summary><see cref="SettingResolver"/> without the type: the value in force at <paramref name="at"/>.</summary>
+    ISettingValue Resolve(IReadOnlyList<SettingRecord> mostSpecificFirst, DateTimeOffset at);
 }

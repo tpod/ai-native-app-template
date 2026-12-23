@@ -39,6 +39,22 @@ public sealed class SettingReader
         return value;
     }
 
+    /// <summary><see cref="Get{T}"/> for a setting whose type the caller does not know, such as the generic setting actions.</summary>
+    public async Task<ISettingValue> GetAny(ISetting setting, SettingScope? scope = null, DateTimeOffset? at = null)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        var key = (setting.Name, scope, at);
+        if (_read.TryGetValue(key, out var known))
+        {
+            return known;
+        }
+
+        var value = setting.Resolve(await Load(setting.Name, scope), at ?? _ctx.Time.GetUtcNow());
+        _read[key] = value;
+        _ctx.AddSettingUsed(value);
+        return value;
+    }
+
     /// <summary>The records for the scope (if any) and standard, most specific first.</summary>
     internal async Task<IReadOnlyList<SettingRecord>> Load(string name, SettingScope? scope)
     {

@@ -1,3 +1,4 @@
+using AppTemplate.Api.Features.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -20,6 +21,14 @@ public static class SettingsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SettingCatalogOptions>, SettingCatalogValidator>());
         services.TryAddSingleton<SettingCatalog>();
         services.TryAddSingleton<SettingLevelScopes>();
+        services.TryAddSingleton<SettingLookup>();
+        return services;
+    }
+
+    /// <summary>Registers the sentence a change of one setting adds to its preview's summary.</summary>
+    public static IServiceCollection AddSettingImpact<TImpact>(this IServiceCollection services) where TImpact : class, ISettingImpact
+    {
+        services.AddScoped<ISettingImpact, TImpact>();
         return services;
     }
 

@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Settings;
+using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using OneOf;
@@ -14,6 +15,16 @@ public static class TestSettings
 {
     public static readonly SettingLevel Team = new("team");
 
+    /// <summary>The hard rule that sets <see cref="Limit"/>'s maximum. Declared before it: static fields start in order.</summary>
+    public static readonly HardRule Cap = new()
+    {
+        Id = "test.cap",
+        Statement = "Never more than 50 items.",
+        Owner = "Test team",
+        ValidFrom = DateTimeOffset.UnixEpoch,
+        Sources = [new(SourceType.InternalDecision, "Test decision", null, SourceWeight.Binding, "The cap")],
+    };
+
     public static readonly Setting<int> Limit = new()
     {
         Name = "test.limit",
@@ -23,7 +34,7 @@ public static class TestSettings
         Owner = "Test team",
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
-        Max = SettingBound.Of(50, "The test cap."),
+        Max = SettingBound.Of(50, Cap),
         Levels = [Team],
     };
 

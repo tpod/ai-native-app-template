@@ -138,6 +138,18 @@ public sealed class SettingResolverTests
     }
 
     [Fact]
+    public void Resolve_ThroughISetting_ReturnsSameValueAsText()
+    {
+        ISetting setting = Limit;
+
+        var value = setting.Resolve([Standard(("80", null, T0))], T0.AddDays(1));
+
+        value.Text.ShouldBe("50");
+        value.Clamped.ShouldBeTrue();
+        value.Unit.ShouldBe("tasks");
+    }
+
+    [Fact]
     public void Resolve_UnparseableValue_Throws()
     {
         var standard = Standard(("ten", null, T0));

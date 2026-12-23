@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Settings;
 using OneOf;
 
 namespace AppTemplate.Domain.Common.Settings;
@@ -69,6 +70,9 @@ public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IPar
 
     public bool Allows(string level)
         => level == SettingLevel.Standard.Name || Levels.Any(l => l.Name == level);
+
+    public ISettingValue Resolve(IReadOnlyList<SettingRecord> mostSpecificFirst, DateTimeOffset at)
+        => SettingResolver.Resolve(this, mostSpecificFirst, at);
 
     /// <summary>The canonical invariant text of a value.</summary>
     public string Format(T value) => value switch
