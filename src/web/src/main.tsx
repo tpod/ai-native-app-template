@@ -15,6 +15,7 @@ import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
 import ProjectsPage from '@/pages/projects-page'
 import RulesPage from '@/pages/rules-page'
+import SettingsPage from '@/pages/settings-page'
 import UsersPage from '@/pages/users-page'
 import WebhooksPage from '@/pages/webhooks-page'
 
@@ -65,6 +66,14 @@ createRoot(document.getElementById('root')!).render(
                     element={
                       <RequirePermission permission="rules.read">
                         <RulesPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="settings"
+                    element={
+                      <RequirePermission permission="settings.read">
+                        <SettingsPage />
                       </RequirePermission>
                     }
                   />

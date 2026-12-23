@@ -1,5 +1,7 @@
+import { Fragment } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScaleIcon } from 'lucide-react'
+import { Link } from 'react-router'
 import type { QueryResult } from '@/api/actions'
 import { ruleList } from '@/api/queries'
 import type { DataTableColumn } from '@/components/data-table'
@@ -13,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { sentence } from '@/lib/labels'
 import type { ListFilter } from '@/lib/list-state'
+import { withUnit } from '@/lib/setting-items'
 
 type Rule = QueryResult<'list_rules'>[number]
 
@@ -40,6 +43,16 @@ const columns: DataTableColumn<Rule>[] = [
                 <dd>{day(rule.validTo)}</dd>
               </>
             )}
+            {rule.settings.map((setting) => (
+              <Fragment key={setting.name}>
+                <dt className="text-muted-foreground">
+                  <Link className="font-mono underline underline-offset-4" to={`/settings?search=${encodeURIComponent(setting.name)}`}>
+                    {setting.name}
+                  </Link>
+                </dt>
+                <dd>{withUnit(setting.value, setting.unit)}</dd>
+              </Fragment>
+            ))}
             <dt className="text-muted-foreground">Id</dt>
             <dd className="font-mono break-all">{rule.id}</dd>
           </dl>

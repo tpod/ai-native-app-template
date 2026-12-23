@@ -91,6 +91,8 @@ const alice: SessionUser = {
     'projects.read',
     'projects.write',
     'rules.read',
+    'settings.manage',
+    'settings.read',
     'users.manage',
     'users.read',
     'webhooks.manage',

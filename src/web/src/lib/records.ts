@@ -13,6 +13,7 @@ export const recordTypes: Record<string, RecordType> = {
   Project: { label: 'Project', permission: 'projects.read', path: (id) => `/projects/${id}` },
   User: { label: 'User', permission: 'users.read' },
   WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },
+  SettingRecord: { label: 'Setting', permission: 'settings.read', path: () => '/settings' },
 }
 
 /** What a person calls this type of record, also one that has no entry yet. */

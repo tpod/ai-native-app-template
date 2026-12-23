@@ -101,6 +101,8 @@ export type BatchRecordDefinition<T extends { id: string }> = RecordDefinition<T
 
 export const userList = definePagedList('User', 'list_users')
 export const webhookList = defineList('WebhookSubscription', 'list_webhook_subscriptions')
+// The name of the user who changed a setting last is read with it, and a user's name never changes.
+export const settingList = defineList('SettingRecord', 'list_settings')
 
 export const ruleList = queryOptions({
   queryKey: keys.app('list_rules'),

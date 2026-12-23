@@ -1,4 +1,4 @@
-import { ActivityIcon, FolderIcon, ScaleIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
+import { ActivityIcon, FolderIcon, ScaleIcon, SlidersHorizontalIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -32,6 +32,8 @@ export const navItems: NavItem[] = [
   { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
   // No preload: the change stream says nothing about rules, so they are read again each time they are shown.
   { to: '/rules', label: 'Rules', icon: ScaleIcon, group: 'main', permission: 'rules.read' },
+  // No preload: a planned value comes into force without any change the stream could report.
+  { to: '/settings', label: 'Settings', icon: SlidersHorizontalIcon, group: 'main', permission: 'settings.read' },
   {
     to: '/admin/webhooks',
     label: 'Webhooks',
