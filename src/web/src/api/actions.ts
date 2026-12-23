@@ -1,7 +1,7 @@
 import { noteRequest } from '@/lib/background'
 import { api, backgroundHeaders } from './client'
 import type { paths } from './schema'
-import { redirectToSignIn } from './session'
+import { isForOtherUser, redirectToSignIn, restart } from './session'
 
 export type Problem = {
   type: string
@@ -63,6 +63,11 @@ async function post<T>(path: string, body: unknown): Promise<Result<T>> {
     body,
     headers: noteRequest() ? backgroundHeaders : undefined,
   })
+  if (isForOtherUser(response)) {
+    restart()
+    // Neither the page nor the browser's store may take this answer, not even a refusal, and the page is leaving.
+    return new Promise(() => {})
+  }
   if (response.ok) return { data: data as T }
   if (isProblem(error)) {
     // The session ended while the app was open.

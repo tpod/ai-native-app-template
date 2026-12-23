@@ -8,13 +8,17 @@ export type Page = {
   onVisible(listener: () => void): () => void
 }
 
+export type Recent = {
+  /** Also keeps these up to date, and refetches them now. They come from an earlier visit, the newest first. */
+  add(queries: Query[]): void
+  stop(): void
+}
+
 /**
  * Keeps the records and lists that were opened last up to date after they are left, so going back to one shows the
  * newest at once. What is on screen is refetched by itself.
- *
- * Returns how to stop.
  */
-export function keepRecentFresh(client: QueryClient, freshness: Freshness, page: Page): () => void {
+export function keepRecentFresh(client: QueryClient, freshness: Freshness, page: Page): Recent {
   const cache = client.getQueryCache()
   // By query hash, the one opened longest ago first.
   const records = new Set<string>()
@@ -24,12 +28,15 @@ export function keepRecentFresh(client: QueryClient, freshness: Freshness, page:
   /** What to refetch as soon as there is room and somebody can see it. */
   const waiting = new Set<string>()
   let running = 0
+  let isStopped = false
 
-  function opened({ queryHash, queryKey, meta }: Query) {
-    if (!meta?.viewed) return
-    const [recent, most] = queryKey[1] === 'item' ? [records, RECENT_RECORDS] : [lists, RECENT_LISTS]
-    recent.delete(queryHash)
-    recent.add(queryHash)
+  const kindOf = ({ queryKey }: Query) => (queryKey[1] === 'item' ? ([records, RECENT_RECORDS] as const) : ([lists, RECENT_LISTS] as const))
+
+  function opened(query: Query) {
+    if (!query.meta?.viewed) return
+    const [recent, most] = kindOf(query)
+    recent.delete(query.queryHash)
+    recent.add(query.queryHash)
     const [oldest] = recent
     if (recent.size <= most) return
     recent.delete(oldest)
@@ -37,6 +44,16 @@ export function keepRecentFresh(client: QueryClient, freshness: Freshness, page:
     refetchedAt.delete(oldest)
     clearTimeout(early.get(oldest))
     early.delete(oldest)
+  }
+
+  /** Puts it behind everything that is there already. Returns whether there was room. */
+  function openedBefore(query: Query) {
+    const [recent, most] = kindOf(query)
+    if (!query.meta?.viewed || recent.has(query.queryHash) || recent.size >= most) return false
+    const newer = [...recent]
+    recent.clear()
+    for (const hash of [query.queryHash, ...newer]) recent.add(hash)
+    return true
   }
 
   function changed({ queryHash: hash }: Query) {
@@ -74,9 +91,15 @@ export function keepRecentFresh(client: QueryClient, freshness: Freshness, page:
     freshness.onStale(changed),
     page.onVisible(next),
   ]
-  return () => {
-    for (const stop of stops) stop()
-    for (const timer of early.values()) clearTimeout(timer)
-    waiting.clear()
+  return {
+    add: (queries) => {
+      if (!isStopped) queries.filter(openedBefore).forEach(changed)
+    },
+    stop: () => {
+      isStopped = true
+      for (const stop of stops) stop()
+      for (const timer of early.values()) clearTimeout(timer)
+      waiting.clear()
+    },
   }
 }

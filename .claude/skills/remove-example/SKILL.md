@@ -43,6 +43,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Pages and their menu items | `src/web/src/pages/projects-page.tsx`, `src/web/src/pages/project-detail-page.tsx`, `src/web/src/lib/project-items.tsx` | delete; add a placeholder page (step 8) |
 | Query definitions of those pages | `src/web/src/api/project-queries.ts`, `src/web/src/api/project-queries.test.ts` | delete |
 | Client cache and prefetching | `src/web/src/api/queries*.ts`, `src/web/src/components/cache-provider.tsx`, `src/web/src/hooks/use-list-prefetch.ts`, `src/web/src/lib/cache-*.ts`, `src/web/src/lib/freshness*.ts`, `src/web/src/lib/prefetch*.ts`, `src/web/src/lib/recent*.ts`, `src/web/src/lib/row-intent*.ts` | keep; framework |
+| Encrypted store of the browser | `src/web/src/lib/entry-db.ts`, `src/web/src/lib/memory-entry-db.ts`, `src/web/src/lib/page-store*.ts`, `src/web/src/lib/stored-*.ts`, `src/web/src/components/stored-note.tsx`, `src/web/e2e/stored-pages.spec.ts` | keep; framework |
 | Browser tests of those pages | `src/web/e2e/projects.spec.ts` | delete; the other files in `src/web/e2e/` stay, `src/web/e2e/fixtures.ts` with one line less (step 8) |
 | Routes and the sidebar's Projects link | `src/web/src/main.tsx`, `src/web/src/lib/nav.ts`, `src/web/src/lib/nav.test.ts` | edit (step 8) |
 | Words for the example's fields and records | `src/web/src/lib/change-labels.ts`, `src/web/src/lib/records.ts` | edit (step 8) |

@@ -1,4 +1,4 @@
-import { QueryObserver, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { QueryObserver, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFreshness, type Freshness } from './freshness'
 import { createQueryClient } from './query-client'
@@ -8,7 +8,7 @@ let client: QueryClient
 let freshness: Freshness
 let visible: boolean
 let show: () => void
-let stop: () => void
+let recent: ReturnType<typeof keepRecentFresh>
 let version: number
 
 const asked = vi.fn<(name: string) => void>()
@@ -49,7 +49,7 @@ beforeEach(() => {
   client = createQueryClient((q) => freshness.staleTime(q))
   freshness = createFreshness(client)
   freshness.connected(true)
-  stop = keepRecentFresh(client, freshness, {
+  recent = keepRecentFresh(client, freshness, {
     isVisible: () => visible,
     onVisible: (listener) => {
       show = () => {
@@ -62,7 +62,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  stop()
+  recent.stop()
   client.clear()
   vi.useRealTimers()
 })
@@ -163,6 +163,64 @@ describe('keepRecentFresh', () => {
     await passes(0)
 
     expect(names()).toEqual([])
+  })
+
+  describe('add', () => {
+    /** Queries with old data, as an earlier visit leaves them. */
+    const fromBefore = (ids: string[]) =>
+      ids.map((id) => {
+        const old = client.getQueryCache().build(client, client.defaultQueryOptions(record(id)))
+        old.setData('old')
+        old.invalidate()
+        return old as unknown as Query
+      })
+
+    it('refetches what it is given, the newest first, two at a time, while somebody can see it', async () => {
+      visible = false
+      recent.add(fromBefore(['newest', 'older', 'oldest']))
+      await passes(0)
+      expect(names()).toEqual([])
+
+      show()
+      expect(names()).toEqual(['newest', 'older'])
+      await passes(0)
+
+      expect(names()).toEqual(['newest', 'older', 'oldest'])
+    })
+
+    it('keeps what was opened meanwhile as the newest', async () => {
+      for (const id of ['a', 'b', '0']) await visit(record(id))
+
+      recent.add(fromBefore(Array.from({ length: 20 }, (_, i) => `${i}`)))
+      await passes(5000)
+      asked.mockClear()
+      await freshness.reset(false)
+      await passes(0)
+
+      // Three from now, of which '0' was also in the earlier visit, and the 17 newest of the others.
+      expect(new Set(names())).toEqual(new Set(['a', 'b', '0', ...Array.from({ length: 17 }, (_, i) => `${i + 1}`)]))
+    })
+
+    it('does nothing after stop', async () => {
+      recent.stop()
+
+      recent.add(fromBefore(['a']))
+      await passes(5000)
+
+      expect(names()).toEqual([])
+    })
+
+    it('drops those of the earlier visit first when more are opened', async () => {
+      recent.add(fromBefore(Array.from({ length: 20 }, (_, i) => `${i}`)))
+      await passes(0)
+      await visit(record('new'))
+
+      await change('19')
+      expect(names()).toEqual([])
+      await passes(5000)
+      await change('18')
+      expect(names()).toEqual(['18'])
+    })
   })
 
   it('catches up two at a time after a reset', async () => {

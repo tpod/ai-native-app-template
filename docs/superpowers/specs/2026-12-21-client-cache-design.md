@@ -272,4 +272,4 @@ Module, function and prop names, how a list hands its paging to `DataTable`, the
 
 **A search field on the projects page.** The example has only a status filter, so the rule for 5 rows shows its value mostly in apps that add a search.
 
-**Phase 3, encrypted store.** The direction in the live updates design still holds. The key comes from the server and exists only in memory, so opening the store needs a connection **(user)**. It is built as our own small store in IndexedDB and not with TanStack's persister. It gets its own design after phase 2.
+**Phase 3, encrypted store.** Designed since then in `2026-12-22-encrypted-cache-design.md`, which replaces this paragraph. The direction in the live updates design still holds. The key comes from the server and exists only in memory, so opening the store needs a connection **(user)**. It is built as our own small store in IndexedDB and not with TanStack's persister. It gets its own design after phase 2.

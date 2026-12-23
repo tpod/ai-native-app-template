@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { historyOf, ruleList, userList, webhookDeliveries, webhookEvents, webhookList } from './queries'
+import {
+  activityList,
+  defineRecord,
+  historyOf,
+  isStored,
+  latestChangesOf,
+  optionsFor,
+  ruleList,
+  userList,
+  webhookDeliveries,
+  webhookEvents,
+  webhookList,
+} from './queries'
 
 // Written out: a change finds what it affects by these keys.
 describe('query keys', () => {
@@ -29,5 +41,41 @@ describe('meta', () => {
 
   it('history names users, so it also shows them', () => {
     expect(historyOf('WebhookSubscription', 'w1').meta?.alsoShows).toEqual(['User'])
+  })
+})
+
+describe('isStored', () => {
+  it('what counts as viewed is stored, unless the definition says otherwise', () => {
+    expect(isStored({ viewed: true })).toBe(true)
+    expect(isStored({ viewed: true, stored: false })).toBe(false)
+    expect(isStored(undefined)).toBe(false)
+  })
+
+  it('the rules and the Activity list are stored, and a side panel is not', () => {
+    expect(isStored(ruleList.meta)).toBe(true)
+    expect(isStored(activityList({}).meta)).toBe(true)
+    for (const { meta } of [historyOf('User', 'u1'), webhookDeliveries('w1'), latestChangesOf('User')]) expect(isStored(meta)).toBe(false)
+  })
+})
+
+describe('optionsFor', () => {
+  // Any query name does. Not one of the example's, which skill:remove-example deletes.
+  const record = defineRecord('Note', 'list_webhook_events', async (id) => id, { alsoShows: ['User'] })
+
+  it.each([
+    ['a paged list', userList.page({ page: 2, pageSize: 25, includeCounts: true })],
+    ['a list', webhookList({})],
+    ['a record', record.query('n1')],
+    ['app data', ruleList],
+  ])('finds the definition of %s by its key', (_, query) => {
+    const found = optionsFor(query.queryKey)
+
+    expect(found).toMatchObject({ queryKey: query.queryKey, meta: query.meta })
+    expect(found?.queryFn).toBeTypeOf('function')
+  })
+
+  it('gives nothing for a key that no definition makes', () => {
+    for (const key of [['session'], [], ['User', 'list', 'unknown', {}], historyOf('User', 'u1').queryKey, activityList({}).queryKey])
+      expect(optionsFor(key)).toBeUndefined()
   })
 })

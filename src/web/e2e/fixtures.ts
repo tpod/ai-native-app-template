@@ -9,6 +9,8 @@ export { expect }
 export type MockApi = {
   /** Replaces parts of the signed-in user. The default is alice, an admin with every permission the web app asks for. */
   signInAs(user: Partial<SessionUser>): void
+  /** Turns the browser's store on, as an Api with a master key does. A different text is a different key. */
+  cacheKey(text: string | null): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(
     name: N,
@@ -19,7 +21,7 @@ export type MockApi = {
   /** The body of every request for this query so far. */
   inputs<N extends QueryName>(name: N): QueryInput<N>[]
   /** Makes `POST /api/queries/<name>` fail: with a ProblemDetails of this status and code, or with no answer at all for 0. */
-  failQuery(name: QueryName, status: number, code?: string): void
+  failQuery(name: QueryName, status: number, code?: string, options?: { delayMs?: number }): void
   /** Waits until the page follows the change stream. It refetches once then: wait for that request with `queried` before replacing an answer. */
   connected(): Promise<void>
   /** Sends a `changes` event on the change stream, as when another user or an agent changed something. */
@@ -136,6 +138,7 @@ export const test = base.extend<{ api: MockApi }>({
   api: [
     async ({ page }, use) => {
       let user = alice
+      let cacheKey: string | null = null
       const results = new Map<string, (route: Route) => Promise<void>>()
       for (const [name, json] of Object.entries(byThemselves)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
@@ -166,7 +169,7 @@ export const test = base.extend<{ api: MockApi }>({
         (url) => url.pathname.startsWith('/api/'),
         async (route) => {
           const path = new URL(route.request().url()).pathname
-          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user } })
+          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user, cacheKey } })
           if (path === '/api/changes') return stream.answer(route)
           if (path.startsWith('/api/actions/')) {
             const [name, preview] = path.replace('/api/actions/', '').split('/')
@@ -189,24 +192,26 @@ export const test = base.extend<{ api: MockApi }>({
 
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
+        cacheKey: (text) => (cacheKey = text === null ? null : btoa(text.padEnd(32, '.'))),
         onQuery: (name, result, { delayMs = 0 } = {}) =>
           results.set(name, async (route) => {
             const json = typeof result === 'function' ? (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
             if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
             // The page may be gone by then.
-            await route.fulfill({ json }).catch(() => {})
+            await route.fulfill({ json, headers: { 'X-User-Id': user.id } }).catch(() => {})
           }),
         inputs: (name) => (inputs.get(name) ?? []) as never[],
-        failQuery: (name, status, code = 'request.not_found') => {
-          results.set(name, (route) => {
+        failQuery: (name, status, code = 'request.not_found', { delayMs = 0 } = {}) => {
+          results.set(name, async (route) => {
+            if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
             expectFailure(route)
-            return status === 0
-              ? route.abort('failed')
-              : route.fulfill({
-                  status,
-                  contentType: 'application/problem+json',
-                  json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
-                })
+            if (status === 0) return route.abort('failed')
+            await route.fulfill({
+              status,
+              contentType: 'application/problem+json',
+              headers: { 'X-User-Id': user.id },
+              json: { type: 'about:blank', title: `Failed with ${status}`, status, detail: 'It failed.', code, suggestion: 'Try something else.', traceId: 'trace-1' },
+            })
           })
         },
         connected: stream.connected,
@@ -260,6 +265,23 @@ export const test = base.extend<{ api: MockApi }>({
  * from a failure by itself, before a test gets to press "Try again".
  */
 export const withoutStream = (page: Page) => page.route((url) => url.pathname === '/api/changes', () => {})
+
+/** Every value in the browser's own database, with bytes as text. A stored page is two of them: its data, and what is known about it. */
+export const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const done = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    if (!(await indexedDB.databases()).some(({ name }) => name === 'app-cache')) return []
+    const db = await done(indexedDB.open('app-cache'))
+    const rows: { id: string }[] = []
+    for (const name of Array.from(db.objectStoreNames)) rows.push(...((await done(db.transaction(name).objectStore(name).getAll())) as { id: string }[]))
+    db.close()
+    const text = (value: unknown) => (value instanceof ArrayBuffer || ArrayBuffer.isView(value) ? new TextDecoder().decode(value) : String(value))
+    return rows.map((row) => Object.values(row).map(text).join(' '))
+  })
 
 /** The narrowest screen every page must work on. */
 export const phone = { width: 375, height: 812 }

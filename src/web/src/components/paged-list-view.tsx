@@ -15,6 +15,7 @@ import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
 import { isFiltered, MAX_SEARCH, nextSort, SMALL_LIST } from '@/lib/list-state'
 import { lastPage, rangeText, type PagedFilter, type PagedQueryName, type PagedRow, type PagedSorts } from '@/lib/paged-list'
+import { isFromStore } from '@/lib/stored-pages'
 
 type Props<N extends PagedQueryName> = {
   /** Names the list in this browser's settings, such as its hidden columns. */
@@ -75,10 +76,17 @@ export function PagedListView<N extends PagedQueryName>({
     prefetch,
     next,
   })
+  // Rows from an earlier visit are not compared with those of now: after a night, most of them would be highlighted.
+  const isStored = isFromStore(updatedAt)
   const marked = useRowMarks(
     useMemo(
-      () => loaded && { question: loaded.question, rows: loaded.items, paging: { page: loaded.page, total: loaded.total } },
-      [loaded],
+      () =>
+        loaded && {
+          question: isStored ? 'an earlier visit' : loaded.question,
+          rows: loaded.items,
+          paging: { page: loaded.page, total: loaded.total },
+        },
+      [isStored, loaded],
     ),
     fetching,
   )
