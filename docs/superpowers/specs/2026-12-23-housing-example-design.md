@@ -16,6 +16,7 @@ This document covers **step 1**. Steps 2 and 3 are described only as far as step
 2. Housing repairs, set in England.
 3. It replaces Projects, after `feat/runtime-settings` is merged. Both exist only during the build.
 4. The 12 rules and the settings listed for step 1.
+5. Rules and settings can be filtered, and each setting says who may change it. Everyone who may read settings sees all of them; no setting is hidden. This replaces the single `settings.manage` permission of the [runtime settings design](2026-12-20-runtime-settings-design.md).
 
 Everything marked **(my call)** was not discussed. Please check those points.
 
@@ -107,8 +108,9 @@ Three members are added to `Role`. `Member` and `Viewer` stay for new projects, 
 | `work_orders.read`, `work_orders.work` | yes | yes | |
 | `work_orders.manage` | yes | | |
 | `history.read`, `rules.read`, `settings.read` | yes | | |
+| `settings.change`, `buildings.settings` | yes | | |
 
-- Administrators also hold `buildings.manage`, `contractors.manage` and `settings.manage`. **Officers cannot change settings:** the framework has one permission for all settings, so an officer could otherwise change the standard values too. This corrects an earlier example in our discussion.
+- Administrators also hold `buildings.manage`, `contractors.manage` and `settings.manage`. Officers change only some values, of their own buildings: see "Who may change a setting".
 - Tenants and contractors cannot read history, because its `reason` texts are staff notes.
 - The access groups limit an officer to homes, repairs and work orders of their own buildings.
 
@@ -195,6 +197,41 @@ People with the right permission may call these actions as well. That is useful 
 - **Legal limits are bounds with a reason that cites the regulation, not hard rules.** Every hard rule must guard an action, and a rule "a deadline is never longer than the law allows" could never be broken, because the setting's range prevents it.
 - A setting applies when a deadline is set. Changing it later does not move existing deadlines.
 - Two settings of step 2 wait for their records: invoice above estimate, and gas check planned ahead.
+
+### Topics and filters (framework)
+
+Every rule and every setting declares exactly one `Topic`, a required property. Topics are declared in code as `static readonly` fields with an id and a label, beside the feature they belong to. An architecture test fails on a duplicate id.
+
+| Topic | Rules | Settings |
+|---|---|---|
+| Repairs | 2, 3, 6, 11, 12 | the five `repair.*` deadlines, `repair.repeat_days` |
+| Visits | 7, 8, 13 | `work_order.notice_hours`, `work_order.earliest_visit` |
+| Contractors | 1, 4, 5, 10 | `contractor.open_job_limit` |
+| Costs | 9, 14 | `work_order.cost_limit` |
+| Users | the framework's rules about roles | |
+
+- **A topic never decides access.** Moving a setting to another topic must not change who may edit it.
+- No free tags: they drift apart in spelling, and search covers the rest.
+- `list_rules` gains optional filters: `topic`, `strength`, `sourceType` and `concernsMe`. `sourceType` looks at binding sources only, so a rule with a law as background does not count as law. `concernsMe` keeps the rules that guard an action the caller's permissions allow.
+- `list_settings` gains `topic` and `canChange`. Both answers carry the topic. The `/rules` and `/settings` pages show the same filters.
+- Rules need no change permission: they only change in code.
+
+### Who may change a setting (framework)
+
+A setting declares a permission for its standard value and one for its own values. Each defaults to `settings.manage`, which only administrators hold, so a forgotten one is safe.
+
+| Settings | Standard value | Own value |
+|---|---|---|
+| `repair.investigation_days`, `repair.make_safe_days`, `repair.routine_days`, `work_order.notice_hours`, `work_order.earliest_visit` | `settings.manage` | `buildings.settings`, for the officer's own buildings |
+| `work_order.cost_limit`, `contractor.open_job_limit` | `settings.manage` | `settings.manage` |
+| `repair.emergency_hours`, `repair.findings_days`, `repair.repeat_days` | `settings.manage` | |
+
+- `change_setting`, `reset_setting` and `withdraw_setting_change` need the new permission `settings.change` to be called at all. They then check the setting's own permission and answer `auth.forbidden` with the missing one, as `get_history` does. `seed_setting` keeps `settings.manage`.
+- **Own buildings only.** `ISettingLevelScope` gains a check whether the caller may change values of this scope. All staff may see a building, so being able to see it is not enough; the building's scope asks for the group `building:<id>`. A refusal is `auth.record_forbidden`.
+- `withdraw_setting_change` finds the setting by its stored record, so it must run the same checks on that record.
+- **Reading is not limited per setting** (decided by the user). Everyone with `settings.read` sees every value. A hidden value would also have to be hidden in rule texts, warnings, history and live updates.
+- `list_settings` says for each setting whether the caller may change its standard value and the value of the given scope. The page shows the button only then.
+- `PermissionTests` must count permissions named by settings as known.
 
 ## 6. Deadlines
 
@@ -298,17 +335,18 @@ The overdue repair needs a report in the past. The command runs the actions with
 
 Each part is its own pull request and leaves the app working.
 
-1. Move the framework tests off Projects.
-2. The new inputs.
-3. Building and Home, with roles and access groups.
-4. Contractor.
-5. Repair, with deadlines and working days.
-6. Work order, with the handlers and its rules.
-7. Demo data.
-8. Move skills, docs and the settings example.
-9. Delete Projects, add the removal script and its CI job.
+1. Topics, filters and the change permission per setting. Framework only, tested on the Notes fixture; the Projects rules and setting get a topic until part 10.
+2. Move the framework tests off Projects.
+3. The new inputs.
+4. Building and Home, with roles and access groups.
+5. Contractor.
+6. Repair, with deadlines and working days.
+7. Work order, with the handlers and its rules.
+8. Demo data.
+9. Move skills, docs and the settings example.
+10. Delete Projects, add the removal script and its CI job.
 
-Pages come with their records in parts 3 to 6. Until part 9, Projects keeps `/`.
+Pages come with their records in parts 4 to 7. Until part 10, Projects keeps `/`.
 
 This is a large piece of work: about 30 actions, each with tests for every error, rule and the stale case. **If it must become smaller**, leave out rules 5, 11 and 12, archiving buildings and suspending contractors.
 
@@ -319,6 +357,7 @@ This is a large piece of work: about 30 actions, each with tests for every error
 - One test walks the main flow through the Api: report, assess, order, plan, complete, handlers, confirm, close.
 - For each grouped record, a test shows that an outsider cannot list, read, change or see its history.
 - A test checks that no answer to a tenant holds a cost.
+- An officer changes the investigation time of their own building. The same change is refused for another building, for the standard value, and for the cost limit; resetting and withdrawing are refused the same way.
 - One browser test per persona, with accessibility checks in both themes.
 - An agent, signed in as an officer, handles "gas smell in Flat 12" through MCP: it meets rule 1, picks another contractor and asks before executing.
 
