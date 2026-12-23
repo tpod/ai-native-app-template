@@ -34,7 +34,7 @@
 - Without a key the app does exactly what it did before: every existing browser test passes unchanged.
 - Modules in `src/web/src/lib` import neither React nor the DOM at load. Vitest runs without a DOM.
 - No new package. Look up Web Crypto, IndexedDB and .NET APIs before use (AGENTS.md, "Docs-lookup rule").
-- Framework tests use Users, Webhooks and Rules, never Projects.
+- Web tests of the framework use the Users, Webhooks and Rules pages, never Projects. Api framework tests use the Notes fixtures, and those of `Lists/` the ones in `Fixtures/Lists`.
 - Commit after each task, with the attribution trailer.
 
 ## Review Focus
