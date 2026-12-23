@@ -27,7 +27,7 @@ public sealed partial class SkillLintTests
     [
         "domain-modeling", "ef-core", "tdd", "add-action", "add-aggregate", "change-action-contract",
         "frontend-feature", "investigate", "remove-example", "rename-template", "event-storming", "add-business-rule",
-        "add-access-groups",
+        "add-access-groups", "add-setting",
     ];
 
     private static readonly HashSet<string> VendoredSkills = new(StringComparer.Ordinal) { "shadcn", "ui-ux-pro-max" };
@@ -55,6 +55,7 @@ public sealed partial class SkillLintTests
         "tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs",
         "tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs",
         "tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs",
+        "tests/AppTemplate.Api.PostgresTests/SettingConcurrencyTests.cs",
     ];
 
     private static readonly string Root = FindRepoRoot();

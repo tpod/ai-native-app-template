@@ -24,7 +24,9 @@ src/
   AppTemplate.Domain/           # aggregates, entities, value objects, errors, events. References only OneOf
     Common/                     # AggregateRoot, AppError, ErrorAttribute, IValueObject, IDomainEvent, ValidationFailed
     Common/Rules/               # business rules: HardRule, SoftRule, RuleSource, RuleCheck, RuleBlocked
+    Common/Settings/            # runtime settings: Setting<T>, SettingBound, SettingLevel, SettingValue<T>
     Projects/                   # the example aggregate (remove with skill:remove-example)
+    Settings/                   # SettingRecord: the stored, dated values of one setting and scope (framework; stays)
     Users/                      # users, their sign-in identities and their roles (framework; stays)
     Webhooks/                   # webhook subscriptions (framework; stays)
   AppTemplate.Api/
@@ -33,6 +35,8 @@ src/
     Features/<Aggregate>/       # one file per action or query, plus <Aggregate>Validators.cs
     Features/History/           # get_history: one record's business history; list_activity: the newest changes of all
     Features/Rules/             # list_rules: the business rule catalogue; check_rules: what applies now
+    Features/Settings/          # change, reset, withdraw and list settings; seed_setting stores declared defaults
+    Settings/                   # SettingReader (ctx.Settings), the catalogue, level scopes, the startup seeder
     Features/Users/             # register and list users, grant and revoke roles
     Features/Webhooks/          # create, delete and list webhook subscriptions
     Data/                       # AppDbContext, EF configurations, ValueObjectConventions, Migrations/
@@ -95,6 +99,7 @@ Skill map:
 | Users may see only some records of a type (teams, customers) | `skill:add-access-groups` |
 | Value objects, domain errors, events | `skill:domain-modeling` |
 | Business rules with a source | `skill:add-business-rule` |
+| A business value people change while the app runs (a limit, a number of days) | `skill:add-setting` |
 | EF mapping, migrations | `skill:ef-core` |
 | Tests first, `[Covers]` | `skill:tdd` |
 | Change an action's input, output or error codes | `skill:change-action-contract` |
@@ -121,7 +126,7 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 
 ## Lists
 
-A list is **paged** when its number of rows grows with use: `list_projects`, `list_users`. It loads **in full** only when code or a few administrator decisions bound it (`list_rules`, `list_webhook_subscriptions`), and then returns a plain list. A **log** keeps a cursor (`get_history`, `list_activity`, `list_outbox_deliveries`), because new rows would shift every page. The code is in `src/AppTemplate.Api/Actions/Lists/`; `skill:add-action` has the recipe.
+A list is **paged** when its number of rows grows with use: `list_projects`, `list_users`. It loads **in full** only when code or a few administrator decisions bound it (`list_rules`, `list_settings`, `list_webhook_subscriptions`), and then returns a plain list. A **log** keeps a cursor (`get_history`, `list_activity`, `list_outbox_deliveries`), because new rows would shift every page. The code is in `src/AppTemplate.Api/Actions/Lists/`; `skill:add-action` has the recipe.
 
 - **One definition.** A paged query is a normal `[Query]` with a static `ListDefinition` that declares its search columns, filters and sorts, and calls `ToPage`. The first sort is the default, and the id ends every sort, so rows with equal values keep one order across pages.
 - **Input**: the record implements `IListInput<TSort>`, all optional: `page` (from 1), `pageSize` (25, at most 100), `search` (at most 200 characters), `sort`, `descending`, `includeCounts`, plus the list's own filters. A filter is a list of enum values, and a row matches any of them. The validator extends `ListInputValidator`; `PagedQueryRuleTests` checks that.
@@ -168,6 +173,28 @@ A rule is something a person or an authority outside the code decided, with a so
 - **What applies now** is answered by `check_rules` (`aggregateType`, `aggregateId`): each rule of each guarded action as `broken`, `ok`, `not_in_force` or `depends_on_input`. The action implements `ICheckRulesNow<TSubject>`, which calls the same aggregate check. It covers business rules only, so it never says that an action is allowed; preview stays the authority.
 - **Shown** in the web app's `/rules` page, from `list_rules`. The `rule.id` span tag finds the calls a rule stopped.
 - The token binds the broken rules. A rule that starts to block between preview and execute gives `preview.stale` with `details.cause.code` = `rule.blocked`; one that starts to warn gives reason `changes_differ`. The save also checks the `Version` of each aggregate a rule was checked on, changed or not, so a write to it after the check gives reason `concurrent_write`.
+
+## Settings
+
+A setting is a named business value that people and agents change while the app runs, such as a limit or a number of days. It is declared once in code; its values are stored, dated and changed only through actions. Recipe: `skill:add-setting`.
+
+| Kind of value | Who decides | Changes | Lives in |
+|---|---|---|---|
+| Business setting | A business owner | While running, through an action, with history | A setting |
+| Number set by law or contract | An authority | Deploy | Code: a `HardRule`, and the end of a setting's range |
+| Technical configuration | The operator | Deploy or restart | `appsettings`, options classes |
+| Secret | The operator | Rotation | Environment or secret store; never a setting |
+| Feature flag | The team | Temporary, chooses a code path | A flag library; not settings |
+
+- **Declared** as a `static readonly Setting<T>` in `<Aggregate>Settings.cs` (`src/AppTemplate.Domain/Projects/ProjectSettings.cs`): name, label, description, unit, owner, default, range and levels. `T` is `int`, `decimal`, `TimeSpan` or `TimeOnly`. **Never rename a setting**; change its `Label` instead. A new type needs a new name.
+- **The range** is code. Each end has a reason, or the `HardRule` that sets it, so a setting can be stricter than a rule and never looser. A stored value outside a narrowed range counts as the nearest end and is marked `clamped`. A hard rule that sets an end is declared in the same `<Aggregate>Settings.cs`, above the setting: in `<Aggregate>Rules.cs` it would make a static initialisation cycle with the rule that reads the setting.
+- **Levels.** `standard` always exists. A setting may add one more specific level, such as `project`; that level's value for one scope wins over the standard one. A level's scopes are an `ISettingLevelScope` in the feature folder, found by itself, which answers whether a scope exists and the caller may see it (`ProjectSettingLevel`).
+- **Start dates.** A change starts now, or at midnight of a later day (`startsOn`) in `Settings:TimeZone` (an IANA id, default `UTC`; set it once). Never in the past. Earlier values are kept, so "what applied on 3 March?" always has one answer. A planned change can be withdrawn before it starts.
+- **The default is stored.** At startup each declared setting without a stored value gets its `Default` as its first standard value, through `seed_setting`, and `/health` waits for it. After that the stored value is the truth: editing `Default` changes nothing in a database that has the setting, and startup logs a warning when they differ.
+- **Reading.** An action reads a value with `ctx.Settings.Get(setting, scope)`, and passes it into the domain as a `SettingValue<T>`. A rule that reads one names it in its `Settings` and its statement (`{project.open_task_limit}`), and `list_rules`, `check_rules` and the warnings show the value in force.
+- **Actions**: `change_setting`, `reset_setting` (a specific level follows the standard again), `withdraw_setting_change`, all with `settings.manage`; `list_settings` and `get_setting` with `settings.read`. An `ISettingImpact` in the feature folder adds a sentence to a change's preview summary, such as how many records exceed a lower limit.
+- **No event when a value comes into force.** A planned value starts by the clock alone, so nothing tells open pages. They show it at their next refetch or reload; the rules page reads its rules again each time it is shown.
+- **Access.** Setting records are not access-grouped. Every setting action and query checks a scope with `ISettingLevelScope.IsVisible`, and answers `setting.scope_not_found` for a hidden scope too. Known limit: `get_history` on a specific-level record needs only `settings.read`.
 
 ## History
 
@@ -233,6 +260,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 - `validation.failed` lists `details.fields[]` with `{ field, code, message, suggestion }`. Field codes come from the VO error (`project_name.too_long`) or `.WithErrorCode`.
 - A good `suggestion` is the next step an agent can take, and names a tool when one helps: "Choose a different name; search list_projects for the name to see which exist." It never just restates the error.
 - Framework codes: `auth.required`, `auth.forbidden`, `auth.insufficient_scope`, `auth.record_forbidden`, `request.malformed`, `request.not_found`, `request.forbidden_origin`, `internal.unexpected`, `preview.token_invalid`, `preview.token_mismatch`, `preview.expired`, `preview.stale`, `preview.already_executed`, `rule.acknowledgement_required`.
+- Setting codes: `setting.not_found`, `setting.record_not_found`, `setting.level_not_allowed`, `setting.scope_not_found`, `setting.out_of_range` (`details` hold `min` and `max`, each with the rule that sets it), `setting.starts_in_past`, `setting.entry_not_found`, `setting.entry_started`. Preview warnings: `setting.unchanged` and `setting.change_planned`.
 
 ## Security
 

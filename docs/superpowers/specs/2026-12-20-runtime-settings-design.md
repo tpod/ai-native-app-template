@@ -169,12 +169,11 @@ keeps it), with `[ReadPermission("settings.read")]`.
 - **Events** (none is an `IWebhookEvent`): `setting.value_scheduled`, `setting.value_reset`,
   `setting.change_withdrawn`, each with name, level, scope id, entry id, value (when any) and `startsOn` (null for
   now).
-- **Access groups (#25, on `main`):** a specific-level record whose scope is an `IAccessGrouped` aggregate implements
-  `IAccessGrouped` too, with the scope's group copied in by `change_setting` and `reset_setting` on every write (my
-  call). The pipeline then refuses a change outside the caller's groups with `auth.record_forbidden`, and
-  `get_history` hides it. A scope the caller cannot see gets `setting.scope_not_found`, the same as a missing one, so
-  the error reveals nothing. A group the scope moves to later reaches the setting record at its next change; until
-  then the old group applies (known limit). Standard records have no group. Nothing in the example is grouped yet.
+- **Access groups (as built):** setting records are not access-grouped. Every setting action and query checks the
+  scope through its level's `ISettingLevelScope.IsVisible`, which answers false for a missing scope and for one the
+  caller may not see (a grouped scope filters with `.VisibleTo(ctx)`), so the error, `setting.scope_not_found`,
+  reveals nothing. Known limit: `get_history` on a specific-level record needs only `settings.read`, so a user who
+  knows its id can read its changes. Nothing in the example is grouped yet.
 - Only start moments are stored, never periods, so overlaps cannot exist. Entries are loaded per record and resolved in
   memory: SQLite cannot compare `DateTimeOffset` in SQL, and a record has few entries.
 
@@ -337,9 +336,8 @@ record. The `/rules` page shows each rule's value in force.
 - `AGENTS.md` golden rules hold: OneOf only, no hand-written endpoints, validation never throws, every state change
   through an action, every action has `[Covers]` for happy path, each error and stale.
 - The Domain references only OneOf; `Setting<T>`, `SettingValue<T>` and the aggregate are plain .NET.
-- Builds on `main` as of #25: the auth foundation (#14 to #18) and access groups are merged. The live-updates stack
-  (#26 to #29) is still open; it does not change this design, but whichever lands second regenerates the OpenAPI
-  snapshot and client, and must check that setting changes stream like any other committed change.
+- Builds on `main`, where the auth foundation, access groups and live updates are merged. Setting changes stream like
+  any other committed change; a planned value coming into force raises no event.
 - One migration for both providers via `scripts/add-migration.sh`.
 
 ## Tests
