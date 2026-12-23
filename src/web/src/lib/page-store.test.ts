@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { STORE_BYTES, STORE_ENTRIES, STORE_ENTRY_BYTES, STORE_MS } from './cache-config'
+import { STORE_BYTES, STORE_ENTRIES, STORE_ENTRY_BYTES, STORE_MS, STORE_TIDY_AFTER } from './cache-config'
 import { createSealer } from './cache-crypto'
 import type { EntryDb, EntryInfo } from './entry-db'
 import { createMemoryEntryDb } from './memory-entry-db'
@@ -51,6 +51,27 @@ describe('a page store', () => {
     expect((await store.read('a'))?.data).toBe('new')
   })
 
+  it('counts a view of older data, which another tab still shows', async () => {
+    const db = createMemoryEntryDb()
+    const store = await storeOf(db)
+    await store.save('a', page('new', 2), 1)
+
+    await store.save('a', page('old', 1), 7)
+
+    expect(await db.infos()).toMatchObject([{ viewedAt: 7, updatedAt: 2 }])
+  })
+
+  it('stays within the limits while it saves', async () => {
+    const db = createMemoryEntryDb()
+    for (let i = 0; i < STORE_ENTRIES; i++) await db.put(info(`${i}`), sealed)
+    const store = await storeOf(db)
+
+    for (let i = 0; i < STORE_TIDY_AFTER; i++) await store.save(`new ${i}`, page('data'), 9)
+
+    expect(await db.infos()).toHaveLength(STORE_ENTRIES)
+    expect((await store.read('new 0'))?.data).toBe('data')
+  })
+
   it('counts a later view without changing the data, and adds nothing for an unknown page', async () => {
     const db = createMemoryEntryDb()
     const store = await storeOf(db)
@@ -81,6 +102,15 @@ describe('a page store', () => {
     await store.save('a', page('x'.repeat(STORE_ENTRY_BYTES), 2), 1)
 
     expect(await db.infos()).toEqual([])
+  })
+
+  it('keeps a newer page when an older one is too large', async () => {
+    const store = await storeOf(createMemoryEntryDb())
+    await store.save('a', page('small', 2), 1)
+
+    await store.save('a', page('x'.repeat(STORE_ENTRY_BYTES), 1), 1)
+
+    expect((await store.read('a'))?.data).toBe('small')
   })
 
   it('deletes an entry that cannot be opened', async () => {

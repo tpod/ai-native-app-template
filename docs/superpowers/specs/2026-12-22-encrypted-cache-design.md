@@ -95,7 +95,7 @@ The encryption and the hash use separate keys, both derived from `cacheKey`. The
 | Total size | 50 MB |
 | One entry | 1 MB; a larger one is not stored |
 
-Whatever was viewed longest ago goes first. An entry past its 7 days is never shown. Cleaning up runs shortly after the page is loaded, also without the change stream, and needs no key, so it also removes the entries of users who never return.
+Whatever was viewed longest ago goes first. An entry past its 7 days is never shown. Cleaning up runs shortly after the page is loaded, also without the change stream, and again after every 20 saves. It needs no key, so it also removes the entries of users who never return.
 
 ## Showing stored data
 

@@ -11,9 +11,9 @@ export function createMemoryEntryDb(): EntryDb {
     },
     infos: async () => [...entries.values()].map(({ info }) => info),
     put: async (info, sealed) => {
-      const old = entries.get(info.id)?.info
-      if (old && old.updatedAt > info.updatedAt) return
-      entries.set(info.id, { info: { ...info, viewedAt: Math.max(info.viewedAt, old?.viewedAt ?? 0) }, sealed })
+      const old = entries.get(info.id)
+      const newer = old && old.info.updatedAt > info.updatedAt ? old : { info, sealed }
+      entries.set(info.id, { ...newer, info: { ...newer.info, viewedAt: Math.max(info.viewedAt, old?.info.viewedAt ?? 0) } })
     },
     touch: async (id, viewedAt) => {
       const entry = entries.get(id)

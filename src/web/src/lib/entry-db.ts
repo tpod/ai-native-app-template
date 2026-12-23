@@ -17,7 +17,7 @@ export type EntryDb = {
   get(id: string): Promise<(Sealed & Pick<EntryInfo, 'viewedAt'>) | undefined>
   /** Everything known about the entries, without their data. */
   infos(): Promise<EntryInfo[]>
-  /** In one transaction: does nothing when an entry with a later `updatedAt` is there. Keeps the later `viewedAt`. */
+  /** In one transaction: keeps the data with the later `updatedAt`, and the later `viewedAt`. */
   put(info: EntryInfo, sealed: Sealed): Promise<void>
   /** Does nothing when there is no such entry. */
   touch(id: string, viewedAt: number): Promise<void>
@@ -91,8 +91,9 @@ function entryDb(db: IDBDatabase): EntryDb {
         const read: IDBRequest<EntryInfo | undefined> = infos.get(info.id)
         read.onsuccess = () => {
           const old = read.result
-          if (old && old.updatedAt > info.updatedAt) return
-          infos.put({ ...info, viewedAt: Math.max(info.viewedAt, old?.viewedAt ?? 0) })
+          const viewedAt = Math.max(info.viewedAt, old?.viewedAt ?? 0)
+          if (old && old.updatedAt > info.updatedAt) return void infos.put({ ...old, viewedAt })
+          infos.put({ ...info, viewedAt })
           transaction.objectStore(ENTRIES).put({ id: info.id, ...sealed })
         }
       })

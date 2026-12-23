@@ -32,6 +32,8 @@ export const STORE_MS = 7 * DAY
 /** The most that is stored, of all users of this browser together. What was viewed longest ago goes first. */
 export const STORE_ENTRIES = 2000
 export const STORE_BYTES = 50 * MB
+/** The limits above are applied when the app loads and again after this many saves, so a page that stays open cannot exceed them by more. */
+export const STORE_TIDY_AFTER = 20
 /** A larger answer is not stored. */
 export const STORE_ENTRY_BYTES = MB
 /** New data is stored this long after it came, so that a burst of changes writes once. */

@@ -1,5 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query'
-import { STORE_BYTES, STORE_ENTRIES, STORE_ENTRY_BYTES, STORE_LOOKED_AT, STORE_MS } from '@/lib/cache-config'
+import { STORE_BYTES, STORE_ENTRIES, STORE_ENTRY_BYTES, STORE_LOOKED_AT, STORE_MS, STORE_TIDY_AFTER } from '@/lib/cache-config'
 import type { Sealed, Sealer } from '@/lib/cache-crypto'
 import type { EntryDb, EntryInfo } from '@/lib/entry-db'
 
@@ -32,6 +32,7 @@ export type PageStore = {
 export function createPageStore(db: EntryDb, sealer: Sealer, now = () => Date.now()): PageStore {
   const { owner } = sealer
   let isFull = false
+  let saves = 0
 
   async function readEntry(id: string): Promise<StoredPage | undefined> {
     const entry = await db.get(id)
@@ -69,9 +70,14 @@ export function createPageStore(db: EntryDb, sealer: Sealer, now = () => Date.no
         const id = await sealer.idOf(hash)
         const sealed = await sealer.seal(id, page)
         const size = sealed.data.byteLength
-        // The older data would otherwise stay, and show again next time.
-        if (size > STORE_ENTRY_BYTES) await db.remove([id])
-        else await write({ id, owner, viewedAt, updatedAt: page.updatedAt, size }, sealed)
+        if (size > STORE_ENTRY_BYTES) {
+          // Older data would otherwise stay, and show again next time.
+          const old = (await db.infos()).find((info) => info.id === id)
+          if (old && old.updatedAt <= page.updatedAt) await db.remove([id])
+          return
+        }
+        await write({ id, owner, viewedAt, updatedAt: page.updatedAt, size }, sealed)
+        if (++saves % STORE_TIDY_AFTER === 0) await tidy(db, now())
       }),
     touch: (hash, viewedAt) => orElse(undefined, async () => db.touch(await sealer.idOf(hash), viewedAt)),
     forget: (hash) => orElse(undefined, async () => db.remove([await sealer.idOf(hash)])),
