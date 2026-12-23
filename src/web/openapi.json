@@ -1366,6 +1366,12 @@
       },
       "SessionResponse": {
         "properties": {
+          "cacheKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "provider": {
             "type": [
               "null",
@@ -1385,7 +1391,8 @@
         },
         "required": [
           "provider",
-          "user"
+          "user",
+          "cacheKey"
         ],
         "type": "object"
       },
@@ -3731,7 +3738,7 @@
     },
     "/api/auth/session": {
       "get": {
-        "description": "Who is signed in, with their roles and permissions, and which sign-in provider is active. user is null when nobody is.",
+        "description": "Who is signed in, with their roles and permissions, and which sign-in provider is active. user is null when nobody is. cacheKey encrypts what the web app stores in the browser; null when that is off.",
         "operationId": "get_session",
         "responses": {
           "200": {

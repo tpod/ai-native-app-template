@@ -1,6 +1,8 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import { toLoadedPage, type LoadedPage, type PageAnswer, type PagedQueryName, type PagedRow, type PageInput } from '@/lib/paged-list'
+import { infiniteQueryOptions, queryOptions, type QueryKey } from '@tanstack/react-query'
+import type { PagedQueryName, PagedRow, PageInput } from '@/lib/paged-list'
+import type { AnyQuery } from '@/lib/prefetch'
 import type { QueryInput, QueryName, QueryResult } from './actions'
+import { toLoadedPage, type LoadedPage, type PageAnswer } from './loaded-page'
 import { readQuery } from './problem-error'
 
 /**
@@ -15,6 +17,8 @@ export type CacheMeta = {
   showsAll?: boolean
   /** Opening it counts as viewed, so it is kept up to date for a while after it is left. */
   viewed?: boolean
+  /** What was opened is kept on this computer, encrypted. Defaults to `viewed`. False for data too sensitive for that. */
+  stored?: boolean
 }
 
 declare module '@tanstack/react-query' {
@@ -31,51 +35,62 @@ export const keys = {
   app: (name: QueryName, input: unknown = {}) => ['app', name, input] as const,
 }
 
-type Options = Pick<CacheMeta, 'alsoShows'>
+/** Whether what the user opened is kept on this computer. */
+export const isStored = (meta: CacheMeta | undefined) => meta?.stored ?? meta?.viewed ?? false
+
+/** How to make a query again from its key, by the name of the query. Every definition below adds itself. */
+const definitions = new Map<unknown, (queryKey: QueryKey) => AnyQuery>()
+
+/** The query that has this key, from its definition. Undefined for a key no definition makes. */
+export function optionsFor(queryKey: QueryKey): AnyQuery | undefined {
+  const name = queryKey[0] === 'app' ? queryKey[1] : queryKey[1] === 'item' ? queryKey[3] : queryKey[2]
+  return definitions.get(name)?.(queryKey)
+}
+
+type Options = Pick<CacheMeta, 'alsoShows' | 'stored'>
 
 /** A list that is loaded in full. */
 export function defineList<N extends QueryName>(type: string, name: N, options: Options = {}) {
-  return (input: QueryInput<N>) =>
+  const list = (input: QueryInput<N>) =>
     queryOptions({
       queryKey: keys.list(type, name, input),
       queryFn: () => readQuery(name, input),
       meta: { ...options, viewed: true },
     })
+  definitions.set(name, (key) => list(key[3] as QueryInput<N>))
+  return list
 }
 
 export type PagedListDefinition<N extends PagedQueryName> = ReturnType<typeof definePagedList<N>>
 
 /** A list that the server searches, filters, sorts and pages. */
 export function definePagedList<N extends PagedQueryName>(type: string, name: N, options: Options = {}) {
-  return {
-    type,
-    name,
-    page: (input: PageInput) =>
-      queryOptions({
-        queryKey: keys.list(type, name, input),
-        queryFn: async (): Promise<LoadedPage<PagedRow<N>>> => {
-          // The types of a list's filters and sorts already hold the query's own names and values.
-          const answer = await readQuery(name, input as unknown as QueryInput<N>)
-          return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input)
-        },
-        meta: { ...options, viewed: true },
-      }),
-  }
+  const page = (input: PageInput) =>
+    queryOptions({
+      queryKey: keys.list(type, name, input),
+      queryFn: async (): Promise<LoadedPage<PagedRow<N>>> => {
+        // The types of a list's filters and sorts already hold the query's own names and values.
+        const answer = await readQuery(name, input as unknown as QueryInput<N>)
+        return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input)
+      },
+      meta: { ...options, viewed: true },
+    })
+  definitions.set(name, (key) => page(key[3] as PageInput))
+  return { type, name, page }
 }
 
 export type RecordDefinition<T> = ReturnType<typeof defineRecord<T>>
 
 /** One record, by its id. */
 export function defineRecord<T>(type: string, name: QueryName, read: (id: string) => Promise<T>, options: Options = {}) {
-  return {
-    type,
-    query: (id: string) =>
-      queryOptions({
-        queryKey: keys.item(type, id, name),
-        queryFn: () => read(id),
-        meta: { ...options, viewed: true },
-      }),
-  }
+  const query = (id: string) =>
+    queryOptions({
+      queryKey: keys.item(type, id, name),
+      queryFn: () => read(id),
+      meta: { ...options, viewed: true },
+    })
+  definitions.set(name, (key) => query(key[2] as string))
+  return { type, query }
 }
 
 /** A record that can also be read together with others: the definition of the record, plus `readMany`. */
@@ -87,7 +102,13 @@ export type BatchRecordDefinition<T extends { id: string }> = RecordDefinition<T
 export const userList = definePagedList('User', 'list_users')
 export const webhookList = defineList('WebhookSubscription', 'list_webhook_subscriptions')
 
-export const ruleList = queryOptions({ queryKey: keys.app('list_rules'), queryFn: () => readQuery('list_rules', {}) })
+export const ruleList = queryOptions({
+  queryKey: keys.app('list_rules'),
+  queryFn: () => readQuery('list_rules', {}),
+  meta: { stored: true },
+})
+definitions.set('list_rules', () => ruleList)
+
 export const webhookEvents = queryOptions({ queryKey: keys.app('list_webhook_events'), queryFn: () => readQuery('list_webhook_events', {}) })
 
 /** The business rules that stand in the way of each action on a record now. Time alone can change that, so it is never fresh. */
@@ -128,14 +149,17 @@ export const historyOf = (type: string, id: string) =>
 
 export type ActivityInput = Omit<QueryInput<'list_activity'>, 'beforeId' | 'limit'>
 
-/** The newest changes of every record the user may read, in pages. */
+/**
+ * The newest changes of every record the user may read, in pages. Not in `definitions`: only its page can refetch an
+ * infinite query, because without one the query is read as a single page.
+ */
 export const activityList = (input: ActivityInput) =>
   infiniteQueryOptions({
     queryKey: keys.list('activity', 'list_activity', input),
     queryFn: ({ pageParam }) => readQuery('list_activity', { ...input, beforeId: pageParam, limit: HISTORY_PAGE }),
     initialPageParam: undefined as HistoryItem['id'] | undefined,
     getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].change.id : undefined),
-    meta: { showsAll: true },
+    meta: { showsAll: true, stored: true },
   })
 
 /** Who changed the records of one type lately. Read when a row on screen has just changed. */

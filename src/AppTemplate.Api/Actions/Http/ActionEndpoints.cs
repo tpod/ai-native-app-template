@@ -9,6 +9,12 @@ namespace AppTemplate.Api.Actions.Http;
 public static class ActionEndpoints
 {
     /// <summary>
+    /// Whom the call was answered for. The web app compares it with its session: the tabs of a browser share one cookie,
+    /// so after someone else signs in in another tab, this one would show and store their data as the first user's.
+    /// </summary>
+    public const string UserIdHeader = "X-User-Id";
+
+    /// <summary>
     /// Maps one concrete route per registered descriptor:
     /// <c>POST /api/actions/{name}/preview</c> and <c>POST /api/actions/{name}</c> for mutations,
     /// <c>POST /api/queries/{name}</c> for queries. Errors are written as ProblemDetails.
@@ -72,7 +78,13 @@ public static class ActionEndpoints
         CancellationToken ct)
         where T : notnull
     {
-        var caller = ActionCaller.Http(CallerIdentity.From(http.User));
+        var identity = CallerIdentity.From(http.User);
+        if (identity is not null)
+        {
+            http.Response.Headers[UserIdHeader] = identity.UserId.Value.ToString();
+        }
+
+        var caller = ActionCaller.Http(identity);
         var body = await ReadBodyAsync(http.Request, ct);
         if (body.TryPickT1(out var malformed, out var element))
         {

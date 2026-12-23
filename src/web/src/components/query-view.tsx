@@ -6,6 +6,9 @@ import { problemOf } from '@/api/problem-error'
 import { EmptyState } from '@/components/empty-state'
 import { NoAnswer, QueryError } from '@/components/load-state'
 import { ProblemAlert } from '@/components/problem-alert'
+import { StoredNote } from '@/components/stored-note'
+import { StoredDataContext } from '@/lib/stored-data-context'
+import { isFromStore } from '@/lib/stored-pages'
 
 /** Nothing shows while an answer comes quickly; a skeleton that flashes up is worse than a short wait. */
 const SKELETON_DELAY_MS = 300
@@ -14,7 +17,7 @@ const SKELETON_DELAY_MS = 300
 const NO_ANSWER = 'Could not reach the server'
 
 type Props<T> = {
-  query: Pick<UseQueryResult<T>, 'data' | 'error' | 'refetch'>
+  query: Pick<UseQueryResult<T>, 'data' | 'dataUpdatedAt' | 'error' | 'refetch'>
   /** Shown once the answer takes a while. */
   skeleton: ReactNode
   /** 1 when the page has no heading of its own while there is no data. */
@@ -38,9 +41,9 @@ export function QueryView<T>(props: Props<T>) {
   )
 }
 
-/** What the page shows without data. A `ProblemAlert` and a `LoadError` announce themselves. */
-function announcement({ data, error }: Props<unknown>['query']) {
-  if (data !== undefined) return ''
+/** What the page shows without data of now. A `ProblemAlert` and a `LoadError` announce themselves. */
+function announcement({ data, dataUpdatedAt, error }: Props<unknown>['query']) {
+  if (data !== undefined) return isFromStore(dataUpdatedAt) && !error ? 'Updating' : ''
   if (!error) return 'Loading'
   const problem = problemOf(error)
   if (!problem) return NO_ANSWER
@@ -49,7 +52,7 @@ function announcement({ data, error }: Props<unknown>['query']) {
   return ''
 }
 
-function Content<T>({ query: { data, error, refetch }, skeleton, level = 2, children }: Props<T>) {
+function Content<T>({ query: { data, dataUpdatedAt, error, refetch }, skeleton, level = 2, children }: Props<T>) {
   const late = useLate(data === undefined && !error)
   if (data === undefined) {
     if (!error) return late && skeleton
@@ -70,7 +73,8 @@ function Content<T>({ query: { data, error, refetch }, skeleton, level = 2, chil
       className={cn('flex flex-col gap-3', late && 'animate-in duration-200 ease-out fade-in')}
     >
       {error && <QueryError error={error} onRetry={refetch} />}
-      {children(data)}
+      <StoredNote updatedAt={dataUpdatedAt} failed={!!error} />
+      <StoredDataContext value={isFromStore(dataUpdatedAt)}>{children(data)}</StoredDataContext>
     </div>
   )
 }
