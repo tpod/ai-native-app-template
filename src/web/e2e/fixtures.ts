@@ -36,6 +36,10 @@ export type MockApi = {
    * again and again. Make an answer fail with `problem(…)`.
    */
   onAction(name: string, answers?: { preview?: Partial<Preview> | ProblemAnswer; execute?: unknown; previewDelayMs?: number; executeDelayMs?: number }): void
+  /** Answers the development sign-in form: with where to go, or with `problem(…)`. */
+  onDevSignIn(answer: { returnUrl: string } | ProblemAnswer): void
+  /** Every development sign-in form sent so far. */
+  devSignIns: URLSearchParams[]
   /** Every action request so far, in order. */
   calls: { name: string; phase: 'preview' | 'execute'; body: Record<string, unknown> }[]
 }
@@ -145,6 +149,8 @@ export const test = base.extend<{ api: MockApi }>({
       const inputs = new Map<string, unknown[]>()
       const actions = new Map<string, Record<'preview' | 'execute', (route: Route) => Promise<void>>>()
       const calls: MockApi['calls'] = []
+      let devSignIn: { returnUrl: string } | ProblemAnswer = { returnUrl: '/' }
+      const devSignIns: URLSearchParams[] = []
       let tokens = 0
       let version = 1
       const problems: string[] = []
@@ -171,6 +177,12 @@ export const test = base.extend<{ api: MockApi }>({
           const path = new URL(route.request().url()).pathname
           if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user, cacheKey } })
           if (path === '/api/changes') return stream.answer(route)
+          if (path === '/api/auth/sign-in' && route.request().method() === 'POST') {
+            devSignIns.push(new URLSearchParams(route.request().postData() ?? ''))
+            if (!(devSignIn instanceof ProblemAnswer)) return route.fulfill({ json: devSignIn })
+            expectFailure(route)
+            return devSignIn.fulfill(route)
+          }
           if (path.startsWith('/api/actions/')) {
             const [name, preview] = path.replace('/api/actions/', '').split('/')
             const phase = preview === 'preview' ? 'preview' : 'execute'
@@ -218,6 +230,8 @@ export const test = base.extend<{ api: MockApi }>({
         change: (type, id) => stream.send('changes', { changes: [{ type, id, version: ++version }] }),
         reset: () => stream.send('reset', { clear: false }),
         queried: (name) => queried.get(name) ?? 0,
+        onDevSignIn: (answer) => (devSignIn = answer),
+        devSignIns,
         calls,
         onAction: (name, { preview = {}, execute = {}, previewDelayMs = 0, executeDelayMs = 0 } = {}) => {
           const executes = Array.isArray(execute) ? [...execute] : [execute]

@@ -77,6 +77,15 @@ web() (
   # A forgotten test.only would skip every other test, here and in the browser tests.
   npm run test -- --allowOnly=false
   npm run build
+
+  echo "==> the bundle holds no development sign-in"
+  # A text of that page. Look for it in the source too, or this check would pass for ever once the text changes.
+  local text='No password: development only.'
+  grep -qF "$text" src/dev/sign-in-page.tsx
+  if grep -rlF "$text" ../AppTemplate.Api/wwwroot; then
+    echo "The production bundle contains the development sign-in page: load it only behind import.meta.env.DEV"
+    exit 1
+  fi
 )
 
 e2e() (

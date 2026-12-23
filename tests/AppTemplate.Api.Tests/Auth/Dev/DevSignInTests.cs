@@ -21,19 +21,23 @@ public sealed class DevSignInTests : DevTestBase
     }
 
     [Fact]
-    public async Task Get_SignIn_ShowsFormWithAdminDefault()
+    public async Task Get_SignIn_RedirectsToFormWithReturnUrl()
     {
-        using var response = await NewBrowser().GetAsync("/api/auth/sign-in?returnUrl=%2Fprojects", Ct);
+        using var response = await NewBrowser().GetAsync("/api/auth/sign-in?returnUrl=%2Fprojects%3Ftab%3Da%26b", Ct);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
-        var html = await response.Content.ReadAsStringAsync(Ct);
-        html.ShouldContain("No password: development only.");
-        html.ShouldContain("name=\"username\" value=\"admin\"");
-        html.ShouldContain("value=\"Admin\" checked");
-        html.ShouldContain("value=\"Member\">");
-        html.ShouldContain("value=\"Viewer\">");
-        html.ShouldContain("name=\"returnUrl\" value=\"/projects\"");
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        response.Headers.Location?.OriginalString.ShouldBe("/dev/sign-in?returnUrl=%2Fprojects%3Ftab%3Da%26b");
+    }
+
+    /// <summary>Not the web app: a built one has no form, and would ask to sign in again and again.</summary>
+    [Fact]
+    public async Task Get_FormFromApi_SaysWhereItIs()
+    {
+        using var response = await NewBrowser().GetAsync("/dev/sign-in?returnUrl=%2F", Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/plain");
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("AppTemplate.AppHost");
     }
 
     [Fact]
@@ -43,8 +47,7 @@ public sealed class DevSignInTests : DevTestBase
 
         using var response = await SubmitForm(browser, "Alice ", ["Member", "Viewer"], "/projects?tab=a");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location?.OriginalString.ShouldBe("/projects?tab=a");
+        await ShouldLeadTo(response, "/projects?tab=a");
         var cookie = response.Headers.GetValues("Set-Cookie").ShouldHaveSingleItem();
         cookie.ShouldStartWith("app.session=");
         cookie.ShouldContain("httponly");
@@ -107,25 +110,21 @@ public sealed class DevSignInTests : DevTestBase
     [InlineData("dev-agent")]
     [InlineData(" DEV-Agent")]
     [InlineData("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjjx")]
-    public async Task Post_InvalidUsername_ShowsFormAgain(string username)
+    public async Task Post_InvalidUsername_FailsOnField(string username)
     {
         using var response = await SubmitForm(NewBrowser(), username, ["Viewer"], "/projects");
 
-        await ShouldShowFormAgain(response);
-        var html = await response.Content.ReadAsStringAsync(Ct);
-        html.ShouldContain("role=\"alert\"");
-        html.ShouldContain("value=\"Viewer\" checked");
-        html.ShouldContain("name=\"returnUrl\" value=\"/projects\"");
+        await ShouldFailOn(response, "username");
     }
 
     [Theory]
     [InlineData("Owner")]
     [InlineData("0")]
-    public async Task Post_UnknownRole_ShowsFormAgain(string role)
+    public async Task Post_UnknownRole_FailsOnField(string role)
     {
         using var response = await SubmitForm(NewBrowser(), "alice", [role]);
 
-        await ShouldShowFormAgain(response);
+        await ShouldFailOn(response, "role");
     }
 
     [Fact]
@@ -145,28 +144,15 @@ public sealed class DevSignInTests : DevTestBase
         (await ApiResponse.From(response)).ShouldFailWith("request.malformed", HttpStatusCode.BadRequest);
     }
 
-    [Fact]
-    public async Task Post_MarkupInUsernameOrReturnUrl_IsEncoded()
-    {
-        const string Markup = "\"><script>alert(1)</script>";
-        using var response = await SubmitForm(NewBrowser(), Markup.PadRight(101, 'x'), [Markup], "/" + Markup);
-
-        await ShouldShowFormAgain(response);
-        var html = await response.Content.ReadAsStringAsync(Ct);
-        html.ShouldNotContain("<script>alert");
-        html.ShouldContain("&lt;script&gt;");
-    }
-
     [Theory]
     [InlineData("//evil.example")]
     [InlineData("https://evil.example")]
     [InlineData("/\\evil.example")]
-    public async Task Post_EvilReturnUrl_RedirectsToRoot(string returnUrl)
+    public async Task Post_EvilReturnUrl_LeadsToRoot(string returnUrl)
     {
         using var response = await SubmitForm(NewBrowser(), "alice", ["Viewer"], returnUrl);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location?.OriginalString.ShouldBe("/");
+        await ShouldLeadTo(response, "/");
     }
 
     [Fact]
@@ -221,15 +207,23 @@ public sealed class DevSignInTests : DevTestBase
     private static async Task SignIn(HttpClient browser, string username, params string[] roles)
     {
         using var response = await SubmitForm(browser, username, roles);
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync(Ct));
+        (await ApiResponse.From(response)).ShouldSucceed();
     }
 
-    private static async Task ShouldShowFormAgain(HttpResponseMessage response)
+    private static async Task ShouldLeadTo(HttpResponseMessage response, string returnUrl)
     {
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
+        var answer = await ApiResponse.From(response);
+        answer.ShouldSucceed();
+        answer.Body.GetProperty("returnUrl").GetString().ShouldBe(returnUrl);
+    }
+
+    private static async Task ShouldFailOn(HttpResponseMessage response, string field)
+    {
         response.Headers.Contains("Set-Cookie").ShouldBeFalse();
-        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain("<form method=\"post\"");
+        var answer = await ApiResponse.From(response);
+        answer.ShouldFailWith("validation.failed", HttpStatusCode.UnprocessableEntity);
+        answer.Body.GetProperty("details").GetProperty("fields").EnumerateArray().ShouldHaveSingleItem()
+            .GetProperty("field").GetString().ShouldBe(field);
     }
 
     /// <summary>What a production log would hold: Information and above.</summary>
