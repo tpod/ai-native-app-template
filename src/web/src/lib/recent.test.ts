@@ -201,6 +201,15 @@ describe('keepRecentFresh', () => {
       expect(new Set(names())).toEqual(new Set(['a', 'b', '0', ...Array.from({ length: 17 }, (_, i) => `${i + 1}`)]))
     })
 
+    it('does nothing after stop', async () => {
+      recent.stop()
+
+      recent.add(fromBefore(['a']))
+      await passes(5000)
+
+      expect(names()).toEqual([])
+    })
+
     it('drops those of the earlier visit first when more are opened', async () => {
       recent.add(fromBefore(Array.from({ length: 20 }, (_, i) => `${i}`)))
       await passes(0)

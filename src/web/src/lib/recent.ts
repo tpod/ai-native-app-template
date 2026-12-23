@@ -28,6 +28,7 @@ export function keepRecentFresh(client: QueryClient, freshness: Freshness, page:
   /** What to refetch as soon as there is room and somebody can see it. */
   const waiting = new Set<string>()
   let running = 0
+  let isStopped = false
 
   const kindOf = ({ queryKey }: Query) => (queryKey[1] === 'item' ? ([records, RECENT_RECORDS] as const) : ([lists, RECENT_LISTS] as const))
 
@@ -91,8 +92,11 @@ export function keepRecentFresh(client: QueryClient, freshness: Freshness, page:
     page.onVisible(next),
   ]
   return {
-    add: (queries) => queries.filter(openedBefore).forEach(changed),
+    add: (queries) => {
+      if (!isStopped) queries.filter(openedBefore).forEach(changed)
+    },
     stop: () => {
+      isStopped = true
       for (const stop of stops) stop()
       for (const timer of early.values()) clearTimeout(timer)
       waiting.clear()
