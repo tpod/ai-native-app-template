@@ -11,6 +11,15 @@ public sealed record SettingNotFound(string Name) : AppError
     public override object? Details => new { name = Name };
 }
 
+/// <summary>No stored setting record with this id that the caller may see. A record of a hidden scope answers the same.</summary>
+[Error("setting.record_not_found", ErrorKind.NotFound, "Setting record not found")]
+public sealed record SettingRecordNotFound(Guid SettingId) : AppError
+{
+    public override string Message => $"There is no stored setting {SettingId} that you can see.";
+    public override string Suggestion => "get_setting and list_settings show each stored setting with its settingId.";
+    public override object? Details => new { settingId = SettingId };
+}
+
 [Error("setting.level_not_allowed", ErrorKind.Validation, "Level not allowed for this setting")]
 public sealed record SettingLevelNotAllowed(string Name, string Level, IReadOnlyList<string> Allowed) : AppError
 {

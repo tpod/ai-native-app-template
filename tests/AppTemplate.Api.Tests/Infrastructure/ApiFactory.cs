@@ -153,6 +153,13 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         return TestSettingRows.Insert(db, Time.GetUtcNow(), name, level, scopeId, entries);
     }
 
+    /// <summary>The id of the stored record for the setting, level and scope.</summary>
+    public Guid SettingRecordIdOf(string name, string level, Guid scopeId)
+    {
+        using var db = _database.NewContext();
+        return db.SettingRecords.Single(r => r.Name == name && r.Level == level && r.ScopeId == scopeId).Id.Value;
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();

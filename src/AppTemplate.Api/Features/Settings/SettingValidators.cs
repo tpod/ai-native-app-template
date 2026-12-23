@@ -20,6 +20,31 @@ public sealed class ChangeSettingInputValidator : AbstractValidator<ChangeSettin
     }
 }
 
+public sealed class ResetSettingInputValidator : AbstractValidator<ResetSettingInput>
+{
+    public ResetSettingInputValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithSuggestion(SettingSuggestions.Name);
+        RuleFor(x => x.Level)
+            .Must(level => level != SettingLevel.Standard.Name)
+            .WithErrorCode("setting.reset_standard")
+            .WithMessage("The standard level always holds a value and cannot be reset.")
+            .WithSuggestion("Use change_setting to give the standard level a new value.");
+        When(x => x.Level != SettingLevel.Standard.Name, () => SettingValueRules.AddScopeRules(this));
+    }
+}
+
+public sealed class WithdrawSettingChangeInputValidator : AbstractValidator<WithdrawSettingChangeInput>
+{
+    public WithdrawSettingChangeInputValidator()
+    {
+        RuleFor(x => x.SettingId).NotEmpty().WithErrorCode("setting.id_required")
+            .WithSuggestion("Give the settingId that get_setting or list_settings shows.");
+        RuleFor(x => x.EntryId).NotEmpty().WithErrorCode("setting.id_required")
+            .WithSuggestion("Give the id of a planned change from the setting's entries in get_setting.");
+    }
+}
+
 /// <summary>Rules the setting inputs share.</summary>
 internal static class SettingValueRules
 {
