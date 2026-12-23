@@ -5,6 +5,7 @@ using AppTemplate.Api.Data;
 using AppTemplate.Api.Features.History;
 using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Api.Tests.Settings;
 using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,22 @@ namespace AppTemplate.Api.Tests.Features.History;
 /// <summary>Like get_history, list_activity is about every aggregate, so it is tested on the Notes fixture and on users.</summary>
 public sealed class ListActivityTests : ApiTestBase
 {
-    protected override void ConfigureServices(IServiceCollection services) => GroupedNoteFixture.Register(services);
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        GroupedNoteFixture.Register(services);
+        TestSettings.Register(services);
+    }
+
+    [Fact]
+    public async Task ListActivity_SettingChange_ShowsRecordName()
+    {
+        (await PreviewAndExecute("change_setting", new { name = "test.limit", value = "12" })).execute.ShouldSucceed();
+
+        var q = await Query("list_activity", new { aggregateType = new[] { "SettingRecord" } });
+
+        q.ShouldSucceed();
+        q.Body.EnumerateArray().ShouldHaveSingleItem().GetProperty("recordName").GetString().ShouldBe("Test limit");
+    }
 
     [Fact]
     [Covers("list_activity", Case.HappyPath)]

@@ -39,6 +39,28 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
         return await scopes.IsVisible(id, ctx) ? (setting, new SettingScope(scopes.Level, id)) : new SettingScopeNotFound(levelName, id);
     }
 
+    /// <summary>
+    /// The stored records of these settings that the caller may see, untracked, with their entries: every standard
+    /// record, and a specific level's record when its scope is visible.
+    /// </summary>
+    public async Task<List<SettingRecord>> VisibleRecords(IReadOnlyCollection<string> names, ActionContext ctx)
+    {
+        var records = await ctx.Db.SettingRecords.AsNoTracking().Include(r => r.Entries)
+            .Where(r => names.Contains(r.Name))
+            .ToListAsync(ctx.CancellationToken);
+        List<SettingRecord> visible = [];
+        foreach (var record in records)
+        {
+            if (record.Level == SettingLevel.Standard.Name
+                || (levels.Find(record.Level) is { } scopes && await scopes.IsVisible(record.ScopeId, ctx)))
+            {
+                visible.Add(record);
+            }
+        }
+
+        return visible;
+    }
+
     /// <summary>The tracked record for the setting and scope, created (and added) when none is stored yet.</summary>
     public static async Task<SettingRecord> FindOrCreate(ISetting setting, SettingScope? scope, ActionContext ctx)
     {

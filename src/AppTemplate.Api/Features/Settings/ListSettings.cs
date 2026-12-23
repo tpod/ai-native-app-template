@@ -1,0 +1,98 @@
+using AppTemplate.Api.Actions;
+using AppTemplate.Api.Settings;
+using AppTemplate.Domain.Common.Settings;
+using AppTemplate.Domain.Settings;
+using AppTemplate.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using OneOf;
+
+namespace AppTemplate.Api.Features.Settings;
+
+/// <param name="Search">Only settings whose label or name contains this text, ignoring case.</param>
+/// <param name="Level">With <paramref name="ScopeId"/>: the value in force for that scope, and only its records.</param>
+/// <param name="ScopeId">The scope of <paramref name="Level"/>, such as a project id.</param>
+public sealed record ListSettingsInput(string? Search = null, string? Level = null, Guid? ScopeId = null);
+
+[Query(
+    "list_settings",
+    "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in "
+    + "force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change "
+    + "with who and why, and its stored records. Give level and scopeId to see the value for one scope, such as a project. "
+    + "Change a value with change_setting.",
+    Permission = "settings.read")]
+public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) : IQuery<ListSettingsInput, IReadOnlyList<SettingDto>>
+{
+    public async Task<OneOf<IReadOnlyList<SettingDto>>> Run(ListSettingsInput input, ActionContext ctx)
+    {
+        var search = input.Search?.Trim();
+        var settings = catalog.All
+            .Where(s => string.IsNullOrEmpty(search)
+                || s.Label.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || s.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var records = await lookup.VisibleRecords([.. settings.Select(s => s.Name)], ctx);
+        var lastChanges = await LastChanges(records, ctx);
+        var now = ctx.Time.GetUtcNow();
+
+        IReadOnlyList<SettingDto> result =
+        [
+            .. settings.Select(setting =>
+            {
+                var own = records.Where(r => r.Name == setting.Name).ToList();
+                var standard = own.FirstOrDefault(r => r.Level == SettingLevel.Standard.Name);
+                var scoped = input.Level is { } level && input.ScopeId is { } scopeId
+                    ? own.FirstOrDefault(r => r.Level == level && r.ScopeId == scopeId)
+                    : null;
+                List<SettingRecord> applying = [.. new[] { scoped, standard }.OfType<SettingRecord>()];
+                var shown = input.Level is { } only
+                    ? own.Where(r => r.Level == SettingLevel.Standard.Name || (r.Level == only && (input.ScopeId is null || r.ScopeId == input.ScopeId)))
+                    : own;
+
+                return new SettingDto(
+                    setting.Name,
+                    setting.Label,
+                    setting.Description,
+                    setting.TypeName,
+                    setting.Unit,
+                    setting.Owner,
+                    setting.DefaultText,
+                    Bound(setting.MinText, setting.MinSetBy?.Id, setting.MinSetBy?.Statement, setting.MinReason),
+                    Bound(setting.MaxText, setting.MaxSetBy?.Id, setting.MaxSetBy?.Statement, setting.MaxReason),
+                    [SettingLevel.Standard.Name, .. setting.Levels.Select(l => l.Name)],
+                    SettingInForceDto.From(setting.Resolve(applying, now)),
+                    [.. applying.SelectMany(r => r.PlannedAfter(now)).OrderBy(e => e.StartsAt).Select(SettingEntryDto.From)],
+                    own.Where(r => lastChanges.ContainsKey(r.Id.Value)).Select(r => lastChanges[r.Id.Value])
+                        .OrderByDescending(c => c.Id).Select(c => c.Change).FirstOrDefault(),
+                    [.. shown.OrderBy(r => r.Level == SettingLevel.Standard.Name ? 0 : 1).ThenBy(r => r.Level, StringComparer.Ordinal).ThenBy(r => r.ScopeId)
+                        .Select(r => new SettingRecordRefDto(r.Id.Value, r.Level, r.ScopeId))]);
+            }),
+        ];
+        return OneOf<IReadOnlyList<SettingDto>>.FromT0(result);
+    }
+
+    private static SettingBoundDto? Bound(string? value, string? ruleId, string? statement, string? reason)
+        => value is null ? null : new SettingBoundDto(value, ruleId, statement, reason);
+
+    /// <summary>The newest history row of each record, by record id, with the row id to compare them.</summary>
+    private static async Task<Dictionary<Guid, (long Id, SettingChangeDto Change)>> LastChanges(List<SettingRecord> records, ActionContext ctx)
+    {
+        List<string> ids = [.. records.Select(r => r.Id.Value.ToString("D"))];
+        var newest = ctx.Db.History.AsNoTracking()
+            .Where(h => h.AggregateType == nameof(SettingRecord) && ids.Contains(h.AggregateId))
+            .GroupBy(h => h.AggregateId)
+            .Select(g => g.Max(h => h.Id));
+        var rows = await ctx.Db.History.AsNoTracking()
+            .Where(h => newest.Contains(h.Id))
+            .Select(h => new { h.Id, h.AggregateId, h.UserId, h.OccurredAt, h.Reason })
+            .ToListAsync(ctx.CancellationToken);
+
+        List<UserId> users = [.. rows.Select(r => r.UserId).OfType<Guid>().Distinct().Select(UserId.From)];
+        var names = await ctx.Db.Users.AsNoTracking()
+            .Where(u => users.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id.Value, u => u.Name.Value, ctx.CancellationToken);
+
+        return rows.ToDictionary(
+            r => Guid.Parse(r.AggregateId),
+            r => (r.Id, new SettingChangeDto(r.UserId, r.UserId is { } user ? names.GetValueOrDefault(user) : null, r.OccurredAt, r.Reason)));
+    }
+}
