@@ -137,9 +137,10 @@ test('is not closed by an earlier dialog that finishes late', async ({ page, api
   api.onAction('grant_role', { executeDelayMs: 2000 })
   api.onAction('delete_webhook_subscription')
   api.onQuery('list_webhook_subscriptions', [hook])
+  // Before the page opens: it loads the menu's lists ahead.
+  api.onQuery('list_users', pageOf([alice, bob]))
   await page.goto('/admin/webhooks')
   await expect(menuButton(page, hook.url)).toBeVisible()
-  api.onQuery('list_users', pageOf([alice, bob]))
   await page.getByRole('link', { name: 'Users' }).click()
   await menuButton(page, 'bob').click()
   await page.getByRole('menuitem', { name: 'Grant Admin' }).click()
