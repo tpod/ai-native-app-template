@@ -57,7 +57,8 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    /* The accent. To change it, set the four --primary and --sidebar-primary tokens here and in .dark. */
+    /* The accent. To change it, set the four --primary and --sidebar-primary tokens here and in .dark,
+       and --primary in DevSignInPage.cs (the Api's development sign-in page). */
     --primary: oklch(0.488 0.243 264.376);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.97 0 0);

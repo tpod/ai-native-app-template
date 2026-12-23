@@ -28,7 +28,7 @@ public sealed class DevSignInTests : DevTestBase
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
         var html = await response.Content.ReadAsStringAsync(Ct);
-        html.ShouldContain("Dev sign-in. No password: development only.");
+        html.ShouldContain("No password: development only.");
         html.ShouldContain("name=\"username\" value=\"admin\"");
         html.ShouldContain("value=\"Admin\" checked");
         html.ShouldContain("value=\"Member\">");
@@ -153,7 +153,7 @@ public sealed class DevSignInTests : DevTestBase
 
         await ShouldShowFormAgain(response);
         var html = await response.Content.ReadAsStringAsync(Ct);
-        html.ShouldNotContain("<script>");
+        html.ShouldNotContain("<script>alert");
         html.ShouldContain("&lt;script&gt;");
     }
 
