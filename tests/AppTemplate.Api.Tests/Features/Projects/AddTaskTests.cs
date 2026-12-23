@@ -48,7 +48,7 @@ public sealed class AddTaskTests : ProjectTestBase
     public async Task Execute_EleventhOpenTask_NeedsAcknowledgementAndReason()
     {
         var id = await CreateProject("Alpha");
-        for (var i = 1; i <= ProjectRules.OpenTaskLimit; i++)
+        for (var i = 1; i <= ProjectSettings.OpenTaskLimit.Default; i++)
         {
             await AddTask(id, $"Task {i}"); // the tenth is still within the limit: the helper gives no reason
         }
@@ -88,4 +88,102 @@ public sealed class AddTaskTests : ProjectTestBase
         StaleReasonOf(e).ShouldBe("version_changed");
         (await GetProject(id)).GetProperty("tasks").GetArrayLength().ShouldBe(0);
     }
+
+    [Fact]
+    [Covers("add_task", "project.open_tasks_cap")]
+    public async Task Preview_FiftyOpenTasks_Blocked()
+    {
+        var id = await CreateProject("Alpha");
+        SetLimit("50");
+        for (var i = 1; i <= 50; i++)
+        {
+            await AddTask(id, $"Task {i}");
+        }
+
+        var p = await Preview("add_task", new { projectId = id, title = "One more" });
+
+        p.ShouldFailWith("rule.blocked", HttpStatusCode.Conflict);
+        p.Body.GetProperty("details").GetProperty("rules").EnumerateArray().ShouldHaveSingleItem()
+            .GetProperty("id").GetString().ShouldBe("project.open_tasks_cap");
+    }
+
+    [Fact]
+    public async Task Execute_ProjectLimitThree_WarnsOnFourth()
+    {
+        var id = await CreateProject("Alpha");
+        SetLimit("3", id);
+        await AddThreeTasks(id);
+
+        var p = await Preview("add_task", new { projectId = id, title = "Fourth" });
+
+        WarningCodesOf(p).ShouldBe(["project.open_tasks_limit"]);
+    }
+
+    [Fact]
+    public async Task Preview_FourthTaskWithProjectLimitThree_WarningStatementReadsAtMost3()
+    {
+        var id = await CreateProject("Alpha");
+        SetLimit("3", id);
+        await AddThreeTasks(id);
+
+        var p = await Preview("add_task", new { projectId = id, title = "Fourth" });
+
+        p.Body.GetProperty("warnings")[0].GetProperty("rule").GetProperty("statement").GetString().ShouldBe("A project has at most 3 open tasks.");
+    }
+
+    [Fact]
+    public async Task Execute_StandardLimitChangedToFive_WarnsOnSixth()
+    {
+        var id = await CreateProject("Alpha");
+        (await PreviewAndExecute("change_setting", new { name = "project.open_task_limit", value = "5" })).execute.ShouldSucceed();
+        for (var i = 1; i <= 5; i++)
+        {
+            await AddTask(id, $"Task {i}");
+        }
+
+        var p = await Preview("add_task", new { projectId = id, title = "Sixth" });
+
+        WarningCodesOf(p).ShouldBe(["project.open_tasks_limit"]);
+    }
+
+    [Fact]
+    public async Task Execute_LimitChangeFlipsWarningSincePreview_ReturnsStaleChangesDiffer()
+    {
+        var id = await CreateProject("Alpha");
+        await AddThreeTasks(id);
+        var p = await Preview("add_task", new { projectId = id, title = "Fourth" });
+        (await PreviewAndExecute("change_setting", new { name = "project.open_task_limit", value = "3" })).execute.ShouldSucceed();
+
+        var e = await Execute("add_task", new { projectId = id, title = "Fourth" }, TokenOf(p));
+
+        e.ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+        StaleReasonOf(e).ShouldBe("changes_differ");
+    }
+
+    [Fact]
+    public async Task Execute_LimitChangeWithoutEffect_Succeeds()
+    {
+        var id = await CreateProject("Alpha");
+        await AddThreeTasks(id);
+        var p = await Preview("add_task", new { projectId = id, title = "Fourth" });
+        (await PreviewAndExecute("change_setting", new { name = "project.open_task_limit", value = "9" })).execute.ShouldSucceed();
+
+        (await Execute("add_task", new { projectId = id, title = "Fourth" }, TokenOf(p))).ShouldSucceed();
+    }
+
+    /// <summary>Stores the limit straight away: for the standard level, or for one project.</summary>
+    private void SetLimit(string value, Guid? projectId = null)
+        => Factory.InsertSettingRecord(
+            "project.open_task_limit", projectId is null ? "standard" : "project", projectId ?? Guid.Empty, (value, Factory.Time.GetUtcNow().AddMinutes(-1)));
+
+    private async Task AddThreeTasks(Guid projectId)
+    {
+        for (var i = 1; i <= 3; i++)
+        {
+            await AddTask(projectId, $"Task {i}");
+        }
+    }
+
+    private static List<string?> WarningCodesOf(ApiResponse preview)
+        => [.. preview.Body.GetProperty("warnings").EnumerateArray().Select(w => w.GetProperty("code").GetString())];
 }

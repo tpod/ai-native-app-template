@@ -65,8 +65,11 @@ public sealed class SeedSettingTests : SettingTestBase
             .ShouldBe(Shape(seeded.ReadSettingRecord("test.limit", "standard", Guid.Empty).ShouldNotBeNull()));
     }
 
-    /// <summary>The record without its ids, which differ by nature.</summary>
+    /// <summary>
+    /// The record without its ids, which differ by nature, and with only whether each entry was stamped: the test seed
+    /// is stamped just before the test's clock starts, on purpose (see <see cref="ApiFactory.SettingsSeededAt"/>).
+    /// </summary>
     private static string Shape(SettingRecordDto record)
-        => (record with { SettingId = Guid.Empty, Entries = [.. record.Entries.Select(e => e with { EntryId = Guid.Empty })] }).ToString()
-            + string.Join(";", record.Entries.Select(e => (e with { EntryId = Guid.Empty }).ToString()));
+        => $"{record.Name}|{record.Level}|{record.ScopeId}|{record.Version}|"
+            + string.Join(";", record.Entries.Select(e => $"{e.Value}|{e.StartsAt}|{e.RecordedAt is not null}|{e.WithdrawnAt}"));
 }

@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Add an open task to an active project. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["add_task"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
         post: operations["preview_add_task"];
         delete?: never;
         options?: never;
@@ -1301,7 +1301,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1388,7 +1388,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: project.archived. */
+            /** @description Possible codes: project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;

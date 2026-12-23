@@ -44,4 +44,14 @@ public sealed class ListRulesTests : ApiTestBase
         q.ShouldSucceed();
         q.Body.GetArrayLength().ShouldBe(0);
     }
+
+    [Fact]
+    public async Task List_OpenTasksLimit_ShowsValueInForce()
+    {
+        var q = await Query("list_rules", new { action = "add_task" });
+
+        var rule = q.Body.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "project.open_tasks_limit");
+        rule.GetProperty("statement").GetString().ShouldBe("A project has at most 10 open tasks.");
+        rule.GetProperty("settings").EnumerateArray().ShouldHaveSingleItem().GetProperty("value").GetString().ShouldBe("10");
+    }
 }

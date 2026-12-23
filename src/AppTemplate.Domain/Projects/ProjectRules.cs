@@ -21,17 +21,17 @@ public static class ProjectRules
         ],
     };
 
-    public const int OpenTaskLimit = 10;
-
+    /// <summary>Its number is the setting <see cref="ProjectSettings.OpenTaskLimit"/>, for the project or the standard level.</summary>
     public static readonly SoftRule OpenTasksLimit = new()
     {
         Id = "project.open_tasks_limit",
-        Statement = $"A project has at most {OpenTaskLimit} open tasks.",
+        Statement = "A project has at most {project.open_task_limit} open tasks.",
         Owner = Owner,
         ValidFrom = Start,
+        Settings = [ProjectSettings.OpenTaskLimit],
         Sources =
         [
-            new(SourceType.InternalDecision, "Example decision 2", Link: null, SourceWeight.Binding, $"The number {OpenTaskLimit}"),
+            new(SourceType.InternalDecision, "Example decision 2", Link: null, SourceWeight.Binding, "The limit itself; the number is the setting project.open_task_limit"),
             new(SourceType.IndustryCode, "Example planning guide", new Uri("https://example.com/planning-guide"), SourceWeight.Background, "Why a project limits its open tasks"),
         ],
     };

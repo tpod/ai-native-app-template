@@ -1,7 +1,9 @@
 using AppTemplate.Api.Actions.Preview;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Projects;
+using AppTemplate.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 
@@ -9,6 +11,8 @@ namespace AppTemplate.Api.Tests.Data;
 
 public sealed class PersistenceTests
 {
+    private static readonly SettingValue<int> DefaultLimit = SettingResolver.Resolve(ProjectSettings.OpenTaskLimit, [], DateTimeOffset.UnixEpoch);
+
     private static Project NewProject(string name, ProjectId id)
         => Project.Create(id, ProjectName.Create(name).AsT0, null).AsT0;
 
@@ -19,7 +23,7 @@ public sealed class PersistenceTests
         db.Migrate();
         var id = ProjectId.From(Guid.NewGuid());
         var p = NewProject("Alpha", id);
-        p.AddTask(TaskItemId.From(Guid.NewGuid()), TaskTitle.Create("T1").AsT0, DateTimeOffset.UnixEpoch);
+        p.AddTask(TaskItemId.From(Guid.NewGuid()), TaskTitle.Create("T1").AsT0, DefaultLimit, DateTimeOffset.UnixEpoch);
         await using (var c = db.NewContext())
         {
             c.Projects.Add(p);
@@ -81,7 +85,7 @@ public sealed class PersistenceTests
         var pid = ProjectId.From(Guid.NewGuid());
         var tid = TaskItemId.From(Guid.NewGuid());
         var project = NewProject("Alpha", pid);
-        project.AddTask(tid, TaskTitle.Create("T1").AsT0, DateTimeOffset.UnixEpoch);
+        project.AddTask(tid, TaskTitle.Create("T1").AsT0, DefaultLimit, DateTimeOffset.UnixEpoch);
         ctx.Projects.Add(project);
 
         var changes = ChangeSetReader.Read(ctx.ChangeTracker);

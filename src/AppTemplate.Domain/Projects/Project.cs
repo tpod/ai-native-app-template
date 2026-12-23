@@ -1,5 +1,6 @@
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Settings;
 using OneOf;
 using OneOf.Types;
 
@@ -63,24 +64,38 @@ public sealed class Project : AggregateRoot<ProjectId>
     }
 
     /// <summary>The business rules that guard <see cref="AddTask"/>, evaluated now.</summary>
-    public RuleCheck CheckAddTask(DateTimeOffset now)
+    /// <param name="limit">The open-task limit in force for this project, read by the caller from <see cref="ProjectSettings.OpenTaskLimit"/>.</param>
+    public RuleCheck CheckAddTask(DateTimeOffset now, SettingValue<int> limit)
     {
+        ArgumentNullException.ThrowIfNull(limit);
         var open = _tasks.Count(t => !t.Done);
-        return RuleCheck.Of(ProjectRules.OpenTasksLimit.When(
-            now,
-            broken: open >= ProjectRules.OpenTaskLimit,
-            $"Project '{Name.Value}' already has {open} open tasks.",
-            "Complete an open task first; get_project lists them and complete_task completes one."));
+        const string completeOne = "Complete an open task first; get_project lists them and complete_task completes one.";
+        return RuleCheck.Of(
+            ProjectSettings.OpenTasksCap.When(
+                now,
+                broken: open >= ProjectSettings.OpenTaskLimit.Max!.Value,
+                $"Project '{Name.Value}' already has {open} open tasks.",
+                completeOne),
+            ProjectRules.OpenTasksLimit.When(
+                now,
+                broken: open >= limit.Value,
+                $"Project '{Name.Value}' already has {open} open tasks.",
+                completeOne,
+                settings: [limit]));
     }
 
-    public OneOf<Success, ProjectIsArchived> AddTask(TaskItemId id, TaskTitle title, DateTimeOffset now)
+    /// <param name="limit">The open-task limit in force for this project; above it, adding warns.</param>
+    public OneOf<Success, ProjectIsArchived, RuleBlocked> AddTask(TaskItemId id, TaskTitle title, SettingValue<int> limit, DateTimeOffset now)
     {
         if (Status == ProjectStatus.Archived)
         {
             return new ProjectIsArchived(Id);
         }
 
-        Enforce(CheckAddTask(now)); // only soft rules, so it never blocks; the caller gets a warning to acknowledge
+        if (Enforce(CheckAddTask(now, limit)) is { } blocked)
+        {
+            return blocked;
+        }
 
         _tasks.Add(new TaskItem(id, title));
         Raise(new TaskAdded(Id.Value, id.Value, title.Value));

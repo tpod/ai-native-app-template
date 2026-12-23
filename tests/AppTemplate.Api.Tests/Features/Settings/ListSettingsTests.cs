@@ -23,8 +23,8 @@ public sealed class ListSettingsTests : SettingTestBase
         var list = await Query("list_settings", new { });
 
         list.ShouldSucceed();
-        list.Body.EnumerateArray().Select(s => s.GetProperty("name").GetString()).ShouldBe(["test.limit", "test.window"]);
-        var limit = list.Body[0];
+        list.Body.EnumerateArray().Select(s => s.GetProperty("name").GetString()).ShouldBe(["project.open_task_limit", "test.limit", "test.window"]);
+        var limit = list.Body[1];
         limit.GetProperty("label").GetString().ShouldBe("Test limit");
         limit.GetProperty("type").GetString().ShouldBe("int");
         limit.GetProperty("levels").EnumerateArray().Select(l => l.GetString()).ShouldBe(["standard", "team"]);

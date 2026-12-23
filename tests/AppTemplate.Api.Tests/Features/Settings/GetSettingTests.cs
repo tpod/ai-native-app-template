@@ -17,7 +17,7 @@ public sealed class GetSettingTests : SettingTestBase
 
         get.ShouldSucceed();
         get.Body.GetProperty("inForce").GetProperty("value").GetString().ShouldBe("10");
-        get.Body.GetProperty("firstValueAt").GetDateTimeOffset().ShouldBe(Now);
+        get.Body.GetProperty("firstValueAt").GetDateTimeOffset().ShouldBe(Factory.SettingsSeededAt);
         get.Body.GetProperty("entries").GetArrayLength().ShouldBe(1);
     }
 
@@ -28,7 +28,7 @@ public sealed class GetSettingTests : SettingTestBase
 
         get.ShouldSucceed();
         get.Body.GetProperty("inForce").ValueKind.ShouldBe(JsonValueKind.Null);
-        get.Body.GetProperty("firstValueAt").GetDateTimeOffset().ShouldBe(Now);
+        get.Body.GetProperty("firstValueAt").GetDateTimeOffset().ShouldBe(Factory.SettingsSeededAt);
     }
 
     [Fact]
