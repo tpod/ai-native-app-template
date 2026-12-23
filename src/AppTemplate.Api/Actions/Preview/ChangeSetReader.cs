@@ -13,6 +13,8 @@ public static class ChangeSetReader
 {
     private const string VersionProperty = "Version";
 
+    private const string CommitStampProperty = nameof(ICommitStamped.RecordedAt);
+
     public static IReadOnlyList<Change> Read(ChangeTracker tracker)
         => [.. tracker.Entries().SelectMany(ChangesOf)
             .OrderBy(c => c.Entity, StringComparer.Ordinal)
@@ -71,7 +73,8 @@ public static class ChangeSetReader
         var id = KeyOf(entry);
         foreach (var (path, property) in Flatten(entry))
         {
-            if (path == VersionProperty)
+            // The pipeline sets both after the change set is hashed, so neither may appear in it.
+            if (path == VersionProperty || (path == CommitStampProperty && entry.Entity is ICommitStamped))
             {
                 continue;
             }

@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Projects;
+using AppTemplate.Domain.Settings;
 using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,9 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
     public DbSet<User> Users => Set<User>();
+
+    /// <summary>The stored values of runtime settings, one record per setting, level and scope.</summary>
+    public DbSet<SettingRecord> SettingRecords => Set<SettingRecord>();
 
     /// <summary>Append-only business history. Only the action pipeline adds rows.</summary>
     public DbSet<HistoryEntry> History => Set<HistoryEntry>();
