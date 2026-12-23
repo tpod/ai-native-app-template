@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -40,6 +41,11 @@ public static class GuardConditions
 
     /// <summary>True when a Domain class declares a business rule as a static field.</summary>
     public static bool DomainHasRules { get; } = BusinessRuleTests.DeclaredRules(typeof(Entity<>).Assembly).Count > 0;
+
+    public const string NoSettingReason = "No setting in the Domain yet; re-enables automatically when one exists.";
+
+    /// <summary>True when a Domain class declares a setting as a static field.</summary>
+    public static bool DomainHasSettings { get; } = SettingDeclarations.In(typeof(Entity<>).Assembly).Count > 0;
 
     private static bool HasCaseInsensitiveText()
     {
