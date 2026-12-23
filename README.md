@@ -68,11 +68,7 @@ Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 
 ## Todo
 
-Within a group, the first items matter most.
-
-### In progress
-
-- [ ] **Encrypted browser cache**: show pages from the last visit at once, encrypted per user. Built; review findings are being fixed.
+Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md) hold the designs, dependencies and pitfalls: read them before you start on an item.
 
 ### Designed, not built
 
