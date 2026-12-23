@@ -9,6 +9,9 @@ public sealed class SettingReaderTests : ApiTestBase
 {
     private static readonly Guid TeamId = Guid.NewGuid();
 
+    // Without stored defaults, to see what the reader does before the seeder has run.
+    protected override ApiFactory CreateFactory() => new(seedSettings: false);
+
     protected override void ConfigureServices(IServiceCollection services) => TestSettings.Register(services);
 
     private async Task<ReadTestSettingResult> Read(object input)

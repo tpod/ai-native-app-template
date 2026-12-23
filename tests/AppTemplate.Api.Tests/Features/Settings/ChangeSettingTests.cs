@@ -189,9 +189,11 @@ public sealed class ChangeSettingTests : SettingTestBase
     [Fact]
     public async Task Execute_ConcurrentFirstChange_ReturnsStaleConcurrentWrite()
     {
-        var input = new { name = "test.limit", value = "5" };
+        // The standard level is stored from the start, so the first change of a scope is the one that creates a record.
+        Teams.Visible.Add(TeamId);
+        var input = new { name = "test.limit", value = "5", level = "team", scopeId = TeamId };
         var preview = await Preview("change_setting", input);
-        _otherWriter.Run(() => Factory.InsertSettingRecord("test.limit", "standard", Guid.Empty, ("7", Now.AddMinutes(-1))));
+        _otherWriter.Run(() => Factory.InsertSettingRecord("test.limit", "team", TeamId, ("7", Now.AddMinutes(-1))));
 
         var execute = await Execute("change_setting", input, TokenOf(preview));
 

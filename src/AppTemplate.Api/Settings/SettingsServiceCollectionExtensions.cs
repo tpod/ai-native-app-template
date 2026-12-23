@@ -7,8 +7,8 @@ namespace AppTemplate.Api.Settings;
 public static class SettingsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the setting catalogue, the level scopes and the <c>Settings</c> options. A misspelt time zone or two
-    /// settings with one name stop the app at startup.
+    /// Registers the setting catalogue, the level scopes, the <c>Settings</c> options and the seeder of declared
+    /// defaults. A misspelt time zone or two settings with one name stop the app at startup.
     /// </summary>
     public static IServiceCollection AddSettings(this IServiceCollection services)
     {
@@ -22,6 +22,12 @@ public static class SettingsServiceCollectionExtensions
         services.TryAddSingleton<SettingCatalog>();
         services.TryAddSingleton<SettingLevelScopes>();
         services.TryAddSingleton<SettingLookup>();
+
+        // Stores declared defaults at startup; the check holds /health (not the live check) until they are stored.
+        services.TryAddSingleton<SettingStartupReport>();
+        services.TryAddSingleton<SettingSeeder>();
+        services.AddHostedService(sp => sp.GetRequiredService<SettingSeeder>());
+        services.AddHealthChecks().AddCheck<SettingsSeededHealthCheck>("settings_seeded");
         return services;
     }
 

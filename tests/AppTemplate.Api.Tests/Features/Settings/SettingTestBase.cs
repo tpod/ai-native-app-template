@@ -16,9 +16,12 @@ public abstract class SettingTestBase : ApiTestBase
 
     protected TestTeamLevel Teams => Factory.Services.GetRequiredService<TestTeamLevel>();
 
+    /// <summary>Whether the host starts with the declared defaults stored, as after the app's own seeding.</summary>
+    protected virtual bool SeedSettings => true;
+
     protected override ApiFactory CreateFactory()
     {
-        var factory = new ApiFactory(includeFixtures: false);
+        var factory = new ApiFactory(includeFixtures: false, seedSettings: SeedSettings);
         factory.Settings["Settings:TimeZone"] = "Europe/Stockholm";
         return factory;
     }
