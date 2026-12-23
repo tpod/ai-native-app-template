@@ -27,7 +27,7 @@ public sealed class GetSetting(SettingLookup lookup) : IQuery<GetSettingInput, G
         }
 
         var (setting, scope) = found;
-        var records = await lookup.VisibleRecords([setting.Name], ctx);
+        var records = await SettingLookup.Records([setting.Name], scope, ctx);
         var standard = records.FirstOrDefault(r => r.Level == SettingLevel.Standard.Name);
         var scoped = scope is null ? null : records.FirstOrDefault(r => r.Level == scope.Level.Name && r.ScopeId == scope.Id);
         List<SettingRecord> applying = [.. new[] { scoped, standard }.OfType<SettingRecord>()];

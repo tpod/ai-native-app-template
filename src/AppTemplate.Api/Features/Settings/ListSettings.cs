@@ -9,7 +9,7 @@ using OneOf;
 namespace AppTemplate.Api.Features.Settings;
 
 /// <param name="Search">Only settings whose label or name contains this text, ignoring case.</param>
-/// <param name="Level">With <paramref name="ScopeId"/>: the value in force for that scope, and only its records.</param>
+/// <param name="Level">With <paramref name="ScopeId"/>: the value in force for that scope, and its record beside the standard one.</param>
 /// <param name="ScopeId">The scope of <paramref name="Level"/>, such as a project id.</param>
 public sealed record ListSettingsInput(string? Search = null, string? Level = null, Guid? ScopeId = null);
 
@@ -17,7 +17,8 @@ public sealed record ListSettingsInput(string? Search = null, string? Level = nu
     "list_settings",
     "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in "
     + "force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change "
-    + "with who and why, and its stored records. Give level and scopeId to see the value for one scope, such as a project. "
+    + "with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and "
+    + "scopeId to see the value, planned changes and record of one scope, such as a project. "
     + "Change a value with change_setting.",
     Permission = "settings.read")]
 public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) : IQuery<ListSettingsInput, IReadOnlyList<SettingDto>>
@@ -30,7 +31,9 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
                 || s.Label.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || s.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var records = await lookup.VisibleRecords([.. settings.Select(s => s.Name)], ctx);
+        // A hidden or unknown scope reads as the standard level, as for a setting that has no such level.
+        var scope = await lookup.VisibleScope(input.Level, input.ScopeId, ctx);
+        var records = await SettingLookup.Records([.. settings.Select(s => s.Name)], scope, ctx);
         var lastChanges = await LastChanges(records, ctx);
         var now = ctx.Time.GetUtcNow();
 
@@ -40,13 +43,8 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
             {
                 var own = records.Where(r => r.Name == setting.Name).ToList();
                 var standard = own.FirstOrDefault(r => r.Level == SettingLevel.Standard.Name);
-                var scoped = input.Level is { } level && input.ScopeId is { } scopeId
-                    ? own.FirstOrDefault(r => r.Level == level && r.ScopeId == scopeId)
-                    : null;
+                var scoped = own.FirstOrDefault(r => r.Level != SettingLevel.Standard.Name);
                 List<SettingRecord> applying = [.. new[] { scoped, standard }.OfType<SettingRecord>()];
-                var shown = input.Level is { } only
-                    ? own.Where(r => r.Level == SettingLevel.Standard.Name || (r.Level == only && (input.ScopeId is null || r.ScopeId == input.ScopeId)))
-                    : own;
 
                 return new SettingDto(
                     setting.Name,
@@ -63,7 +61,7 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
                     [.. applying.SelectMany(r => r.PlannedAfter(now)).OrderBy(e => e.StartsAt).Select(SettingEntryDto.From)],
                     own.Where(r => lastChanges.ContainsKey(r.Id.Value)).Select(r => lastChanges[r.Id.Value])
                         .OrderByDescending(c => c.Id).Select(c => c.Change).FirstOrDefault(),
-                    [.. shown.OrderBy(r => r.Level == SettingLevel.Standard.Name ? 0 : 1).ThenBy(r => r.Level, StringComparer.Ordinal).ThenBy(r => r.ScopeId)
+                    [.. applying.OrderBy(r => r.Level == SettingLevel.Standard.Name ? 0 : 1)
                         .Select(r => new SettingRecordRefDto(r.Id.Value, r.Level, r.ScopeId))]);
             }),
         ];

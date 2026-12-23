@@ -58,25 +58,17 @@ const columns: DataTableColumn<Row>[] = [
     id: 'value',
     header: 'Value in force',
     accessorFn: (setting) => setting.inForce.value,
-    cell: ({ row: { original: setting } }) => {
-      const own = setting.records.filter((r) => r.level !== 'standard').length
-      return (
-        <div className="flex flex-col items-start gap-1">
-          <span>{withUnit(setting.inForce.value, setting.unit)}</span>
-          <div className="flex flex-wrap gap-1">
-            <StatusBadge tone={setting.inForce.isDefault ? 'neutral' : 'success'}>
-              {setting.inForce.isDefault ? 'default' : setting.inForce.level}
-            </StatusBadge>
-            {setting.inForce.clamped && <Badge variant="destructive">Clamped</Badge>}
-          </div>
-          {own > 0 && (
-            <span className="text-xs text-muted-foreground">
-              {own === 1 ? '1 own value' : `${own} own values`} at a more specific level
-            </span>
-          )}
+    cell: ({ row: { original: setting } }) => (
+      <div className="flex flex-col items-start gap-1">
+        <span>{withUnit(setting.inForce.value, setting.unit)}</span>
+        <div className="flex flex-wrap gap-1">
+          <StatusBadge tone={setting.inForce.isDefault ? 'neutral' : 'success'}>
+            {setting.inForce.isDefault ? 'default' : setting.inForce.level}
+          </StatusBadge>
+          {setting.inForce.clamped && <Badge variant="destructive">Clamped</Badge>}
         </div>
-      )
-    },
+      </div>
+    ),
   },
   {
     id: 'range',

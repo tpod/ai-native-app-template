@@ -77,18 +77,42 @@ public sealed class ListSettingsTests : SettingTestBase
     }
 
     [Fact]
-    public async Task List_ScopeNotVisible_RecordOmitted()
+    public async Task List_NoScope_ListsStandardRecordWithoutCheckingScopes()
     {
-        var hidden = Guid.NewGuid();
         Teams.Visible.Add(TeamId);
         Factory.InsertSettingRecord("test.limit", "team", TeamId, ("3", Now.AddDays(-1)));
-        Factory.InsertSettingRecord("test.limit", "team", hidden, ("4", Now.AddDays(-1)));
+        Factory.InsertSettingRecord("test.limit", "team", Guid.NewGuid(), ("4", Now.AddDays(-1)));
 
         var records = (await LimitIn(new { })).GetProperty("records").EnumerateArray().ToList();
 
-        records.Count.ShouldBe(2);
+        records.Select(r => r.GetProperty("level").GetString()).ShouldBe(["standard"]);
+        Teams.Checks.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task List_Scope_ListsStandardAndThatScopeOnly()
+    {
+        Teams.Visible.Add(TeamId);
+        Factory.InsertSettingRecord("test.limit", "team", TeamId, ("3", Now.AddDays(-1)));
+        Factory.InsertSettingRecord("test.limit", "team", Guid.NewGuid(), ("4", Now.AddDays(-1)));
+
+        var records = (await LimitIn(new { level = "team", scopeId = TeamId })).GetProperty("records").EnumerateArray().ToList();
+
         records.Select(r => r.GetProperty("level").GetString()).ShouldBe(["standard", "team"]);
         records[1].GetProperty("scopeId").GetGuid().ShouldBe(TeamId);
+        Teams.Checks.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task List_ScopeNotVisible_ListsStandardOnly()
+    {
+        var hidden = Guid.NewGuid();
+        Factory.InsertSettingRecord("test.limit", "team", hidden, ("4", Now.AddDays(-1)));
+
+        var limit = await LimitIn(new { level = "team", scopeId = hidden });
+
+        limit.GetProperty("records").EnumerateArray().Select(r => r.GetProperty("level").GetString()).ShouldBe(["standard"]);
+        limit.GetProperty("inForce").GetProperty("level").GetString().ShouldBe("standard");
     }
 
     [Fact]

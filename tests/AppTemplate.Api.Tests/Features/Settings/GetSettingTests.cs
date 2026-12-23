@@ -61,6 +61,20 @@ public sealed class GetSettingTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Get_ManyScopesStored_ChecksOnlyTheOneAsked()
+    {
+        Teams.Visible.Add(TeamId);
+        Factory.InsertSettingRecord("test.limit", "team", TeamId, ("3", Now.AddDays(-1)));
+        Factory.InsertSettingRecord("test.limit", "team", Guid.NewGuid(), ("4", Now.AddDays(-1)));
+        Factory.InsertSettingRecord("test.limit", "team", Guid.NewGuid(), ("5", Now.AddDays(-1)));
+
+        var get = await Query("get_setting", new { name = "test.limit", level = "team", scopeId = TeamId });
+
+        get.ShouldSucceed();
+        Teams.Checks.ShouldBe(1);
+    }
+
+    [Fact]
     [Covers("get_setting", "setting.not_found")]
     public async Task Get_UnknownName_ReturnsNotFound()
         => (await Query("get_setting", new { name = "test.nope" })).ShouldFailWith("setting.not_found", HttpStatusCode.NotFound);

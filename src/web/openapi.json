@@ -5851,7 +5851,7 @@
     },
     "/api/queries/list_settings": {
       "post": {
-        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored records. Give level and scopeId to see the value for one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed.",
+        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed.",
         "operationId": "list_settings",
         "requestBody": {
           "content": {
