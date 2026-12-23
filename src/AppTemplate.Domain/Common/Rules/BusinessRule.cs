@@ -1,3 +1,5 @@
+using AppTemplate.Domain.Common.Settings;
+
 namespace AppTemplate.Domain.Common.Rules;
 
 /// <summary>
@@ -28,6 +30,12 @@ public abstract class BusinessRule
     /// <summary>The rule no longer applies from this moment; null while no end is decided.</summary>
     public DateTimeOffset? ValidTo { get; init; }
 
+    /// <summary>
+    /// The settings that hold the rule's numbers. <see cref="Statement"/> names each one as <c>{setting.name}</c>, or
+    /// <c>{setting.name:unit}</c> to add its unit, and shows the value in force wherever the rule is shown.
+    /// </summary>
+    public IReadOnlyList<ISetting> Settings { get; init; } = [];
+
     public abstract RuleStrength Strength { get; }
 
     public bool IsInForce(DateTimeOffset now) => now >= ValidFrom && (ValidTo is not { } end || now < end);
@@ -37,6 +45,8 @@ public abstract class BusinessRule
     /// <param name="message">What is wrong now, with its facts. Write times as absolute: the preview token binds this text.</param>
     /// <param name="suggestion">The next step the caller can take.</param>
     /// <param name="retryAfter">When the same call would no longer break the rule, if that is known.</param>
-    public RuleFinding When(DateTimeOffset now, bool broken, string message, string suggestion, DateTimeOffset? retryAfter = null)
-        => new(this, !IsInForce(now) ? RuleOutcome.NotInForce : broken ? RuleOutcome.Broken : RuleOutcome.Ok, message, suggestion, retryAfter);
+    /// <param name="settings">The values of <see cref="Settings"/> the evaluation used; one for each, or the call fails.</param>
+    public RuleFinding When(
+        DateTimeOffset now, bool broken, string message, string suggestion, DateTimeOffset? retryAfter = null, IReadOnlyList<ISettingValue>? settings = null)
+        => new(this, !IsInForce(now) ? RuleOutcome.NotInForce : broken ? RuleOutcome.Broken : RuleOutcome.Ok, message, suggestion, retryAfter, settings ?? []);
 }

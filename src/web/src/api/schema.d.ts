@@ -1074,6 +1074,7 @@ export interface components {
             id: string;
             inForce: boolean;
             owner: string;
+            settings: components["schemas"]["RuleSettingDto"][];
             sources: components["schemas"]["RuleSource"][];
             statement: string;
             strength: components["schemas"]["RuleStrength"];
@@ -1081,6 +1082,14 @@ export interface components {
             validFrom: string;
             /** Format: date-time */
             validTo: null | string;
+        };
+        RuleSettingDto: {
+            level: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: null | string;
+            unit: string;
+            value: string;
         };
         RuleSource: {
             establishes: string;

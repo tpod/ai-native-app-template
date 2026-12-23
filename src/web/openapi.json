@@ -1384,6 +1384,12 @@
           "owner": {
             "type": "string"
           },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSettingDto"
+            },
+            "type": "array"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/RuleSource"
@@ -1417,7 +1423,39 @@
           "validTo",
           "inForce",
           "sources",
-          "actions"
+          "actions",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "RuleSettingDto": {
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit",
+          "level",
+          "startsAt"
         ],
         "type": "object"
       },
