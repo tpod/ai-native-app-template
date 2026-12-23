@@ -4,6 +4,7 @@ using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Mcp;
+using AppTemplate.Api.Settings;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext, PostgresAppDbContext>(o => o.UseNpgs
 
 builder.Services.AddAppProblemDetails();
 builder.Services.AddActions();
+builder.Services.AddSettings();
 builder.Services.AddAppMcp();
 builder.Services.AddAppOpenApi();
 

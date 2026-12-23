@@ -143,6 +143,16 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         TestUsers.BumpVersion(db, userId);
     }
 
+    /// <summary>
+    /// Adds a setting record straight to the database, without history. Each entry starts at its moment: one in the past
+    /// is stored as committed then, one in the future as planned. Returns the entry ids in order.
+    /// </summary>
+    public IReadOnlyList<Guid> InsertSettingRecord(string name, string level, Guid scopeId, params (string? Value, DateTimeOffset Start)[] entries)
+    {
+        using var db = _database.NewContext();
+        return TestSettingRows.Insert(db, Time.GetUtcNow(), name, level, scopeId, entries);
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
