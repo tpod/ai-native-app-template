@@ -28,7 +28,7 @@ export type StoredPages = {
 
 type Open = {
   store: PageStore
-  /** Data from before this time is not saved: the user may have lost access to it since. */
+  /** What was asked for before this time is not saved: the user may have lost access to it since. */
   since: number
 }
 
@@ -48,6 +48,8 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
   let queue = Promise.resolve()
   /** When each query was opened during this visit, by query hash. */
   const openedAt = new Map<string, number>()
+  /** When the running request of a query began, and the one that brought its data. An answer follows the access of when it was asked for. */
+  const askedAt = new WeakMap<Query, { request?: number; data?: number }>()
   const waiting = new Map<string, { query: Query; timer: ReturnType<typeof setTimeout> }>()
 
   function enqueue(work: () => Promise<void>) {
@@ -76,7 +78,7 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
       const open = await current
       const { queryHash, queryKey, state } = query
       const { data, dataUpdatedAt: updatedAt } = state
-      if (!open || data === undefined || updatedAt < open.since || isFromStore(updatedAt)) return
+      if (!open || data === undefined || (askedAt.get(query)?.data ?? updatedAt) < open.since || isFromStore(updatedAt)) return
       const viewedAt = query.isActive() ? Date.now() : (openedAt.get(queryHash) ?? 0)
       await open.store.save(queryHash, { queryKey, data, updatedAt }, viewedAt)
     })
@@ -115,13 +117,23 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
     if (event.type === 'observerAdded') opened(query)
     if (event.type !== 'updated') return
     const { action } = event
+    if (action.type === 'fetch') {
+      const before = askedAt.get(query)
+      // One more page of an infinite query joins the older ones, so all of it is as old as those.
+      const request = (action.meta?.fetchMore && before?.data) || Date.now()
+      askedAt.set(query, { ...before, request })
+    }
+    if (action.type === 'success') {
+      const request = askedAt.get(query)?.request
+      askedAt.set(query, { request, data: action.manual ? query.state.dataUpdatedAt : request })
+    }
     if (action.type === 'success' && openedAt.has(query.queryHash) && !isFromStore(query.state.dataUpdatedAt)) saveSoon(query)
     if (action.type === 'error' && isRefused(problemOf(action.error))) forget(query)
   })
 
   return {
     setKey: (userId, cacheKey) => {
-      const askedAt = Date.now()
+      const now = Date.now()
       const isFirst = firstUser === undefined
       firstUser ??= userId
       // Someone else signed in, in another tab. What this page holds is not theirs, and it is about to start again.
@@ -133,7 +145,7 @@ export function connectStoredPages(client: QueryClient, openDb: () => Promise<En
         // The user may see something else now.
         if (open) enqueue(() => open.store.clear())
         const db = await (database ??= openDb())
-        return db && { store: createPageStore(db, sealer), since: isFirst ? 0 : askedAt }
+        return db && { store: createPageStore(db, sealer), since: isFirst ? 0 : now }
       }
       current = current.then(change).catch(() => null)
       return idle()

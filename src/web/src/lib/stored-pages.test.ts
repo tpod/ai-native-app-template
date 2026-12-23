@@ -247,6 +247,25 @@ describe('the key', () => {
     expect(await saved()).toBe(1)
   })
 
+  it('an answer to a request from before a new key is not stored', async () => {
+    const now = await visit()
+    const { ask, answer } = heldBack()
+    const answers = vi.fn(ask).mockImplementationOnce(ask).mockResolvedValue('after')
+    const page = open(now, query(answers))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await now.pages.setKey('alice', keyOf(2))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    answer('asked before')
+    await vi.waitFor(() => expect(page.result().data).toBe('asked before'))
+    await now.pages.flush()
+    expect(await saved()).toBe(0)
+
+    await page.result().refetch()
+    await now.pages.flush()
+    expect(await saved()).toBe(1)
+  })
+
   it('the key of another user leaves the entries, and nothing is stored from then on', async () => {
     await visitOnce('old')
     const now = await visit()
