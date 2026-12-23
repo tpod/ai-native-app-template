@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { QueryResult } from '@/api/actions'
-import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, withoutStream, type MockApi } from './fixtures'
+import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, stored, test, withoutStream, type MockApi } from './fixtures'
 
 type Entry = QueryResult<'list_activity'>[number]
 
@@ -113,14 +113,21 @@ test('loads nothing older onto entries from the last visit', async ({ page, api 
   api.cacheKey('one')
   await open(page, api, entries(100))
   await expect(loadMore).toBeVisible()
-  // The entries are stored a second after they came.
-  await page.waitForTimeout(1500)
+  await expect.poll(async () => (await stored(page)).length).toBe(2)
 
-  api.failQuery('list_activity', 0, undefined, { delayMs: 1500 })
+  api.failQuery('list_activity', 0, undefined, { delayMs: 3000 })
   await page.reload()
   await expect(page.getByText('Updating…')).toBeVisible()
   await expect(rows(page)).toHaveCount(50)
   await expect(loadMore).toHaveCount(0)
+
+  // They stay on screen, and are still from the last visit, while the answer to another question loads.
+  await page.getByRole('searchbox').fill('carol')
+  await expect(page.locator('[aria-busy="true"]')).toBeVisible()
+  await expect.poll(() => api.inputs('list_activity').at(-1)?.userName).toBe('carol')
+  await expect(page.getByText('Updating…')).toBeVisible({ timeout: 500 })
+  await expect(loadMore).toHaveCount(0, { timeout: 500 })
+  await page.getByRole('searchbox').fill('')
   await expect(page.getByText('Could not reach the server')).toBeVisible()
   await expect(page.getByText('Updating…')).toBeHidden()
   await expect(loadMore).toHaveCount(0)

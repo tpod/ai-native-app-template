@@ -17,6 +17,7 @@ import { DetailSkeleton } from '@/components/skeletons'
 import { useListState } from '@/hooks/use-list-state'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useSettledState } from '@/hooks/use-settled-state'
+import { useShownAt } from '@/hooks/use-shown-at'
 import { isFiltered, MAX_SEARCH, type FilterChoice, type ListState } from '@/lib/list-state'
 import { recordLabel, recordTypes } from '@/lib/records'
 import { useSession } from '@/lib/session-context'
@@ -72,6 +73,7 @@ export default function ActivityPage() {
   const { state, set, reset } = useListState(settings)
   const settled = useSettledState(state)
   const query = useInfiniteQuery({ ...activityList(toInput(settled)), placeholderData: keepPreviousData })
+  const shownAt = useShownAt(query)
   const search = useRef<HTMLInputElement>(null)
   const stale = settled !== state || query.isPlaceholderData
   const nextFailed = query.isFetchNextPageError
@@ -98,7 +100,7 @@ export default function ActivityPage() {
         searchRef={search}
       />
       <QueryView
-        query={{ data: query.data, dataUpdatedAt: query.dataUpdatedAt, error: nextFailed ? null : query.error, refetch: query.refetch }}
+        query={{ data: query.data, dataUpdatedAt: shownAt, error: nextFailed ? null : query.error, refetch: query.refetch }}
         skeleton={<DetailSkeleton />}
       >
         {({ pages }) => {
@@ -118,7 +120,7 @@ export default function ActivityPage() {
               </ol>
               {nextFailed && query.error && <QueryError error={query.error} onRetry={query.fetchNextPage} />}
               {/* Not on entries from the last visit: it would stop the request for the newest ones, and keep these as if they were. */}
-              {query.hasNextPage && !nextFailed && !isFromStore(query.dataUpdatedAt) && (
+              {query.hasNextPage && !nextFailed && !isFromStore(shownAt) && (
                 <PendingButton variant="outline" pending={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
                   Load more
                 </PendingButton>

@@ -266,6 +266,23 @@ export const test = base.extend<{ api: MockApi }>({
  */
 export const withoutStream = (page: Page) => page.route((url) => url.pathname === '/api/changes', () => {})
 
+/** Every value in the browser's own database, with bytes as text. A stored page is two of them: its data, and what is known about it. */
+export const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const done = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    if (!(await indexedDB.databases()).some(({ name }) => name === 'app-cache')) return []
+    const db = await done(indexedDB.open('app-cache'))
+    const rows: { id: string }[] = []
+    for (const name of Array.from(db.objectStoreNames)) rows.push(...((await done(db.transaction(name).objectStore(name).getAll())) as { id: string }[]))
+    db.close()
+    const text = (value: unknown) => (value instanceof ArrayBuffer || ArrayBuffer.isView(value) ? new TextDecoder().decode(value) : String(value))
+    return rows.map((row) => Object.values(row).map(text).join(' '))
+  })
+
 /** The narrowest screen every page must work on. */
 export const phone = { width: 375, height: 812 }
 

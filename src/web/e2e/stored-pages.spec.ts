@@ -1,25 +1,8 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, pageOf, test, withoutStream } from './fixtures'
+import { expect, expectAccessible, pageOf, stored, test, withoutStream } from './fixtures'
 
 const user = (name: string) => ({ id: '0199a000-0000-7000-8000-00000000000b', name, roles: ['member' as const] })
 const cell = (page: Page, name: string) => page.getByRole('cell', { name, exact: true })
-
-/** Every value in the browser's database, with bytes as text. */
-const stored = (page: Page) =>
-  page.evaluate(async () => {
-    const done = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result)
-        request.onerror = () => reject(request.error)
-      })
-    if (!(await indexedDB.databases()).some(({ name }) => name === 'app-cache')) return []
-    const db = await done(indexedDB.open('app-cache'))
-    const rows: { id: string }[] = []
-    for (const name of Array.from(db.objectStoreNames)) rows.push(...((await done(db.transaction(name).objectStore(name).getAll())) as { id: string }[]))
-    db.close()
-    const text = (value: unknown) => (value instanceof ArrayBuffer || ArrayBuffer.isView(value) ? new TextDecoder().decode(value) : String(value))
-    return rows.map((row) => Object.values(row).map(text).join(' '))
-  })
 
 /**
  * Opens a page and waits until it is stored: one entry with its data, and one with what is known about it. Without the
@@ -159,6 +142,24 @@ test.describe('while a page shows what is stored', () => {
 
     await expect(cell(page, 'bob')).toBeVisible()
     await expect(updating(page)).toBeVisible()
+    await expect(cell(page, 'robert')).toBeVisible()
+    await expect(updating(page)).toBeHidden()
+  })
+
+  test('still says it when the user searches meanwhile', async ({ page, api }) => {
+    // A short list has no search.
+    const list = (name: string) => ({ ...pageOf([user(name)]), total: 20 })
+    api.onQuery('list_users', list('bob'))
+    await visit(page)
+    api.onQuery('list_users', list('robert'), { delayMs: 3000 })
+    await page.reload()
+    await expect(updating(page)).toBeVisible()
+
+    await page.getByRole('searchbox', { name: 'Search users' }).fill('rob')
+    await expect.poll(() => api.inputs('list_users').at(-1)?.search).toBe('rob')
+
+    await expect(cell(page, 'bob')).toBeVisible()
+    await expect(updating(page)).toBeVisible({ timeout: 500 })
     await expect(cell(page, 'robert')).toBeVisible()
     await expect(updating(page)).toBeHidden()
   })

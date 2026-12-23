@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { PagedListDefinition } from '@/api/queries'
 import { useListState } from '@/hooks/use-list-state'
 import { useSettledState } from '@/hooks/use-settled-state'
+import { useShownAt } from '@/hooks/use-shown-at'
 import type { FilterChoice } from '@/lib/list-state'
 import { lastPage, toPageInput, type PagedFilter, type PagedQueryName, type PagedSorts } from '@/lib/paged-list'
 import { nextPage } from '@/lib/prefetch-plan'
@@ -38,21 +39,23 @@ export function usePagedList<N extends PagedQueryName>({ list, filters, sorts }:
 
   // Until the last page is there, the rows that were on screen stay instead of a table without any.
   const exists = loaded !== undefined && last !== undefined && loaded.page <= last
-  const [shown, setShown] = useState<typeof answer.data>()
-  if (exists && shown !== answer.data) setShown(answer.data)
+  const loadedAt = useShownAt(answer)
+  const [shown, setShown] = useState<{ data?: typeof answer.data; at: number }>({ at: 0 })
+  if (exists && (shown.data !== answer.data || shown.at !== loadedAt)) setShown({ data: answer.data, at: loadedAt })
   const missing = loaded !== undefined && !exists
+  const { data, at: updatedAt } = missing ? shown : { data: answer.data, at: loadedAt }
   const following = loaded && nextPage(input.page, loaded.total)
 
   return {
     state,
     set,
     reset,
-    answer: { data: missing ? shown : answer.data, dataUpdatedAt: answer.dataUpdatedAt, error: answer.error, refetch: answer.refetch },
+    answer: { data, dataUpdatedAt: updatedAt, error: answer.error, refetch: answer.refetch },
     /** The rows answer an earlier question than the address asks now. */
     stale: settled !== state || answer.isPlaceholderData || missing,
     /** A request is running, so the rows may be about to change. */
     fetching: answer.isFetching,
-    updatedAt: answer.dataUpdatedAt,
+    updatedAt,
     /** The query of the page after this one. */
     next: following ? list.page({ ...input, page: following }) : undefined,
   }
