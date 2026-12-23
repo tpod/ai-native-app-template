@@ -1,15 +1,17 @@
 ---
-alwaysApply: true
 description: >
   Enforces MCP-first tool usage, subagent routing for parallel work,
   and agent selection guidance for .NET projects.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on when to delegate, on which model to use and on the agent routing table (this repo has none). See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/agents.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Agent & Tool Usage Rules
 
 ## MCP Tools Before File Reading
+
+These tools come from the `cwm-roslyn-navigator` MCP server. When it is not connected, use search and `scripts/verify.sh build` instead.
 
 - **DO** use Roslyn MCP tools (`find_symbol`, `find_references`, `get_public_api`, `get_type_hierarchy`) before reading source files.
   Rationale: MCP tools return focused, token-efficient results. Reading full files wastes context window.
@@ -25,30 +27,27 @@ description: >
 
 ## Subagent Routing
 
-- **DO** use subagents for parallel research, exploration, and independent tasks.
-  Rationale: Subagents keep the main context window clean and enable concurrent work.
+- **DO** use subagents for large, independent pieces of work, such as a wide investigation across unrelated modules. Do work you could finish in a handful of tool calls yourself, including checking your own changes.
+  Rationale: Each subagent re-reads its context and you then read its report, so only sizeable pieces repay the cost.
 
 - **DO** assign one task per subagent for focused execution.
   Rationale: Mixed-task subagents produce unfocused results and harder-to-review outputs.
-
-- **DO** route to specialist agents for domain-specific work. Check AGENTS.md for the routing table.
-  Rationale: Specialist agents carry pre-loaded skills and domain context that generalists lack.
 
 - **DON'T** use subagents for trivial, single-step tasks. The overhead is not worth it.
   Rationale: Spawning a subagent for a one-liner adds latency without benefit.
 
 ## Model Selection
 
-- **DO** use Sonnet for routine tasks: formatting, simple refactors, test generation, boilerplate.
-  Rationale: Sonnet is faster and cheaper for well-defined, low-ambiguity work.
+- **DO** use Opus at medium effort for features, bug fixes and design work, and for anything with drawings, screenshots or a mouse.
+  Rationale: Raise the effort only when medium falls short; effort levels do not carry over between model versions.
 
-- **DO** use Opus for complex architecture decisions, design reviews, and multi-system analysis.
-  Rationale: Opus handles nuance, trade-offs, and large context better for high-stakes decisions.
+- **DO** use Sonnet, or Opus at low effort, for well-defined routine work that you check yourself.
+  Rationale: Faster and cheaper when the result is easy to verify.
 
-- **DO** escalate to Fable for the highest-stakes work: greenfield architecture for long-lived systems, or problems that resisted an Opus pass.
-  Rationale: Fable is the frontier tier above Opus. Reserve it for decisions where a mistake is very expensive.
+- **DON'T** use Fable for anything, including subagents and long or unattended work. Use Opus instead.
+  Rationale: The project owner's decision.
 
-- **DO** use model aliases (`fable`, `opus`, `sonnet`, `haiku`) in agent frontmatter and configs — never pinned version IDs.
+- **DO** use model aliases (`opus`, `sonnet`, `haiku`) in agent frontmatter and configs — never pinned version IDs.
   Rationale: Aliases track the latest version of each tier; pinned IDs rot when new versions ship.
 
 ## Skill Loading

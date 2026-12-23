@@ -157,12 +157,12 @@ When a bounded context reaches Software Design level and its constraints are nam
 | Policy (P), inside one context | An `IDomainEventHandler<TEvent>` that issues the next command | `skill:domain-modeling` |
 | Value object (from rules on a field) | A `sealed record` with `Create` returning `OneOf<TVo, ValidationError>` | `skill:domain-modeling` |
 | Actor (A) | Who may call the action (authorization) and the UI page they use | `skill:frontend-feature` |
-| Read model with a UI mockup | A page using `<DataTable>` and `<PreviewConfirmDialog>` | `skill:frontend-feature` |
+| Read model with a UI mockup | A page using `<ListView>`, `<ActionMenu>` and `<PreviewConfirmDialog>` | `skill:frontend-feature` |
 
 Two places where the spec and the template can disagree, so raise them as hotspots instead of quietly bending one to fit the other:
 
 - **Policies across contexts or with external systems.** Event handlers, publishers and webhooks (signed HTTP POSTs to endpoints registered with `create_webhook_subscription`) here are delivered through a transactional outbox: at least once, retried, in order per aggregate, and dead after 10 attempts (AGENTS.md, "Outbox and side effects"). Flag a policy that needs exactly-once effects, cross-aggregate ordering or a compensating action when delivery dies.
-- **Aggregate size.** A constraint whose invariants span many things often means two aggregates, or a rule that only needs eventual consistency. Each action loads and saves one aggregate, so the spec's transactional boundaries must match.
+- **Aggregate size.** A constraint whose invariants span many things often means two aggregates, or a rule that only needs eventual consistency. An action can change several aggregates in one save, but prefer one: use more only when a single rule spans them (AGENTS.md, "Preview protocol").
 
 Write the tests first for each action, per `skill:tdd`, using the spec's preconditions and invariants as the error cases.
 

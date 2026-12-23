@@ -1,10 +1,10 @@
 ---
-alwaysApply: true
 description: >
   Enforces latest stable NuGet package versions and proper dependency management
   for .NET 10 projects. Prevents outdated package references from training data.
 ---
 
+> Edited for this template: differs from dotnet-claude-kit on the examples (Mediator is banned here). See AGENTS.md → dotnet-claude-kit overrides.
 > Source: [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) `.claude/rules/packages.md`, commit 6de62a5 (kit v0.14.0). MIT License, Copyright (c) 2025 Mukesh Murugan.
 
 # Package Management Rules
@@ -16,13 +16,10 @@ description: >
 
 ```bash
 # DO — gets latest stable automatically
-dotnet add package Mediator.Abstractions
-dotnet add package Mediator.SourceGenerator
 dotnet add package Serilog.AspNetCore
 dotnet add package FluentValidation
 
 # DON'T — hardcoded version likely outdated
-dotnet add package Mediator.Abstractions --version 2.0.0
 dotnet add package Serilog.AspNetCore --version 8.0.0
 ```
 

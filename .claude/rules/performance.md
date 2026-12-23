@@ -1,5 +1,6 @@
 ---
-alwaysApply: true
+paths:
+  - "**/*.cs"
 description: >
   Enforces performance best practices for .NET applications including async
   patterns, caching, resource management, and hot-path optimizations.

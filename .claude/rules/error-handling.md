@@ -1,5 +1,6 @@
 ---
-alwaysApply: true
+paths:
+  - "**/*.cs"
 description: >
   Enforces OneOf results for expected failures, ProblemDetails with code,
   details, suggestion and traceId for every error, non-throwing validation,
