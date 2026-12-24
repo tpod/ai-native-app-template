@@ -21,18 +21,20 @@ export default function DevSignInPage() {
   const [username, setUsername] = useState('admin')
   const [roles, setRoles] = useState<Role[]>(['admin'])
   const signIn = useMutation({
-    mutationFn: () => devSignIn(username, roles, new URLSearchParams(window.location.search).get('returnUrl') ?? '/'),
+    mutationFn: (name: string) => devSignIn(name, roles, new URLSearchParams(window.location.search).get('returnUrl') ?? '/'),
     onSuccess: (result) => {
       // Loads the app again, as after a real provider.
       if ('data' in result) window.location.assign(result.data.returnUrl)
     },
   })
   const problem = signIn.data && 'problem' in signIn.data ? signIn.data.problem : undefined
-  const usernameError = problem && fieldErrors(problem).username
+  const refused = problem && fieldErrors(problem).username
+  // The answer is about the name that was sent, not about one typed since.
+  const usernameError = signIn.variables === username ? refused : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    signIn.mutate()
+    signIn.mutate(username)
   }
 
   return (
@@ -51,7 +53,7 @@ export default function DevSignInPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={submit} className="flex flex-col gap-4">
-              {problem && !usernameError && <ProblemAlert problem={problem} />}
+              {problem && !refused && <ProblemAlert problem={problem} />}
               {signIn.error && (
                 <Alert variant="destructive">
                   <AlertTitle>{signIn.error.message}</AlertTitle>

@@ -20,6 +20,21 @@ test('signs in with a name and roles, and goes where the Api says', async ({ pag
   expect(api.devSignIns.map(String)).toEqual(['username=bob&returnUrl=%2Fprojects%3Fsearch%3Da%26b&role=member&role=viewer'])
 })
 
+test('drops the error of a refused name once the name changes', async ({ page, api }) => {
+  api.onDevSignIn(reserved)
+  await page.goto('/dev/sign-in')
+  const username = page.getByLabel('Username')
+  await username.fill('dev-agent')
+  await username.press('Enter')
+  await expect(username).toHaveAttribute('aria-invalid', 'true')
+
+  await username.fill('bob')
+
+  await expect(username).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('The name is reserved.')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('shows any other problem above the form', async ({ page, api }) => {
   api.onDevSignIn(problem(409, 'preview.stale'))
   await page.goto('/dev/sign-in')
