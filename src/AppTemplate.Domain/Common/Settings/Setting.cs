@@ -16,6 +16,8 @@ namespace AppTemplate.Domain.Common.Settings;
 /// </remarks>
 public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IParsable<T>, IFormattable
 {
+    private const string TimeWithSeconds = "HH:mm:ss.FFFFFFF";
+
     public required string Name { get; init; }
 
     public required string Label { get; init; }
@@ -78,7 +80,8 @@ public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IPar
     public string Format(T value) => value switch
     {
         TimeSpan span => span.ToString("c", CultureInfo.InvariantCulture),
-        TimeOnly time => time.ToString("HH:mm", CultureInfo.InvariantCulture),
+        // Seconds only when there are any, so "17:00" stays the common form and no precision is lost.
+        TimeOnly time => time.ToString(time.Ticks % TimeSpan.TicksPerMinute == 0 ? "HH:mm" : TimeWithSeconds, CultureInfo.InvariantCulture),
         _ => value.ToString(null, CultureInfo.InvariantCulture),
     };
 
@@ -143,7 +146,7 @@ public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IPar
                 parsed = s;
                 break;
             case TimeOnly:
-                ok = TimeOnly.TryParseExact(raw, "HH:mm", culture, DateTimeStyles.None, out var t);
+                ok = TimeOnly.TryParseExact(raw, ["HH:mm", TimeWithSeconds], culture, DateTimeStyles.None, out var t);
                 parsed = t;
                 break;
             default:

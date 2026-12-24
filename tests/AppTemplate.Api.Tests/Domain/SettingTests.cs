@@ -94,6 +94,15 @@ public sealed class SettingTests
     }
 
     [Fact]
+    public void Format_ThenParse_KeepsSecondsOfTimeOnly()
+    {
+        var time = new TimeOnly(17, 0, 30);
+
+        Cutoff.Format(time).ShouldBe("17:00:30");
+        Cutoff.Parse(Cutoff.Format(time)).AsT0.ShouldBe(time);
+    }
+
+    [Fact]
     public void Clamp_AboveMax_ReturnsMaxAndClamped()
         => Limit.Clamp(80).ShouldBe((50, true));
 
