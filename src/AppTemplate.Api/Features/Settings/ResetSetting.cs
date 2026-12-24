@@ -47,6 +47,11 @@ public sealed class ResetSetting(SettingLookup lookup, IOptions<SettingsOptions>
     {
         var now = ctx.Time.GetUtcNow();
         DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, options.Value.Zone) : null;
+        if (start is { } past && past <= now)
+        {
+            return Task.FromResult<OneOf<Success, SettingStartsInPast>>(new SettingStartsInPast(past, now));
+        }
+
         if (_setting.Resolve([target], start ?? now).IsDefault)
         {
             ctx.Warn("setting.unchanged", $"'{_setting.Label}' already follows the standard value for {SettingLookup.Describe(_scope)} at that moment.");
