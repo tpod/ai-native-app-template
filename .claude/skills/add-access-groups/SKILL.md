@@ -122,7 +122,7 @@ Go through **every** action and query of the type, not only the new ones. List t
 | Unshare | Whatever question 3 decided. The pipeline has already checked that the caller sees the record |
 | A lookup for a unique name | Unique within the owning team: filter on `TeamId`. Unique everywhere: the error must not name or identify a record the caller cannot see |
 | Other mutations | Nothing: the pipeline answers `auth.record_forbidden` |
-| A setting level of this type (`ISettingLevelScope`) | `IsVisible` filters with `.VisibleTo(ctx)`, so a hidden record answers like a missing one |
+| A setting level of this type (`ISettingLevelScope`) | `IsVisible` filters with `.VisibleTo(ctx)`, so a hidden record answers like a missing one. History does not: `list_activity`, `get_history` and change hints show the level's setting records, values and scope ids to anyone with `settings.read` and `history.read`. Tell the user, and decide with them how to hide those before you ship the level (AGENTS.md "Settings", Access) |
 
 An administrator passes `CanSeeGroup` for any group, also one that does not exist. That is why the team must be loaded.
 

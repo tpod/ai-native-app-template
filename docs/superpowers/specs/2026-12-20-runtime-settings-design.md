@@ -172,8 +172,10 @@ keeps it), with `[ReadPermission("settings.read")]`.
 - **Access groups (as built):** setting records are not access-grouped. Every setting action and query checks the
   scope through its level's `ISettingLevelScope.IsVisible`, which answers false for a missing scope and for one the
   caller may not see (a grouped scope filters with `.VisibleTo(ctx)`), so the error, `setting.scope_not_found`,
-  reveals nothing. Known limit: `get_history` on a specific-level record needs only `settings.read`, so a user who
-  knows its id can read its changes. Nothing in the example is grouped yet.
+  reveals nothing. Known limit: history does not check the scope. A user with `settings.read` and `history.read`
+  sees each specific-level record's changes, values and scope id in `list_activity` without knowing its id, reads
+  them with `get_history`, and gets its change hints, because those readers hide records only by access groups.
+  Nothing in the example is grouped yet, so nothing is exposed; a level with hidden scopes needs this decided first.
 - Only start moments are stored, never periods, so overlaps cannot exist. Entries are loaded per record and resolved in
   memory: SQLite cannot compare `DateTimeOffset` in SQL, and a record has few entries.
 
