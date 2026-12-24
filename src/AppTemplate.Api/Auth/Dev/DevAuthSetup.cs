@@ -17,12 +17,13 @@ internal static class DevAuthSetup
         services.Configure<RequestSchemeOptions>(o => o.Selectors.Add(http => Claims(http) ? DevAuthHandler.SchemeName : null));
     }
 
-    /// <summary>Maps the form's POST, only when the dev sign-in is registered.</summary>
+    /// <summary>Maps what the form needs, only when the dev sign-in is registered.</summary>
     public static void MapDevAuth(this IEndpointRouteBuilder app)
     {
         if (app.ServiceProvider.GetService<DevAuthProvider>() is { } provider)
         {
             app.MapPost("/api/auth/sign-in", (Delegate)provider.SubmitAsync).AllowAnonymous().ExcludeFromDescription();
+            app.MapGet(DevAuthProvider.FormPath, DevAuthProvider.FormElsewhere).AllowAnonymous().ExcludeFromDescription();
         }
     }
 

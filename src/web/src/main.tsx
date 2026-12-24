@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from 'next-themes'
 import { BrowserRouter, Route, Routes } from 'react-router'
@@ -18,6 +18,9 @@ import RulesPage from '@/pages/rules-page'
 import UsersPage from '@/pages/users-page'
 import WebhooksPage from '@/pages/webhooks-page'
 
+// The development sign-in form. Vite drops it from a production build, and `scripts/verify.sh web` checks that.
+const DevSignInPage = import.meta.env.DEV ? lazy(() => import('@/dev/sign-in-page')) : null
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Its script is for server rendering. Here it never runs and React warns about it, so it is marked as data. */}
@@ -30,65 +33,72 @@ createRoot(document.getElementById('root')!).render(
     >
       <CacheProvider>
         <TooltipProvider>
-          <SessionGate>
-            <LiveUpdates />
-            {/* No transitions: an input whose value lives in the URL must update at once, or the caret jumps. */}
-            <BrowserRouter useTransitions={false}>
-              <Routes>
-                <Route element={<App />}>
-                  <Route
-                    index
-                    element={
-                      <RequirePermission permission="projects.read">
-                        <ProjectsPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route
-                    path="projects/:id"
-                    element={
-                      <RequirePermission permission="projects.read">
-                        <ProjectDetailPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route
-                    path="activity"
-                    element={
-                      <RequirePermission permission="history.read">
-                        <ActivityPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route
-                    path="rules"
-                    element={
-                      <RequirePermission permission="rules.read">
-                        <RulesPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route
-                    path="admin/webhooks"
-                    element={
-                      <RequirePermission permission="webhooks.read">
-                        <WebhooksPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route
-                    path="admin/users"
-                    element={
-                      <RequirePermission permission="users.read">
-                        <UsersPage />
-                      </RequirePermission>
-                    }
-                  />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </BrowserRouter>
-          </SessionGate>
+          {/* Outside the gate, which would send a signed-out user straight back here. */}
+          {DevSignInPage && window.location.pathname === '/dev/sign-in' ? (
+            <Suspense>
+              <DevSignInPage />
+            </Suspense>
+          ) : (
+            <SessionGate>
+              <LiveUpdates />
+              {/* No transitions: an input whose value lives in the URL must update at once, or the caret jumps. */}
+              <BrowserRouter useTransitions={false}>
+                <Routes>
+                  <Route element={<App />}>
+                    <Route
+                      index
+                      element={
+                        <RequirePermission permission="projects.read">
+                          <ProjectsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="projects/:id"
+                      element={
+                        <RequirePermission permission="projects.read">
+                          <ProjectDetailPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="activity"
+                      element={
+                        <RequirePermission permission="history.read">
+                          <ActivityPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="rules"
+                      element={
+                        <RequirePermission permission="rules.read">
+                          <RulesPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="admin/webhooks"
+                      element={
+                        <RequirePermission permission="webhooks.read">
+                          <WebhooksPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="admin/users"
+                      element={
+                        <RequirePermission permission="users.read">
+                          <UsersPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                </Routes>
+              </BrowserRouter>
+            </SessionGate>
+          )}
         </TooltipProvider>
         <Toaster />
       </CacheProvider>

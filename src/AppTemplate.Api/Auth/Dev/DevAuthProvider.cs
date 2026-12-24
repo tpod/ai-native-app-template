@@ -1,19 +1,42 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
-using AppTemplate.Domain.Users;
+using AppTemplate.Domain.Common;
 using Microsoft.AspNetCore.Authentication;
 
 namespace AppTemplate.Api.Auth.Dev;
 
-/// <summary>Sign-in without a password: a form that asks for a name and roles.</summary>
+/// <param name="ReturnUrl">Where the browser goes now. Checked: always a path on this site.</param>
+internal sealed record DevSignInResponse(string ReturnUrl);
+
+/// <summary>
+/// Sign-in without a password: a form that asks for a name and roles. The form is a page of the web app
+/// (<c>src/web/src/dev</c>) that only Vite's development server has, so the production bundle holds no trace of it.
+/// </summary>
 internal sealed class DevAuthProvider(DevUsers users) : IAuthProvider
 {
+    public const string FormPath = "/dev/sign-in";
+
+    private const string UsernameField = "username";
+    private const string RoleField = "role";
+    private const string ReturnUrlField = "returnUrl";
+
     public string Name => "dev";
 
     public Task<IResult> SignInAsync(HttpContext http, string returnUrl)
-        => Task.FromResult(Page("admin", [Role.Admin.ToString()], returnUrl, problem: null));
+        => Task.FromResult<IResult>(TypedResults.LocalRedirect($"{FormPath}?{ReturnUrlField}={Uri.EscapeDataString(returnUrl)}"));
 
-    /// <summary>The form's answer: a session cookie and a redirect, or the form again with what is wrong.</summary>
+    /// <summary>
+    /// Says where the form is. The request gets here only when the web app does not run on Vite. A built web app has no
+    /// form, and would otherwise send the browser back to sign in for ever.
+    /// </summary>
+    public static IResult FormElsewhere()
+        => TypedResults.Text(
+            "The development sign-in form exists only on the web app's development server. "
+            + "Run the app with 'dotnet run --project src/AppTemplate.AppHost' and open the 'web' resource, "
+            + "or call the Api with the header 'X-Dev-User: <name>'.",
+            statusCode: StatusCodes.Status404NotFound);
+
+    /// <summary>The form's answer: a session cookie and where to go, or what is wrong with a field.</summary>
     /// <remarks>Takes only the request, so the framework adds no antiforgery requirement; the origin check refuses other sites.</remarks>
     public async Task<IResult> SubmitAsync(HttpContext http)
     {
@@ -34,32 +57,22 @@ internal sealed class DevAuthProvider(DevUsers users) : IAuthProvider
             return AppErrorProblemDetails.ToResult(new RequestMalformed("The sign-in form cannot be read.", Path: null), http);
         }
 
-        string username = form[DevSignInPage.UsernameField].ToString();
-        string?[] ticked = [.. form[DevSignInPage.RoleField]];
-        var returnUrl = LocalPath.OrRoot(form[DevSignInPage.ReturnUrlField]);
-
-        if (DevInput.Username(username).TryPickT1(out var badName, out var name))
+        if (DevInput.Username(form[UsernameField]).TryPickT1(out var badName, out var name))
         {
-            return Page(username, ticked, returnUrl, $"{badName.Message} {badName.Suggestion}");
+            return AppErrorProblemDetails.ToResult(ValidationFailed.For(UsernameField, badName), http);
         }
 
-        if (DevInput.Roles(ticked).TryPickT1(out var badRole, out var roles))
+        if (DevInput.Roles(form[RoleField]).TryPickT1(out var badRole, out var roles))
         {
-            return Page(username, ticked, returnUrl, $"{badRole.Message} {badRole.Suggestion}");
+            return AppErrorProblemDetails.ToResult(ValidationFailed.For(RoleField, badRole), http);
         }
 
         if ((await users.SignInAsync(name, roles, http.RequestAborted)).TryPickT1(out var error, out var userId))
         {
-            return Page(username, ticked, returnUrl, $"{error.Message} {error.Suggestion}");
+            return AppErrorProblemDetails.ToResult(error, http);
         }
 
         await http.SignInAsync(AuthSetup.CookieScheme, AppPrincipal.ForSession(userId));
-        return TypedResults.LocalRedirect(returnUrl);
+        return TypedResults.Ok(new DevSignInResponse(LocalPath.OrRoot(form[ReturnUrlField])));
     }
-
-    private static IResult Page(string username, IReadOnlyCollection<string?> roles, string returnUrl, string? problem)
-        => TypedResults.Content(
-            DevSignInPage.Render(username, roles, returnUrl, problem),
-            "text/html; charset=utf-8",
-            statusCode: problem is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
 }
