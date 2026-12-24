@@ -65,10 +65,11 @@ public sealed class SettingSeederTests : ApiTestBase
         _logs.Messages.ShouldContain(m => m.Contains("test.limit declares the default 10, but its first stored value is 12", StringComparison.Ordinal));
     }
 
-    /// <summary>Opens the database, then moves the clock past each retry delay until the seeder is done.</summary>
+    /// <summary>Waits for the seeder's first, refused try, opens the database, then moves the clock past each retry delay until the seeder is done.</summary>
     private async Task OpenAndWaitForSeeding()
     {
         var seeder = Factory.Services.GetRequiredService<SettingSeeder>();
+        await _gate.Refused.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         _gate.Open = true;
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (!seeder.Completed.IsCompleted && DateTime.UtcNow < deadline)
@@ -85,12 +86,23 @@ public sealed class SettingSeederTests : ApiTestBase
     {
         public volatile bool Open;
 
+        /// <summary>Completes when the gate has refused its first command, so a test can open it only after a failed try.</summary>
+        public TaskCompletionSource Refused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-            => Open ? ValueTask.FromResult(result) : throw new InvalidOperationException("The database is not reachable yet.");
+            => ValueTask.FromResult(ReaderExecuting(command, eventData, result));
 
         public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
-            => Open ? result : throw new InvalidOperationException("The database is not reachable yet.");
+        {
+            if (Open)
+            {
+                return result;
+            }
+
+            Refused.TrySetResult();
+            throw new InvalidOperationException("The database is not reachable yet.");
+        }
     }
 
     private sealed class LogCapture : ILoggerProvider, ILogger
