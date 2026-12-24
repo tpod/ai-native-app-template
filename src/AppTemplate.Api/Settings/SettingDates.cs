@@ -15,7 +15,9 @@ public static class SettingDates
             local = local.AddMinutes(1);
         }
 
-        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
+        // Where midnight happens twice (a clock falls back over it), the day starts at the first one: the larger offset.
+        var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset).ToUniversalTime();
     }
 
     /// <summary>The calendar day it is in <paramref name="zone"/> at <paramref name="now"/>.</summary>

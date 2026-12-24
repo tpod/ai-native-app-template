@@ -48,6 +48,11 @@ public sealed class ResetSetting(SettingLookup lookup, IOptions<SettingsOptions>
         var now = ctx.Time.GetUtcNow();
         var zone = options.Value.Zone;
         DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, zone) : null;
+        if (start is { } past && past <= now)
+        {
+            return Task.FromResult<OneOf<Success, SettingStartsInPast>>(new SettingStartsInPast(past, now));
+        }
+
         var at = start ?? now;
         var unchanged = _setting.Resolve([target], at).IsDefault;
         if (unchanged)

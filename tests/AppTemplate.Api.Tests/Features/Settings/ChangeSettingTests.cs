@@ -88,6 +88,17 @@ public sealed class ChangeSettingTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Preview_SameValueStartingYesterday_RefusedNotUnchanged()
+    {
+        Factory.Time.SetUtcNow(new DateTimeOffset(2026, 3, 9, 12, 0, 0, TimeSpan.Zero));
+        Factory.InsertSettingRecord("test.limit", "standard", Guid.Empty, ("5", Now.AddDays(-3)));
+
+        var preview = await Preview("change_setting", new { name = "test.limit", value = "5", startsOn = "2026-03-08" });
+
+        preview.ShouldFailWith("setting.starts_in_past", HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task Preview_StartsOnTomorrowInZone_Accepted()
     {
         Factory.Time.SetUtcNow(new DateTimeOffset(2026, 3, 9, 23, 30, 0, TimeSpan.Zero));

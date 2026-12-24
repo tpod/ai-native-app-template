@@ -94,6 +94,17 @@ public sealed class ResetSettingTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Preview_NothingPinnedStartingYesterday_RefusedNotUnchanged()
+    {
+        Teams.Visible.Add(TeamId);
+        var yesterday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm")).DateTime).AddDays(-1);
+
+        var preview = await Preview("reset_setting", new { name = "test.limit", level = "team", scopeId = TeamId, startsOn = yesterday.ToString("yyyy-MM-dd") });
+
+        preview.ShouldFailWith("setting.starts_in_past", HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     [Covers("reset_setting", "validation.failed")]
     public async Task Preview_StandardLevel_RefusedWithChangeSuggestion()
     {

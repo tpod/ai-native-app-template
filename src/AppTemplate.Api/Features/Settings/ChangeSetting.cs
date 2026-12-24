@@ -75,6 +75,12 @@ public sealed class ChangeSetting(SettingLookup lookup, IOptions<SettingsOptions
         var now = ctx.Time.GetUtcNow();
         DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, zone) : null;
         var at = start ?? now;
+        // Before the unchanged check: a day that has begun is refused, whatever value is asked for.
+        if (start is { } begun && begun <= now)
+        {
+            return new SettingStartsInPast(begun, now);
+        }
+
         if (_setting.Resolve([target], at) is { IsDefault: false } own && own.Text == text)
         {
             ctx.Warn("setting.unchanged", $"'{_setting.Label}' is already {Describe(text)} for {SettingLookup.Describe(_scope)} at that moment.");
