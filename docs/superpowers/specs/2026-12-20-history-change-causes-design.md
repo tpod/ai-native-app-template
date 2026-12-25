@@ -1,6 +1,6 @@
 # History that stores the cause of every change: design
 
-Date: 2026-12-20. Status: **awaiting approval**. Do not build it before the project owner approves it. The next step is then `superpowers:writing-plans`. Check the design against the current code first: it was written before later changes to lists, history and the web app. Pull requests 17 and 18, which it mentions, are merged.
+Date: 2026-12-20. Status: **approved** on 2026-12-25 and checked against main at `4a13442`, after access groups, `list_activity`, the people-first history UI and runtime settings had landed. The next step is `superpowers:writing-plans`.
 
 ## Context
 
@@ -100,9 +100,11 @@ The change runs as the system: `UserId` and `ctx.User` stay null. When reading, 
 - `causedBy`: `{ id, hidden, eventType, aggregateType, aggregateId, occurredAt }`
 - `setOffBy`: `{ userId, userName }`, only when the system made the change
 
-**New query `get_history_chain`** (my call; input `correlationId`, `afterId?`, `limit?`; permission `history.read`): every entry of one chain, across aggregates, oldest first. Each has `causationId`, so a reader can go both ways. Payloads are left out; `get_history` has them. It matches on `CorrelationId` or `ExecutionId`, so a chain that starts at an old row includes that row.
+The fields are added once, in `HistoryEntryDtos.From`, so `list_activity` entries carry them too. `causedBy` also has the record's name, from `IRecordNames`, as `list_activity` does.
 
-**Hidden records.** Each aggregate type is checked with the same `[ReadPermission]` rule as `AggregateTypes.FindReadable`. For a type the reader may not read:
+**New query `get_history_chain`** (my call; input `correlationId`, `afterId?`, `limit?`; permission `history.read`): every entry of one chain, across aggregates, oldest first, in the same shape as a `list_activity` entry (type, id, record name, change). Each has `causationId`, so a reader can go both ways. It matches on `CorrelationId` or `ExecutionId`, so a chain that starts at an old row includes that row.
+
+**Hidden records.** A record is visible by the same rule as in `get_history` and `list_activity`: the type's `[ReadPermission]` (`AggregateTypes.AllReadable`) and, for an `IAccessGrouped` type, the access groups on the record's newest history row (`AggregateTypes.FindForbidden`, `ListActivity.Visible`). The rule moves into one shared helper that all three queries use. For a record the reader may not see:
 
 - `causedBy` and chain entries contain only `id`, `causationId`, `occurredAt` and `hidden: true`.
 - `cause.name` is kept: it names a subscriber, not a record.
@@ -116,7 +118,7 @@ Tool descriptions and `McpInstructions` explain `recorded`, `stated` and `reason
 
 ### 6. Web app
 
-In `history-entry.tsx`:
+In `history-entry.tsx`, beside the existing `MadeBy` line, and so also on the activity page:
 
 ```
 Ticket escalated
@@ -138,16 +140,20 @@ Reason   "…"                                  (given by the caller)
 
 ### 8. Needed from the other designs
 
-- **Scheduler:** adds the kind `schedule` (recorded) and a due-time column. It provides a stable schedule name, the run id, the due time, and the `History.Id` of the row that created the schedule, which becomes `CausationId`. It opens the same cause scope as the outbox.
-- **Settings:** a stable version id per value, so event payloads can cite the value used.
+- **Scheduler** (designed, not built): adds the kind `schedule` (recorded) and a due-time column. It provides a stable schedule name, the run id, the due time, and the `History.Id` of the row that planned the run, which becomes `CausationId`. It opens the same cause scope as the outbox. Its spec asks for exactly this and writes the run id in `reason` until it exists.
+- **Settings** (built): each stored value has an entry id, and `ActionContext.SettingsUsed` lists the values a call read. Whether history stores them is decided in §9.
+
+### 9. Setting values used (open)
+
+Whether an execute stores `ctx.SettingsUsed` (name, level, scope, entry id, value) is not decided yet. Until it is, an app that needs to prove which value applied puts it in the event payload, as for other grounds.
 
 ## Files
 
 - `src/AppTemplate.Api/Actions/`: new `Cause.cs`, `ProcessStep.cs`, `CauseScope.cs`; `ActionCaller.cs`, `ActionRunner.cs`, `ActionPipeline.cs` (`HistoryRows`, soft-rule channel check), `Outbox/OutboxProcessor.cs`, `Outbox/OutboxEnvelope.cs`
 - `src/AppTemplate.Api/Data/`: `HistoryEntry.cs`, `HistoryEntryConfiguration.cs`, migrations through `scripts/add-migration.sh AddHistoryCause`
-- `src/AppTemplate.Api/Features/History/`: `GetHistory.cs`, new `GetHistoryChain.cs`, `HistoryValidators.cs`, `AggregateTypes.cs`
+- `src/AppTemplate.Api/Features/History/`: `GetHistory.cs`, `HistoryEntryDtos.cs`, `ListActivity.cs` (visibility moves to the shared helper), new `GetHistoryChain.cs`, `HistoryValidators.cs`, `AggregateTypes.cs`
 - `src/AppTemplate.Api/Mcp/` instructions; `src/web/src/components/history-entry.tsx`, `history-panel.tsx`; regenerated OpenAPI and client
-- From PR 17: the dev sign-in and user provisioning calls pass `Cause.External("sign-in")`
+- Existing `ActionRunner` callers: `Auth/Dev/DevUsers.cs` and `Auth/UserProvisioning.cs` pass `Cause.External("sign-in")`; `Settings/SettingSeeder.cs` passes `Cause.Job("setting-seed")`
 - Docs: `AGENTS.md` (History, Outbox), `skill:investigate`, `skill:add-action`, `skill:domain-modeling` (grounds in payloads), `skill:tdd`
 
 ## Verification
@@ -162,7 +168,7 @@ Framework tests use the Note fixture:
 - An old parent row with null cause columns works, and the chain query includes it.
 - Envelope and webhook body contain the three ids and no cause kind, name or user.
 
-Feature tests with `[Covers]` for `get_history` and `get_history_chain`, including hidden causes, hidden chain entries and `setOffBy`. Postgres tests cover the migration on existing rows.
+Feature tests with `[Covers]` for `get_history`, `list_activity` and `get_history_chain`, including causes and chain entries hidden by read permission and by access group, and `setOffBy`. Postgres tests cover the migration on existing rows.
 
 By hand: run the AppHost with a temporary handler, then compare the panel with `get_history` over MCP as `admin` and as `viewer`. `scripts/verify.sh` must print `VERIFY OK`.
 
