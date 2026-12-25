@@ -157,7 +157,7 @@ The sign-in provider answers *who is this*; the app answers *what may they do*. 
 
 **The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name and roles, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
 
-- Browser: the form at `/api/auth/sign-in`, which the web app opens by itself.
+- Browser: the form at `/dev/sign-in`, which the web app opens by itself through `/api/auth/sign-in`. It is a page of the web app (`src/web/src/dev/`) that exists only on Vite's development server; `scripts/verify.sh web` checks that the production bundle does not hold it. An Api that serves a built web app has no form: use the header below.
 - curl and scripts: `X-Dev-User: alice`, optionally `X-Dev-Roles: viewer` (comma-separated, sets exactly these roles; empty for none) and `X-Dev-Scope: app.read`. Any other `X-Dev-*` header is refused. Without a header, `/api` answers `auth.required`.
 - Several users in one browser: open the web app as `http://alice.localhost:<port>` and `http://bob.localhost:<port>`. Cookies belong to a host name, so each name has its own session. The browser must reach the app through localhost; from another machine, use separate browser profiles.
 - MCP: a client that sends no header is the user `dev-agent`, an administrator. Add the same headers to the client's configuration to be someone else.
