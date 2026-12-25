@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Settings;
 using Shouldly;
 
 namespace AppTemplate.Architecture.Tests;
@@ -49,6 +50,18 @@ public sealed partial class BusinessRuleTests
         undeclared.ShouldBeEmpty($"Declare each rule as a static readonly field in the Domain: {string.Join(", ", undeclared)}");
     }
 
+    /// <summary>A rule whose number is a setting names it in its statement, and names no setting it does not declare.</summary>
+    [Fact(Skip = GuardConditions.NoRuleReason, SkipType = typeof(GuardConditions), SkipUnless = nameof(GuardConditions.DomainHasRules))]
+    public void RuleStatements_PlaceholdersMatchSettings()
+    {
+        var rules = DeclaredRules(Domain);
+        rules.ShouldNotBeEmpty();
+
+        var problems = rules.SelectMany(SettingProblems).ToList();
+
+        problems.ShouldBeEmpty(string.Join(Environment.NewLine, problems));
+    }
+
     /// <summary>Proves that each check in <see cref="Problems"/> finds its mistake.</summary>
     [Theory]
     [MemberData(nameof(BadRules))]
@@ -67,6 +80,19 @@ public sealed partial class BusinessRuleTests
         { "link", Rule(sources: [new(SourceType.Law, "Act 1", null, SourceWeight.Binding, "The whole rule")]) },
         { "link", Rule(sources: [new(SourceType.InternalDecision, "Decision 1", new Uri("javascript:alert(1)"), SourceWeight.Binding, "The whole rule")]) },
         { "valid", Rule(validTo: DateTimeOffset.UnixEpoch) },
+        { "names {sample.limit}", Rule(statement: "At most {sample.limit} items.") },
+        { "never names", Rule(settings: [SampleLimit]) },
+        { "null", Rule(settings: [null!]) },
+    };
+
+    private static readonly Setting<int> SampleLimit = new()
+    {
+        Name = "sample.limit",
+        Label = "Sample limit",
+        Description = "A limit for these tests.",
+        Unit = "items",
+        Owner = "Owner",
+        Default = 10,
     };
 
     /// <summary>Every rule held by a static field, public or not.</summary>
@@ -120,10 +146,41 @@ public sealed partial class BusinessRuleTests
                 yield return $"{rule.Id}: source '{source.Reference}' needs an absolute http(s) link (only an internal decision or a contract may have none)";
             }
         }
+
+        foreach (var problem in SettingProblems(rule))
+        {
+            yield return problem;
+        }
+    }
+
+    private static IEnumerable<string> SettingProblems(BusinessRule rule)
+    {
+        // A null entry means two classes read each other's static fields while they start: declare the setting first.
+        if (rule.Settings.Any(s => s is null))
+        {
+            yield return $"{rule.Id}: a setting in Settings is null; its declaring class started after the rule's";
+            yield break;
+        }
+
+        var named = RuleText.PlaceholdersOf(rule.Statement);
+        foreach (var name in named.Where(n => rule.Settings.All(s => s.Name != n)))
+        {
+            yield return $"{rule.Id}: the statement names {{{name}}}, which is not in Settings";
+        }
+
+        foreach (var setting in rule.Settings.Where(s => !named.Contains(s.Name)))
+        {
+            yield return $"{rule.Id}: the statement never names the setting {setting.Name}; write {{{setting.Name}}} where its value belongs";
+        }
     }
 
     private static HardRule Rule(
-        string id = "sample.rule", string statement = "Statement.", string owner = "Owner", DateTimeOffset? validTo = null, IReadOnlyList<RuleSource>? sources = null) => new()
+        string id = "sample.rule",
+        string statement = "Statement.",
+        string owner = "Owner",
+        DateTimeOffset? validTo = null,
+        IReadOnlyList<RuleSource>? sources = null,
+        IReadOnlyList<ISetting>? settings = null) => new()
         {
             Id = id,
             Statement = statement,
@@ -131,6 +188,7 @@ public sealed partial class BusinessRuleTests
             ValidFrom = DateTimeOffset.UnixEpoch,
             ValidTo = validTo,
             Sources = sources ?? [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The whole rule")],
+            Settings = settings ?? [],
         };
 
     [GeneratedRegex(@"^[a-z_]+\.[a-z_]+$")]

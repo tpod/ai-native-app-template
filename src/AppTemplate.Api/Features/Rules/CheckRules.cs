@@ -70,13 +70,23 @@ public sealed class CheckRules(ActionRegistry registry, IServiceProvider service
                 findings = check.Findings;
             }
 
-            actions.Add(new(action.Name, [.. action.Rules.Select(rule => StateOf(rule, findings.FirstOrDefault(f => f.Rule == rule)))]));
+            List<RuleStateDto> states = [];
+            foreach (var rule in action.Rules)
+            {
+                var finding = findings.FirstOrDefault(f => f.Rule == rule);
+
+                // A rule the check did not evaluate shows the standard values in force now.
+                var statement = finding?.Statement ?? RuleText.Render(rule, await ListRules.StandardValues(rule, ctx));
+                states.Add(StateOf(rule, finding, statement));
+            }
+
+            actions.Add(new(action.Name, states));
         }
 
         return new CheckRulesResult(ctx.Time.GetUtcNow(), actions);
     }
 
-    private static RuleStateDto StateOf(BusinessRule rule, RuleFinding? finding)
+    private static RuleStateDto StateOf(BusinessRule rule, RuleFinding? finding, string statement)
     {
         var state = finding?.Outcome switch
         {
@@ -86,6 +96,6 @@ public sealed class CheckRules(ActionRegistry registry, IServiceProvider service
             _ => RuleState.DependsOnInput,
         };
         var broken = state == RuleState.Broken ? finding : null;
-        return new(rule.Id, rule.Strength, rule.Statement, state, broken?.Message, broken?.Suggestion, broken?.RetryAfter, rule.Sources);
+        return new(rule.Id, rule.Strength, statement, state, broken?.Message, broken?.Suggestion, broken?.RetryAfter, rule.Sources);
     }
 }

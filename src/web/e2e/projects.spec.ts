@@ -243,6 +243,34 @@ test('renames from the page menu, starting with the current name', async ({ page
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toHaveValue('Alpha')
 })
 
+test("changes the project's own open-task limit from the page menu", async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('change_setting')
+  await page.goto(`/projects/${id}`)
+
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  await page.getByRole('menuitem', { name: 'Open-task limit', exact: true }).click()
+  await page.getByRole('dialog').getByLabel(/^Value/).fill('3')
+  await page.getByRole('dialog').getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Change/ }).click()
+
+  await expect(page.getByText('Setting changed')).toBeVisible()
+  expect(api.calls[0].body).toMatchObject({ name: 'project.open_task_limit', value: '3', level: 'project', scopeId: id, startsOn: null })
+})
+
+test('a project follows the standard open-task limit again from the page menu', async ({ page, api }) => {
+  mockProject(api)
+  api.onAction('reset_setting')
+  await page.goto(`/projects/${id}`)
+
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  await page.getByRole('menuitem', { name: 'Use the standard open-task limit' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Use the standard/ }).click()
+
+  await expect(page.getByText('Setting reset')).toBeVisible()
+  expect(api.calls[0].body).toMatchObject({ name: 'project.open_task_limit', level: 'project', scopeId: id })
+})
+
 test('adds a task straight to the review, and is empty after', async ({ page, api }) => {
   mockProject(api)
   api.onAction('add_task')

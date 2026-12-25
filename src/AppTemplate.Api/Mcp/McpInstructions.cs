@@ -23,6 +23,9 @@ public static class McpInstructions
         to go ahead and why. Only then execute with acknowledgedRules (the ids of those rules) and the reason.
         Without both, execute returns rule.acknowledgement_required; the same previewToken still works.
 
+        Settings: some numbers, such as limits, are runtime settings. list_settings shows each with its value in
+        force, its range and the rules that set the range; change one with change_setting, now or from a later day.
+
         If execute returns preview.stale, the data changed since the preview: call preview_{action} again and
         show the user the new preview. On preview.expired, preview again. On preview.already_executed, do not
         retry; query the resource to confirm the earlier result.

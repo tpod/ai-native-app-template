@@ -1,7 +1,9 @@
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppTemplate.Api.Actions;
@@ -20,6 +22,7 @@ public sealed class ActionContext
     private readonly List<Guid> _allocatedIds = [];
     private readonly List<PreviewWarning> _warnings = [];
     private readonly List<IAggregateRoot> _dependencies = [];
+    private readonly List<ISettingValue> _settingsUsed = [];
 
     /// <param name="db">The scoped context. Handlers track changes on it; the pipeline decides whether to save.</param>
     /// <param name="time">The clock handlers must use instead of <see cref="DateTimeOffset.UtcNow"/>.</param>
@@ -58,6 +61,15 @@ public sealed class ActionContext
 
     public IReadOnlyList<PreviewWarning> Warnings => _warnings;
 
+    /// <summary>Reads runtime settings for this call: <c>await ctx.Settings.Get(ProjectSettings.OpenTaskLimit, scope)</c>.</summary>
+    public SettingReader Settings => field ??= new SettingReader(this);
+
+    /// <summary>
+    /// Each setting value this call read, once per setting, scope and moment. <c>EntryId</c> is the stable id of the
+    /// value used; it is null only for a declared default read before the startup seed stored it.
+    /// </summary>
+    public IReadOnlyList<ISettingValue> SettingsUsed => _settingsUsed;
+
     /// <summary>
     /// Allocates an id for a new entity: the next replayed id when one is left, otherwise <see cref="Guid.CreateVersion7()"/>.
     /// Always use this instead of creating ids directly, so execute reproduces the preview.
@@ -88,6 +100,8 @@ public sealed class ActionContext
 
         _dependencies.Add(aggregate);
     }
+
+    internal void AddSettingUsed(ISettingValue value) => _settingsUsed.Add(value);
 
     /// <summary>Records a warning shown with the preview. It does not stop the action.</summary>
     public void Warn(string code, string message) => _warnings.Add(new PreviewWarning(code, message));

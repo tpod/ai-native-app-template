@@ -25,6 +25,9 @@ public sealed class PostgresApiFactory(string connectionString, Action<IServiceC
         builder.UseSetting("Preview:SigningKey", SigningKey);
         builder.UseSetting("Outbox:WorkerEnabled", "false");
         builder.UseSetting("LiveUpdates:WorkerEnabled", "false");
+
+        // The seeder would write setting rows in the background, into the history these tests count.
+        builder.UseSetting("Settings:SeedOnStartup", "false");
         builder.ConfigureTestServices(services =>
         {
             TestAuth.Register(services);

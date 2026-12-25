@@ -233,6 +233,64 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("TaskItems", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordId");
+
+                    b.ToTable("SettingEntries", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name", "Level", "ScopeId")
+                        .IsUnique();
+
+                    b.ToTable("SettingRecords", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -338,6 +396,15 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Settings.SettingRecord", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("RecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Users.UserLogin", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Users.User", null)
@@ -359,6 +426,11 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Users.User", b =>

@@ -296,16 +296,23 @@ public sealed partial class ActionPipeline(
         }
 
         List<HistoryEntry> historyRows = [];
+        var occurredAt = time.GetUtcNow();
+
+        // Like Version, the commit stamp is set after the change set is hashed, so a preview and its execute match
+        // although the clock moved between them. It is the same moment the history rows record.
+        foreach (var stamped in db.ChangeTracker.Entries<ICommitStamped>().Where(e => e.State == EntityState.Added))
+        {
+            stamped.Entity.StampCommit(occurredAt);
+        }
 
         // History rows are added after the change set is read and hashed, so they never appear in a response,
         // and they commit in the same SaveChanges as the aggregate.
         if (changes.Count > 0 || events.Count > 0)
         {
-            var occurredAt = time.GetUtcNow();
             var executionId = Guid.CreateVersion7();
             historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
             db.History.AddRange(historyRows);
-            db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Rule.Statement, f.Message, occurredAt)));
+            db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
@@ -796,13 +803,20 @@ public sealed partial class ActionPipeline(
     /// <param name="outcome">The value <c>Load</c> or <c>Apply</c> returned.</param>
     /// <exception cref="InvalidOperationException">
     /// An enforced rule is missing from <see cref="IGuardedByRules.Rules"/>. A programming error: the catalogue and the
-    /// coverage tests would not know that the rule guards this action.
+    /// coverage tests would not know that the rule guards this action. Or a finding lacks the value of a setting its
+    /// rule reads, so its statement cannot be shown.
     /// </exception>
     private static void InspectRules(ActionDescriptor action, AppDbContext db, Activity? activity, object outcome)
     {
         var blocked = (outcome as RuleBlocked)?.Findings ?? [];
-        var undeclared = db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Concat(blocked)
-            .Select(f => f.Rule).Distinct().Except(action.Rules).Select(r => r.Id).ToList();
+        var findings = db.ChangeTracker.Entries<IAggregateRoot>().SelectMany(e => e.Entity.RuleFindings).Concat(blocked).ToList();
+        foreach (var finding in findings)
+        {
+            // Throws when a setting the rule reads has no value in the finding.
+            _ = finding.Statement;
+        }
+
+        var undeclared = findings.Select(f => f.Rule).Distinct().Except(action.Rules).Select(r => r.Id).ToList();
         if (undeclared.Count > 0)
         {
             throw new InvalidOperationException(

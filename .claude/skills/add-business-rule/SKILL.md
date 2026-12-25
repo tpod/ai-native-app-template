@@ -27,7 +27,7 @@ Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tas
    - `Statement`: one plain sentence that a user understands.
    - `Sources`: at least one `Binding` source. `Establishes` says what that source supports. If a law says "to a reasonable extent" and the limit 3 is your own decision, write two sources: the internal decision establishes "the number 3", and the law is background. Never present an internal number as law.
    - `ValidFrom` and `ValidTo`: exact moments, with the offset where the rule applies. A number that changes on a known date is two rules with adjoining periods.
-   - Use a constant for a number, both in the statement and in the check.
+   - Use a constant for a number that only a deploy changes, both in the statement and in the check. A number a business owner changes while the app runs is a setting (`skill:add-setting`): list it in `Settings`, write `{<setting name>}` in the statement, and pass the `SettingValue` to `rule.When(..., settings: [value])`. `project.open_tasks_limit` does this.
 2. **Check** it in one method on the aggregate, `RuleCheck Check<Operation>(DateTimeOffset now, …facts)`, with `rule.When(now, broken, message, suggestion, retryAfter)`.
    - The action loads facts from the database and passes them in (golden rule 8).
    - `message` states the facts. Write times as absolute, never "in 5 minutes": the preview token binds the text of a soft rule.

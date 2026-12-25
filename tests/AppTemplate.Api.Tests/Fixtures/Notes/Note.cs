@@ -1,5 +1,6 @@
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Settings;
 using OneOf;
 using OneOf.Types;
 
@@ -113,6 +114,24 @@ public sealed class Note : AggregateRoot<NoteId>
             return blocked;
         }
 
+        Locked = true;
+        Raise(new NoteLockApplied(Id.Value));
+        return new Success();
+    }
+
+    /// <summary>Locks the note, guarded by a soft rule whose number is a setting (see SettingRuleNoteFixture).</summary>
+    /// <param name="omitSetting">Leaves the value out of the finding, as a buggy aggregate would.</param>
+    internal OneOf<Success, NoteLocked> SignWithinLimit(DateTimeOffset now, ISettingValue limit, bool omitSetting)
+    {
+        if (Locked)
+        {
+            return new NoteLocked(Id);
+        }
+
+        var max = int.Parse(limit.Text, System.Globalization.CultureInfo.InvariantCulture);
+        Enforce(RuleCheck.Of(SettingRuleNoteFixture.LengthLimit.When(
+            now, Text.Value.Length > max, $"Note {Id.Value} has {Text.Value.Length} characters.", "Shorten the text.",
+            settings: omitSetting ? [] : [limit])));
         Locked = true;
         Raise(new NoteLockApplied(Id.Value));
         return new Success();

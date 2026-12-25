@@ -24,7 +24,8 @@
 - No provider-specific SQL; entries are resolved in memory.
 - One migration for both providers: `scripts/add-migration.sh AddSettings`.
 - Commit after each task; Conventional Commits with the session's attribution trailer.
-- Before claiming done: `scripts/verify.sh` prints `VERIFY OK`.
+- While working, use the stage from AGENTS.md "Which verify to run" (`build`, `api`, `db`, `web`, `e2e`). Before claiming done: `scripts/verify.sh` prints `VERIFY OK`.
+- Rebased on `main` at 14416fe (2026-12-23): access groups are a set (#30), server-side lists (#36), live updates and `list_activity` (#26, #43), cheaper test hosts from a migrated template database (#35), and the new web components (#32–#45). The tasks below already account for them.
 
 ## Review Focus
 
@@ -75,7 +76,7 @@
 - Consumes: Task 1 types.
 - Produces:
   - `public interface ICommitStamped { DateTimeOffset? RecordedAt { get; } void StampCommit(DateTimeOffset at); }` — the pipeline calls `StampCommit` on added entities after the change-set hash (Task 3).
-  - `[ReadPermission("settings.read")] public sealed class SettingRecord : AggregateRoot<SettingRecordId>` with `string Name`, `string Level`, `Guid ScopeId`, `IReadOnlyList<SettingEntry> Entries`. **Not** `IAccessGrouped`: on `main` a grouped aggregate's group is required (`AccessGroupMapping` maps it `IsRequired`), and standard records have none. Visibility goes through the scope instead (Task 4). This departs from spec §3's access-group bullet; the spec is corrected in Task 13.
+  - `[ReadPermission("settings.read")] public sealed class SettingRecord : AggregateRoot<SettingRecordId>` with `string Name`, `string Level`, `Guid ScopeId`, `IReadOnlyList<SettingEntry> Entries`. **Not** `IAccessGrouped`: a grouped record with no groups is visible to administrators only, but a standard value must be readable by everyone with `settings.read`, and the project level's groups (if an app groups projects) belong to the project, not to a copy kept on the setting. Visibility goes through the scope instead (Task 4). This departs from spec §3's access-group bullet; the spec is corrected in Task 13.
   - `static SettingRecord Create(SettingRecordId id, string name, string level, Guid scopeId)` (raises nothing; the first entry's event covers it).
   - `OneOf<Success, SettingStartsInPast> Schedule(SettingEntryId entryId, string? valueText, DateTimeOffset? startsAt, DateTimeOffset now)` — `valueText` null = reset; raises `SettingValueScheduled` or `SettingValueReset`; refuses `startsAt <= now`.
   - `OneOf<Success, SettingEntryNotFound, SettingEntryStarted> Withdraw(SettingEntryId entryId, DateTimeOffset now)` — sets `WithdrawnAt`, raises `SettingChangeWithdrawn`.
@@ -99,7 +100,7 @@
 
 **Files:**
 - Modify: `src/AppTemplate.Api/Actions/Preview/ChangeSetReader.cs` (skip `RecordedAt` on `ICommitStamped` entries, as it skips `Version`)
-- Modify: `src/AppTemplate.Api/Actions/ActionPipeline.cs` (after the version bump, before history rows: `StampCommit(occurredAt)` on every `Added` `ICommitStamped` entry; take `occurredAt` once and reuse it for history)
+- Modify: `src/AppTemplate.Api/Actions/ActionPipeline.cs` (after the version bump, before history rows: `StampCommit(occurredAt)` on every `Added` `ICommitStamped` entry; take `occurredAt` once, before the `if (changes.Count > 0 || events.Count > 0)` block, and reuse it for history. Leave the `historyRows` → `aggregates` code of the execute response as it is)
 - Create: `src/AppTemplate.Api/Data/SettingRecordConfiguration.cs`; Modify: `AppDbContext.cs` (`DbSet<SettingRecord> SettingRecords`)
 - Create: migrations via `scripts/add-migration.sh AddSettings`
 - Test: `tests/AppTemplate.Api.Tests/Fixtures/Notes/` (add a stamped child), `tests/AppTemplate.Api.Tests/Actions/CommitStampTests.cs`
@@ -127,9 +128,9 @@
 - Produces:
   - `SettingsOptions { string TimeZone = "UTC"; }` validated on start: an unknown id fails with a message containing `Settings:TimeZone` (Review Focus 4). Exposes `TimeZoneInfo Zone`.
   - `SettingCatalogOptions { List<Assembly> Assemblies = [Domain assembly]; List<Type> Types = []; }` (mirrors `ActionRegistryOptions`); `SettingCatalog` (singleton): `IReadOnlyList<ISetting> All`, `ISetting? Find(string name)`. Tests add a test-assembly holder type `TestSettings` through `Types`, never by scanning the test assembly.
-  - `ISettingLevelScope { SettingLevel Level; Task<bool> IsVisible(Guid scopeId, ActionContext ctx); }` registered with `services.AddSettingLevel<TScope>()`; `SettingLevelScopes.Find(string level)`. Doc comment: "Answer false both for a missing scope and for one the caller may not see (filter a grouped scope with `.VisibleTo(ctx)`), so the error reveals nothing." Every setting action and query that takes a scope calls it; `SettingScopeNotFound` (`setting.scope_not_found`, NotFound) is the single answer for false.
+  - `ISettingLevelScope { SettingLevel Level; Task<bool> IsVisible(Guid scopeId, ActionContext ctx); }` registered with `services.AddSettingLevel<TScope>()`; `SettingLevelScopes.Find(string level)`. Doc comment: "Answer false both for a missing scope and for one the caller may not see (filter a grouped scope with `.VisibleTo(ctx)`; see `skill:add-access-groups`), so the error reveals nothing." Every setting action and query that takes a scope calls it; `SettingScopeNotFound` (`setting.scope_not_found`, NotFound) is the single answer for false.
   - `public sealed class SettingReader` with `Task<SettingValue<T>> Get<T>(Setting<T> setting, SettingScope? scope = null, DateTimeOffset? at = null)` where `public sealed record SettingScope(SettingLevel Level, Guid Id)`. Reads untracked (`AsNoTracking`), memoises per call, appends each result to `ctx.SettingsUsed`.
-  - `ActionContext.Settings` (`SettingReader`), `ActionContext.SettingsUsed` (`IReadOnlyList<ISettingValue>`).
+  - `ActionContext.Settings` (`SettingReader`), `ActionContext.SettingsUsed` (`IReadOnlyList<ISettingValue>`). `EntryId` is the stable id of the value used, which the history-causes design asks for; it is null only for a declared default read before the seed committed (`IsDefault`), and the doc comment says so.
   - `SettingDates.StartOf(DateOnly day, TimeZoneInfo zone) -> DateTimeOffset` and `SettingDates.Today(DateTimeOffset now, TimeZoneInfo zone) -> DateOnly`.
 
 - [ ] **Step 1: Failing tests.** Declare `tests/AppTemplate.Api.Tests/Settings/TestSettings.cs` (`Limit`: `Setting<int>`, default 10, range 1–50, levels `[TestSettings.Scope]`; `Window`: `Setting<TimeSpan>`), register it through `SettingCatalogOptions.Types` and a test `ISettingLevelScope` that accepts a fixed set of ids. Insert records with a helper `Factory.InsertSettingRecord(name, level, scopeId, params (string? value, DateTimeOffset start)[] entries)` added to `ApiFactory`:
@@ -201,19 +202,21 @@
 - `SeedSettingInput(string Name)`; `[Action("seed_setting", "Store a setting's declared default as its first standard value. Does nothing when a value is stored. The app does this itself at startup.", Permission = "settings.manage")]`; `Load` error `SettingNotFound`. No-op when the standard record exists (empty changes).
 - `SettingSeeder`: on start and then with backoff (1 s doubling to 1 min), for each catalogue setting without a standard record, `ActionRunner.RunAsync("seed_setting", new { name }, "Default from the setting's declaration", ct)`. Treat `preview.stale` as "someone else seeded". Logs each failure with `[LoggerMessage]`. Stops when all are stored. Option `Settings:SeedOnStartup` (default true).
 - `SettingStartupReport`: after seeding, logs a warning for each stored name without a declaration, each clamped standard value, and each setting whose declared default differs from its first stored value.
-- `ApiFactory`: set `Settings:SeedOnStartup = false` and, after `_database.Migrate(...)` in `CreateHost`, run the seed once synchronously through `ActionRunner` for every catalogue setting (helper `SeedSettings()`), so existing tests see stored defaults. Existing tests that count history or outbox rows across all aggregates must be checked: filter by aggregate type where they now see seed rows.
+- `ApiFactory`: set `Settings:SeedOnStartup = false`. Each test host copies a database migrated once per run (`SqliteTestDatabase`, #35), so running `seed_setting` through the pipeline on every host would bring that cost back. Instead, after `_database.Migrate(...)` in `CreateHost`, insert the stored defaults straight into the test database (helper `SeedSettingDefaults()`: one `SettingRecord` with one entry per catalogue setting, `RecordedAt` = `Factory.Time` now, no `History` or outbox rows), the same way `CreateUser` inserts users. Feature tests then see stored defaults, and no test that counts `History`, `list_activity` or change-stream rows (`ListActivityTests`, `ChangeStreamTests`, `HistoryRecordingTests`) sees seed rows. A factory flag `seedSettings: false` leaves them out for the seeder and `seed_setting` tests, which exercise the real path.
+- Seeded and later changes raise events, so `list_activity`, the Activity page and the change stream show them like any change. A planned entry whose start arrives raises no event: open pages show the new value on their next refetch, not at that moment (spec §8 accepts this; say so in `AGENTS.md`, Task 13).
 
 - [ ] **Step 1: Failing tests:** `SeedSettingTests`: `[Covers(HappyPath)] Execute_Unseeded_StoresDefaultWithHistory`, `[Covers("setting.not_found")]`, `[Covers(Stale)]`, `Execute_AlreadySeeded_IsNoOp`. `SettingSeederTests` (host with `SeedOnStartup = true` and a database whose migrations run only after a delay): `Seeder_DatabaseNotReady_RetriesThenSeeds` and `Health_BeforeSeeded_Unhealthy_AfterSeeded_Healthy` (Review Focus 5); `Report_ChangedDefault_LogsWarning`.
 - [ ] **Step 2:** `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~Seed"` → FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4:** Same filter → PASS, then the whole fast suite: `dotnet test --project tests/AppTemplate.Api.Tests` → PASS (fix row-count assertions affected by seed rows).
+- [ ] **Step 4:** Same filter → PASS, then the whole fast suite: `scripts/verify.sh api` → `STAGE OK`. Also a test that the direct test seed and `seed_setting` store the same record shape (`SeedSettingTests.Execute_MatchesTestSeed`), so the shortcut cannot drift from production.
 - [ ] **Step 5: Commit** `feat(settings): seed declared defaults at startup`.
 
 ### Task 8: `list_settings` and `get_setting`
 
 **Files:**
-- Create: `src/AppTemplate.Api/Features/Settings/ListSettings.cs`, `GetSetting.cs`, `SettingDtos.cs`
+- Create: `src/AppTemplate.Api/Features/Settings/ListSettings.cs`, `GetSetting.cs`, `SettingDtos.cs`, `SettingRecordNames.cs` (`IRecordNames` for `SettingRecord`: the setting's label, plus the scope id for a specific level, so `list_activity` and the Activity page name the record; found by itself)
 - Modify: `src/AppTemplate.Api/Auth/RolePermissions.cs` (`settings.read` for `Member` and `Viewer`)
+- `list_settings` loads **in full** (AGENTS.md "Lists"): code bounds the number of settings, as with `list_rules`. It returns a plain list, not `Page<T>`, so `PagedQueryRuleTests` does not apply; its `search` is an in-memory filter over label and name.
 - Test: `ListSettingsTests.cs`, `GetSettingTests.cs`
 
 **Interfaces:**
@@ -221,7 +224,7 @@
 - `GetSettingInput(string Name, string? Level = null, Guid? ScopeId = null, DateTimeOffset? At = null)` → `GetSettingResult(string Name, SettingInForceDto? InForce, DateTimeOffset? FirstValueAt, IReadOnlyList<SettingEntryDto> Entries)`; `InForce` null when `At` is before the first stored value. Errors `SettingNotFound`, `SettingLevelNotAllowed`, `SettingScopeNotFound`, `validation.failed`.
 - Both `Permission = "settings.read"`.
 
-- [ ] **Step 1: Failing tests** with `[Covers]` for each query's happy path and declared codes, plus: `List_ViewerSeesValues`; `List_LastChangeShowsUserAndReason`; `List_ScopeNotVisible_RecordOmitted` (test scope refuses one id); `Get_AtBeforeFirstValue_InForceNullWithFirstValueAt`; `Get_AtThirdMarch_ReturnsValueThenNotNow`.
+- [ ] **Step 1: Failing tests** with `[Covers]` for each query's happy path and declared codes, plus: `List_ViewerSeesValues`; `List_LastChangeShowsUserAndReason`; `List_ScopeNotVisible_RecordOmitted` (test scope refuses one id); `Get_AtBeforeFirstValue_InForceNullWithFirstValueAt`; `Get_AtThirdMarch_ReturnsValueThenNotNow`; `ListActivity_SettingChange_ShowsRecordName` (in `ListActivityTests`).
 - [ ] **Step 2:** `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~ListSettingsTests|FullyQualifiedName~GetSettingTests"` → FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4:** Same filter → PASS; `dotnet test --project tests/AppTemplate.Architecture.Tests` → PASS.
@@ -277,20 +280,29 @@
 
 ### Task 12: Web app
 
+Follow `skill:frontend-feature` and AGENTS.md "Frontend rules" and "Client cache"; read the projects and webhooks pages first as the pattern.
+
 **Files:**
 - Run `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api`.
-- Create: `src/web/src/pages/settings-page.tsx`, `src/web/src/components/setting-change-dialog.tsx`
-- Modify: `src/web/src/App.tsx` (route `/settings` in `<RequirePermission permission="settings.read">`, header link), `src/web/src/pages/rules-page.tsx` (show `settings[]` value in force beside each rule), `src/web/src/api/actions.ts` if it lists actions
+- Create: `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx` (the menu items), `src/web/e2e/settings.spec.ts`
+- Modify: `src/web/src/api/queries.ts` (`settingList = defineList('SettingRecord', 'list_settings')`; no `alsoShows`: the rows hold only setting data, and the last change's user name is read with it), `src/web/src/lib/nav.ts` (`/settings`, label "Settings", permission `settings.read`; **no preload**, like Rules: a value can come into force without any change), `src/web/src/App.tsx` (route in `<RequirePermission permission="settings.read">`), `src/web/src/lib/records.ts` (`SettingRecord: { label: 'Setting', permission: 'settings.read', path: () => '/settings' }`), `src/web/src/lib/change-labels.ts` if the review of `value`, `startsAt` or `withdrawnAt` needs words, `src/web/src/pages/rules-page.tsx` (show each rule's `settings[]` value in force; `ruleList` is never fresh, so it needs no `alsoShows`)
+- Modify (example, removed with it): `src/web/src/lib/project-items.tsx` and the project detail page: an "Open-task limit" item that changes or resets this project's own value. This is how a project-level value is made, so the settings page needs no record picker (a roadmap item).
 
-Page per `skill:frontend-feature`: `usePageTitle("Settings")`; search in the URL; `<DataTable>` columns Label (name below), Value in force (+ unit, level badge, "clamped" badge), Range (each end with its rule id as a link to `/rules?search=<id>` or its reason), Next change, Last change (user, time, reason); per row `<HistoryButton aggregateType="SettingRecord" aggregateId=…>` for each stored record, a "Change" button (shown when `useCan("settings.manage")`, `aria-label="Change <label>"`) opening `setting-change-dialog` (value, level select from `levels`, project picker for the project level, "Now" or a date) that goes through `<PreviewConfirmDialog>` and shows `summary` and warnings; "Withdraw" per upcoming entry through `<PreviewConfirmDialog>`.
+**The page:** `<PageHeader>`, `usePageTitle("Settings")`, `<QueryView>` over `settingList`, `<ListView>` (it loads in full) with columns Label (name below), Value in force (+ unit, level as a `<StatusBadge>`, a "clamped" badge), Range (each end with its rule id linking to `/rules?search=<id>`, or its reason), Next change, Last change (user, relative time, reason). Each row gets an `<ActionMenu>` "Actions for <label>":
+  - "Change" (`useCan("settings.manage")`): a `<FormDialog>` for `change_setting` with value, level (from `levels`; a specific level only for an already stored scope of that row), and "Now" or a date. Its review shows `summary` (with the impact sentence) and the warnings `setting.unchanged` and `setting.change_planned`.
+  - "Withdraw <date>" per upcoming entry: `<PreviewConfirmDialog>` for `withdraw_setting_change`.
+  - "Reset" per stored specific-level record: `<FormDialog>` for `reset_setting`.
+  - The history of each stored record with `historyItem`.
+  - Items a user may not use are left out (`useCan`), per the frontend rules.
 
-- [ ] **Step 1:** `scripts/verify.sh web` → passes typecheck, lint and build.
-- [ ] **Step 2: By hand:** run the AppHost; change the standard limit to 5 from tomorrow, pin one project to 3 now, withdraw the planned change; check the rules page shows the value. Note it for the PR.
-- [ ] **Step 3: Commit** `feat(web): add the settings page`.
+- [ ] **Step 1: Browser test first** in `settings.spec.ts` with `api.onQuery('list_settings', rows)` and `api.onAction(...)`: the list shows value, unit, range and the rule link; a viewer sees no "Change"; change from tomorrow shows the planned warning in the review; withdraw; `expectAccessible(page)` in the light and the dark theme. `cd src/web && npm run test:e2e -- settings` → FAIL.
+- [ ] **Step 2: Implement**, then `scripts/verify.sh web` and `scripts/verify.sh e2e` → `STAGE OK`.
+- [ ] **Step 3: By hand:** run the AppHost; change the standard limit to 5 from tomorrow, pin one project to 3 now from its page, withdraw the planned change; check that a second browser (`http://bob.localhost:<port>`) updates by itself and the rules page shows the value. Note it for the PR.
+- [ ] **Step 4: Commit** `feat(web): add the settings page`.
 
 ### Task 13: Docs and skills
 
-**Files:** `docs/superpowers/specs/2026-12-20-runtime-settings-design.md` (replace the access-group bullet in §3 with what Task 2 built: records are not grouped; every setting action and query checks the scope through `ISettingLevelScope.IsVisible`; known limit: `get_history` on a specific-level record needs only `settings.read`), `AGENTS.md` (architecture map: `Common/Settings/`, `Settings/`, `Features/Settings/`, `Api/Settings/`; a "Settings" section with the spec §1 table, levels, start dates, seeding and "never rename"; error and warning codes; `Settings:TimeZone`), new `.claude/skills/add-setting/SKILL.md`, updates to `.claude/skills/add-business-rule/SKILL.md`, `add-action`, `tdd`, `remove-example` (drop `ProjectSettings`, the project level, the impact and `OpenTasksCap`), `src/AppTemplate.Api/Mcp/McpInstructions.cs` (one sentence: settings are changed with `change_setting`; `list_settings` shows ranges and the rules that set them).
+**Files:** `docs/superpowers/specs/2026-12-20-runtime-settings-design.md` (replace the access-group bullet in §3 with what Task 2 built: records are not grouped; every setting action and query checks the scope through `ISettingLevelScope.IsVisible`; known limit: `get_history` on a specific-level record needs only `settings.read`), `AGENTS.md` (architecture map: `Common/Settings/`, `Settings/`, `Features/Settings/`, `Api/Settings/`; a "Settings" section with the spec §1 table, levels, start dates, seeding and "never rename", and that a planned value coming into force raises no event, so open pages show it on their next refetch; error and warning codes; `Settings:TimeZone`; `list_settings` under "Lists" as a list loaded in full), `.claude/skills/add-access-groups/SKILL.md` (one line: a grouped scope's `ISettingLevelScope.IsVisible` filters with `.VisibleTo(ctx)`), `.claude/skills/frontend-feature/SKILL.md` only if the settings page added a pattern it lacks, new `.claude/skills/add-setting/SKILL.md`, updates to `.claude/skills/add-business-rule/SKILL.md`, `add-action`, `tdd`, `remove-example` (drop `ProjectSettings`, the project level, the impact and `OpenTasksCap`), `src/AppTemplate.Api/Mcp/McpInstructions.cs` (one sentence: settings are changed with `change_setting`; `list_settings` shows ranges and the rules that set them).
 
 - [ ] **Step 1:** `dotnet test --project tests/AppTemplate.Architecture.Tests --filter "FullyQualifiedName~SkillLintTests"` → PASS.
 - [ ] **Step 2:** `scripts/verify.sh` → prints `VERIFY OK`. Paste the last lines in the PR.

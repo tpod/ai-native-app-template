@@ -15,7 +15,7 @@ public sealed record BrokenRule(
     {
         ArgumentNullException.ThrowIfNull(finding);
         var rule = finding.Rule;
-        return new(rule.Id, rule.Strength, rule.Statement, rule.Owner, rule.Sources, finding.Message, finding.Suggestion, finding.RetryAfter);
+        return new(rule.Id, rule.Strength, finding.Statement, rule.Owner, rule.Sources, finding.Message, finding.Suggestion, finding.RetryAfter);
     }
 
     /// <summary>When every finding is gone: the latest of their times, or null when one of them has no known time.</summary>

@@ -244,6 +244,64 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("TaskItems", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordId");
+
+                    b.ToTable("SettingEntries", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name", "Level", "ScopeId")
+                        .IsUnique();
+
+                    b.ToTable("SettingRecords", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -348,6 +406,15 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Settings.SettingRecord", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("RecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Users.UserLogin", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Users.User", null)
@@ -369,6 +436,11 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Users.User", b =>
