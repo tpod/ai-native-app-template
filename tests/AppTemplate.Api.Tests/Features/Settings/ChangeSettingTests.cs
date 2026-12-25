@@ -212,4 +212,20 @@ public sealed class ChangeSettingTests : SettingTestBase
         execute.ShouldFailWith("preview.stale");
         StaleReasonOf(execute).ShouldBe("concurrent_write");
     }
+
+    [Fact]
+    public async Task Preview_LowerLimit_SummaryNamesAffectedProjects()
+    {
+        var (_, created) = await PreviewAndExecute("create_project", new { name = "Alpha" });
+        var projectId = ResultOf(created).GetProperty("id").GetGuid();
+        for (var i = 1; i <= 4; i++)
+        {
+            (await PreviewAndExecute("add_task", new { projectId, title = $"Task {i}" })).execute.ShouldSucceed();
+        }
+
+        var preview = await Preview("change_setting", new { name = "project.open_task_limit", value = "3" });
+
+        preview.ShouldSucceed();
+        preview.Body.GetProperty("summary").GetString()!.ShouldEndWith("1 active project already has more than 3 open tasks.");
+    }
 }

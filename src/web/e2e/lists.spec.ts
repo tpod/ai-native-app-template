@@ -13,6 +13,7 @@ const rule = (id: string, strength: 'hard' | 'soft', statement: string, source: 
   inForce: true,
   sources: [{ type: 'internal_decision' as const, weight: 'binding' as const, ...source, link: null }],
   actions: [strength === 'hard' ? 'grant_role' : 'revoke_role'],
+  settings: [],
 })
 
 const twoAdmins = 'At least two people are administrators.'

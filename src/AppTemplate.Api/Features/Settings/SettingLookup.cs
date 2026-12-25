@@ -39,6 +39,31 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
         return await scopes.IsVisible(id, ctx) ? (setting, new SettingScope(scopes.Level, id)) : new SettingScopeNotFound(levelName, id);
     }
 
+    /// <summary>
+    /// The scope of a specific level when it is registered and the caller may see it; otherwise null, so a reader falls
+    /// back to the standard level without learning whether the scope exists. One check, whatever is stored.
+    /// </summary>
+    public async Task<SettingScope?> VisibleScope(string? level, Guid? scopeId, ActionContext ctx)
+        => level is { } name && scopeId is { } id && name != SettingLevel.Standard.Name
+            && levels.Find(name) is { } scopes && await scopes.IsVisible(id, ctx)
+            ? new SettingScope(scopes.Level, id)
+            : null;
+
+    /// <summary>
+    /// The stored records of these settings, untracked, with their entries: the standard ones, and those of
+    /// <paramref name="scope"/>, which the caller has already been allowed to see. Never the records of other scopes:
+    /// their number grows with the records of the app.
+    /// </summary>
+    public static Task<List<SettingRecord>> Records(IReadOnlyCollection<string> names, SettingScope? scope, ActionContext ctx)
+    {
+        var standard = SettingLevel.Standard.Name;
+        var level = scope?.Level.Name ?? standard;
+        var scopeId = scope?.Id ?? Guid.Empty;
+        return ctx.Db.SettingRecords.AsNoTracking().Include(r => r.Entries)
+            .Where(r => names.Contains(r.Name) && (r.Level == standard || (r.Level == level && r.ScopeId == scopeId)))
+            .ToListAsync(ctx.CancellationToken);
+    }
+
     /// <summary>The tracked record for the setting and scope, created (and added) when none is stored yet.</summary>
     public static async Task<SettingRecord> FindOrCreate(ISetting setting, SettingScope? scope, ActionContext ctx)
     {

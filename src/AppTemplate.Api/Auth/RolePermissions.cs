@@ -12,8 +12,8 @@ public static class RolePermissions
     /// <summary><see cref="Role.Admin"/> has no row on purpose: it holds every permission, including ones added later.</summary>
     public static IReadOnlyDictionary<Role, IReadOnlySet<string>> Table { get; } = new Dictionary<Role, IReadOnlySet<string>>
     {
-        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "projects.write", "history.read", "rules.read" },
-        [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read" },
+        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "projects.write", "history.read", "rules.read", "settings.read" },
+        [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read", "settings.read" },
     };
 
     public static bool Grants(IEnumerable<Role> roles, string permission)

@@ -23,6 +23,21 @@ public static class SettingsServiceCollectionExtensions
         services.TryAddSingleton<SettingLevelScopes>();
         services.TryAddSingleton<SettingLookup>();
 
+        // A feature's levels and impact sentences are found by themselves, as IRecordNames are, so deleting a feature
+        // folder removes them too.
+        foreach (var type in typeof(Program).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }))
+        {
+            if (type.IsAssignableTo(typeof(ISettingLevelScope)))
+            {
+                services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(ISettingLevelScope), type));
+            }
+
+            if (type.IsAssignableTo(typeof(ISettingImpact)))
+            {
+                services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(ISettingImpact), type));
+            }
+        }
+
         // Stores declared defaults at startup; the check holds /health (not the live check) until they are stored.
         services.TryAddSingleton<SettingStartupReport>();
         services.TryAddSingleton<SettingSeeder>();

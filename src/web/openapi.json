@@ -418,6 +418,74 @@
         ],
         "type": "object"
       },
+      "GetSettingInput": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "GetSettingResult": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SettingEntryDto"
+            },
+            "type": "array"
+          },
+          "firstValueAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inForce": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingInForceDto"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "inForce",
+          "firstValueAt",
+          "entries"
+        ],
+        "type": "object"
+      },
       "GrantRoleInput": {
         "properties": {
           "role": {
@@ -700,6 +768,30 @@
       "ListRulesInput": {
         "properties": {
           "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ListSettingsInput": {
+        "properties": {
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopeId": {
+            "format": "uuid",
             "type": [
               "null",
               "string"
@@ -1292,6 +1384,12 @@
           "owner": {
             "type": "string"
           },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSettingDto"
+            },
+            "type": "array"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/RuleSource"
@@ -1325,7 +1423,39 @@
           "validTo",
           "inForce",
           "sources",
-          "actions"
+          "actions",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "RuleSettingDto": {
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit",
+          "level",
+          "startsAt"
         ],
         "type": "object"
       },
@@ -1499,6 +1629,268 @@
         ],
         "type": "object"
       },
+      "SettingBoundDto": {
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleStatement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "ruleId",
+          "ruleStatement",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SettingChangeDto": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "userName",
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SettingDto": {
+        "properties": {
+          "default": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inForce": {
+            "$ref": "#/components/schemas/SettingInForceDto"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastChange": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingChangeDto"
+              }
+            ]
+          },
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "max": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingBoundDto"
+              }
+            ]
+          },
+          "min": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingBoundDto"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/SettingRecordRefDto"
+            },
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/SettingEntryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "description",
+          "type",
+          "unit",
+          "owner",
+          "default",
+          "min",
+          "max",
+          "levels",
+          "inForce",
+          "upcoming",
+          "lastChange",
+          "records"
+        ],
+        "type": "object"
+      },
+      "SettingEntryDto": {
+        "properties": {
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withdrawnAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "entryId",
+          "value",
+          "startsAt",
+          "recordedAt",
+          "withdrawnAt"
+        ],
+        "type": "object"
+      },
+      "SettingInForceDto": {
+        "properties": {
+          "clamped": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string"
+          },
+          "scopeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "level",
+          "scopeId",
+          "startsAt",
+          "isDefault",
+          "clamped"
+        ],
+        "type": "object"
+      },
+      "SettingRecordRefDto": {
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "scopeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "settingId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settingId",
+          "level",
+          "scopeId"
+        ],
+        "type": "object"
+      },
       "SideEffect": {
         "properties": {
           "event": {
@@ -1654,7 +2046,7 @@
   "paths": {
     "/api/actions/add_task": {
       "post": {
-        "description": "Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Add an open task to an active project. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "add_task",
         "requestBody": {
           "content": {
@@ -1753,7 +2145,7 @@
                 }
               }
             },
-            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required."
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required, rule.blocked."
           },
           "422": {
             "content": {
@@ -1783,7 +2175,7 @@
     },
     "/api/actions/add_task/preview": {
       "post": {
-        "description": "Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed.",
+        "description": "Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed.",
         "operationId": "preview_add_task",
         "requestBody": {
           "content": {
@@ -1854,7 +2246,7 @@
                 }
               }
             },
-            "description": "Possible codes: project.archived."
+            "description": "Possible codes: project.archived, rule.blocked."
           },
           "422": {
             "content": {
@@ -5043,6 +5435,97 @@
         ]
       }
     },
+    "/api/queries/get_setting": {
+      "post": {
+        "description": "Read one runtime setting: the value in force now or at a given moment (at), which level it comes from, and the entries of the level asked about, including planned and withdrawn ones with their ids. Before the setting\u0027s first stored value, inForce is null and firstValueAt says when it started. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, validation.failed.",
+        "operationId": "get_setting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetSettingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSettingResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.not_found, setting.scope_not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: setting.level_not_allowed, validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/queries/list_activity": {
       "post": {
         "description": "The newest changes to every record the caller may read, by people, agents and the system, newest first. Use it to see what happened lately; get_history has the whole history of one record. Filter with aggregateType, madeBy (person, agent or system) and userName. Page back with beforeId: the change.id of the last entry. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed.",
@@ -5349,6 +5832,90 @@
               }
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_settings": {
+      "post": {
+        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed.",
+        "operationId": "list_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListSettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SettingDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
           },
           "500": {
             "content": {

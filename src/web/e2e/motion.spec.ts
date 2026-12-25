@@ -16,6 +16,7 @@ const rule = (id: string, statement: string) => ({
   inForce: true,
   sources: [],
   actions: ['grant_role'],
+  settings: [],
 })
 const firstRule = rule('user.first', 'The first rule.')
 const secondRule = rule('user.second', 'The second rule.')

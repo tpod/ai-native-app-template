@@ -83,7 +83,9 @@ For framework tests of access groups and live updates:
 - `GroupedNoteFixture.Register(services)` (`tests/AppTemplate.Api.Tests/Fixtures/Notes/GroupedNoteFixture.cs`) adds an aggregate in access groups, with actions to move, share and unshare a note. `Factory.Services.GetRequiredService<TestAccessGroups>().Set(userId, "team:a")` sets the memberships (`Groups.Set(…)` in a `LiveUpdateTestBase`); a change to any `Note` counts as a change of memberships.
 - `LiveUpdateTestBase` (`tests/AppTemplate.Api.Tests/LiveUpdates/LiveUpdateTestBase.cs`) has `Poll()`, one turn of the change feed. `ChangeStreamClient.OpenAsync(Factory, userId)` (`tests/AppTemplate.Api.Tests/Infrastructure/ChangeStreamClient.cs`) reads `GET /api/changes` event by event. Poll once before opening it, or the first event after `hello` is the reset of a feed that just started.
 
-`ApiFactory` gives every test its own in-memory SQLite database, the fixed signing key `test-signing-key-0123456789abcdef-0123` and a `FakeTimeProvider` (`Factory.Time`). Use `Factory.Time.Advance(TimeSpan.FromSeconds(301))` to test `preview.expired`.
+`ApiFactory` gives every test its own in-memory SQLite database, the fixed signing key `test-signing-key-0123456789abcdef-0123` and a `FakeTimeProvider` (`Factory.Time`). Use `Factory.Time.Advance(TimeSpan.FromSeconds(301))` to test `preview.expired`. The fake clock stands still between a preview and its execute unless you move it, so an action that writes the time gets a test that advances it in between.
+
+Every declared setting has its default stored before the test starts, at `ApiFactory.SettingsSeededAt`, with no history row. Change a value in the arrange step through `change_setting`. A test of the seeding itself passes `seedSettings: false` to `ApiFactory`. `TestSettings.Register` (`tests/AppTemplate.Api.Tests/Settings/TestSettings.cs`) adds settings with a level of their own for framework tests.
 
 ## Rules
 

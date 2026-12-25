@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Add an open task to an active project. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["add_task"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most 10 open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, validation.failed. */
+        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
         post: operations["preview_add_task"];
         delete?: never;
         options?: never;
@@ -582,6 +582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/get_setting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read one runtime setting: the value in force now or at a given moment (at), which level it comes from, and the entries of the level asked about, including planned and withdrawn ones with their ids. Before the setting's first stored value, inForce is null and firstValueAt says when it started. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, validation.failed. */
+        post: operations["get_setting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_activity": {
         parameters: {
             query?: never;
@@ -644,6 +661,23 @@ export interface paths {
         put?: never;
         /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
         post: operations["list_rules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/list_settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed. */
+        post: operations["list_settings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -809,6 +843,21 @@ export interface components {
         GetProjectsInput: {
             projectIds: string[];
         };
+        GetSettingInput: {
+            /** Format: date-time */
+            at?: null | string;
+            level?: null | string;
+            name: string;
+            /** Format: uuid */
+            scopeId?: null | string;
+        };
+        GetSettingResult: {
+            entries: components["schemas"]["SettingEntryDto"][];
+            /** Format: date-time */
+            firstValueAt: null | string;
+            inForce: null | components["schemas"]["SettingInForceDto"];
+            name: string;
+        };
         GrantRoleInput: {
             role: components["schemas"]["Role"];
             /** Format: uuid */
@@ -871,6 +920,12 @@ export interface components {
         };
         ListRulesInput: {
             action?: null | string;
+            search?: null | string;
+        };
+        ListSettingsInput: {
+            level?: null | string;
+            /** Format: uuid */
+            scopeId?: null | string;
             search?: null | string;
         };
         ListUsersInput: {
@@ -1019,6 +1074,7 @@ export interface components {
             id: string;
             inForce: boolean;
             owner: string;
+            settings: components["schemas"]["RuleSettingDto"][];
             sources: components["schemas"]["RuleSource"][];
             statement: string;
             strength: components["schemas"]["RuleStrength"];
@@ -1026,6 +1082,14 @@ export interface components {
             validFrom: string;
             /** Format: date-time */
             validTo: null | string;
+        };
+        RuleSettingDto: {
+            level: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: null | string;
+            unit: string;
+            value: string;
         };
         RuleSource: {
             establishes: string;
@@ -1064,6 +1128,64 @@ export interface components {
             name: string;
             permissions: string[];
             roles: components["schemas"]["Role"][];
+        };
+        SettingBoundDto: {
+            reason: null | string;
+            ruleId: null | string;
+            ruleStatement: null | string;
+            value: string;
+        };
+        SettingChangeDto: {
+            /** Format: date-time */
+            at: string;
+            reason: null | string;
+            /** Format: uuid */
+            userId: null | string;
+            userName: null | string;
+        };
+        SettingDto: {
+            default: string;
+            description: string;
+            inForce: components["schemas"]["SettingInForceDto"];
+            label: string;
+            lastChange: null | components["schemas"]["SettingChangeDto"];
+            levels: string[];
+            max: null | components["schemas"]["SettingBoundDto"];
+            min: null | components["schemas"]["SettingBoundDto"];
+            name: string;
+            owner: string;
+            records: components["schemas"]["SettingRecordRefDto"][];
+            type: string;
+            unit: string;
+            upcoming: components["schemas"]["SettingEntryDto"][];
+        };
+        SettingEntryDto: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: date-time */
+            recordedAt: null | string;
+            /** Format: date-time */
+            startsAt: null | string;
+            value: null | string;
+            /** Format: date-time */
+            withdrawnAt: null | string;
+        };
+        SettingInForceDto: {
+            clamped: boolean;
+            isDefault: boolean;
+            level: string;
+            /** Format: uuid */
+            scopeId: null | string;
+            /** Format: date-time */
+            startsAt: null | string;
+            value: string;
+        };
+        SettingRecordRefDto: {
+            level: string;
+            /** Format: uuid */
+            scopeId: string;
+            /** Format: uuid */
+            settingId: string;
         };
         SideEffect: {
             event: string;
@@ -1179,7 +1301,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1266,7 +1388,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: project.archived. */
+            /** @description Possible codes: project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3839,6 +3961,84 @@ export interface operations {
             };
         };
     };
+    get_setting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetSettingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSettingResult"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: setting.not_found, setting.scope_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: setting.level_not_allowed, validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_activity: {
         parameters: {
             query?: never;
@@ -4088,6 +4288,75 @@ export interface operations {
             };
             /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

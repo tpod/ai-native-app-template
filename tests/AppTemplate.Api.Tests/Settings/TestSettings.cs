@@ -60,11 +60,20 @@ public static class TestSettings
 /// <summary>The <see cref="TestSettings.Team"/> level: a scope exists and is visible when the test added its id.</summary>
 public sealed class TestTeamLevel : ISettingLevelScope
 {
+    private int _checks;
+
     public HashSet<Guid> Visible { get; } = [];
 
     public SettingLevel Level => TestSettings.Team;
 
-    public Task<bool> IsVisible(Guid scopeId, ActionContext ctx) => Task.FromResult(Visible.Contains(scopeId));
+    /// <summary>How many times a scope was checked: one check per call, never one per stored record.</summary>
+    public int Checks => _checks;
+
+    public Task<bool> IsVisible(Guid scopeId, ActionContext ctx)
+    {
+        Interlocked.Increment(ref _checks);
+        return Task.FromResult(Visible.Contains(scopeId));
+    }
 }
 
 public sealed record ReadTestSettingInput(Guid? TeamId = null, DateTimeOffset? At = null, bool Twice = false);

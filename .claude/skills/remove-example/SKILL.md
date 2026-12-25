@@ -36,6 +36,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Users (`Users`, `UserLogins` and `UserRoles` tables, four operations, the `/admin/users` page) | `src/AppTemplate.Domain/Users/`, `src/AppTemplate.Api/Features/Users/`, `src/AppTemplate.Api/Data/User*.cs`, `tests/AppTemplate.Api.Tests/Features/Users/`, `src/web/src/pages/users-page.tsx` | keep; framework |
 | Auth (sign-in, session, scopes, the dev sign-in) | `src/AppTemplate.Api/Auth/`, `tests/AppTemplate.Api.Tests/Auth/`, `src/web/src/api/session.ts` | keep; framework |
 | Live updates (`GET /api/changes`, `<LiveUpdates>`) | `src/AppTemplate.Api/Actions/LiveUpdates/`, `src/AppTemplate.Api/Data/ChangeFeedStore.cs`, `tests/AppTemplate.Api.Tests/LiveUpdates/`, `tests/AppTemplate.Api.PostgresTests/ChangeFeed*.cs`, `src/web/src/components/live-updates.tsx`, `src/web/src/lib/live-updates*.ts`, `src/web/src/lib/background*.ts`, `src/web/src/lib/refetch*.ts` | keep; framework, tested on the Notes fixture and Users |
+| Runtime settings (`SettingRecords` and `SettingEntries` tables, five operations, the `/settings` page) | `src/AppTemplate.Domain/Common/Settings/`, `src/AppTemplate.Domain/Settings/`, `src/AppTemplate.Api/Settings/`, `src/AppTemplate.Api/Features/Settings/`, `tests/AppTemplate.Api.Tests/Settings/`, `tests/AppTemplate.Api.Tests/Features/Settings/`, `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx`, `src/web/e2e/settings.spec.ts` | keep; framework, tested on `TestSettings`. The example's own setting, its `project` level, its preview sentence and the rule `project.open_tasks_cap` go with the Projects folders; four tests that use them change (step 1) |
 | Access groups (`IAccessGrouped`, `VisibleTo`) | `src/AppTemplate.Domain/Common/`, `src/AppTemplate.Api/Data/AccessGroupMapping.cs`, `tests/AppTemplate.Api.PostgresTests/VisibleToTests.cs` | keep; framework |
 | What the roles may do with Projects | `src/AppTemplate.Api/Auth/RolePermissions.cs` | edit (step 2) |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
@@ -63,6 +64,14 @@ git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/App
 ```
 
 The deleted Postgres tests drive the outbox claim, webhooks and concurrency tokens through Projects. They are the only tests of `FOR UPDATE SKIP LOCKED`, so restore them from Git history and point them at your own aggregate once you have one.
+
+The settings tests use the example's setting `project.open_task_limit` in four places:
+
+```bash
+git rm -q tests/AppTemplate.Api.PostgresTests/SettingConcurrencyTests.cs
+```
+
+Then delete the test `Preview_LowerLimit_SummaryNamesAffectedProjects` from `tests/AppTemplate.Api.Tests/Features/Settings/ChangeSettingTests.cs` and `List_OpenTasksLimit_ShowsValueInForce` from `tests/AppTemplate.Api.Tests/Features/Rules/ListRulesTests.cs`, and drop `"project.open_task_limit", ` from the expected names in `tests/AppTemplate.Api.Tests/Features/Settings/ListSettingsTests.cs`. `SettingConcurrencyTests` is the only test of two first changes racing on Postgres: restore it for a setting level of your own once you have one.
 
 ## 2. Edit `src/AppTemplate.Api/Data/AppDbContext.cs`
 

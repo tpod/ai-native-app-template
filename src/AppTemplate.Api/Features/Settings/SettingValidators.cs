@@ -45,6 +45,24 @@ public sealed class WithdrawSettingChangeInputValidator : AbstractValidator<With
     }
 }
 
+public sealed class ListSettingsInputValidator : AbstractValidator<ListSettingsInput>
+{
+    public ListSettingsInputValidator()
+    {
+        RuleFor(x => x.Search).MaximumLength(200).WithErrorCode("setting.search_too_long")
+            .WithSuggestion("Search with at most 200 characters, such as part of a setting's label.");
+    }
+}
+
+public sealed class GetSettingInputValidator : AbstractValidator<GetSettingInput>
+{
+    public GetSettingInputValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithSuggestion(SettingSuggestions.Name);
+        SettingValueRules.AddScopeRules(this);
+    }
+}
+
 /// <summary>Rules the setting inputs share.</summary>
 internal static class SettingValueRules
 {

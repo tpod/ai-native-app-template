@@ -1,4 +1,6 @@
+using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Projects;
+using AppTemplate.Domain.Settings;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Domain;
@@ -6,6 +8,9 @@ namespace AppTemplate.Api.Tests.Domain;
 public sealed class ProjectTests
 {
     private static readonly DateTimeOffset Now = new(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The declared default of the open-task limit, as the reader gives it before anything is stored.</summary>
+    private static readonly SettingValue<int> Limit = SettingResolver.Resolve(ProjectSettings.OpenTaskLimit, [], Now);
 
     private static ProjectName Name(string v) => ProjectName.Create(v).AsT0;
     private static TaskTitle Title(string v) => TaskTitle.Create(v).AsT0;
@@ -109,7 +114,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        var result = p.AddTask(taskId, Title("Do it"), Now);
+        var result = p.AddTask(taskId, Title("Do it"), Limit, Now);
 
         result.IsT0.ShouldBeTrue();
         var t = p.Tasks.ShouldHaveSingleItem();
@@ -127,7 +132,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         p.Archive(Now);
-        var result = p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Now);
+        var result = p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Limit, Now);
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.ShouldBeOfType<ProjectIsArchived>();
@@ -139,7 +144,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"), Now);
+        p.AddTask(taskId, Title("Do it"), Limit, Now);
         p.ClearDomainEvents();
 
         var result = p.CompleteTask(taskId);
@@ -156,7 +161,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"), Now);
+        p.AddTask(taskId, Title("Do it"), Limit, Now);
         p.CompleteTask(taskId);
         p.Archive(Now).IsT0.ShouldBeTrue();
 
@@ -184,7 +189,7 @@ public sealed class ProjectTests
     {
         var p = NewProject();
         var taskId = TaskItemId.From(Guid.NewGuid());
-        p.AddTask(taskId, Title("Do it"), Now);
+        p.AddTask(taskId, Title("Do it"), Limit, Now);
         p.CompleteTask(taskId);
         p.ClearDomainEvents();
 
@@ -210,7 +215,7 @@ public sealed class ProjectTests
     public void Archive_OpenTask_IsBlockedAndUnchanged()
     {
         var p = NewProject();
-        p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Now);
+        p.AddTask(TaskItemId.From(Guid.NewGuid()), Title("Do it"), Limit, Now);
         p.ClearDomainEvents();
 
         var result = p.Archive(Now);

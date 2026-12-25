@@ -81,6 +81,12 @@ public static class ChangeSetReader
 
             var before = op == "added" ? null : ValueNode(property.OriginalValue, property);
             var after = op == "deleted" ? null : ValueNode(property.CurrentValue, property);
+            // A moment of the change differs between preview and execute; its words do not.
+            if (after is not null && property.Metadata.PropertyInfo?.IsDefined(typeof(WhenSavedAttribute), inherit: false) == true)
+            {
+                after = JsonValue.Create(WhenSavedAttribute.Text);
+            }
+
             if (op == "modified" && (!property.IsModified || JsonNode.DeepEquals(before, after)))
             {
                 continue;

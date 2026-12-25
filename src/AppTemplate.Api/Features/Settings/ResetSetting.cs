@@ -46,15 +46,33 @@ public sealed class ResetSetting(SettingLookup lookup, IOptions<SettingsOptions>
     public Task<OneOf<Success, SettingStartsInPast>> Apply(SettingRecord target, ResetSettingInput input, ActionContext ctx)
     {
         var now = ctx.Time.GetUtcNow();
-        DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, options.Value.Zone) : null;
+        var zone = options.Value.Zone;
+        DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, zone) : null;
         if (start is { } past && past <= now)
         {
             return Task.FromResult<OneOf<Success, SettingStartsInPast>>(new SettingStartsInPast(past, now));
         }
 
-        if (_setting.Resolve([target], start ?? now).IsDefault)
+        var at = start ?? now;
+        var unchanged = _setting.Resolve([target], at).IsDefault;
+        if (unchanged)
         {
             ctx.Warn("setting.unchanged", $"'{_setting.Label}' already follows the standard value for {SettingLookup.Describe(_scope)} at that moment.");
+        }
+
+        // A value planned for later still comes, and replaces the standard one again.
+        foreach (var planned in target.PlannedAfter(at).Where(e => e.Value is not null))
+        {
+            var when = TimeZoneInfo.ConvertTime(planned.StartsAt!.Value, zone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var what = _setting.Unit.Length == 0 ? planned.Value : $"{planned.Value} {_setting.Unit}";
+            ctx.Warn(
+                "setting.change_planned",
+                $"{what} is planned for {SettingLookup.Describe(_scope)} from {when} {zone.Id} and will replace the standard value; "
+                + "withdraw it with withdraw_setting_change to keep the standard value.");
+        }
+
+        if (unchanged)
+        {
 
             // A record created only for this call stays unsaved: a reset of nothing stores nothing.
             if (ctx.Db.Entry(target).State == EntityState.Added)

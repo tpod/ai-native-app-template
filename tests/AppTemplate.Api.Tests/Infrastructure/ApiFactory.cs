@@ -37,6 +37,9 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
 
     public ActivityCapture Activities { get; } = new();
 
+    /// <summary>When the declared defaults are stored, with <c>seedSettings</c>: a millisecond before the clock's start.</summary>
+    public DateTimeOffset SettingsSeededAt => new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).AddMilliseconds(-1);
+
     /// <summary>Configuration keys added to the host (in-memory, highest priority). Change them before the host builds.</summary>
     /// <remarks>
     /// The background workers stay idle: tests deliver with <c>DrainOutboxAsync()</c> and poll the change feed themselves,
@@ -126,7 +129,8 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         if (seedSettings)
         {
             using var db = _database.NewContext();
-            TestSettingRows.SeedDefaults(db, Time.GetUtcNow(), scope.ServiceProvider.GetRequiredService<SettingCatalog>().All);
+            // Stored just before the test starts: the clock stands still, so a change made "now" must come later.
+            TestSettingRows.SeedDefaults(db, SettingsSeededAt, scope.ServiceProvider.GetRequiredService<SettingCatalog>().All);
         }
 
         if (testSignIn)

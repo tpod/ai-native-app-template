@@ -69,6 +69,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
             },
           ],
           actions: ['revoke_role'],
+          settings: [],
         },
       ])
 
