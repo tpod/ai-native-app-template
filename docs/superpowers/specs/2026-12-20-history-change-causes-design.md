@@ -143,14 +143,21 @@ Reason   "…"                                  (given by the caller)
 - **Scheduler** (designed, not built): adds the kind `schedule` (recorded) and a due-time column. It provides a stable schedule name, the run id, the due time, and the `History.Id` of the row that planned the run, which becomes `CausationId`. It opens the same cause scope as the outbox. Its spec asks for exactly this and writes the run id in `reason` until it exists.
 - **Settings** (built): each stored value has an entry id, and `ActionContext.SettingsUsed` lists the values a call read. Whether history stores them is decided in §9.
 
-### 9. Setting values used (open)
+### 9. Setting values used
 
-Whether an execute stores `ctx.SettingsUsed` (name, level, scope, entry id, value) is not decided yet. Until it is, an app that needs to prove which value applied puts it in the event payload, as for other grounds.
+Decided by the user on 2026-12-25: every committed execute stores `ctx.SettingsUsed`.
+
+- New table `SettingUses`, keyed by `ExecutionId` like `RuleOverrides`, written in the same save as the change. One row per value read, copied from `ISettingValue`: name, the value as text with its unit, level, scope id, entry id (null only for a declared default read before the startup seed), when the value started to apply, whether it is the default and whether it was clamped.
+- An execute that read no setting writes nothing. A preview, a stale or failed execute and a no-op write nothing, as for history.
+- `get_history` (and so `list_activity` and `get_history_chain`) gains `settingsUsed` per entry, from `HistoryEntryDtos.From`. It is **recorded**: the framework saw the read. It is shown only to a caller with `settings.read`; for others the field is empty.
+- Why: settings history says what a value was at a moment, but not which settings a change read, at which scope, or whether it was clamped. That cannot be rebuilt later.
+- An event payload may still repeat a value when the event's meaning depends on it.
+- Migration `AddSettingUses`, in the same plan as `AddHistoryCause`.
 
 ## Files
 
 - `src/AppTemplate.Api/Actions/`: new `Cause.cs`, `ProcessStep.cs`, `CauseScope.cs`; `ActionCaller.cs`, `ActionRunner.cs`, `ActionPipeline.cs` (`HistoryRows`, soft-rule channel check), `Outbox/OutboxProcessor.cs`, `Outbox/OutboxEnvelope.cs`
-- `src/AppTemplate.Api/Data/`: `HistoryEntry.cs`, `HistoryEntryConfiguration.cs`, migrations through `scripts/add-migration.sh AddHistoryCause`
+- `src/AppTemplate.Api/Data/`: `HistoryEntry.cs`, `HistoryEntryConfiguration.cs`, new `SettingUse.cs` and its configuration, migrations through `scripts/add-migration.sh AddHistoryCause` and `AddSettingUses`
 - `src/AppTemplate.Api/Features/History/`: `GetHistory.cs`, `HistoryEntryDtos.cs`, `ListActivity.cs` (visibility moves to the shared helper), new `GetHistoryChain.cs`, `HistoryValidators.cs`, `AggregateTypes.cs`
 - `src/AppTemplate.Api/Mcp/` instructions; `src/web/src/components/history-entry.tsx`, `history-panel.tsx`; regenerated OpenAPI and client
 - Existing `ActionRunner` callers: `Auth/Dev/DevUsers.cs` and `Auth/UserProvisioning.cs` pass `Cause.External("sign-in")`; `Settings/SettingSeeder.cs` passes `Cause.Job("setting-seed")`
@@ -167,6 +174,7 @@ Framework tests use the Note fixture:
 - All rows of a multi-aggregate execute share the cause.
 - An old parent row with null cause columns works, and the chain query includes it.
 - Envelope and webhook body contain the three ids and no cause kind, name or user.
+- An execute that reads a setting stores one `SettingUses` row with its entry id and value; one that reads none stores nothing; a preview stores nothing. `settingsUsed` is empty for a caller without `settings.read`.
 
 Feature tests with `[Covers]` for `get_history`, `list_activity` and `get_history_chain`, including causes and chain entries hidden by read permission and by access group, and `setOffBy`. Postgres tests cover the migration on existing rows.
 
