@@ -310,7 +310,8 @@ public sealed partial class ActionPipeline(
         if (changes.Count > 0 || events.Count > 0)
         {
             var executionId = Guid.CreateVersion7();
-            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId: executionId).ToList();
+            var correlationId = await CorrelationOfAsync(db, caller.Cause, executionId, ct);
+            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
@@ -630,6 +631,25 @@ public sealed partial class ActionPipeline(
                 yield return new OutboxDelivery(historyRows[i], key, now);
             }
         }
+    }
+
+    /// <summary>
+    /// The chain this execute joins: its parent's, or the parent's execution when the parent is from before causes were
+    /// recorded, or a new chain that this execute starts. A parent that does not exist is a programming error.
+    /// </summary>
+    private static async Task<Guid> CorrelationOfAsync(AppDbContext db, Cause cause, Guid executionId, CancellationToken ct)
+    {
+        if (cause.CausationId is not { } parentId)
+        {
+            return executionId;
+        }
+
+        var parent = await db.History.AsNoTracking()
+            .Where(h => h.Id == parentId)
+            .Select(h => new { h.CorrelationId, h.ExecutionId })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException($"The history row {parentId} that caused this change does not exist.");
+        return parent.CorrelationId ?? parent.ExecutionId;
     }
 
     /// <summary>One history row per raised event, all sharing the execute's time, execution id and cause.</summary>
