@@ -315,6 +315,9 @@ public sealed partial class ActionPipeline(
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
+            // Which setting values this change read: settings history alone cannot say that afterwards.
+            db.SettingUses.AddRange(ctx.SettingsUsed.Select(v => new SettingUse(executionId, v, occurredAt)));
+
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
             try
