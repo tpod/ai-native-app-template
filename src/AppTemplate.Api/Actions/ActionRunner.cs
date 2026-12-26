@@ -34,7 +34,7 @@ public sealed class ActionRunner(ActionRegistry registry, ActionPipeline pipelin
         string action, object input, string? reason, CancellationToken ct, Cause? cause = null, ProcessStep? step = null)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var caller = ActionCaller.InProcess(CauseOf(action, cause), step);
+        var caller = CallerOf(action, cause, step);
         if (registry.Find(action) is not { Kind: ActionKind.Mutation } descriptor)
         {
             return new RequestNotFound($"/api/actions/{action}");
@@ -51,6 +51,13 @@ public sealed class ActionRunner(ActionRegistry registry, ActionPipeline pipelin
         body["previewToken"] = previewed.PreviewToken;
         body[ActionPipeline.ReasonProperty] = reason;
         return await pipeline.ExecuteAsync(descriptor, JsonSerializer.SerializeToElement(body, json), caller, ct);
+    }
+
+    /// <summary>The in-process caller for one call, bound to the delivery it started in, if any.</summary>
+    internal static ActionCaller CallerOf(string action, Cause? cause, ProcessStep? step)
+    {
+        var delivery = CauseScope.CurrentDelivery;
+        return ActionCaller.InProcess(CauseOf(action, cause), step) with { Delivery = delivery };
     }
 
     /// <summary>

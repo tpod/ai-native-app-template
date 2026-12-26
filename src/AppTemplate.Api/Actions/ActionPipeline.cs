@@ -320,6 +320,14 @@ public sealed partial class ActionPipeline(
 
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
+
+            // Checked last, after every await: a call a handler left running must not save under an event it outlived.
+            if (caller.Delivery is { HasEnded: true })
+            {
+                throw new InvalidOperationException(
+                    $"\"{action.Name}\" ran on after the event delivery that started it ended. A handler must await every ActionRunner call it makes.");
+            }
+
             try
             {
                 await db.SaveChangesAsync(ct);

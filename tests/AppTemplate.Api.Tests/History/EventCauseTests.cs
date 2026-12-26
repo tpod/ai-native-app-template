@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
@@ -185,7 +186,31 @@ public sealed class EventCauseTests : ApiTestBase
         CauseScope.Current.ShouldBeNull();
     }
 
-    private async Task CreateNote(string text) => (await PreviewAndExecute("fixture_create_note", new { text })).execute.ShouldSucceed();
+    [Fact]
+    public async Task Execute_DeliveryEndedWhileCallRan_ThrowsAndSavesNothing()
+    {
+        await CreateNote("plain 1");
+        var parent = (await Rows()).ShouldHaveSingleItem();
+        ActionCaller caller;
+        using (CauseScope.Enter(Cause.Event("note-chainer", parent.Id)))
+        {
+            // The call starts inside the delivery, and the delivery ends before it saves.
+            caller = ActionRunner.CallerOf("fixture_create_note", null, null);
+        }
+
+        var pipeline = Factory.Services.GetRequiredService<ActionPipeline>();
+        var action = Factory.Services.GetRequiredService<ActionRegistry>().Find("fixture_create_note")!;
+        var preview = await pipeline.PreviewAsync(action, JsonSerializer.SerializeToElement(new { text = "late" }), caller, Ct);
+        var token = preview.AsT0.PreviewToken;
+        var body = JsonSerializer.SerializeToElement(new { text = "late", previewToken = token });
+
+        var thrown = await Should.ThrowAsync<InvalidOperationException>(() => pipeline.ExecuteAsync(action, body, caller, Ct));
+
+        thrown.Message.ShouldContain("delivery");
+        (await Rows()).ShouldHaveSingleItem();
+    }
+
+    private async Task CreateNote(string text) =>(await PreviewAndExecute("fixture_create_note", new { text })).execute.ShouldSucceed();
 
     private async Task<List<HistoryEntry>> Rows()
     {

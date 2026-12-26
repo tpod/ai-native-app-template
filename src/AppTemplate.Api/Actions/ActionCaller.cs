@@ -18,6 +18,9 @@ public sealed record ActionCaller(string Channel, string? Client, CallerIdentity
     /// <summary>The process step the call belongs to, when in-process code says so.</summary>
     public ProcessStep? Step { get; init; }
 
+    /// <summary>The event delivery an in-process call started in, so the save can refuse it once the delivery ended.</summary>
+    internal CauseScope.Delivery? Delivery { get; init; }
+
     /// <summary>
     /// The system itself (imports, jobs, event handlers), through <see cref="ActionRunner"/>. It has no user and may do
     /// everything; the cause and step only say why, and never change that.
