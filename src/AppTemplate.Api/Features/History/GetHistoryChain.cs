@@ -54,12 +54,7 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
             : new ChainEntryDto(h.Id, h.CausationId, h.OccurredAt, true, null, null, null, null)).ToList();
     }
 
-    private static async Task<bool> SeesAnyOfAsync(Guid id, ActionContext ctx)
-    {
-        var ids = await ctx.Db.History.AsNoTracking()
-            .Where(h => h.CorrelationId == id || h.ExecutionId == id)
-            .Select(h => h.Id)
-            .ToListAsync(ctx.CancellationToken);
-        return ids.Count > 0 && (await HistoryVisibility.VisibleIdsAsync(ctx, ids)).Count > 0;
-    }
+    private static Task<bool> SeesAnyOfAsync(Guid id, ActionContext ctx)
+        => HistoryVisibility.Visible(ctx, ctx.Db.History.AsNoTracking().Where(h => h.CorrelationId == id || h.ExecutionId == id))
+            .AnyAsync(ctx.CancellationToken);
 }
