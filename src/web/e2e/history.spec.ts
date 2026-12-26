@@ -261,3 +261,15 @@ test('shows a step of the chain that the user may not see as a placeholder', asy
   await expect(entries(page).first()).toHaveText("A change you don't have access to")
   await expectAccessible(page)
 })
+
+test('says so when nothing of a chain can be shown, and goes back', async ({ page, api }) => {
+  api.onQuery('get_history', [handled(2)])
+  api.onQuery('get_history_chain', [])
+  await openHistory(page, api)
+
+  await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
+
+  await expect(page.getByRole('dialog')).toContainText('No changes of this chain to show.')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(entries(page)).toHaveCount(1)
+})

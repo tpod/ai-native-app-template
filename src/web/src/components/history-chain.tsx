@@ -30,17 +30,26 @@ export function HistoryChain({ correlationId, onBack }: { correlationId: string;
     </Button>
   )
 
-  if (query.isPending) return <Loading />
+  // Back stays while the chain loads or fails: the list it returns to is already loaded.
   if (!query.data)
     return (
       <div className="space-y-4">
         {back}
-        {query.error && <QueryError error={query.error} onRetry={query.refetch} />}
+        {query.isPending ? <Loading /> : query.error && <QueryError error={query.error} onRetry={query.refetch} />}
       </div>
     )
 
   const items = query.data.pages.flat()
   const indent = depths(items)
+
+  // Access can change after the history was read; an empty chain says nothing of what it held.
+  if (items.length === 0)
+    return (
+      <div className="space-y-4">
+        {back}
+        <p className="text-sm text-muted-foreground">No changes of this chain to show.</p>
+      </div>
+    )
 
   return (
     <div className="space-y-4">
