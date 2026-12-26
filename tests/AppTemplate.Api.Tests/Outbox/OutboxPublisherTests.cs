@@ -46,6 +46,20 @@ public sealed class OutboxPublisherTests : OutboxTestBase
     }
 
     [Fact]
+    public async Task Drain_Publisher_EnvelopeHasEventAndChainIds()
+    {
+        await CreateNote("hello");
+
+        await DrainOutboxAsync();
+
+        var envelope = Bus.Received.ShouldHaveSingleItem();
+        var row = await Delivery("publisher:note-bus", 0);
+        envelope.EventId.ShouldBe(row.HistoryEntryId);
+        envelope.CorrelationId.ShouldBe(row.HistoryEntry.CorrelationId);
+        envelope.CausationId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Drain_PublisherWithEventsFilter_ReceivesOnlyListed()
     {
         var id = await CreateNote("hello");

@@ -7,6 +7,8 @@ namespace AppTemplate.Api.Data;
 public sealed class HistoryEntry
 {
     public const int ReasonMaxLength = 500;
+    public const int CauseKindMaxLength = 20;
+    public const int CauseTextMaxLength = 200;
 
     // EF only.
     private HistoryEntry()
@@ -109,4 +111,25 @@ public sealed class HistoryEntry
 
     /// <summary>The groups the root had before the execute, only when the execute changed them.</summary>
     public string? PreviousAccessGroups { get; init; }
+
+    /// <summary>
+    /// The chain this change belongs to: the <see cref="ExecutionId"/> of the execute that started it. Null on rows
+    /// written before causes were recorded.
+    /// </summary>
+    public Guid? CorrelationId { get; init; }
+
+    /// <summary>The <see cref="Id"/> of the history row that directly led to this change; null at the start of a chain.</summary>
+    public long? CausationId { get; init; }
+
+    /// <summary><c>request</c>, <c>event</c>, <c>job</c> or <c>external</c>; null when no cause was recorded.</summary>
+    public string? CauseKind { get; init; }
+
+    /// <summary>For <c>event</c> the subscriber key, for <c>job</c> its name, for <c>external</c> the source.</summary>
+    public string? CauseName { get; init; }
+
+    /// <summary>For <c>external</c> the sender's own reference, for <c>job</c> an optional run id.</summary>
+    public string? CauseReference { get; init; }
+
+    /// <summary>The process step the change belongs to, as JSON (<c>process</c>, <c>version</c>, <c>step</c>, <c>instance</c>).</summary>
+    public string? Step { get; init; }
 }

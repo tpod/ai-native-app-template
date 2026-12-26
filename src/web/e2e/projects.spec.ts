@@ -477,6 +477,13 @@ const change = (n: number) => ({
   traceId: null,
   aggregateVersion: n,
   overriddenRules: [],
+  correlationId: null,
+  causationId: null,
+  cause: null,
+  causedBy: null,
+  setOffBy: null,
+  step: null,
+  settingsUsed: [],
 })
 
 test('shows the latest changes beside the tasks, and below them on a phone', async ({ page, api }) => {

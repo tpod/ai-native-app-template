@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { QueryResult } from '@/api/actions'
-import { expect, pageOf, test, type MockApi } from './fixtures'
+import { expect, expectAccessible, pageOf, test, type MockApi } from './fixtures'
 
 const bob = { id: '0199a000-0000-7000-8000-00000000000b', name: 'bob', roles: ['member' as const] }
 
@@ -23,6 +23,13 @@ const entry = (n: number): Entry => ({
   traceId: null,
   aggregateVersion: n,
   overriddenRules: [],
+  correlationId: null,
+  causationId: null,
+  cause: null,
+  causedBy: null,
+  setOffBy: null,
+  step: null,
+  settingsUsed: [],
 })
 
 /** Answers as the Api does: at most 50, newest first, before the id that was asked for. */
@@ -33,7 +40,8 @@ function answerFrom(api: MockApi, total: number) {
   })
 }
 
-const entries = (page: Page) => page.getByRole('dialog').locator('ol > li')
+// Visible only: the chain hides the list rather than dropping it.
+const entries = (page: Page) => page.getByRole('dialog').locator('ol > li').visible()
 const loadMore = (page: Page) => page.getByRole('button', { name: 'Load more' })
 
 async function openHistory(page: Page, api: MockApi) {
@@ -120,4 +128,148 @@ test('shows as much as before once a refused history can be read again', async (
 
   await expect(entries(page)).toHaveCount(100)
   await expect(loadMore(page)).toBeEnabled()
+})
+
+type ChainEntry = QueryResult<'get_history_chain'>[number]
+
+const chain = '0199a000-0000-7000-8000-0000000000c1'
+
+/** A change that a handler made in reply to entry 1, which a user made. */
+const handled = (n: number): Entry => ({
+  ...entry(n),
+  channel: 'in_process',
+  correlationId: chain,
+  causationId: 1,
+  cause: {
+    kind: 'event',
+    basis: 'recorded',
+    name: 'role-mailer',
+    reference: null,
+  },
+  causedBy: {
+    id: 1,
+    hidden: false,
+    eventType: 'user.registered',
+    aggregateType: 'User',
+    aggregateId: bob.id,
+    recordName: 'bob',
+    occurredAt: '2026-01-02T03:04:05Z',
+  },
+  setOffBy: {
+    userId: '0199a000-0000-7000-8000-00000000000a',
+    userName: 'alice',
+  },
+})
+
+const link = (n: number, causationId: number | null, change: Entry | null): ChainEntry => ({
+  id: n,
+  causationId,
+  occurredAt: '2026-01-02T03:04:05Z',
+  hidden: change === null,
+  aggregateType: change && 'User',
+  aggregateId: change && bob.id,
+  recordName: change && 'bob',
+  change,
+})
+
+test('shows the cause of a change and who set it off', async ({ page, api }) => {
+  api.onQuery('get_history', [
+    {
+      ...handled(2),
+      step: {
+        process: 'onboarding',
+        version: 3,
+        step: 'welcome',
+        instance: null,
+      },
+      reason: 'Welcome mail',
+      settingsUsed: [
+        {
+          name: 'project.open_task_limit',
+          value: '5',
+          unit: 'tasks',
+          level: 'standard',
+          scopeId: null,
+          entryId: null,
+          startsAt: null,
+          isDefault: true,
+          clamped: false,
+        },
+      ],
+    },
+  ])
+
+  await openHistory(page, api)
+
+  const first = entries(page).first()
+  await expect(first).toContainText('set off by alice')
+  await expect(first).toContainText('Event: Registered')
+  await expect(first).toContainText('onboarding v3, step "welcome"')
+  await expect(first).toContainText('Welcome mail (given by the caller)')
+  await expect(first).toContainText('project.open_task_limit: 5 tasks')
+})
+
+test('says a stated cause is stated, and that an old change has none', async ({ page, api }) => {
+  api.onQuery('get_history', [
+    {
+      ...entry(2),
+      channel: 'in_process',
+      cause: {
+        kind: 'job',
+        basis: 'stated',
+        name: 'nightly-import',
+        reference: null,
+      },
+    },
+    entry(1),
+  ])
+
+  await openHistory(page, api)
+
+  await expect(entries(page).first()).toContainText('Job: nightly-import (stated by the app)')
+  const notRecorded = entries(page).nth(1).getByText('Cause not recorded')
+  await expect(notRecorded).toBeHidden()
+  await entries(page).nth(1).getByText('Technical details').click()
+  await expect(notRecorded).toBeVisible()
+})
+
+test('opens the chain of a change and goes back', async ({ page, api }) => {
+  api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain }])
+  api.onQuery('get_history_chain', [
+    link(1, null, { ...entry(1), correlationId: chain }),
+    link(2, 1, handled(2)),
+    link(3, 2, { ...handled(3), causationId: 2 }),
+  ])
+  await openHistory(page, api)
+
+  await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
+
+  await expect(entries(page)).toHaveCount(3)
+  expect(api.inputs('get_history_chain').at(-1)?.correlationId).toBe(chain)
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(entries(page)).toHaveCount(2)
+})
+
+test('shows a step of the chain that the user may not see as a placeholder', async ({ page, api }) => {
+  api.onQuery('get_history', [handled(2)])
+  api.onQuery('get_history_chain', [link(1, null, null), link(2, 1, handled(2))])
+  await openHistory(page, api)
+
+  await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
+
+  await expect(entries(page)).toHaveCount(2)
+  await expect(entries(page).first()).toHaveText("A change you don't have access to")
+  await expectAccessible(page)
+})
+
+test('says so when nothing of a chain can be shown, and goes back', async ({ page, api }) => {
+  api.onQuery('get_history', [handled(2)])
+  api.onQuery('get_history_chain', [])
+  await openHistory(page, api)
+
+  await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
+
+  await expect(page.getByRole('dialog')).toContainText('No changes of this chain to show.')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(entries(page)).toHaveCount(1)
 })

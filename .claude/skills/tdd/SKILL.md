@@ -65,6 +65,7 @@ From `tests/AppTemplate.Api.Tests/Infrastructure/ApiTestBase.cs`:
 
 - `Preview(action, input)`, `Execute(action, input, token)`, `PreviewAndExecute(action, input)` (skips execute and returns the preview twice when the preview fails), `Query(action, input)`.
 - `TokenOf(preview)`, and `IdFromChanges(preview, "TaskItem")` for the id of an added entity.
+- A test that calls `ActionRunner` directly passes a cause, `cause: Cause.Job("test")`: outside an event handler it throws without one. Inside a handler it must pass none.
 - Inputs are anonymous objects serialized as camelCase JSON: `new { projectId = id, name = "Beta" }`.
 - Every test starts signed in as an administrator (`Factory.AdminId`) with both scopes. `SignInAs(userId, params scopes)` and `SignOut()` change who the later requests come from. `Factory.CreateUser("vera", Role.Viewer)` adds a user and returns the id; `Factory.SetRoles(userId, …)` replaces their roles.
 

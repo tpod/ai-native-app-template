@@ -96,7 +96,7 @@ internal sealed class DevUsers(UserProvisioning provisioning, ActionRunner runne
     {
         for (var attempt = 1; ; attempt++)
         {
-            var changed = await runner.RunAsync(action, input, Reason, CancellationToken.None);
+            var changed = await runner.RunAsync(action, input, Reason, CancellationToken.None, Cause.External("sign-in"));
             if (!changed.TryPickT1(out var error, out _))
             {
                 return null;

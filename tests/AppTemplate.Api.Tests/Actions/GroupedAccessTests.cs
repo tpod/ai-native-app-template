@@ -104,7 +104,7 @@ public sealed class GroupedAccessTests : ApiTestBase
         var (_, b) = await Arrange();
 
         var run = await Factory.Services.GetRequiredService<ActionRunner>()
-            .RunAsync("fixture_edit_grouped_note", new { noteId = b, text = "x" }, null, Ct);
+            .RunAsync("fixture_edit_grouped_note", new { noteId = b, text = "x" }, null, Ct, Cause.Job("test"));
 
         run.IsT0.ShouldBeTrue();
     }

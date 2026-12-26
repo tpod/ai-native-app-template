@@ -17,7 +17,7 @@ public sealed class ActionRunnerTests : ApiTestBase
     [Fact]
     public async Task RunAsync_CreateNote_WritesInProcessRowWithReason()
     {
-        var result = await Runner.RunAsync("fixture_create_note", new { text = "imported" }, "nightly import", Ct);
+        var result = await Runner.RunAsync("fixture_create_note", new { text = "imported" }, "nightly import", Ct, Cause.Job("test"));
 
         result.IsT0.ShouldBeTrue(result.IsT1 ? result.AsT1.Message : "");
         var row = (await Rows()).ShouldHaveSingleItem();
@@ -30,7 +30,7 @@ public sealed class ActionRunnerTests : ApiTestBase
     [Fact]
     public async Task RunAsync_ValidationFailure_ReturnsValidationFailed()
     {
-        var result = await Runner.RunAsync("fixture_create_note", new { text = "" }, null, Ct);
+        var result = await Runner.RunAsync("fixture_create_note", new { text = "" }, null, Ct, Cause.Job("test"));
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.Code.ShouldBe("validation.failed");
@@ -40,7 +40,7 @@ public sealed class ActionRunnerTests : ApiTestBase
     [Fact]
     public async Task RunAsync_UnknownAction_ReturnsNotFound()
     {
-        var result = await Runner.RunAsync("no_such_action", new { }, null, Ct);
+        var result = await Runner.RunAsync("no_such_action", new { }, null, Ct, Cause.Job("test"));
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.Code.ShouldBe("request.not_found");
@@ -49,7 +49,7 @@ public sealed class ActionRunnerTests : ApiTestBase
     [Fact]
     public async Task RunAsync_QueryName_ReturnsNotFound()
     {
-        var result = await Runner.RunAsync("fixture_list_notes", new { }, null, Ct);
+        var result = await Runner.RunAsync("fixture_list_notes", new { }, null, Ct, Cause.Job("test"));
 
         result.IsT1.ShouldBeTrue();
         result.AsT1.Code.ShouldBe("request.not_found");

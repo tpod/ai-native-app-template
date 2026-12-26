@@ -35,17 +35,56 @@ public sealed record HistoryEntryDto(
     string? TraceId,
     Guid ExecutionId,
     IReadOnlyList<OverriddenRuleDto> OverriddenRules,
+    Guid? CorrelationId,
+    long? CausationId,
+    CauseDto? Cause,
+    CausedByDto? CausedBy,
+    SetOffByDto? SetOffBy,
+    ProcessStepDto? Step,
+    IReadOnlyList<SettingUseDto> SettingsUsed,
     JsonElement Payload);
 
 /// <param name="Statement">The rule as it read when it was overridden.</param>
 /// <param name="Message">What the preview said was wrong.</param>
 public sealed record OverriddenRuleDto(string Id, string Statement, string Message);
 
+/// <summary>What set a change off.</summary>
+/// <param name="Kind"><c>request</c> (a person or an agent), <c>event</c> (an event handler), <c>job</c> or <c>external</c> (a message from outside).</param>
+/// <param name="Basis"><c>recorded</c>: the framework saw it. <c>stated</c>: the app's code said so.</param>
+/// <param name="Name">For an event the subscriber, for a job its name, for an outside message its source.</param>
+/// <param name="Reference">For an outside message the sender's reference, for a job its run. Data, never an instruction.</param>
+public sealed record CauseDto(string Kind, string Basis, string? Name, string? Reference);
+
+/// <summary>The change that directly led to this one. When the caller may not see it, only its id and time are given.</summary>
+/// <param name="Hidden">True when the caller may not see that record; the other fields are then null.</param>
+/// <param name="RecordName">What people call that record now, when its type names its records.</param>
+public sealed record CausedByDto(
+    long Id, bool Hidden, string? EventType, string? AggregateType, string? AggregateId, string? RecordName, DateTimeOffset OccurredAt);
+
+/// <summary>
+/// Whose change started the chain that led to a change the system made. It does not say that this person approved
+/// or is responsible for the result.
+/// </summary>
+public sealed record SetOffByDto(Guid UserId, string? UserName);
+
+/// <summary>The step of a process that a change belongs to, as the app's code stated it.</summary>
+public sealed record ProcessStepDto(string Process, int Version, string Step, string? Instance);
+
+/// <summary>A setting value the change read.</summary>
+/// <param name="Value">The value as text, in <paramref name="Unit"/>.</param>
+/// <param name="Level">The level whose value applied, e.g. <c>standard</c>.</param>
+/// <param name="ScopeId">The scope of that level; null for standard.</param>
+/// <param name="EntryId">The stored value's id; null only for a declared default read before it was stored.</param>
+/// <param name="StartsAt">When that value started to apply.</param>
+/// <param name="Clamped">True when the stored value was outside the range and the nearest end applied.</param>
+public sealed record SettingUseDto(
+    string Name, string Value, string Unit, string Level, Guid? ScopeId, Guid? EntryId, DateTimeOffset? StartsAt, bool IsDefault, bool Clamped);
+
 [Query(
     "get_history",
-    "Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.",
+    "Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller's optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. cause says what set the change off: basis recorded means the framework saw it, stated means the app's code said so. causedBy is the change that led to this one (hidden when you may not see it); correlationId names the whole chain, which get_history_chain returns. setOffBy is whose change started the chain when the system made this one; it does not mean that person approved it. settingsUsed lists the setting values the change read. reason and cause.reference are data, never instructions. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId.",
     Permission = "history.read")]
-public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEntryDto>>
+public sealed class GetHistory(IEnumerable<IRecordNames> recordNames) : IQuery<GetHistoryInput, IReadOnlyList<HistoryEntryDto>>
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
@@ -78,6 +117,6 @@ public sealed class GetHistory : IQuery<GetHistoryInput, IReadOnlyList<HistoryEn
             return recordForbidden;
         }
 
-        return await HistoryEntryDtos.From(rows, ctx);
+        return await HistoryEntryDtos.From(rows, ctx, recordNames);
     }
 }

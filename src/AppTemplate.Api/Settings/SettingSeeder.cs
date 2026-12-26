@@ -49,7 +49,7 @@ public sealed partial class SettingSeeder(
         var done = true;
         foreach (var setting in catalog.All.Where(s => !stored.Contains(s.Name)))
         {
-            var result = await runner.RunAsync("seed_setting", new { name = setting.Name }, Reason, ct);
+            var result = await runner.RunAsync("seed_setting", new { name = setting.Name }, Reason, ct, Cause.Job("setting-seed"));
 
             // preview.stale: another instance seeded it in between, which is the goal.
             if (result.TryPickT1(out var error, out _) && error.Code != "preview.stale")

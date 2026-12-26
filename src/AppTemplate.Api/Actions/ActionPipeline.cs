@@ -272,7 +272,7 @@ public sealed partial class ActionPipeline(
         }
 
         // After the hash check, so nobody acknowledges a rule the preview did not show.
-        var inProcess = caller.Channel == ActionCaller.InProcess.Channel;
+        var inProcess = caller.Channel == ActionCaller.InProcessChannel;
         if (softRules.Count > 0 && (inProcess || reason is null || softRules.Any(f => !acknowledged.Contains(f.Rule.Id))))
         {
             TagRules(activity, softRules);
@@ -310,12 +310,24 @@ public sealed partial class ActionPipeline(
         if (changes.Count > 0 || events.Count > 0)
         {
             var executionId = Guid.CreateVersion7();
-            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
+            var correlationId = await CorrelationOfAsync(db, caller.Cause, executionId, ct);
+            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
+            // Which setting values this change read: settings history alone cannot say that afterwards.
+            db.SettingUses.AddRange(ctx.SettingsUsed.Select(v => new SettingUse(executionId, v, occurredAt)));
+
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
+
+            // Checked last, after every await: a call a handler left running must not save under an event it outlived.
+            if (caller.Delivery is { HasEnded: true })
+            {
+                throw new InvalidOperationException(
+                    $"\"{action.Name}\" ran on after the event delivery that started it ended. A handler must await every ActionRunner call it makes.");
+            }
+
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -632,9 +644,29 @@ public sealed partial class ActionPipeline(
         }
     }
 
-    /// <summary>One history row per raised event, all sharing the execute's time and execution id.</summary>
+    /// <summary>
+    /// The chain this execute joins: its parent's, or the parent's execution when the parent is from before causes were
+    /// recorded, or a new chain that this execute starts. A parent that does not exist is a programming error.
+    /// </summary>
+    private static async Task<Guid> CorrelationOfAsync(AppDbContext db, Cause cause, Guid executionId, CancellationToken ct)
+    {
+        if (cause.CausationId is not { } parentId)
+        {
+            return executionId;
+        }
+
+        var parent = await db.History.AsNoTracking()
+            .Where(h => h.Id == parentId)
+            .Select(h => new { h.CorrelationId, h.ExecutionId })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException($"The history row {parentId} that caused this change does not exist.");
+        return parent.CorrelationId ?? parent.ExecutionId;
+    }
+
+    /// <summary>One history row per raised event, all sharing the execute's time, execution id and cause.</summary>
     private IEnumerable<HistoryEntry> HistoryRows(
-        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
+        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId,
+        Guid correlationId)
     {
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
@@ -657,7 +689,15 @@ public sealed partial class ActionPipeline(
                 reason,
                 traceId,
                 groups,
-                previousGroups);
+                previousGroups)
+            {
+                CorrelationId = correlationId,
+                CausationId = caller.Cause.CausationId,
+                CauseKind = caller.Cause.Kind,
+                CauseName = caller.Cause.Name,
+                CauseReference = caller.Cause.Reference,
+                Step = caller.Step is { } step ? JsonSerializer.Serialize(step, Json) : null,
+            };
         }
     }
 

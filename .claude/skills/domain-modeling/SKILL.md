@@ -113,9 +113,10 @@ public sealed record ProjectRenamed(Guid ProjectId, string OldName, string NewNa
 - They appear in the preview as `sideEffects`, and every committed one is stored as a history row (`get_history`).
 - Name events `<aggregate>.<past_tense_verb>`; child-entity events use the root's prefix (`project.task_added`). `EventNameTests` requires `[Event]`, a well-formed name and uniqueness.
 - The name and payload are a history contract: rows keep them forever. Never rename an event's `[Event]` name. When the payload changes incompatibly (a field removed, renamed or retyped), bump the version; adding an optional field does not need a bump.
+- **Put the grounds of a decision in the payload.** History stores what set a change off (its cause) by itself, but not why the domain decided as it did. When a rule, a limit or a wait decided it, the event says so, for example `[Event("ticket.escalated", 1)] TicketEscalated(Guid TicketId, string Rule, int WaitedHours, int LimitHours)`. A branch not taken or a wait leaves no row unless it raises an event of its own.
 - Carry the ids a reader needs to filter on, such as `TaskId` on task events; the UI's history filter matches on them.
 - Handlers implement `IDomainEventHandler<TEvent>` (`src/AppTemplate.Api/Actions/Events/IDomainEventHandler.cs`) in the Api, carry `[Subscriber("stable-name")]` and register in `src/AppTemplate.Api/Program.cs` with `builder.Services.AddEventHandler<NotifyOnRename>();`.
-- Handlers run after the commit, delivered by the outbox worker in their own scope, at least once and in order per aggregate. A failure is retried with backoff and never affects the execute's response. Make handlers idempotent (AGENTS.md, "Outbox and side effects").
+- Handlers run after the commit, delivered by the outbox worker in their own scope, at least once and in order per aggregate. A failure is retried with backoff and never affects the execute's response. Make handlers idempotent (AGENTS.md, "Outbox and side effects"). A handler that changes state calls `ActionRunner` without a cause: the change is linked to the event it handles.
 
 ## Anti-patterns
 

@@ -77,7 +77,7 @@ public sealed class UserConcurrencyTests(PostgresContainerFixture postgres) : Po
         var runner = Services.GetRequiredService<ActionRunner>();
 
         var results = await Task.WhenAll(new[] { alice, bob }
-            .Select(id => Task.Run(() => runner.RunAsync("revoke_role", new { userId = id, role = "admin" }, "Test", Ct), Ct)));
+            .Select(id => Task.Run(() => runner.RunAsync("revoke_role", new { userId = id, role = "admin" }, "Test", Ct, Cause.Job("test")), Ct)));
 
         results.Count(r => r.IsT0).ShouldBe(1);
         (results.Single(r => r.IsT1).AsT1 is PreviewStale or UserLastAdmin).ShouldBeTrue();

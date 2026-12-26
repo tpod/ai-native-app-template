@@ -30,7 +30,7 @@ public sealed class UserProvisioning(IServiceScopeFactory scopes, ActionRunner r
                 return new ProvisionedUser(existing, Created: false);
             }
 
-            var run = await runner.RunAsync("register_user", new RegisterUserInput(name, issuer, subject), reason, ct);
+            var run = await runner.RunAsync("register_user", new RegisterUserInput(name, issuer, subject), reason, ct, Cause.External("sign-in"));
             if (run.TryPickT0(out var response, out var error))
             {
                 return new ProvisionedUser(UserId.From(((UserDto)response.Result!).Id), Created: true);

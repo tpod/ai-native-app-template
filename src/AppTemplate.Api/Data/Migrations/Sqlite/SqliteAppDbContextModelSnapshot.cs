@@ -44,6 +44,21 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<int>("AggregateVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("CausationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CauseKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CauseName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CauseReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -51,6 +66,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.Property<string>("Client")
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CorrelationId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("EventType")
@@ -78,6 +96,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Step")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TraceId")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
@@ -86,6 +107,10 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CorrelationId");
+
+                    b.HasIndex("ExecutionId");
 
                     b.HasIndex("AggregateType", "AggregateId", "Id");
 
@@ -180,6 +205,60 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.HasIndex("RuleId");
 
                     b.ToTable("RuleOverrides", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Api.Data.SettingUse", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Clamped")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("EntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ScopeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExecutionId");
+
+                    b.ToTable("SettingUses", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>

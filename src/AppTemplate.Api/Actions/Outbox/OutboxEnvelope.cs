@@ -8,6 +8,9 @@ namespace AppTemplate.Api.Actions.Outbox;
 /// break pending deliveries.
 /// </summary>
 /// <param name="Id">The delivery id: stable across retries of this event to this subscriber; dedupe on it.</param>
+/// <param name="EventId">The event's history row id, the same for every subscriber; a later event's <paramref name="CausationId"/> points to it.</param>
+/// <param name="CorrelationId">The chain of changes the event belongs to; null for an event from before causes were recorded.</param>
+/// <param name="CausationId">The <paramref name="EventId"/> of the event that caused this one; null at the start of a chain.</param>
 public sealed record OutboxEnvelope(
     long Id,
     string Event,
@@ -17,4 +20,7 @@ public sealed record OutboxEnvelope(
     int AggregateVersion,
     DateTimeOffset OccurredAt,
     string? TraceId,
-    JsonElement Data);
+    JsonElement Data,
+    long EventId,
+    Guid? CorrelationId,
+    long? CausationId);

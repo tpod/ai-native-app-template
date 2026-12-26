@@ -24,8 +24,8 @@ public sealed class ActionCallerTests
     {
         var user = new CallerIdentity(UserId.From(Guid.NewGuid()), AppScopes.All);
 
-        ActionCaller.InProcess.IsSystem.ShouldBeTrue();
-        (ActionCaller.InProcess with { User = user }).IsSystem.ShouldBeFalse();
+        ActionCaller.InProcess(Cause.Job("test")).IsSystem.ShouldBeTrue();
+        (ActionCaller.InProcess(Cause.Job("test")) with { User = user }).IsSystem.ShouldBeFalse();
         ActionCaller.Http(null).IsSystem.ShouldBeFalse();
         ActionCaller.Mcp(null, null).IsSystem.ShouldBeFalse();
     }
