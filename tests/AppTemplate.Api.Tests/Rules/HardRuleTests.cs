@@ -81,7 +81,7 @@ public sealed class HardRuleTests : RuleTestBase
         var id = await CreateNote("final text");
         Factory.Time.SetUtcNow(new DateTimeOffset(2026, 2, 10, 0, 0, 0, TimeSpan.Zero));
 
-        var result = await Factory.Services.GetRequiredService<ActionRunner>().RunAsync("fixture_seal_note", new { noteId = id }, "nightly job", Ct);
+        var result = await Factory.Services.GetRequiredService<ActionRunner>().RunAsync("fixture_seal_note", new { noteId = id }, "nightly job", Ct, Cause.Job("test"));
 
         var blocked = result.AsT1.ShouldBeOfType<RuleBlocked>();
         blocked.Findings.ShouldHaveSingleItem().Rule.ShouldBeSameAs(NoteRules.FebruaryFreeze);

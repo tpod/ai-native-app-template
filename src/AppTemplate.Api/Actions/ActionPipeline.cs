@@ -272,7 +272,7 @@ public sealed partial class ActionPipeline(
         }
 
         // After the hash check, so nobody acknowledges a rule the preview did not show.
-        var inProcess = caller.Channel == ActionCaller.InProcess.Channel;
+        var inProcess = caller.Channel == ActionCaller.InProcessChannel;
         if (softRules.Count > 0 && (inProcess || reason is null || softRules.Any(f => !acknowledged.Contains(f.Rule.Id))))
         {
             TagRules(activity, softRules);
@@ -310,7 +310,7 @@ public sealed partial class ActionPipeline(
         if (changes.Count > 0 || events.Count > 0)
         {
             var executionId = Guid.CreateVersion7();
-            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId).ToList();
+            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId: executionId).ToList();
             db.History.AddRange(historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
@@ -632,9 +632,10 @@ public sealed partial class ActionPipeline(
         }
     }
 
-    /// <summary>One history row per raised event, all sharing the execute's time and execution id.</summary>
+    /// <summary>One history row per raised event, all sharing the execute's time, execution id and cause.</summary>
     private IEnumerable<HistoryEntry> HistoryRows(
-        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId)
+        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId,
+        Guid correlationId)
     {
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
@@ -657,7 +658,15 @@ public sealed partial class ActionPipeline(
                 reason,
                 traceId,
                 groups,
-                previousGroups);
+                previousGroups)
+            {
+                CorrelationId = correlationId,
+                CausationId = caller.Cause.CausationId,
+                CauseKind = caller.Cause.Kind,
+                CauseName = caller.Cause.Name,
+                CauseReference = caller.Cause.Reference,
+                Step = caller.Step is { } step ? JsonSerializer.Serialize(step, Json) : null,
+            };
         }
     }
 

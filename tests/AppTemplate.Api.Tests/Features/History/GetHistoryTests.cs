@@ -63,7 +63,7 @@ public sealed class GetHistoryTests : ApiTestBase
     public async Task Query_InProcessRow_ReturnsNullUser()
     {
         var run = await Factory.Services.GetRequiredService<ActionRunner>()
-            .RunAsync("fixture_create_note", new { text = "imported" }, null, TestContext.Current.CancellationToken);
+            .RunAsync("fixture_create_note", new { text = "imported" }, null, TestContext.Current.CancellationToken, Cause.Job("test"));
         var id = run.AsT0.Changes[0].Id;
 
         var q = await Query("get_history", new { aggregateType = "Note", aggregateId = id });
