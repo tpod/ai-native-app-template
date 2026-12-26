@@ -73,7 +73,7 @@ public sealed class ListActivityTests : ApiTestBase
     {
         await CreateNote("by a person");
         await Factory.Services.GetRequiredService<ActionRunner>()
-            .RunAsync("fixture_create_note", new { text = "by the system" }, null, TestContext.Current.CancellationToken);
+            .RunAsync("fixture_create_note", new { text = "by the system" }, null, TestContext.Current.CancellationToken, Cause.Job("test"));
 
         ChannelsOf(await Query("list_activity", new { madeBy = new[] { "person" } })).ShouldBe(["http"]);
         ChannelsOf(await Query("list_activity", new { madeBy = new[] { "system" } })).ShouldBe(["in_process"]);

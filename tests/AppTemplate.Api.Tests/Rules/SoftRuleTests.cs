@@ -154,7 +154,7 @@ public sealed class SoftRuleTests : RuleTestBase
         Factory.Time.SetUtcNow(April);
 
         var result = await Factory.Services.GetRequiredService<ActionRunner>()
-            .RunAsync("fixture_sign_note", new { noteId = id, acknowledgedRules = new[] { AprilRule } }, "nightly job", Ct);
+            .RunAsync("fixture_sign_note", new { noteId = id, acknowledgedRules = new[] { AprilRule } }, "nightly job", Ct, Cause.Job("test"));
 
         var refused = result.AsT1.ShouldBeOfType<RuleAcknowledgementRequired>();
         refused.Findings.ShouldHaveSingleItem().Rule.ShouldBeSameAs(NoteRules.AprilPause);

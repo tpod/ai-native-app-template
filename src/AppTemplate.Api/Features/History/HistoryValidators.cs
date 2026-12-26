@@ -21,6 +21,20 @@ public sealed class GetHistoryInputValidator : AbstractValidator<GetHistoryInput
     }
 }
 
+public sealed class GetHistoryChainInputValidator : AbstractValidator<GetHistoryChainInput>
+{
+    public GetHistoryChainInputValidator()
+    {
+        RuleFor(x => x.CorrelationId).NotEmpty()
+            .WithErrorCode("history.field_required")
+            .WithSuggestion("Pass correlationId from a get_history or list_activity entry.");
+        RuleFor(x => x.Limit).InclusiveBetween(1, GetHistoryChain.MaxLimit)
+            .When(x => x.Limit is not null)
+            .WithErrorCode("history.limit_out_of_range")
+            .WithSuggestion($"Use a limit from 1 to {GetHistoryChain.MaxLimit}, or omit it for {GetHistoryChain.DefaultLimit}.");
+    }
+}
+
 public sealed class ListActivityInputValidator : AbstractValidator<ListActivityInput>
 {
     public ListActivityInputValidator()

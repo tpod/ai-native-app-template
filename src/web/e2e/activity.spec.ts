@@ -28,6 +28,13 @@ const entry = (n: number, over: Partial<Entry> = {}, change: Partial<Entry['chan
     traceId: null,
     aggregateVersion: n,
     overriddenRules: [],
+    correlationId: null,
+    causationId: null,
+    cause: null,
+    causedBy: null,
+    setOffBy: null,
+    step: null,
+    settingsUsed: [],
     ...change,
   },
 })

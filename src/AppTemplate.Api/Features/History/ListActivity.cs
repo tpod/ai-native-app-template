@@ -66,7 +66,7 @@ public sealed class ListActivity(IEnumerable<IRecordNames> recordNames) : IQuery
             types = AggregateTypes.AllReadable(ctx);
         }
 
-        var rows = Visible(ctx, types);
+        var rows = HistoryVisibility.Visible(ctx, ctx.Db.History.AsNoTracking(), types);
         if (input.MadeBy is { Count: > 0 } madeBy)
         {
             List<string> channels = [.. madeBy.Select(ChannelOf)];
@@ -86,54 +86,10 @@ public sealed class ListActivity(IEnumerable<IRecordNames> recordNames) : IQuery
         }
 
         var page = await rows.OrderByDescending(h => h.Id).Take(input.Limit ?? DefaultLimit).ToListAsync(ctx.CancellationToken);
-        var changes = await HistoryEntryDtos.From(page, ctx);
-        var known = await NamesOf(page, ctx);
+        var changes = await HistoryEntryDtos.From(page, ctx, recordNames);
+        var known = await HistoryEntryDtos.NamesOfAsync([.. page.Select(h => (h.AggregateType, h.AggregateId))], ctx, recordNames);
         return page.Zip(changes, (row, change) => new ActivityEntryDto(
             row.AggregateType, row.AggregateId, known.GetValueOrDefault((row.AggregateType, row.AggregateId)), change)).ToList();
-    }
-
-    /// <summary>
-    /// The rows of these types that the caller may see. As in <c>get_history</c>, the groups on a record's newest row
-    /// decide for all of its rows, and a newest row without stored groups is only for a caller who sees every group.
-    /// </summary>
-    private static IQueryable<HistoryEntry> Visible(ActionContext ctx, List<Type> types)
-    {
-        List<string> names = [.. types.Select(t => t.Name)];
-        var rows = ctx.Db.History.AsNoTracking().Where(h => names.Contains(h.AggregateType));
-        if (ctx.Access.Groups is not { } groups || types.FindAll(t => typeof(IAccessGrouped).IsAssignableFrom(t)) is not { Count: > 0 } grouped)
-        {
-            return rows;
-        }
-
-        // Stored as "team:1 team:2". With a space around both, a group never matches a part of another one.
-        List<string> groupedNames = [.. grouped.Select(t => t.Name)];
-        List<string> mine = [.. groups.Select(g => $" {g.Value} ")];
-        return rows.Where(h => !groupedNames.Contains(h.AggregateType)
-            || ctx.Db.History.Any(newest => newest.AggregateType == h.AggregateType
-                && newest.AggregateId == h.AggregateId
-                && newest.AccessGroups != null
-                && mine.Any(g => (" " + newest.AccessGroups + " ").Contains(g))
-                && !ctx.Db.History.Any(later => later.AggregateType == h.AggregateType && later.AggregateId == h.AggregateId && later.Id > newest.Id)));
-    }
-
-    private async Task<Dictionary<(string Type, string Id), string>> NamesOf(List<HistoryEntry> rows, ActionContext ctx)
-    {
-        Dictionary<(string, string), string> found = [];
-        foreach (var type in rows.GroupBy(h => h.AggregateType))
-        {
-            if (recordNames.FirstOrDefault(n => n.AggregateType == type.Key) is not { } source)
-            {
-                continue;
-            }
-
-            List<Guid> ids = [.. type.Select(h => h.AggregateId).Distinct().Where(id => Guid.TryParse(id, out _)).Select(Guid.Parse)];
-            foreach (var (id, name) in await source.FindAsync(ctx.Db, ids, ctx.CancellationToken))
-            {
-                found[(type.Key, id.ToString("D"))] = name;
-            }
-        }
-
-        return found;
     }
 
     private static string ChannelOf(MadeBy madeBy) => madeBy switch

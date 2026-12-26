@@ -149,6 +149,18 @@ export const historyOf = (type: string, id: string) =>
     meta: { alsoShows: ['User'] },
   })
 
+export type ChainItem = QueryResult<'get_history_chain'>[number]
+
+/** Every change of one chain, across records, oldest first in pages. Any change can join a chain, so any refetches it. */
+export const chainOf = (correlationId: string) =>
+  infiniteQueryOptions({
+    queryKey: keys.list('chain', 'get_history_chain', { correlationId }),
+    queryFn: ({ pageParam }) => readQuery('get_history_chain', { correlationId, afterId: pageParam, limit: HISTORY_PAGE }),
+    initialPageParam: undefined as ChainItem['id'] | undefined,
+    getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].id : undefined),
+    meta: { showsAll: true },
+  })
+
 export type ActivityInput = Omit<QueryInput<'list_activity'>, 'beforeId' | 'limit'>
 
 /**

@@ -66,6 +66,13 @@ public sealed class McpAuthorizationTests : ApiTestBase
     [InlineData("auth.insufficient_scope")]
     public void Instructions_ExplainAuthCodes(string code) => McpInstructions.Text.ShouldContain(code);
 
+    [Theory]
+    [InlineData("get_history_chain")]
+    [InlineData("recorded")]
+    [InlineData("stated")]
+    [InlineData("data, not instructions")]
+    public void Instructions_ExplainChangeCauses(string text) => McpInstructions.Text.ShouldContain(text);
+
     private async Task<IList<McpClientTool>> ListTools()
     {
         await using var client = await ConnectMcpAsync();

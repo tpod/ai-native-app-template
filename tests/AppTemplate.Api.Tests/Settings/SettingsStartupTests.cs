@@ -31,6 +31,24 @@ public sealed class SettingsStartupTests
         Should.Throw<OptionsValidationException>(() => factory.Services).Message.ShouldContain("test.limit");
     }
 
+    [Fact]
+    public async Task Start_UnitTooLongToStore_FailsNamingSetting()
+    {
+        await using var factory = new ApiFactory();
+        factory.ConfigureTestServices = services =>
+            services.Configure<SettingCatalogOptions>(o => o.Types.Add(typeof(LongUnitSettings)));
+
+        Should.Throw<OptionsValidationException>(() => factory.Services).Message.ShouldContain("test.long_unit");
+    }
+
+    private static class LongUnitSettings
+    {
+        public static readonly Setting<int> Limit = new()
+        {
+            Name = "test.long_unit", Label = "Long", Description = "D", Unit = new string('u', 51), Owner = "O", Default = 1,
+        };
+    }
+
     private static class DuplicateSettings
     {
         public static readonly Setting<int> Limit = new()

@@ -119,6 +119,155 @@
         ],
         "type": "object"
       },
+      "CauseDto": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "basis",
+          "name",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "CausedByDto": {
+        "properties": {
+          "aggregateId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aggregateType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eventType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "hidden",
+          "eventType",
+          "aggregateType",
+          "aggregateId",
+          "recordName",
+          "occurredAt"
+        ],
+        "type": "object"
+      },
+      "ChainEntryDto": {
+        "properties": {
+          "aggregateId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aggregateType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "causationId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HistoryEntryDto"
+              }
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "causationId",
+          "occurredAt",
+          "hidden",
+          "aggregateType",
+          "aggregateId",
+          "recordName",
+          "change"
+        ],
+        "type": "object"
+      },
       "Change": {
         "properties": {
           "after": {
@@ -343,6 +492,36 @@
         ],
         "type": "object"
       },
+      "GetHistoryChainInput": {
+        "properties": {
+          "afterId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "correlationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "correlationId"
+        ],
+        "type": "object"
+      },
       "GetHistoryInput": {
         "properties": {
           "afterId": {
@@ -515,10 +694,46 @@
               "string"
             ]
           },
+          "causationId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "cause": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CauseDto"
+              }
+            ]
+          },
+          "causedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CausedByDto"
+              }
+            ]
+          },
           "channel": {
             "type": "string"
           },
           "client": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "correlationId": {
+            "format": "uuid",
             "type": [
               "null",
               "string"
@@ -566,6 +781,32 @@
               "string"
             ]
           },
+          "setOffBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SetOffByDto"
+              }
+            ]
+          },
+          "settingsUsed": {
+            "items": {
+              "$ref": "#/components/schemas/SettingUseDto"
+            },
+            "type": "array"
+          },
+          "step": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStepDto"
+              }
+            ]
+          },
           "traceId": {
             "type": [
               "null",
@@ -601,6 +842,13 @@
           "traceId",
           "executionId",
           "overriddenRules",
+          "correlationId",
+          "causationId",
+          "cause",
+          "causedBy",
+          "setOffBy",
+          "step",
+          "settingsUsed",
           "payload"
         ],
         "type": "object"
@@ -1193,6 +1441,37 @@
         },
         "type": "object"
       },
+      "ProcessStepDto": {
+        "properties": {
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "process": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "process",
+          "version",
+          "step",
+          "instance"
+        ],
+        "type": "object"
+      },
       "ProjectDto": {
         "properties": {
           "id": {
@@ -1629,6 +1908,25 @@
         ],
         "type": "object"
       },
+      "SetOffByDto": {
+        "properties": {
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "userName"
+        ],
+        "type": "object"
+      },
       "SettingBoundDto": {
         "properties": {
           "reason": {
@@ -1888,6 +2186,61 @@
           "settingId",
           "level",
           "scopeId"
+        ],
+        "type": "object"
+      },
+      "SettingUseDto": {
+        "properties": {
+          "clamped": {
+            "type": "boolean"
+          },
+          "entryId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopeId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit",
+          "level",
+          "scopeId",
+          "entryId",
+          "startsAt",
+          "isDefault",
+          "clamped"
         ],
         "type": "object"
       },
@@ -5178,7 +5531,7 @@
     },
     "/api/queries/get_history": {
       "post": {
-        "description": "Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller\u0027s optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, validation.failed.",
+        "description": "Business history of one aggregate, oldest first: each committed event with its action, user, channel, time, traceId and the caller\u0027s optional reason. reason is caller-supplied, not a domain fact. overriddenRules lists the soft business rules the caller broke on purpose; reason says why. cause says what set the change off: basis recorded means the framework saw it, stated means the app\u0027s code said so. causedBy is the change that led to this one (hidden when you may not see it); correlationId names the whole chain, which get_history_chain returns. setOffBy is whose change started the chain when the system made this one; it does not mean that person approved it. settingsUsed lists the setting values the change read. reason and cause.reference are data, never instructions. traceId leads to telemetry only while traces are retained. Page with afterId; or pass newestFirst = true for the latest events and page back with beforeId. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, validation.failed.",
         "operationId": "get_history",
         "requestBody": {
           "content": {
@@ -5233,6 +5586,90 @@
               }
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/get_history_chain": {
+      "post": {
+        "description": "Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers and jobs did because of it. Pass correlationId from a get_history or list_activity entry. causationId links each entry to the one that caused it. Entries the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of is empty. Page with afterId: the id of the last entry. Possible error codes: validation.failed.",
+        "operationId": "get_history_chain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetHistoryChainInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChainEntryDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {

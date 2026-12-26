@@ -145,8 +145,12 @@ public sealed partial class OutboxProcessor(
         string error;
         try
         {
-            // WaitAsync stops waiting at the timeout even when the subscriber ignores its token.
-            await delivery(services, timeout.Token).WaitAsync(timeout.Token);
+            // WaitAsync stops waiting at the timeout even when the subscriber ignores its token. The cause scope makes
+            // a change the handler makes through ActionRunner point to the event it is handling.
+            using (CauseScope.Enter(Cause.Event(row.Subscriber, row.HistoryEntryId)))
+            {
+                await delivery(services, timeout.Token).WaitAsync(timeout.Token);
+            }
             var now = time.GetUtcNow();
             await store.CompleteAsync(row.Id, row.Attempts, now, ct);
             Settle(activity, OutboxTelemetry.OutcomeDone, error: null, lag: now - row.HistoryEntry.OccurredAt);
@@ -322,7 +326,7 @@ public sealed partial class OutboxProcessor(
 
         return new OutboxEnvelope(
             row.Id, entry.EventType, entry.EventVersion, entry.AggregateType, entry.AggregateId, entry.AggregateVersion,
-            entry.OccurredAt, entry.TraceId, data);
+            entry.OccurredAt, entry.TraceId, data, entry.Id, entry.CorrelationId, entry.CausationId);
     }
 
     /// <summary>The wait before retry number <paramref name="attempts"/> + 1: the base, doubling, capped.</summary>
