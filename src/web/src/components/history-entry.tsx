@@ -42,9 +42,35 @@ function MadeBy({ entry }: { entry: Entry }) {
       {/* No name: the system, which the channel says, or a change from before the app had users. */}
       {entry.userName && `${entry.userName} · `}
       {channelLabel(entry.channel)}
-      {entry.client && ` (${entry.client})`} · <RelativeTime iso={entry.occurredAt} />
+      {entry.client && ` (${entry.client})`}
+      {/* Whose change started the chain: not who approved this one. */}
+      {entry.setOffBy && ` · set off by ${entry.setOffBy.userName ?? 'a user'}`} ·{' '}
+      <RelativeTime iso={entry.occurredAt} />
     </span>
   )
+}
+
+const STATED = ' (stated by the app)'
+
+/**
+ * Why the change happened, in words. Null for a change a person or agent asked for, which `MadeBy` already says, and
+ * for one from before causes were recorded.
+ */
+function causeText(entry: Entry) {
+  const { cause, causedBy } = entry
+  if (!cause || cause.kind === 'request') return null
+  const stated = cause.basis === 'stated' ? STATED : ''
+  if (cause.kind === 'event') {
+    if (!causedBy || causedBy.hidden || !causedBy.eventType) return "A change you don't have access to"
+    return `Event: ${eventLabel(causedBy.eventType)}`
+  }
+  if (cause.kind === 'job') return `Job: ${cause.name}${stated}`
+  if (cause.kind === 'external') return `From ${cause.name}${stated}`
+  return `${sentence(cause.kind)}${stated}`
+}
+
+function stepText({ process, version, step }: NonNullable<Entry['step']>) {
+  return `${process} v${version}, step "${step}"${STATED}`
 }
 
 /** One committed event in two or three lines, beside the record itself. */
@@ -63,29 +89,66 @@ export function HistoryLine({ entry }: { entry: Entry }) {
  * One committed event: what happened and who did it first, then any overridden rule, with ids and trace folded away.
  * `record` names what changed, where that is not clear.
  */
-export function HistoryEntry({ entry, record }: { entry: Entry; record?: ReactNode }) {
+export function HistoryEntry({
+  entry,
+  record,
+  onShowChain,
+  className = '',
+}: {
+  entry: Entry
+  record?: ReactNode
+  /** Shows "Show chain" on a change that has a chain. */
+  onShowChain?: (correlationId: string) => void
+  className?: string
+}) {
   const payload = payloadEntries(entry.payload)
   const values = payload.filter(([key]) => !isId(key))
   const ids = payload.filter(([key]) => isId(key))
   const overridden = entry.overriddenRules.length > 0
+  const label = eventLabel(entry.eventType)
+  const cause = causeText(entry)
+  const reason = entry.reason && !overridden
+  const correlationId = entry.correlationId
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
+    <li className={`flex flex-col gap-3 rounded-lg border p-4 text-sm ${className}`}>
       <div className="flex flex-col gap-0.5">
-        <span className="text-base font-medium">{eventLabel(entry.eventType)}</span>
+        <span className="text-base font-medium">{label}</span>
         {record}
         <MadeBy entry={entry} />
       </div>
 
-      {(values.length > 0 || (entry.reason && !overridden)) && (
+      {(values.length > 0 || reason || cause || entry.step || entry.settingsUsed.length > 0) && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           {values.map(([key, value]) => (
             <DetailRow key={key} label={sentence(key)}>
               {value}
             </DetailRow>
           ))}
-          {entry.reason && !overridden && <DetailRow label="Reason">{entry.reason}</DetailRow>}
+          {cause && <DetailRow label="Cause">{cause}</DetailRow>}
+          {entry.step && <DetailRow label="Step">{stepText(entry.step)}</DetailRow>}
+          {reason && <DetailRow label="Reason">{entry.reason} (given by the caller)</DetailRow>}
+          {entry.settingsUsed.length > 0 && (
+            <DetailRow label="Settings used">
+              {entry.settingsUsed.map((s) => (
+                <span key={s.name} className="block">
+                  {s.name}: {s.value} {s.unit}
+                </span>
+              ))}
+            </DetailRow>
+          )}
         </dl>
+      )}
+
+      {onShowChain && correlationId && (
+        <Button
+          variant="link"
+          className="h-auto w-fit p-0"
+          aria-label={`Show chain of ${label}`}
+          onClick={() => onShowChain(correlationId)}
+        >
+          Show chain
+        </Button>
       )}
 
       {overridden && (
@@ -106,6 +169,13 @@ export function HistoryEntry({ entry, record }: { entry: Entry; record?: ReactNo
       <TechnicalDetails>
         <DetailRow label="event">{entry.eventType}</DetailRow>
         <DetailRow label="action">{entry.action}</DetailRow>
+        <DetailRow label="cause">
+          {entry.cause
+            ? [entry.cause.kind, entry.cause.basis, entry.cause.name, entry.cause.reference].filter(Boolean).join(' · ')
+            : 'Cause not recorded'}
+        </DetailRow>
+        {entry.causationId !== null && <DetailRow label="caused by">{entry.causationId}</DetailRow>}
+        {correlationId && <DetailRow label="chain">{correlationId}</DetailRow>}
         {entry.overriddenRules.map((rule) => (
           <DetailRow key={rule.id} label="rule">
             {rule.id}

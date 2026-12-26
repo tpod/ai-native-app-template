@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { historyOf, type HistoryItem } from '@/api/queries'
+import { HistoryChain } from '@/components/history-chain'
 import { HistoryEntry } from '@/components/history-entry'
 import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,26 @@ function matches(entry: HistoryItem, filter: HistoryFilter) {
 }
 
 /** The business history of one aggregate, newest first, from get_history. */
-export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Props) {
+export function HistoryPanel(props: Props) {
+  // The chain replaces the list, which keeps its place underneath for "Back".
+  const [chain, setChain] = useState<string | null>(null)
+  return (
+    <>
+      {chain && <HistoryChain correlationId={chain} onBack={() => setChain(null)} />}
+      <div hidden={chain !== null}>
+        <HistoryList {...props} onShowChain={setChain} />
+      </div>
+    </>
+  )
+}
+
+function HistoryList({
+  aggregateType,
+  aggregateId,
+  filter,
+  enabled,
+  onShowChain,
+}: Props & { onShowChain: (id: string) => void }) {
   const [showAll, setShowAll] = useState(false)
   // One page more than is shown is loaded, so that "Load more" has it at once.
   const [shown, setShown] = useState(1)
@@ -67,7 +87,7 @@ export function HistoryPanel({ aggregateType, aggregateId, filter, enabled }: Pr
       {entries.length === 0 && !hasMore && <p className="text-muted-foreground">No history recorded yet.</p>}
       <ol className="space-y-3">
         {entries.map((entry) => (
-          <HistoryEntry key={entry.id} entry={entry} />
+          <HistoryEntry key={entry.id} entry={entry} onShowChain={onShowChain} />
         ))}
       </ol>
       {query.error && nextFailed && missing ? (
