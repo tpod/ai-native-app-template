@@ -1,6 +1,6 @@
 # Agent connections with tokens: design
 
-Date: 2026-12-26. Status: awaiting approval. Next step after approval: `superpowers:writing-plans`.
+Date: 2026-12-26. Status: approved 2026-12-26. Next step: `superpowers:writing-plans`.
 
 ## Context
 
