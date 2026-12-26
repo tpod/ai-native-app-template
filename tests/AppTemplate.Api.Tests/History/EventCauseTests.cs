@@ -143,13 +143,15 @@ public sealed class EventCauseTests : ApiTestBase
     }
 
     [Fact]
-    public async Task RunAsync_AfterScopeDisposed_Throws()
+    public async Task RunAsync_TaskStartedInDeliveryRunsAfterIt_Throws()
     {
         Chainer.Defer = true;
         await CreateNote("chain 1");
         await DrainOutboxAsync();
 
-        var thrown = await Should.ThrowAsync<InvalidOperationException>(() => Chainer.Deferred.ShouldNotBeNull()());
+        Chainer.Gate.SetResult();
+
+        var thrown = await Should.ThrowAsync<InvalidOperationException>(Chainer.Deferred.ShouldNotBeNull());
 
         thrown.Message.ShouldContain("needs a cause");
         (await Rows()).ShouldHaveSingleItem();

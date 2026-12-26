@@ -7,21 +7,34 @@ namespace AppTemplate.Api.Actions;
 /// </summary>
 internal static class CauseScope
 {
-    private static readonly AsyncLocal<Cause?> Ambient = new();
+    // A holder rather than the cause itself: work started inside a delivery copies the AsyncLocal, and clearing the
+    // shared holder when the delivery ends makes that copy see no cause, so a change made later throws instead of
+    // being blamed on the event.
+    private static readonly AsyncLocal<Holder?> Ambient = new();
 
     /// <summary>The cause of the delivery running on this flow, or null outside one.</summary>
-    public static Cause? Current => Ambient.Value;
+    public static Cause? Current => Ambient.Value?.Cause;
 
     /// <summary>Sets <paramref name="cause"/> until the result is disposed, then restores the one before.</summary>
     public static IDisposable Enter(Cause cause)
     {
         var previous = Ambient.Value;
-        Ambient.Value = cause;
-        return new Exit(previous);
+        var holder = new Holder { Cause = cause };
+        Ambient.Value = holder;
+        return new Exit(holder, previous);
     }
 
-    private sealed class Exit(Cause? previous) : IDisposable
+    private sealed class Holder
     {
-        public void Dispose() => Ambient.Value = previous;
+        public Cause? Cause { get; set; }
+    }
+
+    private sealed class Exit(Holder holder, Holder? previous) : IDisposable
+    {
+        public void Dispose()
+        {
+            holder.Cause = null;
+            Ambient.Value = previous;
+        }
     }
 }

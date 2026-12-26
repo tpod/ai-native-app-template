@@ -26,10 +26,15 @@ public sealed class ChainingNoteHandler(ActionRunner runner) : IDomainEventHandl
     /// <summary>Throw after the runner on the next N deliveries, so the outbox retries a change that already committed.</summary>
     public int FailAfterRun { get => _failAfterRun; set => _failAfterRun = value; }
 
-    /// <summary>Do not run the edit; keep it in <see cref="Deferred"/> for the test to run after the delivery.</summary>
+    /// <summary>
+    /// Start the edit on another task inside the delivery, without awaiting it, and let it run only once the test opens
+    /// <see cref="Gate"/>, after the delivery ended. <see cref="Deferred"/> is that task.
+    /// </summary>
     public bool Defer { get; set; }
 
-    public Func<Task>? Deferred { get; private set; }
+    public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task? Deferred { get; private set; }
 
     /// <summary>The last error the runner threw, kept so a test can read it.</summary>
     public Exception? Thrown { get; private set; }
@@ -49,11 +54,11 @@ public sealed class ChainingNoteHandler(ActionRunner runner) : IDomainEventHandl
 
     private async Task RunAsync(string action, object input, CancellationToken ct)
     {
-        Func<Task> run = async () =>
+        Func<CancellationToken, Task> run = async token =>
         {
             try
             {
-                var result = await runner.RunAsync(action, input, null, ct, PassCause ? Cause.Job("note-job") : null);
+                var result = await runner.RunAsync(action, input, null, token, PassCause ? Cause.Job("note-job") : null);
                 if (result.TryPickT1(out var error, out _))
                 {
                     throw new InvalidOperationException($"{action} failed: {error.Code} {error.Message}");
@@ -68,17 +73,22 @@ public sealed class ChainingNoteHandler(ActionRunner runner) : IDomainEventHandl
 
         if (Defer)
         {
-            Deferred = run;
+            // Started inside the delivery, so it captures the delivery's execution context.
+            Deferred = Task.Run(async () =>
+            {
+                await Gate.Task;
+                await run(CancellationToken.None);
+            }, CancellationToken.None);
             return;
         }
 
         if (ViaTaskRun)
         {
-            await Task.Run(run, ct);
+            await Task.Run(() => run(ct), ct);
         }
         else
         {
-            await run();
+            await run(ct);
         }
 
         if (Interlocked.Decrement(ref _failAfterRun) >= 0)
