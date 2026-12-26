@@ -23,6 +23,13 @@ const entry = (n: number): Entry => ({
   traceId: null,
   aggregateVersion: n,
   overriddenRules: [],
+  correlationId: null,
+  causationId: null,
+  cause: null,
+  causedBy: null,
+  setOffBy: null,
+  step: null,
+  settingsUsed: [],
 })
 
 /** Answers as the Api does: at most 50, newest first, before the id that was asked for. */
