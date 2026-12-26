@@ -326,7 +326,7 @@ public sealed partial class OutboxProcessor(
 
         return new OutboxEnvelope(
             row.Id, entry.EventType, entry.EventVersion, entry.AggregateType, entry.AggregateId, entry.AggregateVersion,
-            entry.OccurredAt, entry.TraceId, data);
+            entry.OccurredAt, entry.TraceId, data, entry.Id, entry.CorrelationId, entry.CausationId);
     }
 
     /// <summary>The wait before retry number <paramref name="attempts"/> + 1: the base, doubling, capped.</summary>

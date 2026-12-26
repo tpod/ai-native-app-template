@@ -48,6 +48,28 @@ public sealed class WebhookDeliveryTests : WebhookTestBase
     }
 
     [Fact]
+    public async Task Deliver_Webhook_BodyHasIdsButNoCauseDetails()
+    {
+        var (id, _) = await CreateWebhook();
+        await CreateNote("hello");
+
+        await DrainOutboxAsync();
+
+        var row = await Delivery(KeyOf(id));
+        var body = JsonDocument.Parse(_receiver.Requests.ShouldHaveSingleItem().Body).RootElement;
+        body.GetProperty("eventId").GetInt64().ShouldBe(row.HistoryEntryId);
+        body.GetProperty("correlationId").GetGuid().ShouldBe(row.HistoryEntry.CorrelationId!.Value);
+        body.GetProperty("causationId").ValueKind.ShouldBe(JsonValueKind.Null);
+        string[] names = [.. body.EnumerateObject().Select(p => p.Name)];
+        names.ShouldNotContain("cause");
+        names.ShouldNotContain("causeKind");
+        names.ShouldNotContain("causeName");
+        names.ShouldNotContain("step");
+        names.ShouldNotContain("settingsUsed");
+        names.ShouldNotContain("userId");
+    }
+
+    [Fact]
     public async Task Drain_Retry_KeepsIdAndRefreshesTimestamp()
     {
         var (id, secret) = await CreateWebhook();
