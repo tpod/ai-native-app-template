@@ -201,6 +201,73 @@
         ],
         "type": "object"
       },
+      "ChainEntryDto": {
+        "properties": {
+          "aggregateId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aggregateType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "causationId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HistoryEntryDto"
+              }
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "causationId",
+          "occurredAt",
+          "hidden",
+          "aggregateType",
+          "aggregateId",
+          "recordName",
+          "change"
+        ],
+        "type": "object"
+      },
       "Change": {
         "properties": {
           "after": {
@@ -422,6 +489,36 @@
           "result",
           "changes",
           "aggregates"
+        ],
+        "type": "object"
+      },
+      "GetHistoryChainInput": {
+        "properties": {
+          "afterId": {
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "correlationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "correlationId"
         ],
         "type": "object"
       },
@@ -5489,6 +5586,90 @@
               }
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/get_history_chain": {
+      "post": {
+        "description": "Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers and jobs did because of it. Pass correlationId from a get_history or list_activity entry. causationId links each entry to the one that caused it. Entries the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of is empty. Page with afterId: the id of the last entry. Possible error codes: validation.failed.",
+        "operationId": "get_history_chain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetHistoryChainInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChainEntryDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {

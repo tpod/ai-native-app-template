@@ -548,6 +548,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/get_history_chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers and jobs did because of it. Pass correlationId from a get_history or list_activity entry. causationId links each entry to the one that caused it. Entries the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of is empty. Page with afterId: the id of the last entry. Possible error codes: validation.failed. */
+        post: operations["get_history_chain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/get_project": {
         parameters: {
             query?: never;
@@ -786,6 +803,19 @@ export interface components {
             occurredAt: string;
             recordName: null | string;
         };
+        ChainEntryDto: {
+            aggregateId: null | string;
+            aggregateType: null | string;
+            /** Format: int64 */
+            causationId: null | number | string;
+            change: null | components["schemas"]["HistoryEntryDto"];
+            hidden: boolean;
+            /** Format: int64 */
+            id: number | string;
+            /** Format: date-time */
+            occurredAt: string;
+            recordName: null | string;
+        };
         Change: {
             after: null | components["schemas"]["JsonNode"];
             before: null | components["schemas"]["JsonNode"];
@@ -841,6 +871,14 @@ export interface components {
             aggregates: components["schemas"]["ChangedAggregate"][];
             changes: components["schemas"]["Change"][];
             result: unknown;
+        };
+        GetHistoryChainInput: {
+            /** Format: int64 */
+            afterId?: null | number | string;
+            /** Format: uuid */
+            correlationId: string;
+            /** Format: int32 */
+            limit?: null | number | string;
         };
         GetHistoryInput: {
             /** Format: int64 */
@@ -3838,6 +3876,75 @@ export interface operations {
                 };
             };
             /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_history_chain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetHistoryChainInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainEntryDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
