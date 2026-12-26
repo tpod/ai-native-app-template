@@ -39,9 +39,10 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
             .ToListAsync(ctx.CancellationToken);
 
         var visible = await HistoryVisibility.VisibleIdsAsync(ctx, [.. rows.Select(h => h.Id)]);
-        if (visible.Count == 0)
+        if (visible.Count == 0 && !await SeesAnyOfAsync(id, ctx))
         {
-            // Not even that the chain exists is shown to a caller who may see none of it.
+            // Not even that the chain exists is shown to a caller who may see none of it. A caller who may see some of
+            // it gets a page of placeholders, which stays full so that they know to ask for the next one.
             return new List<ChainEntryDto>();
         }
 
@@ -51,5 +52,14 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
         return rows.Select(h => visible.Contains(h.Id)
             ? new ChainEntryDto(h.Id, h.CausationId, h.OccurredAt, false, h.AggregateType, h.AggregateId, names.GetValueOrDefault((h.AggregateType, h.AggregateId)), changes[h.Id])
             : new ChainEntryDto(h.Id, h.CausationId, h.OccurredAt, true, null, null, null, null)).ToList();
+    }
+
+    private static async Task<bool> SeesAnyOfAsync(Guid id, ActionContext ctx)
+    {
+        var ids = await ctx.Db.History.AsNoTracking()
+            .Where(h => h.CorrelationId == id || h.ExecutionId == id)
+            .Select(h => h.Id)
+            .ToListAsync(ctx.CancellationToken);
+        return ids.Count > 0 && (await HistoryVisibility.VisibleIdsAsync(ctx, ids)).Count > 0;
     }
 }

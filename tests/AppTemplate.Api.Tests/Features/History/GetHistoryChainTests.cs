@@ -79,6 +79,22 @@ public sealed class GetHistoryChainTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Query_PageOfHiddenEntriesBeforeVisibleOnes_ReturnsPlaceholders()
+    {
+        var bob = Factory.CreateUser("bob", Role.Member);
+        Groups.Set(bob, "team:b");
+        await CreateGroupedNote(GroupedCopyHandler.Prefix + "team:b", "team:a");
+        await DrainOutboxAsync();
+        var rows = await Rows();
+
+        SignInAs(bob);
+        var first = await Chain(new { correlationId = rows[0].CorrelationId, limit = 1 });
+
+        // A full page, so a reader knows to ask for the next one.
+        first.ShouldHaveSingleItem().GetProperty("hidden").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Query_ChainCallerCannotSee_ReturnsEmpty()
     {
         var bob = Factory.CreateUser("bob", Role.Member);
