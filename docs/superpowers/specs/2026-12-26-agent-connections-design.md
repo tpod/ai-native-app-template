@@ -61,8 +61,10 @@ Claude Code on laptop    Projects: read and change  2 min ago   26 Mar   [...]
 Codex                    Projects: read             never       25 Jan   [...]
 ```
 
-The row menu has **Edit limits**, **History** and **Disconnect**. Administrators also get a filter "Everyone's", which adds
-the column "User". They can disconnect any connection, but not edit the limits of another user's.
+The row menu has **Edit limits**, **History** and **Disconnect**. Administrators also get a page **Agents**
+(`/admin/agents`) with everyone's connections and the column "User". They can disconnect any connection, but not edit the
+limits of another user's. An ended connection stays in the list, marked "Ended", until its user disconnects it. A
+disconnected one is in no list; history keeps it.
 
 **Connect agent** is a form with the normal review step:
 
@@ -86,18 +88,18 @@ address and token for other clients. The address is the page's own origin plus `
 ### The connection
 
 `AgentConnection` is a new aggregate root in `src/AppTemplate.Domain/Agents/`. It is framework code, so it stays when the
-Projects example is removed. It holds the user's id, a name, a set of permissions, the moment it ends and whether it is
+Projects example is removed. It holds the user's id, a name, a set of permissions, the last day it works and whether it is
 disconnected. It is never deleted, because history names it.
 
 It stores no creation or disconnection time: a time taken again at execute would differ from the preview. History has
-both. The end is computed from the chosen day, as the end of that day in `Settings:TimeZone`, so it is stable.
+both. The connection works through the end of its last day in `Settings:TimeZone`.
 
 `[ReadPermission("users.read")]`: only those who may read users see the history of connections. The History menu item is
 left out for others **(my call)**.
 
 ### Actions
 
-All of them need the new permission `agents.connect`, which `Member` and `Viewer` get **(my call)**. An administrator who
+All but one need the new permission `agents.connect`, which `Member` and `Viewer` get **(my call)**. An administrator who
 takes it from a role in the code thereby stops every connection of that role's users.
 
 | Action | Does |
@@ -105,7 +107,8 @@ takes it from a role in the code thereby stops every connection of that role's u
 | `create_agent_connection` | Creates it for the caller. The execute result holds the token |
 | `update_agent_connection` | Changes the name and permissions of the caller's own connection |
 | `disconnect_agent_connection` | Ends it for good. Own ones, or anyone's with `users.manage` |
-| `list_agent_connections` | Paged. Own ones; everyone's with `everyone: true` and `users.read` |
+| `list_agent_connections` | Paged. The caller's own |
+| `list_all_agent_connections` | Paged. Everyone's, with the user. Needs `users.read` instead of `agents.connect` |
 | `list_agent_permissions` | What the caller may allow: each permission, whether it reads or changes, and its actions |
 
 - A permission is a "change" permission when any mutation uses it. The page groups permissions by area.
@@ -116,7 +119,7 @@ takes it from a role in the code thereby stops every connection of that role's u
 ### Web app only
 
 `[Action]` and `[Query]` get `PeopleOnly = true`. The pipeline refuses such a call when it comes over MCP or with an agent
-token, with `auth.people_only` (403), and `tools/list` leaves the tool out. All five operations use it. Without this, an
+token, with `auth.people_only` (403), and `tools/list` leaves the tool out. All six operations use it. Without this, an
 agent could widen its own access, and the token would end up in its conversation.
 
 ### The token
@@ -132,8 +135,9 @@ agent could widen its own access, and the token would end up in its conversation
 
 ### Signing in with it
 
-A new authentication scheme claims every request with an `Authorization` header on `/mcp`, `/api/actions` and
-`/api/queries`. It works on HTTP too, for scripts. A token is not accepted elsewhere, so an agent gets neither the change
+A new authentication scheme claims every request to `/mcp` with an `Authorization` header, and every request to
+`/api/actions` and `/api/queries` with a `Bearer` one. Other headers there are left alone, so a browser session keeps working
+behind a proxy that adds its own. It works on HTTP too, for scripts. A token is not accepted elsewhere, so an agent gets neither the change
 stream nor the browser's cache key from the session endpoint.
 
 - **It must win over the development sign-in.** Otherwise a mistyped token on `/mcp` would silently become `dev-agent`, an
