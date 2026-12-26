@@ -32,6 +32,7 @@ const entry = (n: number): Entry => ({
   setOffBy: null,
   step: null,
   settingsUsed: [],
+  chainChanges: 1,
 })
 
 /** Answers as the Api does: at most 50, newest first, before the id that was asked for. */
@@ -141,6 +142,7 @@ const handled = (n: number): Entry => ({
   ...entry(n),
   channel: 'in_process',
   correlationId: chain,
+  chainChanges: 3,
   causationId: 1,
   cause: {
     kind: 'event',
@@ -252,10 +254,22 @@ test('shows a planned change with its purpose and the date it was due', async ({
   await expect(entries(page).first()).toContainText('Planned: Remind after a week, due Jan 12, 2026, 9:00 AM')
 })
 
+test('offers the chain only of a change that is not alone in it', async ({ page, api }) => {
+  api.onQuery('get_history', [
+    { ...entry(3), correlationId: '0199a000-0000-7000-8000-0000000000c3' },
+    { ...entry(2), correlationId: chain, chainChanges: 2 },
+  ])
+  await openHistory(page, api)
+
+  await expect(entries(page)).toHaveCount(2)
+  await expect(entries(page).first().getByRole('button', { name: /^Show chain/ })).toHaveCount(0)
+  await expect(entries(page).nth(1).getByRole('button', { name: 'Show chain of Changed' })).toBeVisible()
+})
+
 test('opens the chain of a change and goes back', async ({ page, api }) => {
-  api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain }])
+  api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain, chainChanges: 3 }])
   api.onQuery('get_history_chain', [
-    link(1, null, { ...entry(1), correlationId: chain }),
+    link(1, null, { ...entry(1), correlationId: chain, chainChanges: 3 }),
     link(2, 1, handled(2)),
     link(3, 2, { ...handled(3), causationId: 2 }),
   ])

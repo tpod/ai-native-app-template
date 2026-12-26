@@ -9,7 +9,8 @@ namespace AppTemplate.Api.Features.History;
 
 /// <summary>
 /// Turns history rows into what the queries return: the names of the users, the overridden rules, the cause, the
-/// change that caused each one, whose change started its chain and the setting values it read. Everything is loaded
+/// change that caused each one, whose change started its chain, how many changes that chain holds and the setting
+/// values it read. Everything is loaded
 /// for the whole page at once, and nothing of a record the caller may not see is shown.
 /// </summary>
 internal static class HistoryEntryDtos
@@ -30,6 +31,7 @@ internal static class HistoryEntryDtos
         var causedBy = await CausedByAsync(rows, ctx, recordNames);
         var starters = await StartersAsync(rows, ctx);
         var settings = await SettingsUsedAsync(executions, ctx);
+        var chainSizes = await ChainSizesAsync(rows, ctx);
 
         List<UserId> users = [.. rows.Select(h => h.UserId).Concat(starters.Values.Select(s => (Guid?)s.UserId)).OfType<Guid>().Distinct().Select(UserId.From)];
         var names = await ctx.Db.Users.AsNoTracking()
@@ -54,6 +56,7 @@ internal static class HistoryEntryDtos
                 : null,
             h.Step is { } step ? JsonSerializer.Deserialize<ProcessStepDto>(step, StepJson) : null,
             settings.TryGetValue(h.ExecutionId, out var used) ? used : [],
+            h.CorrelationId is { } own ? Math.Max(1, chainSizes.GetValueOrDefault(own)) : 1,
             JsonDocument.Parse(h.Payload).RootElement.Clone()))];
     }
 
@@ -133,6 +136,26 @@ internal static class HistoryEntryDtos
         return first.Where(f => visible.Contains(f.Id))
             .GroupBy(f => f.ExecutionId)
             .ToDictionary(g => g.Key, g => (g.First().UserId, g.First().AgentConnectionId));
+    }
+
+    /// <summary>
+    /// For each chain of the page, how many changes (executes) it holds. Rows of records the caller may not see count
+    /// too: the caller sees one row of the chain, and the chain itself shows the others as placeholders.
+    /// </summary>
+    private static async Task<Dictionary<Guid, int>> ChainSizesAsync(IReadOnlyCollection<HistoryEntry> rows, ActionContext ctx)
+    {
+        List<Guid> chains = [.. rows.Select(h => h.CorrelationId).OfType<Guid>().Distinct()];
+        if (chains.Count == 0)
+        {
+            return [];
+        }
+
+        var sizes = await ctx.Db.History.AsNoTracking()
+            .Where(h => h.CorrelationId != null && chains.Contains(h.CorrelationId.Value))
+            .GroupBy(h => h.CorrelationId!.Value)
+            .Select(g => new { Chain = g.Key, Changes = g.Select(h => h.ExecutionId).Distinct().Count() })
+            .ToListAsync(ctx.CancellationToken);
+        return sizes.ToDictionary(s => s.Chain, s => s.Changes);
     }
 
     /// <summary>The setting values each execution read; nothing for a caller who may not read settings.</summary>

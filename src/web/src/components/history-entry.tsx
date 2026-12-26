@@ -102,7 +102,7 @@ export function HistoryEntry({
 }: {
   entry: Entry
   record?: ReactNode
-  /** Shows "Show chain" on a change that has a chain. */
+  /** Shows "Show chain" on a change whose chain holds other changes too. */
   onShowChain?: (correlationId: string) => void
   className?: string
 }) {
@@ -114,6 +114,8 @@ export function HistoryEntry({
   const cause = causeText(entry)
   const reason = entry.reason && !overridden
   const correlationId = entry.correlationId
+  // A chain of this one change would show only this entry again.
+  const chained = Number(entry.chainChanges) > 1
 
   return (
     <li className={`flex flex-col gap-3 rounded-lg border p-4 text-sm ${className}`}>
@@ -145,7 +147,7 @@ export function HistoryEntry({
         </dl>
       )}
 
-      {onShowChain && correlationId && (
+      {onShowChain && correlationId && chained && (
         <Button
           variant="link"
           className="h-auto w-fit p-0"
