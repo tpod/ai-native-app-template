@@ -20,7 +20,7 @@ describe('toMoment', () => {
     expect(toMoment('2026-07-09T22:00')).toBe('2026-07-10T02:00:00.000Z')
   })
 
-  it.each(['', '2026-07-09', 'soon', '2026-13-40T10:00'])('is null for %j', (text) => expect(toMoment(text)).toBeNull())
+  it.each(['', '2026-07-09', 'soon', '2026-13-40T10:00', '0002-07-09T10:00', '0202-07-09T10:00'])('is null for %j', (text) => expect(toMoment(text)).toBeNull())
 })
 
 describe('toLocalText', () => {

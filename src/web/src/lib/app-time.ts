@@ -55,13 +55,14 @@ const offsetAt = (at: number) => Date.parse(`${wallClock(at)}Z`) - Math.floor(at
 export const toLocalText = (iso: string) => wallClock(Date.parse(iso)).slice(0, 16)
 
 /**
- * The moment, in UTC, that the text of a `datetime-local` input means in the app's zone. Null while it is not complete.
+ * The moment, in UTC, that the text of a `datetime-local` input means in the app's zone. Null while it is not complete:
+ * the browser sends the year 0002 after the first digit of 2026.
  * A time that happens twice, when the clock goes back, is the first one. A time that a clock skips is the first moment
  * after it.
  */
 export function toMoment(text: string): string | null {
   const wall = Date.parse(`${text}Z`)
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text) || Number.isNaN(wall)) return null
+  if (!/^[1-8]\d{3}-\d\d-\d\dT\d\d:\d\d/.test(text) || Number.isNaN(wall)) return null
 
   const before = offsetAt(wall - DAY)
   const after = offsetAt(wall + DAY)
