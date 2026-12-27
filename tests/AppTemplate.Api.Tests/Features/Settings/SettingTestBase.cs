@@ -54,6 +54,7 @@ public abstract class SettingTestBase : ApiTestBase
     protected static void ShouldRefuseTeam(ApiResponse response)
     {
         response.ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        response.Body.GetProperty("detail").GetString().ShouldBe("You may see this team, but not change its settings.");
         response.Body.GetProperty("details").GetProperty("aggregateType").GetString().ShouldBe("team");
         response.Body.GetProperty("details").GetProperty("aggregateId").GetString().ShouldBe(TeamId.ToString());
     }

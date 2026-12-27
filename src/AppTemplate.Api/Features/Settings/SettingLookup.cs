@@ -54,7 +54,9 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
             return AuthForbidden.For(permission, user);
         }
 
-        return scope is null || await MayChangeScope(scope, ctx) ? new Success() : new AuthRecordForbidden(scope.Level.Name, scope.Id.ToString());
+        return scope is null || await MayChangeScope(scope, ctx)
+            ? new Success()
+            : new AuthRecordForbidden(scope.Level.Name, scope.Id.ToString()) { SettingsOnly = true };
     }
 
     /// <summary>
