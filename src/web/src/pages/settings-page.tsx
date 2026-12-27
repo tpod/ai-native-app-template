@@ -14,12 +14,11 @@ import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
-import { formatDay } from '@/lib/app-time'
 import { historyItem } from '@/lib/history-item'
 import { topicFilter } from '@/lib/labels'
 import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
-import { changeSettingItem, withdrawItem, withUnit, type Setting } from '@/lib/setting-items'
+import { changeSettingItem, plannedText, withdrawItem, withUnit, type Setting } from '@/lib/setting-items'
 
 type Bound = NonNullable<Setting['min']>
 /** A setting is known by its name, which is permanent. */
@@ -92,12 +91,7 @@ const columns: DataTableColumn<Row>[] = [
     cell: ({ row: { original: setting } }) => {
       const next = setting.upcoming[0]
       if (!next) return <span className="text-muted-foreground">None planned</span>
-      return (
-        <span>
-          {next.value === null ? 'Standard value from' : `${withUnit(next.value, setting.unit)} from`}{' '}
-          {next.startsAt && formatDay(next.startsAt)}
-        </span>
-      )
+      return <span>{plannedText(next, setting.unit)}</span>
     },
   },
   {
@@ -155,7 +149,7 @@ function RowActions({ setting }: { setting: Setting }) {
         label={`Actions for ${setting.label}`}
         items={[
           change && changeSettingItem(setting, { current: setting.inForce.level === 'standard' ? setting.inForce.value : '' }),
-          ...(change && standard ? setting.upcoming.map((entry) => withdrawItem(setting, standard.settingId, entry)) : []),
+          ...(change ? setting.upcoming.map((entry) => withdrawItem(setting, entry)) : []),
           !!standard && historyItem({ aggregateType: 'SettingRecord', aggregateId: standard.settingId, label: setting.label }, can),
         ]}
       />

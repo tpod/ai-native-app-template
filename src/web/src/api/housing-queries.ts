@@ -1,5 +1,5 @@
 import { readQuery } from './problem-error'
-import { definePagedList, defineRecord } from './queries'
+import { defineList, definePagedList, defineRecord } from './queries'
 
 /** The cached queries of the housing example. */
 
@@ -15,6 +15,14 @@ export const contractorList = definePagedList('Contractor', 'list_contractors')
 export const contractorDetail = defineRecord('Contractor', 'get_contractor', (id) => readQuery('get_contractor', { contractorId: id }), {
   alsoShows: ['User'],
 })
+
+export const repairList = definePagedList('Repair', 'list_repairs', { alsoShows: ['Building', 'Home'], within: ['homeId', 'mine'] })
+export const repairDetail = defineRecord('Repair', 'get_repair', (id) => readQuery('get_repair', { repairId: id }), {
+  alsoShows: ['Building', 'Home', 'User'],
+})
+
+/** The homes the signed-in user lives in. */
+export const myHomes = defineList('Home', 'list_my_homes', { alsoShows: ['Building'] })
 
 /** Everyone with the tenant role, by name, for a picker. */
 export const peopleList = definePagedList('User', 'list_people')

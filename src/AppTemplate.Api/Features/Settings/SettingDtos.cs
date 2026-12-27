@@ -12,6 +12,16 @@ public sealed record SettingEntryDto(Guid EntryId, string? Value, DateTimeOffset
         => new(entry.Id.Value, entry.Value, entry.StartsAt, entry.RecordedAt, entry.WithdrawnAt);
 }
 
+/// <summary>A change that has not started yet.</summary>
+/// <param name="SettingId">The record it belongs to: withdraw_setting_change takes it with <paramref name="EntryId"/>.</param>
+/// <param name="Level">standard, or the level of the scope asked about.</param>
+public sealed record PlannedChangeDto(
+    Guid SettingId, string Level, Guid EntryId, string? Value, DateTimeOffset? StartsAt, DateTimeOffset? RecordedAt, DateTimeOffset? WithdrawnAt)
+{
+    public static PlannedChangeDto From(SettingRecord record, SettingEntry entry)
+        => new(record.Id.Value, record.Level, entry.Id.Value, entry.Value, entry.StartsAt, entry.RecordedAt, entry.WithdrawnAt);
+}
+
 /// <summary>One end of a setting's range: set by a business rule, or with a short reason.</summary>
 public sealed record SettingBoundDto(string Value, string? RuleId, string? RuleStatement, string? Reason);
 
@@ -59,7 +69,7 @@ public sealed record SettingDto(
     SettingBoundDto? Max,
     IReadOnlyList<string> Levels,
     SettingInForceDto InForce,
-    IReadOnlyList<SettingEntryDto> Upcoming,
+    IReadOnlyList<PlannedChangeDto> Upcoming,
     SettingChangeDto? LastChange,
     IReadOnlyList<SettingRecordRefDto> Records,
     SettingCanChangeDto CanChange);

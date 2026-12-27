@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDay, formatMoment, setAppZone, today, toLocalText, toMoment, zoneHint } from './app-time'
+import { formatDate, formatDay, formatEndOfDay, formatMoment, setAppZone, today, toLocalText, toMoment, zoneHint } from './app-time'
 
 beforeEach(() => setAppZone('Europe/London'))
 
@@ -43,6 +43,11 @@ describe('what a reader sees', () => {
     expect(formatDay('2026-07-09T23:00:00Z')).toBe(formatDate('2026-07-10'))
     expect(formatMoment('2026-07-09T09:00:00Z')).toBe(formatMoment('2026-07-09T10:00:00+01:00'))
     expect(formatMoment('2026-07-09T09:00:00Z')).toContain('10:00')
+  })
+
+  it('names the last day that is in time for a deadline that ends with a day', () => {
+    expect(formatEndOfDay('2026-01-10T00:00:00Z')).toBe(formatDate('2026-01-09'))
+    expect(formatEndOfDay('2026-07-09T23:00:00Z')).toBe(formatDate('2026-07-09'))
   })
 
   it('names the zone only when the browser is in another one', () => {

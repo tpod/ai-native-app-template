@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { UserIcon } from 'lucide-react'
+import { UserIcon, WrenchIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import type { QueryResult } from '@/api/actions'
 import { homeDetail, peopleList } from '@/api/housing-queries'
@@ -15,6 +15,8 @@ import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
 import { RecentChanges } from '@/components/recent-changes'
 import { RecordPicker, type Picked } from '@/components/record-picker'
+import { RepairList } from '@/components/repair-list'
+import { ReportRepair } from '@/components/report-repair'
 import { DetailSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { usePageTitle } from '@/hooks/use-page-title'
@@ -100,8 +102,28 @@ const moveOut = (homeId: string, { tenantId, tenantName }: Tenancy) => (
   </DialogButton>
 )
 
+/** @param tenants The people this user may report a repair for. */
+function Repairs({ homeId, label, tenants }: { homeId: string; label: string; tenants: Tenancy[] }) {
+  const heading = useId()
+  const report = tenants.length > 0 && (
+    <ReportRepair homes={[{ id: homeId, label }]} tenants={tenants.map(({ tenantId, tenantName }) => ({ id: tenantId, label: tenantName }))} />
+  )
+  return (
+    <section aria-labelledby={heading} className="flex flex-col gap-3">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <h2 id={heading} className="font-medium">
+          Repairs
+        </h2>
+        {report}
+      </div>
+      <RepairList key={homeId} id="home-repairs" only={{ homeId }} empty={<EmptyState icon={WrenchIcon} title="No repairs yet" action={report} />} />
+    </section>
+  )
+}
+
 export default function HomeDetailPage() {
   const { id = '' } = useParams()
+  const tenantsHeading = useId()
   const query = useQuery(homeDetail.query(id))
   const can = useCan()
   // The server says which homes are this officer's: they may also see the one they live in.
@@ -143,19 +165,29 @@ export default function HomeDetailPage() {
           </PageHeader>
           {buildingArchived && <p className="text-sm text-muted-foreground">The building is archived, so nobody can move in.</p>}
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <ListView
-              // The tenants of another home are another list, not changes to this one.
-              key={id}
-              id="tenancies"
-              changesOf={changesOf}
-              noun="tenants"
-              searchLabel="Search tenants"
-              columns={columns}
-              rows={tenancies}
-              searchIn={searchIn}
-              filters={filters}
-              empty={<EmptyState icon={UserIcon} title="Nobody has lived here yet" />}
-            />
+            <div className="flex min-w-0 flex-col gap-6">
+              <section aria-labelledby={tenantsHeading} className="flex flex-col gap-3">
+                <h2 id={tenantsHeading} className="flex min-h-8 items-center font-medium">
+                  Tenants
+                </h2>
+                <ListView
+                  // The tenants of another home are another list, not changes to this one.
+                  key={id}
+                  id="tenancies"
+                  changesOf={changesOf}
+                  noun="tenants"
+                  searchLabel="Search tenants"
+                  columns={columns}
+                  rows={tenancies}
+                  searchIn={searchIn}
+                  filters={filters}
+                  empty={<EmptyState icon={UserIcon} title="Nobody has lived here yet" />}
+                />
+              </section>
+              {can('repairs.read') && (
+                <Repairs homeId={id} label={label} tenants={canManage && can('repairs.report') ? tenancies.filter(({ to }) => to === null) : []} />
+              )}
+            </div>
             {can('history.read') && <RecentChanges aggregateType="Home" aggregateId={id} label={label} />}
           </div>
         </div>

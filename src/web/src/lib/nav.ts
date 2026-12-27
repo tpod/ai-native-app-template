@@ -7,9 +7,10 @@ import {
   SlidersHorizontalIcon,
   UsersIcon,
   WebhookIcon,
+  WrenchIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { buildingList, contractorList } from '@/api/housing-queries'
+import { buildingList, contractorList, repairList } from '@/api/housing-queries'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -38,6 +39,25 @@ export const navItems: NavItem[] = [
     permission: 'projects.read',
     sections: ['/projects/'],
     preload: () => projectList.page(firstPage),
+  },
+  {
+    to: '/repairs',
+    label: 'Repairs',
+    icon: WrenchIcon,
+    group: 'main',
+    permission: 'repairs.manage',
+    sections: ['/repairs/'],
+    preload: () => repairList.page(firstPage),
+  },
+  {
+    to: '/my-repairs',
+    label: 'My repairs',
+    icon: WrenchIcon,
+    group: 'main',
+    permission: 'homes.own',
+    // A repair has one page, whoever reads it.
+    sections: ['/repairs/'],
+    preload: () => repairList.page({ ...firstPage, mine: true }),
   },
   {
     to: '/buildings',
@@ -92,10 +112,14 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
   ].filter((group) => group.items.length > 0)
 }
 
-/** The page an address belongs to, and whether it is that page itself or a record below it. */
-export function currentNav(pathname: string): { item: NavItem; exact: boolean } | undefined {
+/**
+ * The page an address belongs to, and whether it is that page itself or a record below it. A record can be below two
+ * pages, such as a repair: then it belongs to the one this user may open.
+ */
+export function currentNav(pathname: string, can: (permission: string) => boolean): { item: NavItem; exact: boolean } | undefined {
   // The router matches paths without regard to case, so this does too.
   const path = pathname.toLowerCase()
-  const item = navItems.find(({ to, sections }) => path === to || sections?.some((section) => path.startsWith(section)))
+  const items = navItems.filter(({ to, sections }) => path === to || sections?.some((section) => path.startsWith(section)))
+  const item = items.find(({ permission }) => can(permission)) ?? items[0]
   return item && { item, exact: path === item.to }
 }

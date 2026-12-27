@@ -19,7 +19,7 @@ export const limit: Setting = {
   max: { value: '50', ruleId: 'project.open_tasks_cap', ruleStatement: 'A project never has more than 50 open tasks.', reason: null },
   levels: ['standard', 'project'],
   inForce: { value: '10', level: 'standard', scopeId: null, startsAt: '2026-01-01T00:00:00Z', isDefault: false, clamped: false },
-  upcoming: [{ entryId, value: '8', startsAt: '2030-03-01T00:00:00Z', recordedAt: '2026-01-02T00:00:00Z', withdrawnAt: null }],
+  upcoming: [{ entryId, value: '8', startsAt: '2030-03-01T00:00:00Z', recordedAt: '2026-01-02T00:00:00Z', withdrawnAt: null, settingId: standardId, level: 'standard' }],
   lastChange: { userId: null, userName: 'carol', at: '2026-01-02T00:00:00Z', reason: 'Smaller teams this spring' },
   records: [{ settingId: standardId, level: 'standard', scopeId: '00000000-0000-0000-0000-000000000000' }],
   canChange: { standard: true, scope: null },

@@ -36,7 +36,7 @@ export function AppSidebar() {
   const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
   const can = useCan()
-  const current = currentNav(pathname)
+  const current = currentNav(pathname, can)
   const close = () => setOpenMobile(false)
 
   return (

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { readListState } from './list-state'
-import { currentNav, navItems, visibleNav } from './nav'
+import { currentNav as currentNavFor, navItems, visibleNav } from './nav'
 import { toPageInput } from './paged-list'
 
 const labels = (...permissions: string[]) =>
@@ -39,6 +39,8 @@ describe('preload', () => {
 })
 
 describe('currentNav', () => {
+  const currentNav = (path: string, can: (permission: string) => boolean = () => true) => currentNavFor(path, can)
+
   it('finds the page of an address', () => {
     expect(currentNav('/admin/users')).toMatchObject({ item: { label: 'Users' }, exact: true })
     expect(currentNav('/nowhere')).toBeUndefined()
@@ -57,6 +59,13 @@ describe('currentNav', () => {
     expect(currentNav('/buildings/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
     expect(currentNav('/homes/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
     expect(currentNav('/homes')).toBeUndefined()
+  })
+
+  it('puts a repair below the list that this user may open', () => {
+    expect(currentNav('/repairs/1')).toMatchObject({ item: { label: 'Repairs' }, exact: false })
+    expect(currentNav('/repairs/1', (p) => p === 'homes.own')).toMatchObject({ item: { label: 'My repairs' }, exact: false })
+    expect(currentNav('/repairs/1', () => false)).toMatchObject({ item: { label: 'Repairs' }, exact: false })
+    expect(currentNav('/my-repairs')).toMatchObject({ item: { label: 'My repairs' }, exact: true })
   })
 
   it('ignores case, as the router does', () => {
