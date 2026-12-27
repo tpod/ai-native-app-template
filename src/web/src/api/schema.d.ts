@@ -38,6 +38,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/add_certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record a certificate of a contractor: gas_registration or liability_insurance, with its number and its last valid day. A renewed certificate is a new one; keep the old one. Warns contractor.certificate_expired when the last valid day has passed. Possible error codes: contractor.not_found, validation.failed. Requires previewToken from preview_add_certificate. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["add_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/add_certificate/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record a certificate of a contractor: gas_registration or liability_insurance, with its number and its last valid day. A renewed certificate is a new one; keep the old one. Warns contractor.certificate_expired when the last valid day has passed. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_certificate. Possible error codes: contractor.not_found, validation.failed. */
+        post: operations["preview_add_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/add_contractor_user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Let a user with the contractor role sign in for a contractor. They then see all its jobs, also earlier ones. Warns contractor.unchanged when they do already. Possible error codes: contractor.not_found, user.not_found, user.role_missing, validation.failed. Requires previewToken from preview_add_contractor_user. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["add_contractor_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/add_contractor_user/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Let a user with the contractor role sign in for a contractor. They then see all its jobs, also earlier ones. Warns contractor.unchanged when they do already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_contractor_user. Possible error codes: contractor.not_found, user.not_found, user.role_missing, validation.failed. */
+        post: operations["preview_add_contractor_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/add_home": {
         parameters: {
             query?: never;
@@ -270,6 +338,40 @@ export interface paths {
         put?: never;
         /** @description Create a building without homes or officers. Names are unique among active buildings, ignoring case. Give it officers with add_building_officer: only they may add homes and see them. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_building. Possible error codes: building.name_taken, validation.failed. */
         post: operations["preview_create_building"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/create_contractor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a firm that does repairs. Names are unique, ignoring case. Record its certificates with add_certificate, and who signs in for it with add_contractor_user. Possible error codes: contractor.name_taken, validation.failed. Requires previewToken from preview_create_contractor. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["create_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/create_contractor/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a firm that does repairs. Names are unique, ignoring case. Record its certificates with add_certificate, and who signs in for it with add_contractor_user. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_contractor. Possible error codes: contractor.name_taken, validation.failed. */
+        post: operations["preview_create_contractor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -514,6 +616,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/reinstate_contractor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Let a suspended contractor get new jobs again. Its certificates must still be valid for them. Warns contractor.unchanged when it is not suspended. Possible error codes: contractor.not_found, validation.failed. Requires previewToken from preview_reinstate_contractor. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["reinstate_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/reinstate_contractor/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Let a suspended contractor get new jobs again. Its certificates must still be valid for them. Warns contractor.unchanged when it is not suspended. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reinstate_contractor. Possible error codes: contractor.not_found, validation.failed. */
+        post: operations["preview_reinstate_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/remove_building_officer": {
         parameters: {
             query?: never;
@@ -542,6 +678,74 @@ export interface paths {
         put?: never;
         /** @description Stop a user being an officer of a building. They lose access to its homes at once; their role stays. Warns building.unchanged when they are not one. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for remove_building_officer. Possible error codes: building.not_found, user.not_found, validation.failed. */
         post: operations["preview_remove_building_officer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/remove_certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Remove a certificate that was recorded by mistake or withdrawn by the body that issued it. An expired one can stay: it allows nothing. Possible error codes: contractor.certificate_not_found, contractor.not_found, validation.failed. Requires previewToken from preview_remove_certificate. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["remove_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/remove_certificate/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Remove a certificate that was recorded by mistake or withdrawn by the body that issued it. An expired one can stay: it allows nothing. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for remove_certificate. Possible error codes: contractor.certificate_not_found, contractor.not_found, validation.failed. */
+        post: operations["preview_remove_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/remove_contractor_user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop a user signing in for a contractor. They lose access to its jobs at once; their role stays. Warns contractor.unchanged when they are not one of its users. Possible error codes: contractor.not_found, user.not_found, validation.failed. Requires previewToken from preview_remove_contractor_user. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["remove_contractor_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/remove_contractor_user/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop a user signing in for a contractor. They lose access to its jobs at once; their role stays. Warns contractor.unchanged when they are not one of its users. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for remove_contractor_user. Possible error codes: contractor.not_found, user.not_found, validation.failed. */
+        post: operations["preview_remove_contractor_user"];
         delete?: never;
         options?: never;
         head?: never;
@@ -718,6 +922,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/suspend_contractor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop giving a contractor new jobs. The jobs it has go on. Undo it with reinstate_contractor. Warns contractor.unchanged when it is suspended already. Possible error codes: contractor.not_found, validation.failed. Requires previewToken from preview_suspend_contractor. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["suspend_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/suspend_contractor/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop giving a contractor new jobs. The jobs it has go on. Undo it with reinstate_contractor. Warns contractor.unchanged when it is suspended already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for suspend_contractor. Possible error codes: contractor.not_found, validation.failed. */
+        post: operations["preview_suspend_contractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/withdraw_setting_change": {
         parameters: {
             query?: never;
@@ -814,6 +1052,23 @@ export interface paths {
         put?: never;
         /** @description Get one building with its officers and its number of homes. The homes are in list_homes. Possible error codes: building.not_found, validation.failed. */
         post: operations["get_building"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/get_contractor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Get one contractor with its certificates, also expired ones, and the people who sign in for it. Possible error codes: contractor.not_found, validation.failed. */
+        post: operations["get_contractor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -950,6 +1205,23 @@ export interface paths {
         put?: never;
         /** @description List buildings with their number of homes, by default ordered by name. Search matches part of the name or address; status keeps buildings in any of the given statuses (active, archived). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
         post: operations["list_buildings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/list_contractors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        post: operations["list_contractors"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1146,6 +1418,20 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        AddCertificateInput: {
+            /** Format: uuid */
+            contractorId: string;
+            kind: components["schemas"]["CertificateKind"];
+            reference: string;
+            /** Format: date */
+            validUntil: string;
+        };
+        AddContractorUserInput: {
+            /** Format: uuid */
+            contractorId: string;
+            /** Format: uuid */
+            userId: string;
+        };
         AddHomeInput: {
             /** Format: uuid */
             buildingId: string;
@@ -1222,6 +1508,16 @@ export interface components {
             occurredAt: string;
             recordName: null | string;
         };
+        CertificateDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["CertificateKind"];
+            reference: string;
+            /** Format: date */
+            validUntil: string;
+        };
+        /** @enum {unknown} */
+        CertificateKind: "gas_registration" | "liability_insurance";
         ChainEntryDto: {
             aggregateId: null | string;
             aggregateType: null | string;
@@ -1274,8 +1570,40 @@ export interface components {
             /** Format: uuid */
             taskId: string;
         };
+        ContractorDetailDto: {
+            certificates: components["schemas"]["CertificateDto"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["ContractorStatus"];
+            users: components["schemas"]["ContractorUserDto"][];
+            /** Format: int32 */
+            version: number | string;
+        };
+        /** @enum {unknown} */
+        ContractorSort: "name" | "status" | null;
+        /** @enum {unknown} */
+        ContractorStatus: "active" | "suspended";
+        ContractorSummaryDto: {
+            /** Format: date */
+            gasRegisteredUntil: null | string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            insuredUntil: null | string;
+            name: string;
+            status: components["schemas"]["ContractorStatus"];
+        };
+        ContractorUserDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         CreateBuildingInput: {
             address: string;
+            name: string;
+        };
+        CreateContractorInput: {
             name: string;
         };
         CreateProjectInput: {
@@ -1298,6 +1626,10 @@ export interface components {
         GetBuildingInput: {
             /** Format: uuid */
             buildingId: string;
+        };
+        GetContractorInput: {
+            /** Format: uuid */
+            contractorId: string;
         };
         GetHistoryChainInput: {
             /** Format: int64 */
@@ -1426,6 +1758,17 @@ export interface components {
             search?: null | string;
             sort?: null | components["schemas"]["BuildingSort"];
             status?: null | components["schemas"]["BuildingStatus"][];
+        };
+        ListContractorsInput: {
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["ContractorSort"];
+            status?: null | components["schemas"]["ContractorStatus"][];
         };
         ListHomesInput: {
             /** Format: uuid */
@@ -1562,6 +1905,16 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PageOfContractorSummaryDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["ContractorSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PageOfHomeSummaryDto: {
             counts: null | {
                 [key: string]: {
@@ -1675,9 +2028,25 @@ export interface components {
             name: string;
             subject: string;
         };
+        ReinstateContractorInput: {
+            /** Format: uuid */
+            contractorId: string;
+        };
         RemoveBuildingOfficerInput: {
             /** Format: uuid */
             buildingId: string;
+            /** Format: uuid */
+            userId: string;
+        };
+        RemoveCertificateInput: {
+            /** Format: uuid */
+            certificateId: string;
+            /** Format: uuid */
+            contractorId: string;
+        };
+        RemoveContractorUserInput: {
+            /** Format: uuid */
+            contractorId: string;
             /** Format: uuid */
             userId: string;
         };
@@ -1705,7 +2074,7 @@ export interface components {
             userId: string;
         };
         /** @enum {unknown} */
-        Role: "admin" | "member" | "viewer" | "officer" | "tenant";
+        Role: "admin" | "member" | "viewer" | "officer" | "tenant" | "contractor";
         RuleDto: {
             actions: string[];
             concernsMe: boolean;
@@ -1862,6 +2231,10 @@ export interface components {
         SourceType: "law" | "regulation" | "authority_decision" | "industry_code" | "contract" | "internal_decision";
         /** @enum {unknown} */
         SourceWeight: "binding" | "guiding" | "background";
+        SuspendContractorInput: {
+            /** Format: uuid */
+            contractorId: string;
+        };
         TaskItemDto: {
             done: boolean;
             /** Format: uuid */
@@ -1890,7 +2263,7 @@ export interface components {
             roles: components["schemas"]["Role"][];
         };
         /** @enum {unknown} */
-        UserRoleFilter: "admin" | "member" | "viewer" | "officer" | "tenant" | "none";
+        UserRoleFilter: "admin" | "member" | "viewer" | "officer" | "tenant" | "contractor" | "none";
         /** @enum {unknown} */
         UserSort: "name" | null;
         WebhookSubscriptionDto: {
@@ -2067,6 +2440,355 @@ export interface operations {
                 };
             };
             /** @description Possible codes: building.archived, user.role_missing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    add_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCertificateInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_add_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCertificateInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    add_contractor_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContractorUserInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, user.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, user.role_missing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_add_contractor_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContractorUserInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, user.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: user.role_missing. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3323,6 +4045,167 @@ export interface operations {
             };
         };
     };
+    create_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContractorInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.name_taken, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_create_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContractorInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.name_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     create_project: {
         parameters: {
             query?: never;
@@ -4513,6 +5396,176 @@ export interface operations {
             };
         };
     };
+    reinstate_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReinstateContractorInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_reinstate_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReinstateContractorInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     remove_building_officer: {
         parameters: {
             query?: never;
@@ -4655,6 +5708,346 @@ export interface operations {
                 };
             };
             /** @description Possible codes: building.not_found, user.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    remove_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveCertificateInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.certificate_not_found, contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_remove_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveCertificateInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.certificate_not_found, contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    remove_contractor_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveContractorUserInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, user.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_remove_contractor_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveContractorUserInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, user.not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5544,6 +6937,176 @@ export interface operations {
             };
         };
     };
+    suspend_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendContractorInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_suspend_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendContractorInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     withdraw_setting_change: {
         parameters: {
             query?: never;
@@ -5880,6 +7443,84 @@ export interface operations {
                 };
             };
             /** @description Possible codes: building.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_contractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetContractorInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractorDetailDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6438,6 +8079,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOfBuildingSummaryDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_contractors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListContractorsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfContractorSummaryDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */

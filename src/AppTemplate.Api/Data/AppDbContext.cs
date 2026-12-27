@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Buildings;
+using AppTemplate.Domain.Contractors;
 using AppTemplate.Domain.Homes;
 using AppTemplate.Domain.Projects;
 using AppTemplate.Domain.Settings;
@@ -24,6 +25,8 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     public DbSet<Building> Buildings => Set<Building>();
 
     public DbSet<Home> Homes => Set<Home>();
+
+    public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 

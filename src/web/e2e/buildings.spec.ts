@@ -12,7 +12,7 @@ const priya = {
   id: priyaId,
   name: 'priya',
   roles: ['officer' as const],
-  permissions: ['buildings.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.report', 'rules.read', 'settings.read'],
+  permissions: ['buildings.read', 'contractors.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.report', 'rules.read', 'settings.read'],
 }
 
 const building: QueryResult<'get_building'> = {
@@ -59,7 +59,7 @@ test('an officer starts at the buildings, and has no link to what they may not o
 
   await expect(page).toHaveURL('/buildings')
   await expect(page.getByRole('heading', { level: 1, name: 'Buildings' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Buildings', 'Activity', 'Rules', 'Settings'])
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Buildings', 'Contractors', 'Activity', 'Rules', 'Settings'])
   await expect(button(page, 'New building')).toHaveCount(0)
 })
 

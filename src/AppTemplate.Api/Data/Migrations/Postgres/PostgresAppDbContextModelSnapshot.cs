@@ -324,6 +324,77 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("BuildingOfficers", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Certificate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateOnly>("ValidUntil")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractorId");
+
+                    b.ToTable("Certificates", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Contractor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Contractors", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.ContractorUser", b =>
+                {
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ContractorId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ContractorUsers", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.Property<Guid>("Id")
@@ -598,6 +669,30 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Certificate", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany("Certificates")
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.ContractorUser", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany("Users")
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Buildings.Building", null)
@@ -661,6 +756,13 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
                 {
                     b.Navigation("Officers");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Contractor", b =>
+                {
+                    b.Navigation("Certificates");
+
+                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>

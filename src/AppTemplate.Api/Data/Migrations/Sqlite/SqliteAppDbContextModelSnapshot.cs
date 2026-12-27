@@ -311,6 +311,78 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("BuildingOfficers", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Certificate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("ValidUntil")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractorId");
+
+                    b.ToTable("Certificates", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Contractor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Contractors", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.ContractorUser", b =>
+                {
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ContractorId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ContractorUsers", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.Property<Guid>("Id")
@@ -588,6 +660,30 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Certificate", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany("Certificates")
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.ContractorUser", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany("Users")
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Buildings.Building", null)
@@ -651,6 +747,13 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
                 {
                     b.Navigation("Officers");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Contractors.Contractor", b =>
+                {
+                    b.Navigation("Certificates");
+
+                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>

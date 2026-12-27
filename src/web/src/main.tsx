@@ -13,6 +13,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import ActivityPage from '@/pages/activity-page'
 import BuildingDetailPage from '@/pages/building-detail-page'
 import BuildingsPage from '@/pages/buildings-page'
+import ContractorDetailPage from '@/pages/contractor-detail-page'
+import ContractorsPage from '@/pages/contractors-page'
 import HomeDetailPage from '@/pages/home-detail-page'
 import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
@@ -71,6 +73,22 @@ createRoot(document.getElementById('root')!).render(
                       element={
                         <RequirePermission permission="homes.read">
                           <HomeDetailPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="contractors"
+                      element={
+                        <RequirePermission permission="contractors.read">
+                          <ContractorsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="contractors/:id"
+                      element={
+                        <RequirePermission permission="contractors.read">
+                          <ContractorDetailPage />
                         </RequirePermission>
                       }
                     />
