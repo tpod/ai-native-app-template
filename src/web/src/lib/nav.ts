@@ -1,4 +1,14 @@
-import { ActivityIcon, FolderIcon, ScaleIcon, SlidersHorizontalIcon, UsersIcon, WebhookIcon, type LucideIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  Building2Icon,
+  FolderIcon,
+  ScaleIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+  WebhookIcon,
+  type LucideIcon,
+} from 'lucide-react'
+import { buildingList } from '@/api/housing-queries'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -11,8 +21,8 @@ export type NavItem = {
   group: 'main' | 'admin'
   /** The link shows only to users who may open the page: the same permission as its route in `main.tsx`. */
   permission: string
-  /** Path prefix of the record pages below this one, e.g. `/projects/`. */
-  section?: string
+  /** Path prefixes of the record pages below this one, e.g. `/projects/`. */
+  sections?: string[]
   /** The list this page shows first. It is loaded once the page the user came for has what it needs. */
   preload?: () => AnyQuery
 }
@@ -25,8 +35,17 @@ export const navItems: NavItem[] = [
     icon: FolderIcon,
     group: 'main',
     permission: 'projects.read',
-    section: '/projects/',
+    sections: ['/projects/'],
     preload: () => projectList.page(firstPage),
+  },
+  {
+    to: '/buildings',
+    label: 'Buildings',
+    icon: Building2Icon,
+    group: 'main',
+    permission: 'buildings.read',
+    sections: ['/buildings/', '/homes/'],
+    preload: () => buildingList.page(firstPage),
   },
   // No preload: every change of any record would make it load again.
   { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
@@ -67,6 +86,6 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
 export function currentNav(pathname: string): { item: NavItem; exact: boolean } | undefined {
   // The router matches paths without regard to case, so this does too.
   const path = pathname.toLowerCase()
-  const item = navItems.find(({ to, section }) => path === to || (section && path.startsWith(section)))
+  const item = navItems.find(({ to, sections }) => path === to || sections?.some((section) => path.startsWith(section)))
   return item && { item, exact: path === item.to }
 }

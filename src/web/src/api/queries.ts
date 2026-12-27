@@ -63,15 +63,22 @@ export function defineList<N extends QueryName>(type: string, name: N, options: 
 
 export type PagedListDefinition<N extends PagedQueryName> = ReturnType<typeof definePagedList<N>>
 
-/** A list that the server searches, filters, sorts and pages. */
-export function definePagedList<N extends PagedQueryName>(type: string, name: N, options: Options = {}) {
+/**
+ * A list that the server searches, filters, sorts and pages. `within` names the fields that a page fixes, such as the
+ * building whose homes it lists: they are not a filter the user could clear.
+ */
+export function definePagedList<N extends PagedQueryName>(
+  type: string,
+  name: N,
+  { within = [], ...options }: Options & { within?: readonly (keyof QueryInput<N> & string)[] } = {},
+) {
   const page = (input: PageInput) =>
     queryOptions({
       queryKey: keys.list(type, name, input),
       queryFn: async (): Promise<LoadedPage<PagedRow<N>>> => {
         // The types of a list's filters and sorts already hold the query's own names and values.
         const answer = await readQuery(name, input as unknown as QueryInput<N>)
-        return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input)
+        return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input, within)
       },
       meta: { ...options, viewed: true },
     })

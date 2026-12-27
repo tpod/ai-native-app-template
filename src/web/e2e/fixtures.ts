@@ -81,6 +81,7 @@ export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: 
  */
 const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_projects: pageOf([]),
+  list_buildings: pageOf([]),
   list_users: pageOf([]),
   list_webhook_subscriptions: [],
   list_activity: [],
@@ -93,7 +94,11 @@ const alice: SessionUser = {
   name: 'alice',
   roles: ['admin'],
   permissions: [
+    'buildings.manage',
+    'buildings.read',
     'history.read',
+    'homes.manage',
+    'homes.read',
     'outbox.read',
     'projects.read',
     'projects.write',

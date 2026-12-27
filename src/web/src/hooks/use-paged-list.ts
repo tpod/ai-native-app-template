@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import type { QueryInput } from '@/api/actions'
 import type { PagedListDefinition } from '@/api/queries'
 import { useListState } from '@/hooks/use-list-state'
 import { useSettledState } from '@/hooks/use-settled-state'
@@ -13,10 +14,11 @@ type Options<N extends PagedQueryName> = {
   /** Keep `filters` and `sorts` at module scope: they make up the list's settings. */
   filters: PagedFilter<N>[]
   sorts: PagedSorts<N>
+  only?: Partial<QueryInput<N>>
 }
 
 /** What a list in the address asks for, and the server's answer to it. The previous answer stays while the next one loads. */
-export function usePagedList<N extends PagedQueryName>({ list, filters, sorts }: Options<N>) {
+export function usePagedList<N extends PagedQueryName>({ list, filters, sorts, only }: Options<N>) {
   const settings = useMemo(
     // PagedFilter is a FilterChoice whose names and values are known to the query. TypeScript cannot see that for any N.
     () => ({ filters: filters as unknown as FilterChoice[], sortable: Object.keys(sorts), paged: true }),
@@ -24,7 +26,7 @@ export function usePagedList<N extends PagedQueryName>({ list, filters, sorts }:
   )
   const { state, set, reset } = useListState(settings)
   const settled = useSettledState(state)
-  const input = toPageInput(settled, settings.filters, sorts)
+  const input = { ...toPageInput(settled, settings.filters, sorts), ...only }
 
   const answer = useQuery({ ...list.page(input), placeholderData: keepPreviousData })
 

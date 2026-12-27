@@ -11,11 +11,14 @@ import { SessionGate } from '@/components/session-gate'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import ActivityPage from '@/pages/activity-page'
+import BuildingDetailPage from '@/pages/building-detail-page'
+import BuildingsPage from '@/pages/buildings-page'
+import HomeDetailPage from '@/pages/home-detail-page'
 import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
-import ProjectsPage from '@/pages/projects-page'
 import RulesPage from '@/pages/rules-page'
 import SettingsPage from '@/pages/settings-page'
+import StartPage from '@/pages/start-page'
 import UsersPage from '@/pages/users-page'
 import WebhooksPage from '@/pages/webhooks-page'
 
@@ -46,11 +49,28 @@ createRoot(document.getElementById('root')!).render(
               <BrowserRouter useTransitions={false}>
                 <Routes>
                   <Route element={<App />}>
+                    <Route index element={<StartPage />} />
                     <Route
-                      index
+                      path="buildings"
                       element={
-                        <RequirePermission permission="projects.read">
-                          <ProjectsPage />
+                        <RequirePermission permission="buildings.read">
+                          <BuildingsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="buildings/:id"
+                      element={
+                        <RequirePermission permission="buildings.read">
+                          <BuildingDetailPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="homes/:id"
+                      element={
+                        <RequirePermission permission="homes.read">
+                          <HomeDetailPage />
                         </RequirePermission>
                       }
                     />

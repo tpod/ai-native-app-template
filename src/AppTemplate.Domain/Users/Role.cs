@@ -7,4 +7,10 @@ public enum Role
     Admin,
     Member,
     Viewer,
+
+    /// <summary>Looks after buildings: their homes, tenants and repairs.</summary>
+    Officer,
+
+    /// <summary>Rents a home.</summary>
+    Tenant,
 }

@@ -8,6 +8,7 @@ import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { channelLabel, sentence } from '@/lib/labels'
+import { textInWords } from '@/lib/readable-changes'
 
 type Entry = QueryResult<'get_history'>[number]
 
@@ -18,7 +19,7 @@ function eventLabel(eventType: string) {
 
 function payloadEntries(payload: Entry['payload']): [string, string][] {
   if (typeof payload !== 'object' || payload === null) return []
-  return Object.entries(payload as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])
+  return Object.entries(payload as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? textInWords(v) : JSON.stringify(v)])
 }
 
 function isId(key: string) {

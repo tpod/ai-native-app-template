@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { formatDate, formatDay, formatMoment, setAppZone, toLocalText, toMoment, zoneHint } from './app-time'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatDate, formatDay, formatMoment, setAppZone, today, toLocalText, toMoment, zoneHint } from './app-time'
 
 beforeEach(() => setAppZone('Europe/London'))
 
@@ -21,6 +21,15 @@ describe('toMoment', () => {
   })
 
   it.each(['', '2026-07-09', 'soon', '2026-13-40T10:00', '0002-07-09T10:00', '0202-07-09T10:00'])('is null for %j', (text) => expect(toMoment(text)).toBeNull())
+})
+
+describe('today', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('is the day in the zone of the app, also just after its midnight', () => {
+    vi.useFakeTimers({ now: new Date('2026-07-08T23:30:00Z') })
+    expect(today()).toBe('2026-07-09')
+  })
 })
 
 describe('toLocalText', () => {

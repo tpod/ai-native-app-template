@@ -45,6 +45,9 @@ function wallClock(at: number) {
   return clock.format(at).replace(' ', 'T')
 }
 
+/** `2026-07-09`: the day it is now in the app's zone, as a `<DateField>` takes it. */
+export const today = () => wallClock(Date.now()).slice(0, 10)
+
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 

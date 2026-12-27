@@ -90,7 +90,7 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<Guid>("ExecutionId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Payload")
@@ -146,7 +146,7 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<int>("Attempts")
                         .HasColumnType("integer");
 
-                    b.Property<DateTimeOffset?>("CompletedAt")
+                    b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("HistoryEntryId")
@@ -156,10 +156,10 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<DateTimeOffset?>("LeaseUntil")
+                    b.Property<DateTime?>("LeaseUntil")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset>("NextAttemptAt")
+                    b.Property<DateTime>("NextAttemptAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
@@ -198,7 +198,7 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RuleId")
@@ -249,13 +249,13 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("ScopeId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("StartsAt")
+                    b.Property<DateTime?>("StartsAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Unit")
@@ -273,6 +273,111 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.HasIndex("ExecutionId");
 
                     b.ToTable("SettingUses", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("citext")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Active'");
+
+                    b.ToTable("Buildings", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.BuildingOfficer", b =>
+                {
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("BuildingId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BuildingOfficers", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("AccessGroups")
+                        .IsRequired()
+                        .HasColumnType("character varying(100)[]");
+
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("citext")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId", "Label")
+                        .IsUnique();
+
+                    b.ToTable("Homes", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Tenancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Tenancies", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
@@ -333,17 +438,17 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<Guid>("RecordId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("RecordedAt")
+                    b.Property<DateTime?>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset?>("StartsAt")
+                    b.Property<DateTime?>("StartsAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Value")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                    b.Property<DateTime?>("WithdrawnAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
@@ -478,6 +583,45 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Navigation("HistoryEntry");
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.BuildingOfficer", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany("Officers")
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Tenancy", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Homes.Home", null)
+                        .WithMany("Tenancies")
+                        .HasForeignKey("HomeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Projects.Project", null)
@@ -512,6 +656,16 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
+                {
+                    b.Navigation("Officers");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.Navigation("Tenancies");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
