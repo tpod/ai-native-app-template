@@ -35,7 +35,7 @@ public sealed class ListSettingsTests : SettingTestBase
 
         list.ShouldSucceed();
         list.Body.EnumerateArray().Select(s => s.GetProperty("name").GetString()).ShouldBe(["project.open_task_limit", "test.fee", "test.limit", "test.window"]);
-        var limit = list.Body[2];
+        var limit = await LimitIn(new { });
         limit.GetProperty("label").GetString().ShouldBe("Test limit");
         limit.GetProperty("type").GetString().ShouldBe("int");
         limit.GetProperty("levels").EnumerateArray().Select(l => l.GetString()).ShouldBe(["standard", "team"]);
@@ -58,7 +58,7 @@ public sealed class ListSettingsTests : SettingTestBase
         var list = await Query("list_settings", new { topic = "tests" });
 
         list.ShouldHaveFieldError("topic", "topic.unknown");
-        list.Body.GetProperty("details").GetProperty("fields")[0].GetProperty("suggestion").GetString()!.ShouldContain("projects");
+        list.Body.GetProperty("details").GetProperty("fields")[0].GetProperty("suggestion").GetString()!.ShouldContain("test, users");
     }
 
     [Fact]

@@ -25,6 +25,7 @@ Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tas
 1. **Declare** the rule as a `static readonly` field in `<Aggregate>Rules.cs` next to the aggregate.
    - `Id`: `<aggregate>.<snake_case>`. Never rename it.
    - `Statement`: one plain sentence that a user understands.
+   - `Topic`: what the rule is about, from `<Aggregate>Topics.cs` beside the aggregate, such as `UserTopics.Users`. Add a topic there when none fits. It filters the catalogue and never decides access.
    - `Sources`: at least one `Binding` source. `Establishes` says what that source supports. If a law says "to a reasonable extent" and the limit 3 is your own decision, write two sources: the internal decision establishes "the number 3", and the law is background. Never present an internal number as law.
    - `ValidFrom` and `ValidTo`: exact moments, with the offset where the rule applies. A number that changes on a known date is two rules with adjoining periods.
    - Use a constant for a number that only a deploy changes, both in the statement and in the check. A number a business owner changes while the app runs is a setting (`skill:add-setting`): list it in `Settings`, write `{<setting name>}` in the statement, and pass the `SettingValue` to `rule.When(..., settings: [value])`. `project.open_tasks_limit` does this.
