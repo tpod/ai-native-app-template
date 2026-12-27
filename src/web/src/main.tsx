@@ -10,7 +10,7 @@ import { RequirePermission } from '@/components/require-permission'
 import { SessionGate } from '@/components/session-gate'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import ActivityPage from '@/pages/activity-page'
+// example:start
 import BuildingDetailPage from '@/pages/building-detail-page'
 import BuildingsPage from '@/pages/buildings-page'
 import ContractorDetailPage from '@/pages/contractor-detail-page'
@@ -19,10 +19,11 @@ import HomeDetailPage from '@/pages/home-detail-page'
 import JobDetailPage from '@/pages/job-detail-page'
 import JobsPage from '@/pages/jobs-page'
 import MyRepairsPage from '@/pages/my-repairs-page'
-import NotFoundPage from '@/pages/not-found-page'
-import ProjectDetailPage from '@/pages/project-detail-page'
 import RepairDetailPage from '@/pages/repair-detail-page'
 import RepairsPage from '@/pages/repairs-page'
+// example:end
+import ActivityPage from '@/pages/activity-page'
+import NotFoundPage from '@/pages/not-found-page'
 import RulesPage from '@/pages/rules-page'
 import SettingsPage from '@/pages/settings-page'
 import StartPage from '@/pages/start-page'
@@ -57,6 +58,7 @@ createRoot(document.getElementById('root')!).render(
                 <Routes>
                   <Route element={<App />}>
                     <Route index element={<StartPage />} />
+                    {/* example:start */}
                     <Route
                       path="jobs"
                       element={
@@ -137,14 +139,7 @@ createRoot(document.getElementById('root')!).render(
                         </RequirePermission>
                       }
                     />
-                    <Route
-                      path="projects/:id"
-                      element={
-                        <RequirePermission permission="projects.read">
-                          <ProjectDetailPage />
-                        </RequirePermission>
-                      }
-                    />
+                    {/* example:end */}
                     <Route
                       path="activity"
                       element={

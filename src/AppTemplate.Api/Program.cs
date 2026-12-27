@@ -5,7 +5,7 @@ using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.DemoData;
-using AppTemplate.Api.Features.WorkOrders;
+using AppTemplate.Api.Features.WorkOrders; // example:line
 using AppTemplate.Api.Mcp;
 using AppTemplate.Api.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -26,8 +26,8 @@ builder.Services.AddDbContext<AppDbContext, PostgresAppDbContext>(o => o.UseNpgs
 builder.Services.AddAppProblemDetails();
 builder.Services.AddActions();
 builder.Services.AddSettings();
-builder.Services.AddEventHandler<RepairFollowsWorkOrder>();
-builder.Services.AddEventHandler<WorkOrdersFollowRepair>();
+builder.Services.AddEventHandler<RepairFollowsWorkOrder>(); // example:line
+builder.Services.AddEventHandler<WorkOrdersFollowRepair>(); // example:line
 builder.Services.AddAppMcp();
 builder.Services.AddAppOpenApi();
 

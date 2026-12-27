@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using AppTemplate.Api.Features.Users;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
 using Shouldly;
@@ -63,7 +64,9 @@ public sealed class ListUsersTests : UserTestBase
         q.ShouldSucceed();
         q.Body.GetProperty("total").GetInt32().ShouldBe(3);
         q.Body.GetProperty("counts").GetProperty("role").EnumerateObject().ToDictionary(c => c.Name, c => c.Value.GetInt32())
-            .ShouldBe(new Dictionary<string, int> { ["admin"] = 1, ["member"] = 1, ["viewer"] = 1, ["officer"] = 0, ["tenant"] = 0, ["contractor"] = 0, ["none"] = 1 }, ignoreOrder: true);
+            .ShouldBe(
+                Enum.GetNames<UserRoleFilter>().ToDictionary(n => n.ToLowerInvariant(), n => n is "Admin" or "Member" or "Viewer" or "None" ? 1 : 0),
+                ignoreOrder: true);
     }
 
     [Theory]

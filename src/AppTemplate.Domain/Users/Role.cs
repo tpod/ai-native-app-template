@@ -8,6 +8,7 @@ public enum Role
     Member,
     Viewer,
 
+    // example:start
     /// <summary>Looks after buildings: their homes, tenants and repairs.</summary>
     Officer,
 
@@ -16,4 +17,6 @@ public enum Role
 
     /// <summary>Works for a firm that does repairs.</summary>
     Contractor,
+
+    // example:end
 }

@@ -80,11 +80,12 @@ export const pageOf = <T>(items: T[]) => ({ items, total: items.length, counts: 
  * row. These have an answer in tests that are about something else.
  */
 const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
-  list_projects: pageOf([]),
+  // example:start
   list_buildings: pageOf([]),
   list_contractors: pageOf([]),
   list_repairs: pageOf([]),
   list_work_orders: pageOf([]),
+  // example:end
   list_users: pageOf([]),
   list_webhook_subscriptions: [],
   list_activity: [],
@@ -97,20 +98,18 @@ const alice: SessionUser = {
   name: 'alice',
   roles: ['admin'],
   permissions: [
-    'buildings.manage',
-    'buildings.read',
-    'contractors.manage',
-    'contractors.read',
+    'buildings.manage', // example:line
+    'buildings.read', // example:line
+    'contractors.manage', // example:line
+    'contractors.read', // example:line
     'history.read',
-    'homes.manage',
-    'homes.own',
-    'homes.read',
+    'homes.manage', // example:line
+    'homes.own', // example:line
+    'homes.read', // example:line
     'outbox.read',
-    'projects.read',
-    'projects.write',
-    'repairs.manage',
-    'repairs.read',
-    'repairs.report',
+    'repairs.manage', // example:line
+    'repairs.read', // example:line
+    'repairs.report', // example:line
     'rules.read',
     'settings.change',
     'settings.manage',
@@ -119,9 +118,9 @@ const alice: SessionUser = {
     'users.read',
     'webhooks.manage',
     'webhooks.read',
-    'work_orders.manage',
-    'work_orders.read',
-    'work_orders.work',
+    'work_orders.manage', // example:line
+    'work_orders.read', // example:line
+    'work_orders.work', // example:line
   ],
 }
 

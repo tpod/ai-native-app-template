@@ -12,7 +12,7 @@ namespace AppTemplate.Api.Tests.Features.History;
 
 /// <summary>
 /// get_history is generic over every aggregate, so it is tested on the Notes fixture: these tests survive
-/// skill:remove-example. The Projects read-back lives in RenameProjectTests.
+/// skill:remove-example.
 /// </summary>
 public sealed class GetHistoryTests : ApiTestBase
 {

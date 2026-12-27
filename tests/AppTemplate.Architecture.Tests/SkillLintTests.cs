@@ -17,8 +17,8 @@ namespace AppTemplate.Architecture.Tests;
 /// (<c>dotnet-claude-kit:…</c>, <c>aspire:…</c>), which live outside the repo.
 /// </para>
 /// <para>
-/// The skills use the Projects example as their worked example. <c>skill:remove-example</c> deletes it, so its paths
-/// are checked only while <c>src/AppTemplate.Domain/Projects</c> exists.
+/// The skills use the housing example as their worked example. <c>scripts/remove-example.sh</c> deletes it, so its paths
+/// are checked only while the first of them exists.
 /// </para>
 /// </remarks>
 public sealed partial class SkillLintTests
@@ -36,26 +36,12 @@ public sealed partial class SkillLintTests
 
     private static readonly HashSet<string> TargetFlags = new(StringComparer.Ordinal) { "--project", "--solution", "-p" };
 
-    private const string ExampleMarker = "src/AppTemplate.Domain/Projects";
-
-    private static readonly string[] ExamplePaths =
-    [
-        "src/AppTemplate.Domain/Projects",
-        "src/AppTemplate.Api/Features/Projects",
-        "src/AppTemplate.Api/Data/ProjectConfiguration.cs",
-        "tests/AppTemplate.Api.Tests/Features/Projects",
-        "tests/AppTemplate.Api.Tests/Domain/Project",
-        "tests/AppTemplate.Api.Tests/Domain/TaskTitle",
-        "src/web/src/pages/project",
-        "src/web/e2e/projects.spec.ts",
-        "src/web/src/lib/project-items.tsx",
-        "tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs",
-        "tests/AppTemplate.Api.PostgresTests/HistoryCauseMigrationTests.cs",
-    ];
-
     private static readonly string Root = FindRepoRoot();
 
     private static readonly IReadOnlyList<Skill> RepoSkills = LoadRepoSkills();
+
+    /// <summary>The paths that <c>scripts/remove-example.sh</c> deletes, from the list in that script.</summary>
+    private static readonly IReadOnlyList<string> ExamplePaths = LoadExamplePaths();
 
     [Fact]
     public void RepoSkills_AllExpectedPresent()
@@ -102,7 +88,8 @@ public sealed partial class SkillLintTests
     public void RepoSkills_ReferencedPathsExist()
     {
         RepoSkills.ShouldNotBeEmpty();
-        var exampleRemoved = !Directory.Exists(Path.Combine(Root, ExampleMarker));
+        ExamplePaths.Count.ShouldBeGreaterThan(10);
+        var exampleRemoved = !Directory.Exists(Path.Combine(Root, ExamplePaths[0]));
 
         var checkedCount = 0;
         var missing = new List<string>();
@@ -259,6 +246,16 @@ public sealed partial class SkillLintTests
                 .OrderBy(s => s.Name, StringComparer.Ordinal),
         ];
     }
+
+    private static List<string> LoadExamplePaths()
+        =>
+        [
+            .. File.ReadLines(Path.Combine(Root, "scripts", "remove-example.sh"))
+                .SkipWhile(line => line != "example_paths=(")
+                .Skip(1)
+                .TakeWhile(line => line != ")")
+                .Select(line => line.Split('#')[0].Trim()),
+        ];
 
     internal static string FindRepoRoot()
     {

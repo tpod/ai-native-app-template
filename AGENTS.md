@@ -15,7 +15,7 @@ One `[Action]` or `[Query]` class defines a feature once. The action registry tu
 AppTemplate.slnx
 Directory.Build.props / Directory.Packages.props   # net10.0, warnings as errors, central package versions
 AGENTS.md  CLAUDE.md  .mcp.json  .claude/{settings.json,rules/,skills/}
-scripts/verify.sh  scripts/update-openapi.sh  scripts/rename.sh
+scripts/verify.sh  scripts/update-openapi.sh  scripts/rename.sh  scripts/remove-example.sh
 .github/workflows/ci.yml                           # runs scripts/verify.sh on pull requests and main
 .github/workflows/dependabot-auto-merge.yml        # merges safe Dependabot groups once CI passes
 src/
@@ -25,8 +25,7 @@ src/
     Common/                     # AggregateRoot, AppError, ErrorAttribute, IValueObject, IDomainEvent, ValidationFailed
     Common/Rules/               # business rules: HardRule, SoftRule, RuleSource, RuleCheck, RuleBlocked
     Common/Settings/            # runtime settings: Setting<T>, SettingBound, SettingLevel, SettingValue<T>
-    Buildings/ Homes/ Contractors/ Repairs/ WorkOrders/   # the housing example: repairs of a housing association in England
-    Projects/                   # an older, smaller example; goes with the removal script
+    Buildings/ Homes/ Contractors/ Repairs/ WorkOrders/   # the housing example: repairs in England (example:line)
     Settings/                   # SettingRecord: the stored, dated values of one setting and scope (framework; stays)
     Users/                      # users, their sign-in identities and their roles (framework; stays)
     Webhooks/                   # webhook subscriptions (framework; stays)
@@ -107,7 +106,7 @@ Skill map:
 | Change an action's input, output or error codes | `skill:change-action-contract` |
 | UI page | `skill:frontend-feature` |
 | Debug a failure | `skill:investigate` |
-| Delete the Projects example | `skill:remove-example` |
+| Delete the housing example | `skill:remove-example` |
 | Rename the template | `skill:rename-template` |
 
 ## Preview protocol
@@ -316,8 +315,9 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | Add a migration, for both Postgres and SQLite | `scripts/add-migration.sh <Name>` |
 | After changing an action's contract | `scripts/update-openapi.sh`, then `cd src/web && npm run gen:api` |
 | Rename the template | `scripts/rename.sh <NewName>` (see `skill:rename-template`) |
+| Delete the housing example | `scripts/remove-example.sh` (see `skill:remove-example`). CI runs it on every pull request, so a file or line that belongs to the example must be in its list or have a marker |
 
-- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` and `npm run test:e2e` in `src/web`. After the build, the `api`, `db` and `web` stages run at the same time and print their output when they finish; `e2e` runs last. CI (`.github/workflows/ci.yml`) runs each stage as its own step, .NET and web in separate jobs; the required check `verify` passes only when both jobs did. Add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
+- `scripts/verify.sh` runs `dotnet build` (warnings are errors), `dotnet test`, the OpenAPI → TypeScript client drift check, then `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` and `npm run test:e2e` in `src/web`. After the build, the `api`, `db` and `web` stages run at the same time and print their output when they finish; `e2e` runs last. CI (`.github/workflows/ci.yml`) runs each stage as its own step, .NET and web in separate jobs, and in a third job removes the example and checks what is left; the required check `verify` passes only when all of them did. Add a new check to a stage in the script, and a new stage to both files. On GitHub Actions the run's summary page shows each test project's results and, when all tests pass, the merged C# coverage; the full HTML report is the `coverage-report` artifact. Coverage has no minimum: use it to find untested code.
 - Tests run on Microsoft.Testing.Platform with xUnit v3. Exit code 8 means zero tests matched: treat it as a failure, not a pass. Check `$?`.
 - `dotnet run` uses the AppHost's first launch profile, `http`, which sets `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`. The dashboard is on `http://localhost:15165`; the console prints its login link. The Api is on `http://localhost:5180`, with MCP at `http://localhost:5180/mcp`, OpenAPI at `/openapi/v1.json` and health at `/health`.
 - If NuGet restore hangs, set `DOTNET_SYSTEM_NET_DISABLEIPV6=1`. The repo scripts already default it.

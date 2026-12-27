@@ -10,12 +10,13 @@ export type RecordType = {
 
 /** Every type of record with a history, by its name in the Api. */
 export const recordTypes: Record<string, RecordType> = {
-  Project: { label: 'Project', permission: 'projects.read', path: (id) => `/projects/${id}` },
+  // example:start
   Building: { label: 'Building', permission: 'buildings.read', path: (id) => `/buildings/${id}` },
   Home: { label: 'Home', permission: 'homes.read', path: (id) => `/homes/${id}` },
   Repair: { label: 'Repair', permission: 'repairs.read', path: (id) => `/repairs/${id}` },
   Contractor: { label: 'Contractor', permission: 'contractors.read', path: (id) => `/contractors/${id}` },
   WorkOrder: { label: 'Job', permission: 'work_orders.read', path: (id) => `/jobs/${id}` },
+  // example:end
   User: { label: 'User', permission: 'users.read' },
   WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },
   SettingRecord: { label: 'Setting', permission: 'settings.read', path: () => '/settings' },

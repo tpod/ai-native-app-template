@@ -29,7 +29,7 @@ test('keeps the roles of a user unless asked otherwise', async ({ page, api }) =
   await page.getByLabel('Username').fill('priya')
   await page.getByLabel('Username').press('Enter')
 
-  await expect(page).toHaveURL('/')
+  await expect(page).not.toHaveURL(/sign-in/)
   expect(api.devSignIns.map(String)).toEqual(['username=priya&returnUrl=%2F&keepRoles=true'])
 })
 

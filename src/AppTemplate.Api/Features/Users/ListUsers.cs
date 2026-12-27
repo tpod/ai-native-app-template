@@ -20,9 +20,9 @@ public enum UserRoleFilter
     Admin,
     Member,
     Viewer,
-    Officer,
-    Tenant,
-    Contractor,
+    Officer, // example:line
+    Tenant, // example:line
+    Contractor, // example:line
     None,
 }
 

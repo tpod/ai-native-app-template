@@ -15,7 +15,7 @@ type Props = {
   remove?: (member: Member) => RenderDialog
 }
 
-/** The people of a record, beside it on its own page: a building's officers, or those who sign in for a contractor. */
+/** The people of a record, beside it on its own page, such as those responsible for it. */
 export function MemberList({ title, members, empty, add, remove }: Props) {
   const heading = useId()
   return (

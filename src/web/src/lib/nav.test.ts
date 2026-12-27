@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { projectList } from '@/api/project-queries'
+import { buildingList } from '@/api/housing-queries' // example:line
 import { userList, webhookList } from '@/api/queries'
 import { readListState } from './list-state'
 import { currentNav as currentNavFor, navItems, visibleNav } from './nav'
@@ -32,10 +32,11 @@ describe('preload', () => {
     expect(preloaded('Webhooks')).toEqual(webhookList({}).queryKey)
   })
 
-  // Its own test, so that skill:remove-example can delete it.
-  it('is the query that the projects page runs', () => {
-    expect(preloaded('Projects')).toEqual(projectList.page(plain).queryKey)
+  // example:start
+  it('is the query that a page of the example runs', () => {
+    expect(preloaded('Buildings')).toEqual(buildingList.page(plain).queryKey)
   })
+  // example:end
 })
 
 describe('currentNav', () => {
@@ -46,18 +47,13 @@ describe('currentNav', () => {
     expect(currentNav('/nowhere')).toBeUndefined()
   })
 
-  // Its own test, so that skill:remove-example can delete it.
-  it('finds the page of a project', () => {
-    expect(currentNav('/')).toMatchObject({ item: { label: 'Projects' }, exact: true })
-    expect(currentNav('/projects/1')).toMatchObject({ item: { label: 'Projects' }, exact: false })
-    // The router ignores case, but a section still ends at its slash.
-    expect(currentNav('/PROJECTS/1')).toMatchObject({ item: { label: 'Projects' }, exact: false })
-    expect(currentNav('/projectsX')).toBeUndefined()
-  })
-
+  // example:start
   it('finds the buildings page also for a home, which has no list of its own', () => {
     expect(currentNav('/buildings/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
     expect(currentNav('/homes/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
+    // The router ignores case, but a section still ends at its slash.
+    expect(currentNav('/BUILDINGS/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
+    expect(currentNav('/buildingsX')).toBeUndefined()
     expect(currentNav('/homes')).toBeUndefined()
   })
 
@@ -71,6 +67,7 @@ describe('currentNav', () => {
   it('finds the jobs page for a job', () => {
     expect(currentNav('/jobs/1')).toMatchObject({ item: { label: 'Jobs' }, exact: false })
   })
+  // example:end
 
   it('ignores case, as the router does', () => {
     expect(currentNav('/Admin/Users')).toMatchObject({ item: { label: 'Users' }, exact: true })
