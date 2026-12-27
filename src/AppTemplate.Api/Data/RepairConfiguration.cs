@@ -9,6 +9,8 @@ namespace AppTemplate.Api.Data;
 
 internal sealed class RepairConfiguration : IEntityTypeConfiguration<Repair>
 {
+    public const string RepairId = "RepairId";
+
     public void Configure(EntityTypeBuilder<Repair> builder)
     {
         builder.ToTable("Repairs");
@@ -28,5 +30,18 @@ internal sealed class RepairConfiguration : IEntityTypeConfiguration<Repair>
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Ignore(r => r.DomainEvents);
+        builder.HasMany(r => r.OpenWorkOrders).WithOne().HasForeignKey(RepairId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.OpenWorkOrders).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_openWorkOrders");
+    }
+}
+
+/// <remarks>Without a foreign key to the work order: both rows are new in one save, and each would need the other first.</remarks>
+internal sealed class OpenWorkOrderConfiguration : IEntityTypeConfiguration<OpenWorkOrder>
+{
+    public void Configure(EntityTypeBuilder<OpenWorkOrder> builder)
+    {
+        builder.ToTable("RepairOpenWorkOrders");
+        builder.Property<RepairId>(RepairConfiguration.RepairId);
+        builder.HasKey(RepairConfiguration.RepairId, nameof(OpenWorkOrder.WorkOrderId));
     }
 }

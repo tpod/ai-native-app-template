@@ -491,6 +491,22 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("TaskItems", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
+                {
+                    b.Property<Guid>("RepairId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RepairId", "WorkOrderId");
+
+                    b.ToTable("RepairOpenWorkOrders", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
                 {
                     b.Property<Guid>("Id")
@@ -506,6 +522,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Confirmed")
@@ -734,6 +753,70 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("WebhookSubscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.WorkOrders.WorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("AccessGroups")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Estimate")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("GasWork")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RepairId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId");
+
+                    b.HasIndex("ContractorId");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("RepairId");
+
+                    b.ToTable("WorkOrders", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Api.Data.OutboxDelivery", b =>
                 {
                     b.HasOne("AppTemplate.Api.Data.HistoryEntry", "HistoryEntry")
@@ -817,6 +900,15 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
+                        .WithMany("OpenWorkOrders")
+                        .HasForeignKey("RepairId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Buildings.Building", null)
@@ -865,6 +957,33 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.WorkOrders.WorkOrder", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Homes.Home", null)
+                        .WithMany()
+                        .HasForeignKey("HomeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
+                        .WithMany()
+                        .HasForeignKey("RepairId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
                 {
                     b.Navigation("Officers");
@@ -885,6 +1004,11 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
+                {
+                    b.Navigation("OpenWorkOrders");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>

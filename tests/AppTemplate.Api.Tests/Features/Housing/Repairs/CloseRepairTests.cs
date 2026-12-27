@@ -1,10 +1,11 @@
 using System.Net;
+using AppTemplate.Api.Tests.Features.Housing.WorkOrders;
 using AppTemplate.Api.Tests.Infrastructure;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Housing.Repairs;
 
-public sealed class CloseRepairTests : RepairTestBase
+public sealed class CloseRepairTests : WorkOrderTestBase
 {
     [Fact]
     [Covers("close_repair", Case.HappyPath)]
@@ -71,5 +72,20 @@ public sealed class CloseRepairTests : RepairTestBase
         await Do("reopen_repair", new { repairId });
 
         (await Execute("close_repair", new { repairId }, TokenOf(p))).ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+    }
+
+    /// <summary>A job for what is left after the work was done, such as painting.</summary>
+    [Fact]
+    [Covers("close_repair", "repair.open_work_orders")]
+    public async Task Close_WithAJobForWhatIsLeft_IsBlockedUntilItEnds()
+    {
+        var repairId = await ReportAndFinish();
+        var workOrderId = await CreateOrder(repairId);
+
+        BlockingRulesOf(await Preview("close_repair", new { repairId })).ShouldBe(["repair.open_work_orders"]);
+
+        await Do("complete_work_order", new { workOrderId });
+        await DrainOutboxAsync();
+        (await Preview("close_repair", new { repairId })).ShouldSucceed();
     }
 }

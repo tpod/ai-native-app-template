@@ -501,6 +501,22 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("TaskItems", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
+                {
+                    b.Property<Guid>("RepairId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RepairId", "WorkOrderId");
+
+                    b.ToTable("RepairOpenWorkOrders", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
                 {
                     b.Property<Guid>("Id")
@@ -517,6 +533,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("Confirmed")
                         .HasColumnType("boolean");
@@ -743,6 +762,70 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("WebhookSubscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.WorkOrders.WorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("AccessGroups")
+                        .IsRequired()
+                        .HasColumnType("character varying(100)[]");
+
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContractorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Estimate")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<bool>("GasWork")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("RepairId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("VisitAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId");
+
+                    b.HasIndex("ContractorId");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("RepairId");
+
+                    b.ToTable("WorkOrders", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Api.Data.OutboxDelivery", b =>
                 {
                     b.HasOne("AppTemplate.Api.Data.HistoryEntry", "HistoryEntry")
@@ -826,6 +909,15 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
+                        .WithMany("OpenWorkOrders")
+                        .HasForeignKey("RepairId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Buildings.Building", null)
@@ -874,6 +966,33 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.WorkOrders.WorkOrder", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Contractors.Contractor", null)
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Homes.Home", null)
+                        .WithMany()
+                        .HasForeignKey("HomeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
+                        .WithMany()
+                        .HasForeignKey("RepairId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
                 {
                     b.Navigation("Officers");
@@ -894,6 +1013,11 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>
+                {
+                    b.Navigation("OpenWorkOrders");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingRecord", b =>

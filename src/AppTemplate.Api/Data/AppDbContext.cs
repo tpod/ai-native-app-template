@@ -6,6 +6,7 @@ using AppTemplate.Domain.Repairs;
 using AppTemplate.Domain.Settings;
 using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
+using AppTemplate.Domain.WorkOrders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -30,6 +31,8 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     public DbSet<Contractor> Contractors => Set<Contractor>();
 
     public DbSet<Repair> Repairs => Set<Repair>();
+
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 

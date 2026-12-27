@@ -42,7 +42,20 @@ public sealed class SendFindingsInputValidator : AbstractValidator<SendFindingsI
 
 public sealed class RecordWorkDoneInputValidator : AbstractValidator<RecordWorkDoneInput>
 {
-    public RecordWorkDoneInputValidator() => RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+    public RecordWorkDoneInputValidator()
+    {
+        RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+        RuleFor(x => x.WorkOrderId).NotEqual(Guid.Empty).WithErrorCode("work_order_id.empty").WithSuggestion("Use an id returned by list_work_orders, or leave it out.");
+    }
+}
+
+public sealed class RecordVisitInputValidator : AbstractValidator<RecordVisitInput>
+{
+    public RecordVisitInputValidator()
+    {
+        RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+        RuleFor(x => x.WorkOrderId).NotEmpty().WithSuggestion("Use an id returned by list_work_orders.");
+    }
 }
 
 public sealed class ConfirmRepairInputValidator : AbstractValidator<ConfirmRepairInput>

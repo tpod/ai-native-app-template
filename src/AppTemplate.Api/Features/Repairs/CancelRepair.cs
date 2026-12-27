@@ -17,7 +17,7 @@ public sealed class CancelRepair : IMutation<CancelRepairInput, Repair>
 {
     public Task<OneOf<Repair, RepairNotFound, AuthRecordForbidden>> Load(CancelRepairInput input, ActionContext ctx) => RepairLookup.FindManaged(input.RepairId, ctx);
 
-    public Task<OneOf<Success, RepairWrongStatus>> Apply(Repair target, CancelRepairInput input, ActionContext ctx) => Task.FromResult(target.Cancel());
+    public Task<OneOf<Success, RepairWrongStatus, RepairHasOpenWorkOrders>> Apply(Repair target, CancelRepairInput input, ActionContext ctx) => Task.FromResult(target.Cancel());
 
     public string Summarize(Repair target, CancelRepairInput input) => "Cancel the repair.";
 

@@ -13,11 +13,11 @@ namespace AppTemplate.Api.Features.Repairs;
 /// <summary>Reads shared by the actions on repairs.</summary>
 internal static class RepairLookup
 {
-    /// <summary>The tracked repair with this id, or null.</summary>
+    /// <summary>The tracked repair with this id, open work orders included, or null.</summary>
     public static Task<Repair?> Find(Guid id, ActionContext ctx)
     {
         var repairId = RepairId.From(id);
-        return ctx.Db.Repairs.FirstOrDefaultAsync(r => r.Id == repairId, ctx.CancellationToken);
+        return ctx.Db.Repairs.Include(r => r.OpenWorkOrders).FirstOrDefaultAsync(r => r.Id == repairId, ctx.CancellationToken);
     }
 
     /// <summary>
@@ -30,7 +30,8 @@ internal static class RepairLookup
             : new AuthRecordForbidden(nameof(Repair), id.ToString());
 
     /// <summary>The value of a setting for this building: its own when the setting has the level and the building a value.</summary>
-    public static Task<SettingValue<int>> Setting(Setting<int> setting, BuildingId buildingId, ActionContext ctx)
+    public static Task<SettingValue<T>> Setting<T>(Setting<T> setting, BuildingId buildingId, ActionContext ctx)
+        where T : struct, IComparable<T>, IParsable<T>, IFormattable
         => ctx.Settings.Get(setting, setting.Allows(BuildingSettings.Level.Name) ? new SettingScope(BuildingSettings.Level, buildingId.Value) : null);
 
     public static RepairClock Clock(ActionContext ctx, SettingsOptions options) => new(ctx.Time.GetUtcNow(), options.Zone);

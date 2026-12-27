@@ -11,14 +11,14 @@ public sealed record GetRepairInput(Guid RepairId);
 
 [Query(
     "get_repair",
-    "Get one repair: what the tenant reported, its urgency, its deadline and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent.",
+    "Get one repair: what the tenant reported, its urgency, its deadline, the next visit of a contractor and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent.",
     Permission = "repairs.read")]
 public sealed class GetRepair : IQuery<GetRepairInput, RepairDetailDto>
 {
     public async Task<OneOf<RepairDetailDto, RepairNotFound, AuthRecordForbidden>> Run(GetRepairInput input, ActionContext ctx)
     {
         var id = RepairId.From(input.RepairId);
-        if (await ctx.Db.Repairs.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ctx.CancellationToken) is not { } repair)
+        if (await ctx.Db.Repairs.AsNoTracking().Include(r => r.OpenWorkOrders).FirstOrDefaultAsync(r => r.Id == id, ctx.CancellationToken) is not { } repair)
         {
             return new RepairNotFound(id);
         }
@@ -53,6 +53,8 @@ public sealed class GetRepair : IQuery<GetRepairInput, RepairDetailDto>
             repair.DueAt,
             repair.DueOn,
             canManage || repair.FindingsSentAt is not null ? InvestigationOf(repair) : null,
+            repair.OpenWorkOrders.Count,
+            repair.OpenWorkOrders.Min(o => o.VisitAt),
             repair.Confirmed,
             canManage,
             repair.Version);

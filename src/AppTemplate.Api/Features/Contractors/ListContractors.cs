@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Lists;
 using AppTemplate.Domain.Contractors;
+using AppTemplate.Domain.WorkOrders;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
 
@@ -23,7 +24,7 @@ public sealed record ListContractorsInput(
 
 [Query(
     "list_contractors",
-    "List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended).",
+    "List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover, and how many jobs each has open. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended).",
     Permission = "contractors.read")]
 public sealed class ListContractors : IQuery<ListContractorsInput, Page<ContractorSummaryDto>>
 {
@@ -36,7 +37,9 @@ public sealed class ListContractors : IQuery<ListContractorsInput, Page<Contract
             .Build();
 
     public async Task<OneOf<Page<ContractorSummaryDto>>> Run(ListContractorsInput input, ActionContext ctx)
-        => await List.ToPage(
+    {
+        var orders = ctx.Db.WorkOrders;
+        return await List.ToPage(
             ctx.Db.Contractors.AsNoTracking(),
             input,
             c => new ContractorSummaryDto(
@@ -44,6 +47,8 @@ public sealed class ListContractors : IQuery<ListContractorsInput, Page<Contract
                 c.Name.Value,
                 c.Status,
                 c.Certificates.Where(x => x.Kind == CertificateKind.GasRegistration).Max(x => (DateOnly?)x.ValidUntil),
-                c.Certificates.Where(x => x.Kind == CertificateKind.LiabilityInsurance).Max(x => (DateOnly?)x.ValidUntil)),
+                c.Certificates.Where(x => x.Kind == CertificateKind.LiabilityInsurance).Max(x => (DateOnly?)x.ValidUntil),
+                orders.Count(w => w.ContractorId == c.Id && (w.Status == WorkOrderStatus.Assigned || w.Status == WorkOrderStatus.Planned))),
             ctx.CancellationToken);
+    }
 }

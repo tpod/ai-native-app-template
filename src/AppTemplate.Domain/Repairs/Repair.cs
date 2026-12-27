@@ -5,6 +5,7 @@ using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Homes;
 using AppTemplate.Domain.Users;
+using AppTemplate.Domain.WorkOrders;
 using OneOf;
 using OneOf.Types;
 
@@ -24,6 +25,8 @@ public sealed record Investigation(InvestigationOutcome Outcome, bool PhysicalIn
 [ReadPermission("repairs.read")]
 public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
 {
+    private readonly List<OpenWorkOrder> _openWorkOrders = [];
+
     // EF only.
     private Repair() => Description = null!;
 
@@ -98,6 +101,12 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
 
     /// <summary>The tenant said that the problem is solved.</summary>
     public bool Confirmed { get; private set; }
+
+    [WhenSaved]
+    public DateTimeOffset? ClosedAt { get; private set; }
+
+    /// <summary>The jobs that are not finished.</summary>
+    public IReadOnlyList<OpenWorkOrder> OpenWorkOrders => _openWorkOrders;
 
     public IReadOnlyList<AccessGroup> AccessGroups { get; private set; } = [];
 
@@ -251,8 +260,74 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
         return new Success();
     }
 
-    /// <summary>Changes nothing when the work is done already, so a repeated delivery does no harm.</summary>
-    public OneOf<Success, RepairWrongStatus> FinishWork()
+    /// <summary>The business rules about this repair that guard a new job for it.</summary>
+    /// <param name="fixedLately">How many repairs of the same category in the same home were closed within the period.</param>
+    /// <param name="period">The value of <see cref="RepairSettings.RepeatDays"/>.</param>
+    public RuleCheck CheckNewWorkOrder(int fixedLately, SettingValue<int> period, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+        return RuleCheck.Of(RepairRules.RecentlyFixed.When(
+            now,
+            broken: fixedLately > 0,
+            $"A problem of this kind was fixed in this home within the last {period.Text} {period.Unit}.",
+            "Look at the earlier repair with list_repairs and its homeId, and say why the new job will solve it.",
+            settings: [period]));
+    }
+
+    /// <summary>Remembers a new job. After the work is done, it is for something that is left, such as painting.</summary>
+    public OneOf<Success, RepairWrongStatus> AddWorkOrder(WorkOrderId id, int fixedLately, SettingValue<int> period, DateTimeOffset now)
+    {
+        if (Status is not (RepairStatus.Assessed or RepairStatus.WorkDone))
+        {
+            return new RepairWrongStatus(Id, Status, RepairStatus.Assessed, RepairStatus.WorkDone);
+        }
+
+        Enforce(CheckNewWorkOrder(fixedLately, period, now));
+        _openWorkOrders.Add(new OpenWorkOrder(id));
+        Raise(new RepairWorkOrderOpened(Id.Value, id.Value));
+        return new Success();
+    }
+
+    /// <summary>Forgets a job that was cancelled. Changes nothing when the repair does not know it.</summary>
+    public OneOf<Success> DropWorkOrder(WorkOrderId id)
+    {
+        if (_openWorkOrders.RemoveAll(o => o.WorkOrderId == id) > 0)
+        {
+            Raise(new RepairWorkOrderEnded(Id.Value, id.Value));
+        }
+
+        return new Success();
+    }
+
+    /// <summary>Remembers when the contractor comes, for the tenant. Changes nothing when it is known, or when the job is finished.</summary>
+    public OneOf<Success> RecordVisit(WorkOrderId id, DateTimeOffset visitAt)
+    {
+        if (_openWorkOrders.Find(o => o.WorkOrderId == id) is { } order && order.VisitAt != visitAt)
+        {
+            order.VisitAt = visitAt;
+            Raise(new RepairVisitRecorded(Id.Value, id.Value, visitAt));
+        }
+
+        return new Success();
+    }
+
+    /// <summary>
+    /// A job is done, and the last one finishes the work. Changes nothing when the repair does not know the job, so a
+    /// repeated delivery does no harm.
+    /// </summary>
+    public OneOf<Success, RepairWrongStatus, RepairHasOpenWorkOrders> FinishWorkOrder(WorkOrderId id)
+    {
+        if (!_openWorkOrders.Exists(o => o.WorkOrderId == id))
+        {
+            return new Success();
+        }
+
+        DropWorkOrder(id);
+        return _openWorkOrders.Count == 0 ? FinishWork() : new Success();
+    }
+
+    /// <summary>For work without a work order. Changes nothing when it is done already.</summary>
+    public OneOf<Success, RepairWrongStatus, RepairHasOpenWorkOrders> FinishWork()
     {
         if (Status == RepairStatus.WorkDone)
         {
@@ -262,6 +337,11 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
         if (Status != RepairStatus.Assessed)
         {
             return new RepairWrongStatus(Id, Status, RepairStatus.Assessed);
+        }
+
+        if (_openWorkOrders.Count > 0)
+        {
+            return StillOpen();
         }
 
         Status = RepairStatus.WorkDone;
@@ -313,11 +393,17 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
     }
 
     /// <summary>The business rules that guard <see cref="Close"/>, evaluated now.</summary>
-    public RuleCheck CheckClose(DateTimeOffset now) => RuleCheck.Of(RepairRules.HazardNeedsInvestigation.When(
-        now,
-        broken: Urgency is RepairUrgency.Emergency or RepairUrgency.PossibleHazard && Outcome is null,
-        Urgency == RepairUrgency.Emergency ? "It was assessed as an emergency and has no investigation." : "It was assessed as a possible hazard and has no investigation.",
-        "Record what the investigation found with record_investigation."));
+    public RuleCheck CheckClose(DateTimeOffset now) => RuleCheck.Of(
+        RepairRules.HazardNeedsInvestigation.When(
+            now,
+            broken: Urgency is RepairUrgency.Emergency or RepairUrgency.PossibleHazard && Outcome is null,
+            Urgency == RepairUrgency.Emergency ? "It was assessed as an emergency and has no investigation." : "It was assessed as a possible hazard and has no investigation.",
+            "Record what the investigation found with record_investigation."),
+        RepairRules.OpenWorkOrders.When(
+            now,
+            broken: _openWorkOrders.Count > 0,
+            _openWorkOrders.Count == 1 ? "A work order is still open." : $"{_openWorkOrders.Count} work orders are still open.",
+            "Finish each with complete_work_order, or cancel it with cancel_work_order."));
 
     public OneOf<Success, RepairWrongStatus, RuleBlocked> Close(DateTimeOffset now)
     {
@@ -332,16 +418,22 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
         }
 
         Status = RepairStatus.Closed;
+        ClosedAt = now;
         Raise(new RepairClosed(Id.Value));
         return new Success();
     }
 
     /// <summary>For a report made twice or by mistake.</summary>
-    public OneOf<Success, RepairWrongStatus> Cancel()
+    public OneOf<Success, RepairWrongStatus, RepairHasOpenWorkOrders> Cancel()
     {
         if (Status is not (RepairStatus.Reported or RepairStatus.Assessed))
         {
             return new RepairWrongStatus(Id, Status, RepairStatus.Reported, RepairStatus.Assessed);
+        }
+
+        if (_openWorkOrders.Count > 0)
+        {
+            return StillOpen();
         }
 
         Status = RepairStatus.Cancelled;
@@ -349,6 +441,8 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
         ClearDeadline();
         return new Success();
     }
+
+    private RepairHasOpenWorkOrders StillOpen() => new(Id, [.. _openWorkOrders.Select(o => o.WorkOrderId.Value)]);
 
     private static RepairDueFor DueForOf(RepairUrgency urgency) => urgency switch
     {

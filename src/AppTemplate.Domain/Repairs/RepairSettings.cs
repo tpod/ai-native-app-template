@@ -84,6 +84,20 @@ public static class RepairSettings
         ScopeChangePermission = BuildingSettings.ChangePermission,
     };
 
+    /// <summary>For the rule <see cref="RepairRules.RecentlyFixed"/>.</summary>
+    public static readonly Setting<int> RepeatDays = new()
+    {
+        Name = "repair.repeat_days",
+        Label = "Same problem again within",
+        Description = "A new job for a problem that was fixed in the same home within this time needs a reason.",
+        Unit = "days",
+        Owner = Owner,
+        Topic = RepairTopics.Repairs,
+        Default = 90,
+        Min = SettingBound.Of(0, "Zero switches the warning off."),
+        Max = SettingBound.Of(365, "After a year it counts as a new problem."),
+    };
+
     /// <summary>The setting that gives the deadline of a new report, and of a repair that is opened again.</summary>
     public static Setting<int> ForReport(bool immediateDanger) => immediateDanger ? EmergencyHours : InvestigationDays;
 

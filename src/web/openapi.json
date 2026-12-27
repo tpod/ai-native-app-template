@@ -345,6 +345,18 @@
         ],
         "type": "object"
       },
+      "CancelWorkOrderInput": {
+        "properties": {
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workOrderId"
+        ],
+        "type": "object"
+      },
       "CauseDto": {
         "properties": {
           "basis": {
@@ -693,6 +705,18 @@
         ],
         "type": "object"
       },
+      "CompleteWorkOrderInput": {
+        "properties": {
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workOrderId"
+        ],
+        "type": "object"
+      },
       "ConfirmRepairInput": {
         "properties": {
           "repairId": {
@@ -720,6 +744,14 @@
           "name": {
             "type": "string"
           },
+          "openJobs": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/ContractorStatus"
           },
@@ -744,7 +776,8 @@
           "status",
           "version",
           "certificates",
-          "users"
+          "users",
+          "openJobs"
         ],
         "type": "object"
       },
@@ -784,6 +817,14 @@
           "name": {
             "type": "string"
           },
+          "openJobs": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/ContractorStatus"
           }
@@ -793,7 +834,8 @@
           "name",
           "status",
           "gasRegisteredUntil",
-          "insuredUntil"
+          "insuredUntil",
+          "openJobs"
         ],
         "type": "object"
       },
@@ -865,6 +907,40 @@
         "required": [
           "url",
           "events"
+        ],
+        "type": "object"
+      },
+      "CreateWorkOrderInput": {
+        "properties": {
+          "contractorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "estimate": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "gasWork": {
+            "default": false,
+            "type": "boolean"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "repairId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repairId",
+          "contractorId",
+          "instructions",
+          "estimate"
         ],
         "type": "object"
       },
@@ -1125,6 +1201,18 @@
           "inForce",
           "firstValueAt",
           "entries"
+        ],
+        "type": "object"
+      },
+      "GetWorkOrderInput": {
+        "properties": {
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workOrderId"
         ],
         "type": "object"
       },
@@ -2084,6 +2172,89 @@
       "ListWebhookSubscriptionsInput": {
         "type": "object"
       },
+      "ListWorkOrdersInput": {
+        "properties": {
+          "contractorId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deadline": {
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderDeadlineFilter"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "descending": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "includeCounts": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "page": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "repairId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkOrderSort"
+              }
+            ]
+          },
+          "status": {
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderStatus"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "MadeBy": {
         "enum": [
           "person",
@@ -2555,6 +2726,47 @@
         ],
         "type": "object"
       },
+      "PageOfWorkOrderSummaryDto": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "format": "int32",
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderSummaryDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "type": "object"
+      },
       "PersonDto": {
         "properties": {
           "id": {
@@ -2576,6 +2788,27 @@
           "name",
           null
         ]
+      },
+      "PlanVisitInput": {
+        "properties": {
+          "tenantAgreed": {
+            "default": false,
+            "type": "boolean"
+          },
+          "visitAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workOrderId",
+          "visitAt"
+        ],
+        "type": "object"
       },
       "PlannedChangeDto": {
         "properties": {
@@ -2901,11 +3134,35 @@
         ],
         "type": "object"
       },
+      "RecordVisitInput": {
+        "properties": {
+          "repairId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repairId",
+          "workOrderId"
+        ],
+        "type": "object"
+      },
       "RecordWorkDoneInput": {
         "properties": {
           "repairId": {
             "format": "uuid",
             "type": "string"
+          },
+          "workOrderId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -3135,6 +3392,21 @@
               }
             ]
           },
+          "nextVisitAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openWorkOrders": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "reportedAt": {
             "format": "date-time",
             "type": "string"
@@ -3189,6 +3461,8 @@
           "dueAt",
           "dueOn",
           "investigation",
+          "openWorkOrders",
+          "nextVisitAt",
           "confirmed",
           "canManage",
           "version"
@@ -3707,6 +3981,18 @@
         "required": [
           "userId",
           "userName"
+        ],
+        "type": "object"
+      },
+      "SetWorkOrderDeadlineInput": {
+        "properties": {
+          "workOrderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workOrderId"
         ],
         "type": "object"
       },
@@ -4259,6 +4545,209 @@
         "required": [
           "settingId",
           "entryId"
+        ],
+        "type": "object"
+      },
+      "WorkOrderDeadlineFilter": {
+        "enum": [
+          "overdue",
+          "upcoming",
+          "none"
+        ]
+      },
+      "WorkOrderDetailDto": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "buildingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "buildingName": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "contractorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "contractorName": {
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueOn": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estimate": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "gasWork": {
+            "type": "boolean"
+          },
+          "homeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "homeLabel": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "repairId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkOrderStatus"
+          },
+          "version": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "visitAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "repairId",
+          "homeId",
+          "homeLabel",
+          "buildingId",
+          "buildingName",
+          "address",
+          "contractorId",
+          "contractorName",
+          "instructions",
+          "status",
+          "gasWork",
+          "estimate",
+          "dueAt",
+          "dueOn",
+          "visitAt",
+          "canManage",
+          "version"
+        ],
+        "type": "object"
+      },
+      "WorkOrderSort": {
+        "enum": [
+          "deadline",
+          "visit",
+          null
+        ]
+      },
+      "WorkOrderStatus": {
+        "enum": [
+          "assigned",
+          "planned",
+          "done",
+          "cancelled"
+        ]
+      },
+      "WorkOrderSummaryDto": {
+        "properties": {
+          "buildingName": {
+            "type": "string"
+          },
+          "contractorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "contractorName": {
+            "type": "string"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueOn": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estimate": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "gasWork": {
+            "type": "boolean"
+          },
+          "homeLabel": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "repairId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkOrderStatus"
+          },
+          "visitAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "repairId",
+          "homeLabel",
+          "buildingName",
+          "contractorId",
+          "contractorName",
+          "status",
+          "gasWork",
+          "estimate",
+          "dueAt",
+          "dueOn",
+          "visitAt"
         ],
         "type": "object"
       }
@@ -6060,7 +6549,7 @@
     },
     "/api/actions/cancel_repair": {
       "post": {
-        "description": "Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_cancel_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_cancel_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "cancel_repair",
         "requestBody": {
           "content": {
@@ -6152,7 +6641,7 @@
                 }
               }
             },
-            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status."
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.has_open_work_orders, repair.wrong_status."
           },
           "422": {
             "content": {
@@ -6182,7 +6671,7 @@
     },
     "/api/actions/cancel_repair/preview": {
       "post": {
-        "description": "Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_repair. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed.",
+        "description": "Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_repair. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed.",
         "operationId": "preview_cancel_repair",
         "requestBody": {
           "content": {
@@ -6253,7 +6742,230 @@
                 }
               }
             },
-            "description": "Possible codes: repair.wrong_status."
+            "description": "Possible codes: repair.has_open_work_orders, repair.wrong_status."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/cancel_work_order": {
+      "post": {
+        "description": "Cancel a job that is not done, for example to give it to another contractor. The repair stays open. It cannot be undone. Possible error codes: auth.record_forbidden, validation.failed, work_order.finished, work_order.not_found. Requires previewToken from preview_cancel_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "cancel_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelWorkOrderInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, work_order.finished."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/cancel_work_order/preview": {
+      "post": {
+        "description": "Cancel a job that is not done, for example to give it to another contractor. The repair stays open. It cannot be undone. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_work_order. Possible error codes: auth.record_forbidden, validation.failed, work_order.finished, work_order.not_found.",
+        "operationId": "preview_cancel_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelWorkOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.finished."
           },
           "422": {
             "content": {
@@ -6496,7 +7208,7 @@
     },
     "/api/actions/close_repair": {
       "post": {
-        "description": "Close a repair whose work is done. Wait for the tenant\u0027s answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Close a repair whose work is done. Wait for the tenant\u0027s answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "close_repair",
         "requestBody": {
           "content": {
@@ -6618,7 +7330,7 @@
     },
     "/api/actions/close_repair/preview": {
       "post": {
-        "description": "Close a repair whose work is done. Wait for the tenant\u0027s answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed.",
+        "description": "Close a repair whose work is done. Wait for the tenant\u0027s answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed.",
         "operationId": "preview_close_repair",
         "requestBody": {
           "content": {
@@ -6913,6 +7625,229 @@
               }
             },
             "description": "Possible codes: project.archived, task.already_done."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/complete_work_order": {
+      "post": {
+        "description": "Say that the job of a work order is done. The repair follows by itself: with its last open work order, its work is done. It cannot be undone. Possible error codes: validation.failed, work_order.finished, work_order.not_found. Requires previewToken from preview_complete_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "complete_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CompleteWorkOrderInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, work_order.finished."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/complete_work_order/preview": {
+      "post": {
+        "description": "Say that the job of a work order is done. The repair follows by itself: with its last open work order, its work is done. It cannot be undone. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for complete_work_order. Possible error codes: validation.failed, work_order.finished, work_order.not_found.",
+        "operationId": "preview_complete_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteWorkOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.finished."
           },
           "422": {
             "content": {
@@ -7975,6 +8910,236 @@
         ]
       }
     },
+    "/api/actions/create_work_order": {
+      "post": {
+        "description": "Give a contractor a job for an assessed repair. Find the contractor with list_contractors, which shows how long its gas registration and insurance last and how many jobs it has. The contractor sees the instructions and the address, not what the tenant wrote. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. contractor.suspended (hard, blocks): A suspended contractor gets no new jobs. contractor.open_jobs (soft, needs acknowledgedRules and a reason): A contractor has at most {contractor.open_job_limit:unit} open. repair.recently_fixed (soft, needs acknowledgedRules and a reason): A problem that was fixed in the same home within the last {repair.repeat_days:unit} gets no new job before someone has looked at why it came back. work_order.cost_cap (hard, blocks): A job above \u00A310,000 goes through procurement and not through a work order. work_order.cost_limit (soft, needs acknowledgedRules and a reason): A job costs at most {work_order.cost_limit:unit}. list_rules shows their sources. Possible error codes: auth.record_forbidden, contractor.not_found, repair.not_found, repair.wrong_status, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_create_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "create_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateWorkOrderInput"
+                  },
+                  {
+                    "properties": {
+                      "acknowledgedRules": {
+                        "description": "The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: contractor.not_found, repair.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status, rule.acknowledgement_required, rule.blocked."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/create_work_order/preview": {
+      "post": {
+        "description": "Give a contractor a job for an assessed repair. Find the contractor with list_contractors, which shows how long its gas registration and insurance last and how many jobs it has. The contractor sees the instructions and the address, not what the tenant wrote. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_work_order. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. contractor.suspended (hard, blocks): A suspended contractor gets no new jobs. contractor.open_jobs (soft, needs acknowledgedRules and a reason): A contractor has at most {contractor.open_job_limit:unit} open. repair.recently_fixed (soft, needs acknowledgedRules and a reason): A problem that was fixed in the same home within the last {repair.repeat_days:unit} gets no new job before someone has looked at why it came back. work_order.cost_cap (hard, blocks): A job above \u00A310,000 goes through procurement and not through a work order. work_order.cost_limit (soft, needs acknowledgedRules and a reason): A job costs at most {work_order.cost_limit:unit}. list_rules shows their sources. Possible error codes: auth.record_forbidden, contractor.not_found, repair.not_found, repair.wrong_status, rule.blocked, validation.failed.",
+        "operationId": "preview_create_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: contractor.not_found, repair.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: repair.wrong_status, rule.blocked."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/delete_webhook_subscription": {
       "post": {
         "description": "Stop sending events to a webhook for good. Deliveries still waiting for it are marked dead, not sent. Possible error codes: validation.failed, webhook.not_found. Requires previewToken from preview_delete_webhook_subscription. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
@@ -8857,6 +10022,236 @@
         ]
       }
     },
+    "/api/actions/plan_visit": {
+      "post": {
+        "description": "Plan when the contractor visits the home, or move the visit. The tenant sees the time with their repair. Say tenantAgreed only when the tenant did agree to it. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. work_order.visit_after_deadline (soft, needs acknowledgedRules and a reason): A visit takes place before the deadline of the repair. work_order.visit_notice (soft, needs acknowledgedRules and a reason): The tenant hears of a visit at least {work_order.notice_hours:unit} before it, unless they agreed to it. work_order.visit_hours (soft, needs acknowledgedRules and a reason): A visit does not start before {work_order.earliest_visit}, unless the tenant agreed to it. list_rules shows their sources. Possible error codes: rule.acknowledgement_required, rule.blocked, validation.failed, work_order.finished, work_order.not_found, work_order.visit_in_past. Requires previewToken from preview_plan_visit. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "plan_visit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanVisitInput"
+                  },
+                  {
+                    "properties": {
+                      "acknowledgedRules": {
+                        "description": "The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, rule.acknowledgement_required, rule.blocked, work_order.finished, work_order.visit_in_past."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/plan_visit/preview": {
+      "post": {
+        "description": "Plan when the contractor visits the home, or move the visit. The tenant sees the time with their repair. Say tenantAgreed only when the tenant did agree to it. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for plan_visit. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. work_order.visit_after_deadline (soft, needs acknowledgedRules and a reason): A visit takes place before the deadline of the repair. work_order.visit_notice (soft, needs acknowledgedRules and a reason): The tenant hears of a visit at least {work_order.notice_hours:unit} before it, unless they agreed to it. work_order.visit_hours (soft, needs acknowledgedRules and a reason): A visit does not start before {work_order.earliest_visit}, unless the tenant agreed to it. list_rules shows their sources. Possible error codes: rule.blocked, validation.failed, work_order.finished, work_order.not_found, work_order.visit_in_past.",
+        "operationId": "preview_plan_visit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanVisitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: rule.blocked, work_order.finished, work_order.visit_in_past."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/record_investigation": {
       "post": {
         "description": "Record what an investigation found: no_hazard, significant_hazard or emergency_hazard, with a written summary for the tenant. Sets the deadline for the work and the one for sending the findings; the tenant sees them after send_findings. A later investigation replaces it. Business rules: repair.requested_inspection (hard, blocks): When the tenant asked for an inspection, the investigation is a physical inspection of the home. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.investigation_date, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_record_investigation. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
@@ -9080,9 +10475,222 @@
         ]
       }
     },
+    "/api/actions/record_visit": {
+      "post": {
+        "description": "Copy the time of the visit from a work order to its repair, where the tenant sees it. The app does this by itself after plan_visit; call it only when that failed (list_outbox_deliveries). Changes nothing when the repair knows it already. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed, work_order.not_found. Requires previewToken from preview_record_visit. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "record_visit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RecordVisitInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: repair.not_found, work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/record_visit/preview": {
+      "post": {
+        "description": "Copy the time of the visit from a work order to its repair, where the tenant sees it. The app does this by itself after plan_visit; call it only when that failed (list_outbox_deliveries). Changes nothing when the repair knows it already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_visit. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed, work_order.not_found.",
+        "operationId": "preview_record_visit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVisitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: repair.not_found, work_order.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/record_work_done": {
       "post": {
-        "description": "Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "record_work_done",
         "requestBody": {
           "content": {
@@ -9164,7 +10772,7 @@
                 }
               }
             },
-            "description": "Possible codes: repair.not_found."
+            "description": "Possible codes: repair.not_found, work_order.not_found."
           },
           "409": {
             "content": {
@@ -9174,7 +10782,7 @@
                 }
               }
             },
-            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status."
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.has_open_work_orders, repair.wrong_status, work_order.not_done."
           },
           "422": {
             "content": {
@@ -9204,7 +10812,7 @@
     },
     "/api/actions/record_work_done/preview": {
       "post": {
-        "description": "Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed.",
+        "description": "Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found.",
         "operationId": "preview_record_work_done",
         "requestBody": {
           "content": {
@@ -9265,7 +10873,7 @@
                 }
               }
             },
-            "description": "Possible codes: repair.not_found."
+            "description": "Possible codes: repair.not_found, work_order.not_found."
           },
           "409": {
             "content": {
@@ -9275,7 +10883,7 @@
                 }
               }
             },
-            "description": "Possible codes: repair.wrong_status."
+            "description": "Possible codes: repair.has_open_work_orders, repair.wrong_status, work_order.not_done."
           },
           "422": {
             "content": {
@@ -12109,6 +13717,219 @@
         ]
       }
     },
+    "/api/actions/set_work_order_deadline": {
+      "post": {
+        "description": "Copy the deadline of the repair to one of its work orders. The app does this by itself after each change; call it only when that failed (list_outbox_deliveries). Changes nothing when they are equal. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found. Requires previewToken from preview_set_work_order_deadline. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "set_work_order_deadline",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetWorkOrderDeadlineInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/set_work_order_deadline/preview": {
+      "post": {
+        "description": "Copy the deadline of the repair to one of its work orders. The app does this by itself after each change; call it only when that failed (list_outbox_deliveries). Changes nothing when they are equal. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for set_work_order_deadline. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found.",
+        "operationId": "preview_set_work_order_deadline",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkOrderDeadlineInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/suspend_contractor": {
       "post": {
         "description": "Stop giving a contractor new jobs. The jobs it has go on. Undo it with reinstate_contractor. Warns contractor.unchanged when it is suspended already. Possible error codes: contractor.not_found, validation.failed. Requires previewToken from preview_suspend_contractor. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
@@ -12754,7 +14575,7 @@
     },
     "/api/queries/get_contractor": {
       "post": {
-        "description": "Get one contractor with its certificates, also expired ones, and the people who sign in for it. Possible error codes: contractor.not_found, validation.failed.",
+        "description": "Get one contractor with its certificates, also expired ones, the people who sign in for it and how many jobs it has open. Possible error codes: contractor.not_found, validation.failed.",
         "operationId": "get_contractor",
         "requestBody": {
           "content": {
@@ -13279,7 +15100,7 @@
     },
     "/api/queries/get_repair": {
       "post": {
-        "description": "Get one repair: what the tenant reported, its urgency, its deadline and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed.",
+        "description": "Get one repair: what the tenant reported, its urgency, its deadline, the next visit of a contractor and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed.",
         "operationId": "get_repair",
         "requestBody": {
           "content": {
@@ -13442,6 +15263,97 @@
               }
             },
             "description": "Possible codes: setting.level_not_allowed, validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/get_work_order": {
+      "post": {
+        "description": "Get one job: where it is, what to do, its deadline and its visit. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found.",
+        "operationId": "get_work_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetWorkOrderInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDetailDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: work_order.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
           },
           "500": {
             "content": {
@@ -13626,7 +15538,7 @@
     },
     "/api/queries/list_contractors": {
       "post": {
-        "description": "List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
+        "description": "List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover, and how many jobs each has open. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
         "operationId": "list_contractors",
         "requestBody": {
           "content": {
@@ -14567,6 +16479,87 @@
               }
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_work_orders": {
+      "post": {
+        "description": "List the jobs the caller may see: those in an officer\u0027s own buildings, or those of a contractor\u0027s own firm. The nearest deadline comes first. Search matches part of the instructions; status [\u0022assigned\u0022, \u0022planned\u0022] keeps the open ones, and deadline [\u0022overdue\u0022] those that are late. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
+        "operationId": "list_work_orders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListWorkOrdersInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfWorkOrderSummaryDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
           },
           "500": {
             "content": {
