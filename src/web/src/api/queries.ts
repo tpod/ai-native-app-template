@@ -104,6 +104,12 @@ export const webhookList = defineList('WebhookSubscription', 'list_webhook_subsc
 // The name of the user who changed a setting last is read with it, and a user's name never changes.
 export const settingList = defineList('SettingRecord', 'list_settings')
 
+/**
+ * The settings with the values of one record, such as a project's own limit. A record's page reads it beside the record,
+ * so it does not count as a list the user opened: a few records would push out the real ones.
+ */
+export const settingsOf = (level: string, scopeId: string) => ({ ...settingList({ level, scopeId }), meta: { viewed: false } })
+
 export const ruleList = queryOptions({
   queryKey: keys.app('list_rules'),
   queryFn: () => readQuery('list_rules', {}),

@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 import { ListTodoIcon } from 'lucide-react'
 import type { QueryResult } from '@/api/actions'
 import { projectDetail } from '@/api/project-queries'
-import { settingList } from '@/api/queries'
+import { settingsOf } from '@/api/queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { DialogButton } from '@/components/dialog-button'
@@ -62,7 +62,7 @@ export default function ProjectDetailPage() {
   const canWrite = can('projects.write')
   const canChange = active && canWrite
   // Each setting has a permission of its own, so the server says who may change this project's limit.
-  const settings = useQuery({ ...settingList({ level: 'project', scopeId: id }), enabled: can('settings.read') })
+  const settings = useQuery({ ...settingsOf('project', id), enabled: can('settings.read') })
   const canChangeLimit = settings.data?.some((s) => s.name === openTaskLimit.name && s.canChange.scope === true) ?? false
   usePageTitle(project?.name)
 
