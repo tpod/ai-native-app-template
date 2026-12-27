@@ -6,3 +6,6 @@ export function toAmount(text: string): number | null {
   const amount = text.trim()
   return GROUPED.test(amount) || PLAIN.test(amount) ? Number(amount.replaceAll(',', '')) : null
 }
+
+/** "£1,250.50", as the reader writes numbers. */
+export const formatAmount = (amount: number | string) => Number(amount).toLocaleString(undefined, { style: 'currency', currency: 'GBP' })

@@ -84,6 +84,7 @@ const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_buildings: pageOf([]),
   list_contractors: pageOf([]),
   list_repairs: pageOf([]),
+  list_work_orders: pageOf([]),
   list_users: pageOf([]),
   list_webhook_subscriptions: [],
   list_activity: [],
@@ -118,6 +119,9 @@ const alice: SessionUser = {
     'users.read',
     'webhooks.manage',
     'webhooks.read',
+    'work_orders.manage',
+    'work_orders.read',
+    'work_orders.work',
   ],
 }
 

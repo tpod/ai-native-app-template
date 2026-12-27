@@ -15,7 +15,7 @@ const priya = {
   roles: ['officer' as const],
   permissions: [
     'buildings.read', 'buildings.settings', 'contractors.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.manage', 'repairs.read',
-    'repairs.report', 'rules.read', 'settings.change', 'settings.read',
+    'repairs.report', 'rules.read', 'settings.change', 'settings.read', 'work_orders.manage', 'work_orders.read', 'work_orders.work',
   ],
 }
 
@@ -53,6 +53,8 @@ const repair: Repair = {
     dueAt: '2026-01-10T00:00:00Z',
     sentAt: null,
   },
+  openWorkOrders: 0,
+  nextVisitAt: null,
   confirmed: false,
   canManage: true,
   version: 4,
@@ -108,7 +110,7 @@ test('an officer starts at the repairs, with the deadlines in days', async ({ pa
   await page.goto('/')
 
   await expect(page).toHaveURL('/repairs')
-  await expect(menu(page)).toHaveText(['Repairs', 'Buildings', 'Contractors', 'Activity', 'Rules', 'Settings'])
+  await expect(menu(page)).toHaveText(['Repairs', 'Jobs', 'Buildings', 'Contractors', 'Activity', 'Rules', 'Settings'])
   await expect(page.getByRole('cell', { name: 'Flat 12, Mill House' })).toBeVisible()
   await expect(page.getByText('Make safe by Jan 13, 2026, end of day')).toBeVisible()
   await expect(page.getByText('Send findings by Jan 9, 2026, end of day')).toBeVisible()

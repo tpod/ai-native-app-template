@@ -68,6 +68,10 @@ describe('currentNav', () => {
     expect(currentNav('/my-repairs')).toMatchObject({ item: { label: 'My repairs' }, exact: true })
   })
 
+  it('finds the jobs page for a job', () => {
+    expect(currentNav('/jobs/1')).toMatchObject({ item: { label: 'Jobs' }, exact: false })
+  })
+
   it('ignores case, as the router does', () => {
     expect(currentNav('/Admin/Users')).toMatchObject({ item: { label: 'Users' }, exact: true })
   })

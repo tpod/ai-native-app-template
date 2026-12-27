@@ -16,6 +16,8 @@ import BuildingsPage from '@/pages/buildings-page'
 import ContractorDetailPage from '@/pages/contractor-detail-page'
 import ContractorsPage from '@/pages/contractors-page'
 import HomeDetailPage from '@/pages/home-detail-page'
+import JobDetailPage from '@/pages/job-detail-page'
+import JobsPage from '@/pages/jobs-page'
 import MyRepairsPage from '@/pages/my-repairs-page'
 import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
@@ -55,6 +57,22 @@ createRoot(document.getElementById('root')!).render(
                 <Routes>
                   <Route element={<App />}>
                     <Route index element={<StartPage />} />
+                    <Route
+                      path="jobs"
+                      element={
+                        <RequirePermission permission="work_orders.read">
+                          <JobsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="jobs/:id"
+                      element={
+                        <RequirePermission permission="work_orders.read">
+                          <JobDetailPage />
+                        </RequirePermission>
+                      }
+                    />
                     <Route
                       path="buildings"
                       element={

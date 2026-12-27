@@ -60,6 +60,7 @@ const columns: DataTableColumn<Summary>[] = [
   },
   { accessorKey: 'gasRegisteredUntil', header: 'Gas until', cell: ({ row }) => covered(row.original.gasRegisteredUntil) },
   { accessorKey: 'insuredUntil', header: 'Insured until', cell: ({ row }) => covered(row.original.insuredUntil) },
+  { accessorKey: 'openJobs', header: 'Open jobs' },
   {
     id: 'actions',
     header: '',

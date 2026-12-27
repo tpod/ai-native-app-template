@@ -92,6 +92,10 @@ export const investigateItem = (repair: Repair): MenuItem => ({
 /** A change of a repair that needs no input. */
 type Simple = 'send_findings' | 'record_work_done' | 'confirm_repair' | 'reopen_repair' | 'close_repair' | 'cancel_repair'
 
+/** The server refuses it too. With the reason here, nobody has to try. */
+const openJobs = ({ openWorkOrders }: Repair) =>
+  Number(openWorkOrders) > 0 && (Number(openWorkOrders) === 1 ? 'A job is still open.' : `${openWorkOrders} jobs are still open.`)
+
 const simple = (repair: Repair, action: Simple, words: { label: string; done: string; icon: LucideIcon; destructive?: boolean; blocked: string | false }): MenuItem => ({
   ...words,
   action,
@@ -121,7 +125,7 @@ export const workDoneItem = (repair: Repair): MenuItem =>
     label: 'Work is done',
     done: 'Work recorded as done',
     icon: WrenchIcon,
-    blocked: notIn(repair, ['assessed'], repair.status === 'reported' ? 'Assess it first.' : 'The work is done already.'),
+    blocked: notIn(repair, ['assessed'], repair.status === 'reported' ? 'Assess it first.' : 'The work is done already.') || openJobs(repair),
   })
 
 const notDone = (repair: Repair) => notIn(repair, ['work_done'], 'The work is not done yet.')
@@ -146,5 +150,5 @@ export const cancelItem = (repair: Repair): MenuItem =>
     done: 'Repair cancelled',
     icon: XIcon,
     destructive: true,
-    blocked: notIn(repair, ['reported', 'assessed'], 'The work is done.'),
+    blocked: notIn(repair, ['reported', 'assessed'], 'The work is done.') || openJobs(repair),
   })

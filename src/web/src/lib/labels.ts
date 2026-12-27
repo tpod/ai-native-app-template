@@ -34,3 +34,5 @@ export function channelLabel(channel: string) {
   if (channel === 'in_process') return 'The system'
   return 'Web or API'
 }
+
+export const yesNo = (value: boolean) => (value ? 'Yes' : 'No')

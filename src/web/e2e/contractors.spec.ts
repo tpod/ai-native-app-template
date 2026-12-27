@@ -15,12 +15,13 @@ const contractor: QueryResult<'get_contractor'> = {
     { id: 'c2', kind: 'liability_insurance', reference: 'PL-2025-9', validUntil: '2026-01-01' },
   ],
   users: [{ id: colinId, name: 'colin' }],
+  openJobs: 2,
 }
 
 function mockContractors(api: MockApi) {
   api.onQuery('list_contractors', pageOf([
-    { id: contractorId, name: 'Bright Plumbing', status: 'active', gasRegisteredUntil: '2026-03-31', insuredUntil: '2026-01-01' },
-    { id: 'other', name: 'Old Roofers', status: 'suspended', gasRegisteredUntil: null, insuredUntil: null },
+    { id: contractorId, name: 'Bright Plumbing', status: 'active', gasRegisteredUntil: '2026-03-31', insuredUntil: '2026-01-01', openJobs: 2 },
+    { id: 'other', name: 'Old Roofers', status: 'suspended', gasRegisteredUntil: null, insuredUntil: null, openJobs: 0 },
   ]))
   api.onQuery('get_contractor', contractor)
   api.onQuery('get_history', [])

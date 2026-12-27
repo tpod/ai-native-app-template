@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   Building2Icon,
+  ClipboardListIcon,
   FolderIcon,
   HardHatIcon,
   ScaleIcon,
@@ -10,7 +11,7 @@ import {
   WrenchIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { buildingList, contractorList, repairList } from '@/api/housing-queries'
+import { buildingList, contractorList, repairList, workOrderList } from '@/api/housing-queries'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -58,6 +59,15 @@ export const navItems: NavItem[] = [
     // A repair has one page, whoever reads it.
     sections: ['/repairs/'],
     preload: () => repairList.page({ ...firstPage, mine: true }),
+  },
+  {
+    to: '/jobs',
+    label: 'Jobs',
+    icon: ClipboardListIcon,
+    group: 'main',
+    permission: 'work_orders.read',
+    sections: ['/jobs/'],
+    preload: () => workOrderList.page(firstPage),
   },
   {
     to: '/buildings',

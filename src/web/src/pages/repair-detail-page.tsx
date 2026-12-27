@@ -1,10 +1,14 @@
-import { useId, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { ClipboardListIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { repairDetail } from '@/api/housing-queries'
 import { ActionMenu, type MenuItem } from '@/components/action-menu'
 import { Deadline } from '@/components/deadline'
 import { DialogButton } from '@/components/dialog-button'
+import { EmptyState } from '@/components/empty-state'
+import { Facts, Section } from '@/components/facts'
+import { JobList } from '@/components/job-list'
+import { NewJob } from '@/components/new-job'
 import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
 import { RecentChanges } from '@/components/recent-changes'
@@ -25,34 +29,8 @@ import {
   workDoneItem,
   type Repair,
 } from '@/lib/repair-items'
+import { yesNo } from '@/lib/labels'
 import { useCan } from '@/lib/session-context'
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const heading = useId()
-  return (
-    <section aria-labelledby={heading} className="flex min-w-0 flex-col gap-3 rounded-lg border p-4">
-      <h2 id={heading} className="font-medium">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function Facts({ facts }: { facts: [name: string, value: ReactNode][] }) {
-  return (
-    <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
-      {facts.map(([name, value]) => (
-        <div key={name} className="contents">
-          <dt className="text-muted-foreground">{name}</dt>
-          <dd className="min-w-0 wrap-anywhere">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-const yes = (value: boolean) => (value ? 'Yes' : 'No')
 
 function Deadlines({ repair: { dueFor, dueAt, dueOn, investigation, canManage } }: { repair: Repair }) {
   const findingsDueAt = investigation?.dueAt
@@ -70,6 +48,40 @@ function Deadlines({ repair: { dueFor, dueAt, dueOn, investigation, canManage } 
         </li>
       )}
     </ul>
+  )
+}
+
+/** An officer reads it in the list of jobs, together with the contractor. */
+function NextVisit({ repair: { canManage, nextVisitAt } }: { repair: Repair }) {
+  if (canManage || !nextVisitAt) return null
+  return (
+    <p className="rounded-lg border p-4 font-medium">
+      A contractor visits you on <time dateTime={nextVisitAt}>{formatMoment(nextVisitAt)}</time>
+    </p>
+  )
+}
+
+function Jobs({ repair }: { repair: Repair }) {
+  const can = useCan()
+  if (!repair.canManage || !can('work_orders.read')) return null
+  // After the work, a job is for what is left, such as painting.
+  const create = can('work_orders.manage') && (repair.status === 'assessed' || repair.status === 'work_done') && <NewJob repair={repair} />
+  return (
+    <Section title="Jobs" actions={create}>
+      <JobList
+        // The jobs of another repair are another list, not changes to this one.
+        key={repair.id}
+        id="repair-jobs"
+        only={{ repairId: repair.id }}
+        empty={
+          <EmptyState
+            icon={ClipboardListIcon}
+            title="No jobs yet"
+            description={repair.status === 'reported' ? 'Assess the repair first. Then you can give a contractor a job.' : undefined}
+          />
+        }
+      />
+    </Section>
   )
 }
 
@@ -102,7 +114,7 @@ function Investigation({ repair: { investigation, status, canManage } }: { repai
       <Facts
         facts={[
           ['Outcome', investigationOutcomes[investigation.outcome]],
-          ['Home inspected', yes(investigation.physicalInspection)],
+          ['Home inspected', yesNo(investigation.physicalInspection)],
           ['Concluded on', formatDate(investigation.concludedOn)],
           ...(canManage ? [['Tenant informed', investigation.sentAt ? formatMoment(investigation.sentAt) : 'Not yet'] as [string, string]] : []),
         ]}
@@ -162,6 +174,7 @@ export default function RepairDetailPage() {
             </PageHeader>
             {repair.status !== 'cancelled' && <RepairSteps repair={repair} />}
             <Deadlines repair={repair} />
+            <NextVisit repair={repair} />
             <IsItSolved repair={repair} />
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
               <div className="flex min-w-0 flex-col gap-6">
@@ -173,9 +186,9 @@ export default function RepairDetailPage() {
                       ['Reported', formatMoment(repair.reportedAt)],
                       ...(repair.countsFrom !== repair.reportedAt ? [['Opened again', formatMoment(repair.countsFrom)] as [string, string]] : []),
                       ['Urgency', repair.urgency ? repairUrgencies[repair.urgency] : 'Not assessed yet'],
-                      ['Immediate danger', yes(repair.immediateDanger)],
-                      ['Risk to health', yes(repair.healthRisk)],
-                      ['Inspection asked for', yes(repair.inspectionRequested)],
+                      ['Immediate danger', yesNo(repair.immediateDanger)],
+                      ['Risk to health', yesNo(repair.healthRisk)],
+                      ['Inspection asked for', yesNo(repair.inspectionRequested)],
                       ...(repair.canManage && (repair.status === 'work_done' || repair.status === 'closed')
                         ? [['Tenant says it is solved', repair.confirmed ? 'Yes' : 'No answer yet'] as [string, string]]
                         : []),
@@ -183,6 +196,7 @@ export default function RepairDetailPage() {
                   />
                 </Section>
                 <Investigation repair={repair} />
+                <Jobs repair={repair} />
               </div>
               {can('history.read') && <RecentChanges aggregateType="Repair" aggregateId={id} label={repairCategories[repair.category]} />}
             </div>
