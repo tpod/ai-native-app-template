@@ -36,7 +36,8 @@ public sealed class SettingConcurrencyTests(PostgresContainerFixture postgres) :
         var loser = results.Single(r => r.Status != HttpStatusCode.OK);
         loser.Status.ShouldBe(HttpStatusCode.Conflict);
         loser.Body.GetProperty("code").GetString().ShouldBe("preview.stale");
-        loser.Body.GetProperty("details").GetProperty("reason").GetString().ShouldBe("concurrent_write");
+        // Usually the index refuses the loser. When the winner commits before the loser has loaded, its version does.
+        loser.Body.GetProperty("details").GetProperty("reason").GetString().ShouldBeOneOf("concurrent_write", "version_changed");
         await using var db = NewContext();
         (await db.SettingRecords.CountAsync(r => r.Name == "test.limit" && r.ScopeId == teamId, Ct)).ShouldBe(1);
     }

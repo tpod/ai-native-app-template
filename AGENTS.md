@@ -119,6 +119,7 @@ MCP `structuredContent` is always a JSON object: a list result arrives as `{ "it
 - `preview.already_executed` (a create whose id already exists) → don't retry; query to confirm.
 - A no-op mutation previews empty `changes` and does not bump `Version`.
 - An action whose decision rests on an aggregate it only reads calls `ctx.DependOn(aggregate)`. The save then checks that aggregate's `Version` too, and a write to it in between gives reason `concurrent_write`. `RevokeRole` does this for the administrator who stays.
+- An action that changes a value its caller may not read calls `ctx.Withhold(entity, nameof(X.Field))`: the preview and the answer say that the field changes, with `withheld` for its values. It covers the changes only, so the raised event must not hold the value either.
 - An action may change several aggregates in one execute (prefer one; use more only when one rule spans them). Each changed aggregate gets a new `Version` and must raise its own event, or the call fails as `internal.unexpected`. A change to a child entity counts against the root it belongs to.
 - The UI follows the same flow through `<PreviewConfirmDialog>`.
 - Execute answers with `aggregates`: the type, id and new version of each aggregate it changed.

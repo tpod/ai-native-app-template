@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a building that nobody lives in any more. It can no longer be renamed or get homes, tenants or officers, and its name becomes free. Possible error codes: building.archived, building.in_use, building.not_found, validation.failed. Requires previewToken from preview_archive_building. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Archive a building that nobody lives in any more and that has no open repair. It can no longer be renamed or get homes, tenants or officers, and its name becomes free. Possible error codes: building.archived, building.in_use, building.not_found, validation.failed. Requires previewToken from preview_archive_building. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["archive_building"];
         delete?: never;
         options?: never;
@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Archive a building that nobody lives in any more. It can no longer be renamed or get homes, tenants or officers, and its name becomes free. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_building. Possible error codes: building.archived, building.in_use, building.not_found, validation.failed. */
+        /** @description Archive a building that nobody lives in any more and that has no open repair. It can no longer be renamed or get homes, tenants or officers, and its name becomes free. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_building. Possible error codes: building.archived, building.in_use, building.not_found, validation.failed. */
         post: operations["preview_archive_building"];
         delete?: never;
         options?: never;
@@ -242,6 +242,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/assess_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Decide how urgent a reported repair is: emergency (make it safe within hours), possible_hazard (investigate it first) or routine. Sets the deadline. Can be changed until the repair has been investigated. Business rules: repair.health_risk_lowered (soft, needs acknowledgedRules and a reason): A repair is not routine when the tenant reported a risk to health or an immediate danger. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.already_investigated, repair.not_found, repair.wrong_status, rule.acknowledgement_required, validation.failed. Requires previewToken from preview_assess_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["assess_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/assess_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Decide how urgent a reported repair is: emergency (make it safe within hours), possible_hazard (investigate it first) or routine. Sets the deadline. Can be changed until the repair has been investigated. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for assess_repair. Business rules: repair.health_risk_lowered (soft, needs acknowledgedRules and a reason): A repair is not routine when the tenant reported a risk to health or an immediate danger. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.already_investigated, repair.not_found, repair.wrong_status, validation.failed. */
+        post: operations["preview_assess_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/cancel_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_cancel_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["cancel_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/cancel_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_repair. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. */
+        post: operations["preview_cancel_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/change_setting": {
         parameters: {
             query?: never;
@@ -276,6 +344,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/close_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["close_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/close_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
+        post: operations["preview_close_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/complete_task": {
         parameters: {
             query?: never;
@@ -304,6 +406,40 @@ export interface paths {
         put?: never;
         /** @description Mark an open task of an active project as done. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for complete_task. Possible error codes: project.archived, project.not_found, task.already_done, task.not_found, validation.failed. */
         post: operations["preview_complete_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/confirm_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the tenant says the problem is solved. An officer then closes the repair. When it is not solved, use reopen_repair. Possible error codes: repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_confirm_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["confirm_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/confirm_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the tenant says the problem is solved. An officer then closes the repair. When it is not solved, use reopen_repair. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for confirm_repair. Possible error codes: repair.not_found, repair.wrong_status, validation.failed. */
+        post: operations["preview_confirm_repair"];
         delete?: never;
         options?: never;
         head?: never;
@@ -582,6 +718,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/record_investigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record what an investigation found: no_hazard, significant_hazard or emergency_hazard, with a written summary for the tenant. Sets the deadline for the work and the one for sending the findings; the tenant sees them after send_findings. A later investigation replaces it. Business rules: repair.requested_inspection (hard, blocks): When the tenant asked for an inspection, the investigation is a physical inspection of the home. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.investigation_date, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_record_investigation. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["record_investigation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/record_investigation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record what an investigation found: no_hazard, significant_hazard or emergency_hazard, with a written summary for the tenant. Sets the deadline for the work and the one for sending the findings; the tenant sees them after send_findings. A later investigation replaces it. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_investigation. Business rules: repair.requested_inspection (hard, blocks): When the tenant asked for an inspection, the investigation is a physical inspection of the home. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.investigation_date, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
+        post: operations["preview_record_investigation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/record_work_done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["record_work_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/record_work_done/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. */
+        post: operations["preview_record_work_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/register_user": {
         parameters: {
             query?: never;
@@ -820,6 +1024,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/reopen_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Open a repair again whose work is done but whose problem is still there. Its deadline starts again as if it were reported now, and an earlier investigation no longer counts. Possible error codes: repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_reopen_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["reopen_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/reopen_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Open a repair again whose work is done but whose problem is still there. Its deadline starts again as if it were reported now, and an earlier investigation no longer counts. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reopen_repair. Possible error codes: repair.not_found, repair.wrong_status, validation.failed. */
+        post: operations["preview_reopen_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/report_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Report a problem in a home. A tenant reports for a home they live in (list_my_homes). An officer of the building reports for one of its tenants, with tenantId. Say immediateDanger only when someone may be hurt within hours: it gives a deadline in hours instead of days. Possible error codes: auth.record_forbidden, home.not_a_tenant, home.not_found, validation.failed. Requires previewToken from preview_report_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["report_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/report_repair/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Report a problem in a home. A tenant reports for a home they live in (list_my_homes). An officer of the building reports for one of its tenants, with tenantId. Say immediateDanger only when someone may be hurt within hours: it gives a deadline in hours instead of days. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for report_repair. Possible error codes: auth.record_forbidden, home.not_a_tenant, home.not_found, validation.failed. */
+        post: operations["preview_report_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/reset_setting": {
         parameters: {
             query?: never;
@@ -916,6 +1188,40 @@ export interface paths {
         put?: never;
         /** @description Store a setting's declared default as its first standard value. Does nothing when a value is stored. The app does this itself at startup. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for seed_setting. Possible error codes: setting.not_found. */
         post: operations["preview_seed_setting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/send_findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the tenant has been given the written findings of the investigation. They can then read them in the app; no email or letter is sent. Possible error codes: auth.record_forbidden, repair.findings_already_sent, repair.not_found, repair.not_investigated, validation.failed. Requires previewToken from preview_send_findings. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["send_findings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/send_findings/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that the tenant has been given the written findings of the investigation. They can then read them in the app; no email or letter is sent. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for send_findings. Possible error codes: auth.record_forbidden, repair.findings_already_sent, repair.not_found, repair.not_investigated, validation.failed. */
+        post: operations["preview_send_findings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1160,6 +1466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/get_repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Get one repair: what the tenant reported, its urgency, its deadline and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed. */
+        post: operations["get_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/get_setting": {
         parameters: {
             query?: never;
@@ -1313,6 +1636,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the repairs the caller may see: those in an officer's own buildings, or a tenant's own. The nearest deadline comes first. Search matches part of the description; deadline ["overdue"] shows what is late, for the repair itself (dueAt) or for sending the findings (findingsDueAt). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        post: operations["list_repairs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_rules": {
         parameters: {
             query?: never;
@@ -1450,6 +1790,11 @@ export interface components {
             /** Format: uuid */
             projectId: string;
         };
+        AssessRepairInput: {
+            /** Format: uuid */
+            repairId: string;
+            urgency: components["schemas"]["RepairUrgency"];
+        };
         BrokenRule: {
             id: string;
             message: string;
@@ -1490,6 +1835,10 @@ export interface components {
             id: string;
             name: string;
             status: components["schemas"]["BuildingStatus"];
+        };
+        CancelRepairInput: {
+            /** Format: uuid */
+            repairId: string;
         };
         CauseDto: {
             basis: string;
@@ -1564,11 +1913,19 @@ export interface components {
             /** Format: date-time */
             checkedAt: string;
         };
+        CloseRepairInput: {
+            /** Format: uuid */
+            repairId: string;
+        };
         CompleteTaskInput: {
             /** Format: uuid */
             projectId: string;
             /** Format: uuid */
             taskId: string;
+        };
+        ConfirmRepairInput: {
+            /** Format: uuid */
+            repairId: string;
         };
         ContractorDetailDto: {
             certificates: components["schemas"]["CertificateDto"][];
@@ -1661,6 +2018,10 @@ export interface components {
         GetProjectsInput: {
             projectIds: string[];
         };
+        GetRepairInput: {
+            /** Format: uuid */
+            repairId: string;
+        };
         GetSettingInput: {
             /** Format: date-time */
             at?: null | string;
@@ -1737,6 +2098,19 @@ export interface components {
             label: string;
             tenants: string[];
         };
+        InvestigationDto: {
+            /** Format: date */
+            concludedOn: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            findings: string;
+            outcome: components["schemas"]["InvestigationOutcome"];
+            physicalInspection: boolean;
+            /** Format: date-time */
+            sentAt: null | string;
+        };
+        /** @enum {unknown} */
+        InvestigationOutcome: "no_hazard" | "significant_hazard" | "emergency_hazard";
         JsonElement: unknown;
         JsonNode: unknown;
         ListActivityInput: {
@@ -1813,6 +2187,22 @@ export interface components {
             search?: null | string;
             sort?: null | components["schemas"]["ProjectSort"];
             status?: null | components["schemas"]["ProjectStatus"][];
+        };
+        ListRepairsInput: {
+            deadline?: null | components["schemas"]["RepairDeadlineFilter"][];
+            descending?: null | boolean;
+            /** Format: uuid */
+            homeId?: null | string;
+            includeCounts?: null | boolean;
+            mine?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["RepairSort"];
+            status?: null | components["schemas"]["RepairStatus"][];
+            urgency?: null | components["schemas"]["RepairUrgencyFilter"][];
         };
         ListRulesInput: {
             action?: null | string;
@@ -1945,6 +2335,16 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PageOfRepairSummaryDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["RepairSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PageOfUserDto: {
             counts: null | {
                 [key: string]: {
@@ -2023,6 +2423,19 @@ export interface components {
             /** Format: int32 */
             taskCount: number | string;
         };
+        RecordInvestigationInput: {
+            /** Format: date */
+            concludedOn: string;
+            findings: string;
+            outcome: components["schemas"]["InvestigationOutcome"];
+            physicalInspection: boolean;
+            /** Format: uuid */
+            repairId: string;
+        };
+        RecordWorkDoneInput: {
+            /** Format: uuid */
+            repairId: string;
+        };
         RegisterUserInput: {
             issuer: string;
             name: string;
@@ -2059,6 +2472,90 @@ export interface components {
             name: string;
             /** Format: uuid */
             projectId: string;
+        };
+        ReopenRepairInput: {
+            /** Format: uuid */
+            repairId: string;
+        };
+        /** @enum {unknown} */
+        RepairCategory: "gas" | "damp_and_mould" | "heating" | "electrical" | "plumbing" | "other";
+        /** @enum {unknown} */
+        RepairDeadlineFilter: "overdue" | "upcoming" | "none";
+        RepairDetailDto: {
+            /** Format: uuid */
+            buildingId: string;
+            buildingName: string;
+            canManage: boolean;
+            category: components["schemas"]["RepairCategory"];
+            confirmed: boolean;
+            /** Format: date-time */
+            countsFrom: string;
+            description: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            dueFor: null | components["schemas"]["RepairDueFor"];
+            /** Format: date */
+            dueOn: null | string;
+            healthRisk: boolean;
+            /** Format: uuid */
+            homeId: string;
+            homeLabel: string;
+            /** Format: uuid */
+            id: string;
+            immediateDanger: boolean;
+            inspectionRequested: boolean;
+            investigation: null | components["schemas"]["InvestigationDto"];
+            /** Format: date-time */
+            reportedAt: string;
+            status: components["schemas"]["RepairStatus"];
+            /** Format: uuid */
+            tenantId: string;
+            tenantName: string;
+            urgency: null | components["schemas"]["RepairUrgency"];
+            /** Format: int32 */
+            version: number | string;
+        };
+        /** @enum {unknown} */
+        RepairDueFor: "investigate" | "make_safe" | "repair" | null;
+        /** @enum {unknown} */
+        RepairSort: "deadline" | "reported" | null;
+        /** @enum {unknown} */
+        RepairStatus: "reported" | "assessed" | "work_done" | "closed" | "cancelled";
+        RepairSummaryDto: {
+            buildingName: string;
+            category: components["schemas"]["RepairCategory"];
+            /** Format: date-time */
+            dueAt: null | string;
+            dueFor: null | components["schemas"]["RepairDueFor"];
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: date-time */
+            findingsDueAt: null | string;
+            homeLabel: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            reportedAt: string;
+            status: components["schemas"]["RepairStatus"];
+            urgency: null | components["schemas"]["RepairUrgency"];
+        };
+        /** @enum {unknown} */
+        RepairUrgency: "emergency" | "possible_hazard" | "routine";
+        /** @enum {unknown} */
+        RepairUrgencyFilter: "emergency" | "possible_hazard" | "routine" | "not_assessed";
+        ReportRepairInput: {
+            category: components["schemas"]["RepairCategory"];
+            description: string;
+            /** @default false */
+            healthRisk: boolean;
+            /** Format: uuid */
+            homeId: string;
+            /** @default false */
+            immediateDanger: boolean;
+            /** @default false */
+            inspectionRequested: boolean;
+            /** Format: uuid */
+            tenantId?: null | string;
         };
         ResetSettingInput: {
             level: string;
@@ -2124,6 +2621,10 @@ export interface components {
         RuleStrength: "hard" | "soft";
         SeedSettingInput: {
             name: string;
+        };
+        SendFindingsInput: {
+            /** Format: uuid */
+            repairId: string;
         };
         SessionResponse: {
             cacheKey: null | string;
@@ -3535,6 +4036,366 @@ export interface operations {
             };
         };
     };
+    assess_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessRepairInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.already_investigated, repair.wrong_status, rule.acknowledgement_required. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_assess_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.already_investigated, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRepairInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_cancel_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     change_setting: {
         parameters: {
             query?: never;
@@ -3705,6 +4566,185 @@ export interface operations {
             };
         };
     };
+    close_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRepairInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_close_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     complete_task: {
         parameters: {
             query?: never;
@@ -3856,6 +4896,185 @@ export interface operations {
                 };
             };
             /** @description Possible codes: project.archived, task.already_done. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    confirm_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRepairInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_confirm_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5235,6 +6454,364 @@ export interface operations {
             };
         };
     };
+    record_investigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInvestigationInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.investigation_date, repair.wrong_status, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_record_investigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInvestigationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.investigation_date, repair.wrong_status, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    record_work_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordWorkDoneInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_record_work_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordWorkDoneInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     register_user: {
         parameters: {
             query?: never;
@@ -6434,6 +8011,364 @@ export interface operations {
             };
         };
     };
+    reopen_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenRepairInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_reopen_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    report_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRepairInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: home.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: home.not_a_tenant, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_report_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: home.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: home.not_a_tenant. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     reset_setting: {
         parameters: {
             query?: never;
@@ -6919,6 +8854,185 @@ export interface operations {
             };
             /** @description Possible codes: setting.not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    send_findings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFindingsInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.findings_already_sent, repair.not_investigated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_send_findings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFindingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.findings_already_sent, repair.not_investigated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7912,6 +10026,84 @@ export interface operations {
             };
         };
     };
+    get_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetRepairInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairDetailDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     get_setting: {
         parameters: {
             query?: never;
@@ -8484,6 +10676,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOfProjectSummaryDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_repairs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRepairsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfRepairSummaryDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */

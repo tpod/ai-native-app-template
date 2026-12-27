@@ -79,6 +79,7 @@ public sealed class RenameProject : IMutation<RenameProjectInput, Project>
 - Never use `AsNoTracking()` in `Load`. The change set comes from the change tracker, so the pipeline throws (`internal.unexpected`) when `Load` returns an untracked aggregate rather than silently saving nothing.
 - `Apply` converts input to VOs (return `ValidationFailed.For("name", error)` if `Create` fails), loads DB-dependent data (`ProjectLookup.FindNameHolder`), calls the domain method and maps its OneOf with `.Match`. It never calls `SaveChanges`; the pipeline saves on execute only.
 - Use `ctx.NewId()` for every new id (execute replays the preview's ids), `ctx.Time` for the clock, and `ctx.Warn("code", "message")` for non-blocking preview warnings. A property set to the current time in a domain method needs `[WhenSaved]`: preview and execute run at different moments, and the change set must match.
+- When the action changes a value its caller may not read, call `ctx.Withhold(target, nameof(X.Field))` in `Apply`, or the preview shows the old value. See `src/AppTemplate.Api/Features/Repairs/ReopenRepair.cs`.
 - Read a runtime setting with `await ctx.Settings.Get(<Aggregate>Settings.X, scope)` in `Load` or `Apply`, and pass the value into the domain method (`skill:add-setting`).
 - `Summarize` runs after `Load` and before `Apply`, so it must not assume `Apply` succeeded.
 - `ToResult` returns the execute response body, usually the aggregate DTO.

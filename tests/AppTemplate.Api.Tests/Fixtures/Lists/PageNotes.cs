@@ -33,5 +33,12 @@ public static class NoteList
             .Sort(NoteSort.Size, n => n.Size)
             .Build();
 
+    /// <summary>The same rows, where size 0 means that the note has none.</summary>
+    public static readonly ListDefinition<ListedNote, PageNotesInput, NoteSort> SizeCanBeMissing =
+        ListDefinition.For<ListedNote, PageNotesInput, NoteSort>(n => n.Id)
+            .Sort(NoteSort.Title, n => n.Title)
+            .SortNullsLast(NoteSort.Size, n => n.Size == 0 ? (int?)null : n.Size)
+            .Build();
+
     public static readonly Expression<Func<ListedNote, PagedNoteDto>> Row = n => new PagedNoteDto(n.Id.Value, n.Title.Value, n.Size);
 }

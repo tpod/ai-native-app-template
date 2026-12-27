@@ -80,11 +80,21 @@ public sealed class ListDefinitionBuilder<T, TInput, TSort>
     }
 
     /// <summary>What to order by for one member of <typeparamref name="TSort"/>. The first one declared is the default.</summary>
-    /// <remarks>Not for a key that can be null: Postgres and SQLite place nulls differently.</remarks>
+    /// <remarks>For a key that can be null use <see cref="SortNullsLast{TKey}"/>: Postgres and SQLite place nulls differently.</remarks>
     public ListDefinitionBuilder<T, TInput, TSort> Sort<TKey>(TSort sort, Expression<Func<T, TKey>> key)
     {
         _sorts.Add(new ListSort<T, TSort>(
             sort, (rows, descending) => descending ? rows.OrderByDescending(key) : rows.OrderBy(key)));
+        return this;
+    }
+
+    /// <summary>As <see cref="Sort{TKey}"/>, for a key that can be null, such as a deadline. Rows without it come last in both directions.</summary>
+    public ListDefinitionBuilder<T, TInput, TSort> SortNullsLast<TKey>(TSort sort, Expression<Func<T, TKey?>> key) where TKey : struct
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var isNull = Expression.Lambda<Func<T, bool>>(Expression.Equal(key.Body, Expression.Constant(null, typeof(TKey?))), key.Parameters);
+        _sorts.Add(new ListSort<T, TSort>(
+            sort, (rows, descending) => descending ? rows.OrderBy(isNull).ThenByDescending(key) : rows.OrderBy(isNull).ThenBy(key)));
         return this;
     }
 

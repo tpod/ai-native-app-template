@@ -56,11 +56,14 @@ public sealed class SessionTests : ApiTestBase
     [Fact]
     public async Task Get_TimeZoneOfTheApp_IsNamed()
     {
-        (await GetSession()).GetProperty("timeZone").GetString().ShouldBe("UTC");
+        // Set here, because every app chooses its own in appsettings.json.
+        var options = Factory.Services.GetRequiredService<IOptions<SettingsOptions>>().Value;
+        foreach (var zone in (string[])["UTC", "Asia/Tokyo"])
+        {
+            options.TimeZone = zone;
 
-        Factory.Services.GetRequiredService<IOptions<SettingsOptions>>().Value.TimeZone = "Europe/London";
-
-        (await GetSession()).GetProperty("timeZone").GetString().ShouldBe("Europe/London");
+            (await GetSession()).GetProperty("timeZone").GetString().ShouldBe(zone);
+        }
     }
 
     /// <summary>A browser may keep its cookie after the development database was reset.</summary>

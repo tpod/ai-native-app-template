@@ -2,6 +2,7 @@ using System.Globalization;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +58,7 @@ public sealed class ResetSetting(SettingLookup lookup, IOptions<SettingsOptions>
     {
         var now = ctx.Time.GetUtcNow();
         var zone = options.Value.Zone;
-        DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, zone) : null;
+        DateTimeOffset? start = input.StartsOn is { } day ? CalendarDays.StartOf(day, zone) : null;
         if (start is { } past && past <= now)
         {
             return Task.FromResult<OneOf<Success, SettingStartsInPast>>(new SettingStartsInPast(past, now));

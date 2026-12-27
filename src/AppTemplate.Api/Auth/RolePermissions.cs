@@ -17,11 +17,12 @@ public static class RolePermissions
         [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read", "settings.read" },
         [Role.Officer] = new HashSet<string>(StringComparer.Ordinal)
         {
-            "buildings.read", "homes.read", "homes.manage", "contractors.read", "repairs.report", "history.read", "rules.read", "settings.read",
+            "buildings.read", "homes.read", "homes.manage", "contractors.read", "repairs.read", "repairs.report", "repairs.manage",
+            "history.read", "rules.read", "settings.read", SettingPermissions.Change, "buildings.settings",
         },
 
         // Not history, for tenants and contractors: the reasons in it are notes of the staff.
-        [Role.Tenant] = new HashSet<string>(StringComparer.Ordinal) { "repairs.report" },
+        [Role.Tenant] = new HashSet<string>(StringComparer.Ordinal) { "homes.own", "repairs.read", "repairs.report" },
         [Role.Contractor] = new HashSet<string>(StringComparer.Ordinal),
     };
 

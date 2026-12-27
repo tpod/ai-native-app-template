@@ -22,6 +22,7 @@ public sealed class ActionContext
     private readonly List<Guid> _allocatedIds = [];
     private readonly List<PreviewWarning> _warnings = [];
     private readonly List<IAggregateRoot> _dependencies = [];
+    private readonly Dictionary<object, HashSet<string>> _withheld = new(ReferenceEqualityComparer.Instance);
     private readonly List<ISettingValue> _settingsUsed = [];
 
     /// <param name="db">The scoped context. Handlers track changes on it; the pipeline decides whether to save.</param>
@@ -99,6 +100,34 @@ public sealed class ActionContext
         }
 
         _dependencies.Add(aggregate);
+    }
+
+    /// <summary>What <see cref="Withhold"/> names: the properties of each entity.</summary>
+    internal IReadOnlyDictionary<object, HashSet<string>> Withheld => _withheld;
+
+    /// <summary>
+    /// Keeps the values of these properties from the caller. The preview and the answer still say that the field changes,
+    /// with "withheld" for its values. Use it when the action changes something that its caller may not read, such as
+    /// findings that were not sent yet. It covers the changes only: the preview also shows the payload of each raised event,
+    /// so that event must not hold the value.
+    /// </summary>
+    /// <param name="entity">Tracked by <see cref="Db"/>.</param>
+    /// <param name="properties">Names of its properties, by <c>nameof</c>.</param>
+    public void Withhold(object entity, params IReadOnlyList<string> properties)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentNullException.ThrowIfNull(properties);
+        foreach (var property in properties)
+        {
+            Db.Entry(entity).Metadata.GetProperty(property); // throws for a name the model does not have
+        }
+
+        if (!_withheld.TryGetValue(entity, out var names))
+        {
+            _withheld[entity] = names = [];
+        }
+
+        names.UnionWith(properties);
     }
 
     internal void AddSettingUsed(ISettingValue value) => _settingsUsed.Add(value);

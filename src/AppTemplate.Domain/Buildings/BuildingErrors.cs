@@ -27,9 +27,14 @@ public sealed record BuildingIsArchived(BuildingId BuildingId) : AppError
 }
 
 [Error("building.in_use", ErrorKind.Conflict, "Building is in use")]
-public sealed record BuildingInUse(BuildingId BuildingId, int HomesWithTenants) : AppError
+public sealed record BuildingInUse(BuildingId BuildingId, int HomesWithTenants, int OpenRepairs) : AppError
 {
-    public override string Message => $"{HomesWithTenants} home(s) in building {BuildingId.Value} have a tenant, so it cannot be archived.";
-    public override string Suggestion => "Move the tenants out first with move_out_tenant; list_homes with this buildingId shows who lives there.";
-    public override object? Details => new { buildingId = BuildingId.Value, homesWithTenants = HomesWithTenants };
+    public override string Message
+        => $"Building {BuildingId.Value} has {HomesWithTenants} home(s) with a tenant and {OpenRepairs} open repair(s), so it cannot be archived.";
+
+    public override string Suggestion => HomesWithTenants > 0
+        ? "Move the tenants out first with move_out_tenant; list_homes with this buildingId shows who lives there."
+        : "Close or cancel the repairs first; list_repairs shows them.";
+
+    public override object? Details => new { buildingId = BuildingId.Value, homesWithTenants = HomesWithTenants, openRepairs = OpenRepairs };
 }

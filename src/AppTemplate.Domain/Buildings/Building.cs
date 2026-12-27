@@ -110,16 +110,17 @@ public sealed class Building : AggregateRoot<BuildingId>
     }
 
     /// <param name="homesWithTenants">How many of its homes someone lives in.</param>
-    public OneOf<Success, BuildingIsArchived, BuildingInUse> Archive(int homesWithTenants)
+    /// <param name="openRepairs">How many repairs in its homes are not finished or cancelled.</param>
+    public OneOf<Success, BuildingIsArchived, BuildingInUse> Archive(int homesWithTenants, int openRepairs)
     {
         if (Status == BuildingStatus.Archived)
         {
             return new BuildingIsArchived(Id);
         }
 
-        if (homesWithTenants > 0)
+        if (homesWithTenants > 0 || openRepairs > 0)
         {
-            return new BuildingInUse(Id, homesWithTenants);
+            return new BuildingInUse(Id, homesWithTenants, openRepairs);
         }
 
         Status = BuildingStatus.Archived;

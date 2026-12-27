@@ -38,6 +38,26 @@ public sealed class ArchiveBuildingTests : HousingTestBase
     }
 
     [Fact]
+    public async Task Preview_RepairIsOpenInAnEmptyHome_ReturnsInUseUntilItIsCancelled()
+    {
+        var buildingId = await CreateBuilding();
+        var homeId = await AddHome(buildingId);
+        var tenantId = CreateTenant("tom");
+        await MoveIn(homeId, tenantId);
+        SignInAs(tenantId);
+        var repairId = (await Do("report_repair", new { homeId, category = "heating", description = "Cold radiator" })).GetProperty("id").GetGuid();
+        SignInAs(Factory.AdminId);
+        await MoveOut(homeId, tenantId);
+
+        var p = await Preview("archive_building", new { buildingId });
+
+        p.ShouldFailWith("building.in_use", HttpStatusCode.Conflict);
+        p.Body.GetProperty("details").GetProperty("openRepairs").GetInt32().ShouldBe(1);
+        await Do("cancel_repair", new { repairId });
+        (await Preview("archive_building", new { buildingId })).ShouldSucceed();
+    }
+
+    [Fact]
     [Covers("archive_building", "building.archived")]
     public async Task Preview_AlreadyArchived_ReturnsArchived()
     {
