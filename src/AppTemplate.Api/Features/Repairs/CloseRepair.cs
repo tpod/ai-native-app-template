@@ -15,7 +15,7 @@ public sealed record CloseRepairInput(Guid RepairId);
     Permission = "repairs.manage")]
 public sealed class CloseRepair : IMutation<CloseRepairInput, Repair>, ICheckRulesNow<Repair>
 {
-    public static IReadOnlyList<BusinessRule> Rules => [RepairRules.HazardNeedsInvestigation];
+    public static IReadOnlyList<BusinessRule> Rules => [RepairRules.HazardNeedsInvestigation, RepairRules.OpenWorkOrders];
 
     public async Task<RuleCheck?> CheckNow(Guid subjectId, ActionContext ctx) => (await RepairLookup.Find(subjectId, ctx))?.CheckClose(ctx.Time.GetUtcNow());
 

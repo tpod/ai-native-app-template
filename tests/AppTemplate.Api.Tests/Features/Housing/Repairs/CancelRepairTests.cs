@@ -1,10 +1,11 @@
 using System.Net;
+using AppTemplate.Api.Tests.Features.Housing.WorkOrders;
 using AppTemplate.Api.Tests.Infrastructure;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Housing.Repairs;
 
-public sealed class CancelRepairTests : RepairTestBase
+public sealed class CancelRepairTests : WorkOrderTestBase
 {
     [Fact]
     [Covers("cancel_repair", Case.HappyPath)]
@@ -46,5 +47,14 @@ public sealed class CancelRepairTests : RepairTestBase
         await Assess(repairId, "routine");
 
         (await Execute("cancel_repair", new { repairId }, TokenOf(p))).ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    [Covers("cancel_repair", "repair.has_open_work_orders")]
+    public async Task Preview_WorkOrderIsOpen_ReturnsHasOpenWorkOrders()
+    {
+        var (repairId, _) = await ReportAndOrder();
+
+        (await Preview("cancel_repair", new { repairId })).ShouldFailWith("repair.has_open_work_orders", HttpStatusCode.Conflict);
     }
 }

@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BadgeCheckIcon } from 'lucide-react'
+import { BadgeCheckIcon, ClipboardListIcon } from 'lucide-react'
 import { useParams } from 'react-router'
 import type { QueryResult } from '@/api/actions'
 import { contractorDetail } from '@/api/housing-queries'
@@ -13,8 +13,10 @@ import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
 import { HistoryButton } from '@/components/history-button'
+import { JobList } from '@/components/job-list'
 import { ListView } from '@/components/list-view'
 import { MemberList } from '@/components/member-list'
+import { OwnSettings } from '@/components/own-settings'
 import { PageHeader } from '@/components/page-header'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { QueryView } from '@/components/query-view'
@@ -71,6 +73,27 @@ const addCertificate = (contractorId: string) => (
     Add certificate
   </DialogButton>
 )
+
+function Jobs({ contractor: { id, openJobs } }: { contractor: Contractor }) {
+  const heading = useId()
+  if (!useCan()('work_orders.read')) return null
+  return (
+    <section aria-labelledby={heading} className="flex min-w-0 flex-col gap-3">
+      <h2 id={heading} className="font-medium">
+        Jobs
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {openJobs} open in all buildings together. The list holds those you may see.
+      </p>
+      <JobList
+        key={id}
+        id="contractor-jobs"
+        only={{ contractorId: id }}
+        empty={<EmptyState icon={ClipboardListIcon} title="No jobs here" description="This contractor has none in the buildings you may see." />}
+      />
+    </section>
+  )
+}
 
 const describeUser = ({ name }: { name: string }) => ({ label: name })
 
@@ -227,9 +250,13 @@ export default function ContractorDetailPage() {
             <p className="text-sm text-muted-foreground">This contractor is suspended, so it gets no new jobs.</p>
           )}
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <Certificates contractor={contractor} />
+            <div className="flex min-w-0 flex-col gap-6">
+              <Certificates contractor={contractor} />
+              <Jobs contractor={contractor} />
+            </div>
             <div className="flex min-w-0 flex-col gap-6">
               <Users contractor={contractor} />
+              <OwnSettings level="contractor" scopeId={id} name={contractor.name} />
               {can('history.read') && <RecentChanges aggregateType="Contractor" aggregateId={id} label={contractor.name} />}
             </div>
           </div>

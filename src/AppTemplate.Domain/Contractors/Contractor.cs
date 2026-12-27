@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Users;
 using OneOf;
 using OneOf.Types;
@@ -126,6 +129,50 @@ public sealed class Contractor : AggregateRoot<ContractorId>
 
         return new Success();
     }
+
+    /// <summary>Whether the contractor has a certificate of this kind on a day.</summary>
+    public bool IsCertified(CertificateKind kind, DateOnly day) => _certificates.Exists(c => c.Kind == kind && c.ValidUntil >= day);
+
+    /// <summary>The business rules about this contractor that guard a new job, except the one about gas, which depends on the job.</summary>
+    /// <param name="openJobs">How many jobs it has now, without the new one.</param>
+    /// <param name="limit">The value of <see cref="ContractorSettings.OpenJobLimit"/> for this contractor.</param>
+    public RuleCheck CheckNewJob(int openJobs, SettingValue<int> limit, DateOnly today, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+        return RuleCheck.Of(
+            CheckInsurance(today, now),
+            ContractorRules.Suspended.When(
+                now, broken: Status == ContractorStatus.Suspended, "The contractor is suspended.", "Choose another contractor with list_contractors."),
+            ContractorRules.OpenJobs.When(
+                now,
+                broken: openJobs >= limit.Value,
+                $"The contractor has {openJobs} open jobs; the limit is {limit.Text}.",
+                "Choose another contractor, or say why this one can take the job.",
+                settings: [limit]));
+    }
+
+    /// <summary>The business rules about this contractor that guard work on a day.</summary>
+    public RuleCheck CheckWorkOn(DateOnly day, bool gasWork, DateTimeOffset now) => RuleCheck.Of(CheckGas(day, gasWork, now), CheckInsurance(day, now));
+
+    /// <summary>Whether the contractor can take a new job. The job itself is a work order; nothing changes here.</summary>
+    public OneOf<Success, RuleBlocked> AcceptJob(bool gasWork, int openJobs, SettingValue<int> limit, DateOnly today, DateTimeOffset now)
+        => Enforce(RuleCheck.Of([CheckGas(today, gasWork, now), .. CheckNewJob(openJobs, limit, today, now).Findings])) is { } blocked ? blocked : new Success();
+
+    /// <summary>Whether the contractor may work on the day of a visit. Nothing changes here.</summary>
+    public OneOf<Success, RuleBlocked> AcceptVisit(DateOnly day, bool gasWork, DateTimeOffset now)
+        => Enforce(CheckWorkOn(day, gasWork, now)) is { } blocked ? blocked : new Success();
+
+    private RuleFinding CheckGas(DateOnly day, bool gasWork, DateTimeOffset now) => ContractorRules.GasRegistration.When(
+        now,
+        broken: gasWork && !IsCertified(CertificateKind.GasRegistration, day),
+        string.Create(CultureInfo.InvariantCulture, $"The contractor has no gas registration that is valid on {day:yyyy-MM-dd}."),
+        "Choose a contractor with a valid gas registration; get_contractor shows the certificates.");
+
+    private RuleFinding CheckInsurance(DateOnly day, DateTimeOffset now) => ContractorRules.LiabilityInsurance.When(
+        now,
+        broken: !IsCertified(CertificateKind.LiabilityInsurance, day),
+        string.Create(CultureInfo.InvariantCulture, $"The contractor has no liability insurance that is valid on {day:yyyy-MM-dd}."),
+        "Choose a contractor with a valid insurance; get_contractor shows the certificates.");
 
     private static string NameOf(CertificateKind kind) => JsonNamingPolicy.SnakeCaseLower.ConvertName(kind.ToString());
 }

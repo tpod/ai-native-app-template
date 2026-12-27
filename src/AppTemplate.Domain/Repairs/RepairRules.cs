@@ -39,6 +39,34 @@ public static class RepairRules
         ],
     };
 
+    public static readonly HardRule OpenWorkOrders = new()
+    {
+        Id = "repair.open_work_orders",
+        Statement = "A repair with an open work order is not closed.",
+        Owner = Owner,
+        Topic = RepairTopics.Repairs,
+        ValidFrom = Start,
+        Sources =
+        [
+            new(SourceType.InternalDecision, "Repairs policy, section 6", Link: null, SourceWeight.Binding, "The whole rule"),
+        ],
+    };
+
+    /// <summary>Its number is the setting <see cref="RepairSettings.RepeatDays"/>.</summary>
+    public static readonly SoftRule RecentlyFixed = new()
+    {
+        Id = "repair.recently_fixed",
+        Statement = "A problem that was fixed in the same home within the last {repair.repeat_days:unit} gets no new job before someone has looked at why it came back.",
+        Owner = Owner,
+        Topic = RepairTopics.Repairs,
+        ValidFrom = Start,
+        Settings = [RepairSettings.RepeatDays],
+        Sources =
+        [
+            new(SourceType.InternalDecision, "Repairs policy, section 7", Link: null, SourceWeight.Binding, "That someone looks for the cause; the period is the setting repair.repeat_days"),
+        ],
+    };
+
     public static readonly SoftRule HealthRiskLowered = new()
     {
         Id = "repair.health_risk_lowered",

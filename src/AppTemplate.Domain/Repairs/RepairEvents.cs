@@ -30,6 +30,15 @@ public sealed record RepairDeadlineChanged(Guid RepairId, string? DueFor, DateOn
 [Event("repair.work_done", 1)]
 public sealed record RepairWorkDone(Guid RepairId) : IDomainEvent;
 
+[Event("repair.work_order_opened", 1)]
+public sealed record RepairWorkOrderOpened(Guid RepairId, Guid WorkOrderId) : IDomainEvent;
+
+[Event("repair.work_order_ended", 1)]
+public sealed record RepairWorkOrderEnded(Guid RepairId, Guid WorkOrderId) : IDomainEvent;
+
+[Event("repair.visit_recorded", 1)]
+public sealed record RepairVisitRecorded(Guid RepairId, Guid WorkOrderId, DateTimeOffset VisitAt) : IDomainEvent;
+
 [Event("repair.confirmed", 1)]
 public sealed record RepairConfirmed(Guid RepairId) : IDomainEvent;
 

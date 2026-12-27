@@ -1,10 +1,11 @@
 using System.Net;
+using AppTemplate.Api.Tests.Features.Housing.WorkOrders;
 using AppTemplate.Api.Tests.Infrastructure;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Housing.Repairs;
 
-public sealed class RecordWorkDoneTests : RepairTestBase
+public sealed class RecordWorkDoneTests : WorkOrderTestBase
 {
     [Fact]
     [Covers("record_work_done", Case.HappyPath)]
@@ -60,5 +61,44 @@ public sealed class RecordWorkDoneTests : RepairTestBase
         await Assess(repairId, "possible_hazard");
 
         (await Execute("record_work_done", new { repairId }, TokenOf(p))).ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task PreviewAndExecute_JobIsDone_FinishesTheRepairOnce()
+    {
+        var (repairId, workOrderId) = await ReportAndOrder();
+        await Do("complete_work_order", new { workOrderId });
+
+        (await Do("record_work_done", new { repairId, workOrderId })).GetProperty("status").GetString().ShouldBe("work_done");
+
+        // As a repeated delivery does.
+        (await Preview("record_work_done", new { repairId, workOrderId })).Body.GetProperty("changes").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    [Covers("record_work_done", "repair.has_open_work_orders")]
+    public async Task Preview_WithoutAWorkOrderWhileOneIsOpen_ReturnsHasOpenWorkOrders()
+    {
+        var (repairId, _) = await ReportAndOrder();
+
+        (await Preview("record_work_done", new { repairId })).ShouldFailWith("repair.has_open_work_orders", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    [Covers("record_work_done", "work_order.not_done")]
+    public async Task Preview_JobIsNotDone_ReturnsNotDone()
+    {
+        var (repairId, workOrderId) = await ReportAndOrder();
+
+        (await Preview("record_work_done", new { repairId, workOrderId })).ShouldFailWith("work_order.not_done", HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    [Covers("record_work_done", "work_order.not_found")]
+    public async Task Preview_WorkOrderOfAnotherRepair_ReturnsNotFound()
+    {
+        var (_, workOrderId) = await ReportAndOrder();
+
+        (await Preview("record_work_done", new { repairId = await ReportAndAssess(), workOrderId })).ShouldFailWith("work_order.not_found", HttpStatusCode.NotFound);
     }
 }

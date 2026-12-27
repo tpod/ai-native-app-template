@@ -40,6 +40,13 @@ export const repairDuties: Record<NonNullable<Repair['dueFor']>, string> = {
   repair: 'Repair',
 }
 
+export const jobStatuses: Record<QueryResult<'get_work_order'>['status'], string> = {
+  assigned: 'assigned',
+  planned: 'planned',
+  done: 'done',
+  cancelled: 'cancelled',
+}
+
 /** The words as the options of a choice or a filter. */
 export const optionsOf = <V extends string>(words: Record<V, string>) =>
   Object.entries<string>(words).map(([value, label]) => ({ value: value as V, label: label.charAt(0).toUpperCase() + label.slice(1) }))

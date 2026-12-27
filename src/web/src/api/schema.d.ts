@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_cancel_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_cancel_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["cancel_repair"];
         delete?: never;
         options?: never;
@@ -302,8 +302,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_repair. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. */
+        /** @description Cancel a repair that was reported twice or by mistake, before any work is done. It cannot be undone; the tenant can report the problem again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_repair. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed. */
         post: operations["preview_cancel_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/cancel_work_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a job that is not done, for example to give it to another contractor. The repair stays open. It cannot be undone. Possible error codes: auth.record_forbidden, validation.failed, work_order.finished, work_order.not_found. Requires previewToken from preview_cancel_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["cancel_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/cancel_work_order/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a job that is not done, for example to give it to another contractor. The repair stays open. It cannot be undone. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_work_order. Possible error codes: auth.record_forbidden, validation.failed, work_order.finished, work_order.not_found. */
+        post: operations["preview_cancel_work_order"];
         delete?: never;
         options?: never;
         head?: never;
@@ -353,7 +387,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["close_repair"];
         delete?: never;
         options?: never;
@@ -370,7 +404,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
         post: operations["preview_close_repair"];
         delete?: never;
         options?: never;
@@ -406,6 +440,40 @@ export interface paths {
         put?: never;
         /** @description Mark an open task of an active project as done. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for complete_task. Possible error codes: project.archived, project.not_found, task.already_done, task.not_found, validation.failed. */
         post: operations["preview_complete_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/complete_work_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Say that the job of a work order is done. The repair follows by itself: with its last open work order, its work is done. It cannot be undone. Possible error codes: validation.failed, work_order.finished, work_order.not_found. Requires previewToken from preview_complete_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["complete_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/complete_work_order/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Say that the job of a work order is done. The repair follows by itself: with its last open work order, its work is done. It cannot be undone. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for complete_work_order. Possible error codes: validation.failed, work_order.finished, work_order.not_found. */
+        post: operations["preview_complete_work_order"];
         delete?: never;
         options?: never;
         head?: never;
@@ -582,6 +650,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/create_work_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give a contractor a job for an assessed repair. Find the contractor with list_contractors, which shows how long its gas registration and insurance last and how many jobs it has. The contractor sees the instructions and the address, not what the tenant wrote. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. contractor.suspended (hard, blocks): A suspended contractor gets no new jobs. contractor.open_jobs (soft, needs acknowledgedRules and a reason): A contractor has at most {contractor.open_job_limit:unit} open. repair.recently_fixed (soft, needs acknowledgedRules and a reason): A problem that was fixed in the same home within the last {repair.repeat_days:unit} gets no new job before someone has looked at why it came back. work_order.cost_cap (hard, blocks): A job above £10,000 goes through procurement and not through a work order. work_order.cost_limit (soft, needs acknowledgedRules and a reason): A job costs at most {work_order.cost_limit:unit}. list_rules shows their sources. Possible error codes: auth.record_forbidden, contractor.not_found, repair.not_found, repair.wrong_status, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_create_work_order. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["create_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/create_work_order/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give a contractor a job for an assessed repair. Find the contractor with list_contractors, which shows how long its gas registration and insurance last and how many jobs it has. The contractor sees the instructions and the address, not what the tenant wrote. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_work_order. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. contractor.suspended (hard, blocks): A suspended contractor gets no new jobs. contractor.open_jobs (soft, needs acknowledgedRules and a reason): A contractor has at most {contractor.open_job_limit:unit} open. repair.recently_fixed (soft, needs acknowledgedRules and a reason): A problem that was fixed in the same home within the last {repair.repeat_days:unit} gets no new job before someone has looked at why it came back. work_order.cost_cap (hard, blocks): A job above £10,000 goes through procurement and not through a work order. work_order.cost_limit (soft, needs acknowledgedRules and a reason): A job costs at most {work_order.cost_limit:unit}. list_rules shows their sources. Possible error codes: auth.record_forbidden, contractor.not_found, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
+        post: operations["preview_create_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/delete_webhook_subscription": {
         parameters: {
             query?: never;
@@ -718,6 +820,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/plan_visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Plan when the contractor visits the home, or move the visit. The tenant sees the time with their repair. Say tenantAgreed only when the tenant did agree to it. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. work_order.visit_after_deadline (soft, needs acknowledgedRules and a reason): A visit takes place before the deadline of the repair. work_order.visit_notice (soft, needs acknowledgedRules and a reason): The tenant hears of a visit at least {work_order.notice_hours:unit} before it, unless they agreed to it. work_order.visit_hours (soft, needs acknowledgedRules and a reason): A visit does not start before {work_order.earliest_visit}, unless the tenant agreed to it. list_rules shows their sources. Possible error codes: rule.acknowledgement_required, rule.blocked, validation.failed, work_order.finished, work_order.not_found, work_order.visit_in_past. Requires previewToken from preview_plan_visit. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["plan_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/plan_visit/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Plan when the contractor visits the home, or move the visit. The tenant sees the time with their repair. Say tenantAgreed only when the tenant did agree to it. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for plan_visit. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. work_order.visit_after_deadline (soft, needs acknowledgedRules and a reason): A visit takes place before the deadline of the repair. work_order.visit_notice (soft, needs acknowledgedRules and a reason): The tenant hears of a visit at least {work_order.notice_hours:unit} before it, unless they agreed to it. work_order.visit_hours (soft, needs acknowledgedRules and a reason): A visit does not start before {work_order.earliest_visit}, unless the tenant agreed to it. list_rules shows their sources. Possible error codes: rule.blocked, validation.failed, work_order.finished, work_order.not_found, work_order.visit_in_past. */
+        post: operations["preview_plan_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/record_investigation": {
         parameters: {
             query?: never;
@@ -752,6 +888,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/record_visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copy the time of the visit from a work order to its repair, where the tenant sees it. The app does this by itself after plan_visit; call it only when that failed (list_outbox_deliveries). Changes nothing when the repair knows it already. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed, work_order.not_found. Requires previewToken from preview_record_visit. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["record_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/record_visit/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copy the time of the visit from a work order to its repair, where the tenant sees it. The app does this by itself after plan_visit; call it only when that failed (list_outbox_deliveries). Changes nothing when the repair knows it already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_visit. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed, work_order.not_found. */
+        post: operations["preview_record_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/record_work_done": {
         parameters: {
             query?: never;
@@ -761,7 +931,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["record_work_done"];
         delete?: never;
         options?: never;
@@ -778,7 +948,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, validation.failed. */
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. */
         post: operations["preview_record_work_done"];
         delete?: never;
         options?: never;
@@ -1228,6 +1398,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/set_work_order_deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copy the deadline of the repair to one of its work orders. The app does this by itself after each change; call it only when that failed (list_outbox_deliveries). Changes nothing when they are equal. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found. Requires previewToken from preview_set_work_order_deadline. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["set_work_order_deadline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/set_work_order_deadline/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copy the deadline of the repair to one of its work orders. The app does this by itself after each change; call it only when that failed (list_outbox_deliveries). Changes nothing when they are equal. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for set_work_order_deadline. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found. */
+        post: operations["preview_set_work_order_deadline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/suspend_contractor": {
         parameters: {
             query?: never;
@@ -1373,7 +1577,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Get one contractor with its certificates, also expired ones, and the people who sign in for it. Possible error codes: contractor.not_found, validation.failed. */
+        /** @description Get one contractor with its certificates, also expired ones, the people who sign in for it and how many jobs it has open. Possible error codes: contractor.not_found, validation.failed. */
         post: operations["get_contractor"];
         delete?: never;
         options?: never;
@@ -1475,7 +1679,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Get one repair: what the tenant reported, its urgency, its deadline and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed. */
+        /** @description Get one repair: what the tenant reported, its urgency, its deadline, the next visit of a contractor and what the investigation found. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. A tenant sees the investigation once its findings were sent. Possible error codes: auth.record_forbidden, repair.not_found, validation.failed. */
         post: operations["get_repair"];
         delete?: never;
         options?: never;
@@ -1494,6 +1698,23 @@ export interface paths {
         put?: never;
         /** @description Read one runtime setting: the value in force now or at a given moment (at), which level it comes from, and the entries of the level asked about, including planned and withdrawn ones with their ids. Before the setting's first stored value, inForce is null and firstValueAt says when it started. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, validation.failed. */
         post: operations["get_setting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/get_work_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Get one job: where it is, what to do, its deadline and its visit. dueAt is the first moment that is too late, in UTC; dueOn is the last day in time, for a deadline in days. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found. */
+        post: operations["get_work_order"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1543,7 +1764,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        /** @description List contractors, by default ordered by name, with the last day that their gas registration and liability insurance cover, and how many jobs each has open. Search matches part of the name; status keeps contractors in any of the given statuses (active, suspended). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
         post: operations["list_contractors"];
         delete?: never;
         options?: never;
@@ -1738,6 +1959,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_work_orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the jobs the caller may see: those in an officer's own buildings, or those of a contractor's own firm. The nearest deadline comes first. Search matches part of the instructions; status ["assigned", "planned"] keeps the open ones, and deadline ["overdue"] those that are late. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        post: operations["list_work_orders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1840,6 +2078,10 @@ export interface components {
             /** Format: uuid */
             repairId: string;
         };
+        CancelWorkOrderInput: {
+            /** Format: uuid */
+            workOrderId: string;
+        };
         CauseDto: {
             basis: string;
             kind: string;
@@ -1923,6 +2165,10 @@ export interface components {
             /** Format: uuid */
             taskId: string;
         };
+        CompleteWorkOrderInput: {
+            /** Format: uuid */
+            workOrderId: string;
+        };
         ConfirmRepairInput: {
             /** Format: uuid */
             repairId: string;
@@ -1932,6 +2178,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: int32 */
+            openJobs: number | string;
             status: components["schemas"]["ContractorStatus"];
             users: components["schemas"]["ContractorUserDto"][];
             /** Format: int32 */
@@ -1949,6 +2197,8 @@ export interface components {
             /** Format: date */
             insuredUntil: null | string;
             name: string;
+            /** Format: int32 */
+            openJobs: number | string;
             status: components["schemas"]["ContractorStatus"];
         };
         ContractorUserDto: {
@@ -1969,6 +2219,17 @@ export interface components {
         CreateWebhookSubscriptionInput: {
             events: string[];
             url: string;
+        };
+        CreateWorkOrderInput: {
+            /** Format: uuid */
+            contractorId: string;
+            /** Format: double */
+            estimate: number | string;
+            /** @default false */
+            gasWork: boolean;
+            instructions: string;
+            /** Format: uuid */
+            repairId: string;
         };
         DeleteWebhookSubscriptionInput: {
             /** Format: uuid */
@@ -2036,6 +2297,10 @@ export interface components {
             firstValueAt: null | string;
             inForce: null | components["schemas"]["SettingInForceDto"];
             name: string;
+        };
+        GetWorkOrderInput: {
+            /** Format: uuid */
+            workOrderId: string;
         };
         GrantRoleInput: {
             role: components["schemas"]["Role"];
@@ -2233,6 +2498,22 @@ export interface components {
         };
         ListWebhookEventsInput: Record<string, never>;
         ListWebhookSubscriptionsInput: Record<string, never>;
+        ListWorkOrdersInput: {
+            /** Format: uuid */
+            contractorId?: null | string;
+            deadline?: null | components["schemas"]["WorkOrderDeadlineFilter"][];
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            /** Format: uuid */
+            repairId?: null | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["WorkOrderSort"];
+            status?: null | components["schemas"]["WorkOrderStatus"][];
+        };
         /** @enum {unknown} */
         MadeBy: "person" | "agent" | "system";
         MoveInTenantInput: {
@@ -2355,6 +2636,16 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PageOfWorkOrderSummaryDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["WorkOrderSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PersonDto: {
             /** Format: uuid */
             id: string;
@@ -2362,6 +2653,14 @@ export interface components {
         };
         /** @enum {unknown} */
         PersonSort: "name" | null;
+        PlanVisitInput: {
+            /** @default false */
+            tenantAgreed: boolean;
+            /** Format: date-time */
+            visitAt: string;
+            /** Format: uuid */
+            workOrderId: string;
+        };
         PlannedChangeDto: {
             /** Format: uuid */
             entryId: string;
@@ -2446,9 +2745,17 @@ export interface components {
             /** Format: uuid */
             repairId: string;
         };
+        RecordVisitInput: {
+            /** Format: uuid */
+            repairId: string;
+            /** Format: uuid */
+            workOrderId: string;
+        };
         RecordWorkDoneInput: {
             /** Format: uuid */
             repairId: string;
+            /** Format: uuid */
+            workOrderId?: null | string;
         };
         RegisterUserInput: {
             issuer: string;
@@ -2519,6 +2826,10 @@ export interface components {
             immediateDanger: boolean;
             inspectionRequested: boolean;
             investigation: null | components["schemas"]["InvestigationDto"];
+            /** Format: date-time */
+            nextVisitAt: null | string;
+            /** Format: int32 */
+            openWorkOrders: number | string;
             /** Format: date-time */
             reportedAt: string;
             status: components["schemas"]["RepairStatus"];
@@ -2658,6 +2969,10 @@ export interface components {
             userId: string;
             userName: null | string;
         };
+        SetWorkOrderDeadlineInput: {
+            /** Format: uuid */
+            workOrderId: string;
+        };
         SettingBoundDto: {
             reason: null | string;
             ruleId: null | string;
@@ -2794,6 +3109,63 @@ export interface components {
             entryId: string;
             /** Format: uuid */
             settingId: string;
+        };
+        /** @enum {unknown} */
+        WorkOrderDeadlineFilter: "overdue" | "upcoming" | "none";
+        WorkOrderDetailDto: {
+            address: string;
+            /** Format: uuid */
+            buildingId: string;
+            buildingName: string;
+            canManage: boolean;
+            /** Format: uuid */
+            contractorId: string;
+            contractorName: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: double */
+            estimate: number | string;
+            gasWork: boolean;
+            /** Format: uuid */
+            homeId: string;
+            homeLabel: string;
+            /** Format: uuid */
+            id: string;
+            instructions: string;
+            /** Format: uuid */
+            repairId: string;
+            status: components["schemas"]["WorkOrderStatus"];
+            /** Format: int32 */
+            version: number | string;
+            /** Format: date-time */
+            visitAt: null | string;
+        };
+        /** @enum {unknown} */
+        WorkOrderSort: "deadline" | "visit" | null;
+        /** @enum {unknown} */
+        WorkOrderStatus: "assigned" | "planned" | "done" | "cancelled";
+        WorkOrderSummaryDto: {
+            buildingName: string;
+            /** Format: uuid */
+            contractorId: string;
+            contractorName: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: double */
+            estimate: number | string;
+            gasWork: boolean;
+            homeLabel: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            repairId: string;
+            status: components["schemas"]["WorkOrderStatus"];
+            /** Format: date-time */
+            visitAt: null | string;
         };
     };
     responses: never;
@@ -4294,7 +4666,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.has_open_work_orders, repair.wrong_status. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4381,7 +4753,186 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: repair.wrong_status. */
+            /** @description Possible codes: repair.has_open_work_orders, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWorkOrderInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, work_order.finished. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_cancel_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWorkOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.finished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4910,6 +5461,185 @@ export interface operations {
                 };
             };
             /** @description Possible codes: project.archived, task.already_done. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complete_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWorkOrderInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, work_order.finished. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_complete_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWorkOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.finished. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5761,6 +6491,187 @@ export interface operations {
             };
         };
     };
+    create_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkOrderInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status, rule.acknowledgement_required, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_create_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: contractor.not_found, repair.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.wrong_status, rule.blocked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     delete_webhook_subscription: {
         parameters: {
             query?: never;
@@ -6468,6 +7379,187 @@ export interface operations {
             };
         };
     };
+    plan_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanVisitInput"] & {
+                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
+                    acknowledgedRules?: string[];
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, rule.acknowledgement_required, rule.blocked, work_order.finished, work_order.visit_in_past. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_plan_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanVisitInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: rule.blocked, work_order.finished, work_order.visit_in_past. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     record_investigation: {
         parameters: {
             query?: never;
@@ -6647,6 +7739,176 @@ export interface operations {
             };
         };
     };
+    record_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordVisitInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found, work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_record_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordVisitInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: repair.not_found, work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     record_work_done: {
         parameters: {
             query?: never;
@@ -6701,7 +7963,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: repair.not_found. */
+            /** @description Possible codes: repair.not_found, work_order.not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6710,7 +7972,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.wrong_status. */
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, repair.has_open_work_orders, repair.wrong_status, work_order.not_done. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6788,7 +8050,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: repair.not_found. */
+            /** @description Possible codes: repair.not_found, work_order.not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6797,7 +8059,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: repair.wrong_status. */
+            /** @description Possible codes: repair.has_open_work_orders, repair.wrong_status, work_order.not_done. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9065,6 +10327,176 @@ export interface operations {
             };
         };
     };
+    set_work_order_deadline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkOrderDeadlineInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_set_work_order_deadline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkOrderDeadlineInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     suspend_contractor: {
         parameters: {
             query?: never;
@@ -10196,6 +11628,84 @@ export interface operations {
             };
         };
     };
+    get_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetWorkOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDetailDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: work_order.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_activity: {
         parameters: {
             query?: never;
@@ -11117,6 +12627,75 @@ export interface operations {
             };
             /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_work_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListWorkOrdersInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfWorkOrderSummaryDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

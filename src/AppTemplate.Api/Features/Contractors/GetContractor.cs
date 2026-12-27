@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Features.WorkOrders;
 using AppTemplate.Domain.Contractors;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
@@ -7,7 +8,7 @@ namespace AppTemplate.Api.Features.Contractors;
 
 public sealed record GetContractorInput(Guid ContractorId);
 
-[Query("get_contractor", "Get one contractor with its certificates, also expired ones, and the people who sign in for it.", Permission = "contractors.read")]
+[Query("get_contractor", "Get one contractor with its certificates, also expired ones, the people who sign in for it and how many jobs it has open.", Permission = "contractors.read")]
 public sealed class GetContractor : IQuery<GetContractorInput, ContractorDetailDto>
 {
     public async Task<OneOf<ContractorDetailDto, ContractorNotFound>> Run(GetContractorInput input, ActionContext ctx)
@@ -26,6 +27,7 @@ public sealed class GetContractor : IQuery<GetContractorInput, ContractorDetailD
             .Select(u => new ContractorUserDto(u.Id.Value, u.Name.Value))
             .ToListAsync(ctx.CancellationToken);
         return new ContractorDetailDto(
-            contractor.Id.Value, contractor.Name.Value, contractor.Status, contractor.Version, CertificateDto.From(contractor.Certificates), users);
+            contractor.Id.Value, contractor.Name.Value, contractor.Status, contractor.Version, CertificateDto.From(contractor.Certificates), users,
+            await WorkOrderLookup.CountOpenJobs(contractor.Id, ctx));
     }
 }

@@ -31,6 +31,14 @@ public sealed record RepairWrongStatus(RepairId RepairId, RepairStatus Status, p
     private static string Name(RepairStatus status) => JsonNamingPolicy.SnakeCaseLower.ConvertName(status.ToString());
 }
 
+[Error("repair.has_open_work_orders", ErrorKind.Conflict, "Work orders are still open")]
+public sealed record RepairHasOpenWorkOrders(RepairId RepairId, IReadOnlyList<Guid> WorkOrderIds) : AppError
+{
+    public override string Message => $"Repair {RepairId.Value} has {(WorkOrderIds.Count == 1 ? "a work order that is" : $"{WorkOrderIds.Count} work orders that are")} not finished.";
+    public override string Suggestion => "Finish each with complete_work_order, or cancel it with cancel_work_order.";
+    public override object? Details => new { repairId = RepairId.Value, workOrderIds = WorkOrderIds };
+}
+
 [Error("repair.already_investigated", ErrorKind.Conflict, "Already investigated")]
 public sealed record RepairAlreadyInvestigated(RepairId RepairId) : AppError
 {
