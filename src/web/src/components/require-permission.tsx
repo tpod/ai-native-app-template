@@ -9,7 +9,7 @@ export function RequirePermission({ permission, children }: { permission: string
   return useCan()(permission) ? children : <NoAccess />
 }
 
-function NoAccess() {
+export function NoAccess() {
   usePageTitle('No access')
   return <EmptyState icon={LockIcon} title="No access" description="You do not have access to this page." level={1} />
 }

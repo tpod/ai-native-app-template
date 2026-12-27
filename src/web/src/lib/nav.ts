@@ -1,18 +1,15 @@
 import {
   ActivityIcon,
-  Building2Icon,
-  ClipboardListIcon,
-  FolderIcon,
-  HardHatIcon,
   ScaleIcon,
   SlidersHorizontalIcon,
   UsersIcon,
   WebhookIcon,
-  WrenchIcon,
   type LucideIcon,
 } from 'lucide-react'
+// example:start
+import { Building2Icon, ClipboardListIcon, HardHatIcon, WrenchIcon } from 'lucide-react'
 import { buildingList, contractorList, repairList, workOrderList } from '@/api/housing-queries'
-import { projectList } from '@/api/project-queries'
+// example:end
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
 import type { AnyQuery } from '@/lib/prefetch'
@@ -30,17 +27,9 @@ export type NavItem = {
   preload?: () => AnyQuery
 }
 
-/** Every page that has a link of its own. The sidebar and the breadcrumbs read this. */
+/** Every page that has a link of its own. The sidebar and the breadcrumbs read this, and `/` opens the first one a user may see. */
 export const navItems: NavItem[] = [
-  {
-    to: '/',
-    label: 'Projects',
-    icon: FolderIcon,
-    group: 'main',
-    permission: 'projects.read',
-    sections: ['/projects/'],
-    preload: () => projectList.page(firstPage),
-  },
+  // example:start
   {
     to: '/repairs',
     label: 'Repairs',
@@ -87,6 +76,7 @@ export const navItems: NavItem[] = [
     sections: ['/contractors/'],
     preload: () => contractorList.page(firstPage),
   },
+  // example:end
   // No preload: every change of any record would make it load again.
   { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
   // No preload: the change stream says nothing about rules, so they are read again each time they are shown.

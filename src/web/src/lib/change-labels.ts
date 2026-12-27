@@ -1,4 +1,6 @@
+// example:start
 import { investigationOutcomes, jobStatuses, repairCategories, repairDuties, repairStatuses, repairUrgencies } from '@/lib/housing-labels'
+// example:end
 
 /** Words for one field of a change. `values` are the words for its values; without them `true` reads as "Yes". */
 export type FieldWords = { label?: string; values?: Record<string, string> }
@@ -8,6 +10,7 @@ export type FieldWords = { label?: string; values?: Record<string, string> }
  * as a label: `dueDate` reads as "Due date".
  */
 export const changeLabels: Record<string, Record<string, FieldWords>> = {
+  // example:start
   Repair: {
     category: { label: 'Kind of problem', values: repairCategories },
     status: { values: repairStatuses },
@@ -21,7 +24,6 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
     findingsSentAt: { label: 'Findings sent' },
     confirmed: { label: 'Tenant says it is solved' },
   },
-  TaskItem: { done: { label: 'Status', values: { false: 'Open', true: 'Done' } } },
   OpenWorkOrder: { visitAt: { label: 'Visit' }, workOrderId: { label: 'Job' } },
   WorkOrder: {
     status: { values: jobStatuses },
@@ -30,5 +32,6 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
     visitAt: { label: 'Visit' },
     estimate: { label: 'Estimate in pounds' },
   },
+  // example:end
   WebhookSubscription: { url: { label: 'URL' }, filter: { label: 'Events', values: { '*': 'Every event' } } },
 }

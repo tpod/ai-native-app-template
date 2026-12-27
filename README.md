@@ -64,7 +64,7 @@ The API is at `http://localhost:5180`, MCP at `/mcp` and OpenAPI at `/openapi/v1
 Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 
 - `rename-template`: rename the template to your product.
-- `remove-example`: delete the Projects example.
+- `remove-example`: delete the housing example, with a script.
 - `event-storming`: discover and model your domain first, from research and your own schemas, code and docs, into a Brandolini specification.
 - `add-aggregate`, `add-action`: build your own domain.
 
@@ -99,7 +99,6 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 - [ ] **Upgrade route**: changelog, version stamp and an `upgrade-template` skill.
 - [ ] **Roslyn analyzers for the golden rules**: errors while typing instead of in the tests.
 - [ ] **`dotnet new` template with options**.
-- [ ] **Test `remove-example` on a fresh clone**, from start to `VERIFY OK`.
 - [ ] **Finish `rename.sh`**: a new `UserSecretsId` and the npm package name.
 
 ### Loose ends

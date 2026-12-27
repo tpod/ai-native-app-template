@@ -1,6 +1,6 @@
 using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Auth.Dev;
-using AppTemplate.Api.Features.Homes;
+using AppTemplate.Api.Features.Homes; // example:line
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -61,7 +61,8 @@ public static class AuthSetup
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<UserProvisioning>();
         builder.Services.AddScoped<RecordAccessLoader>();
-        builder.Services.TryAddSingleton<IAccessGroups, HousingAccessGroups>();
+        builder.Services.TryAddSingleton<IAccessGroups, HousingAccessGroups>(); // example:line
+        builder.Services.TryAddSingleton<IAccessGroups, NoAccessGroups>(); // unless something else was registered
         builder.Services.AddOptions<ClientCacheOptions>().BindConfiguration(ClientCacheOptions.Section).ValidateOnStart();
         builder.Services.AddSingleton<IValidateOptions<ClientCacheOptions>, ClientCacheOptionsValidator>();
         builder.Services.AddSingleton<ClientCacheKeys>();

@@ -56,7 +56,7 @@ Give its records a name for `list_activity` and the Activity page: a class that 
 
 ## 4. The architecture guards turn on
 
-If `skill:remove-example` ran, one architecture test reports as skipped: `CaseInsensitiveText_IsMappedOnBothProviders`. It re-enables automatically (`tests/AppTemplate.Architecture.Tests/GuardConditions.cs`) once a property uses `IsCaseInsensitive()`; do not edit it. The aggregate and action guards already run on the framework's own aggregates. Run `dotnet test --project tests/AppTemplate.Architecture.Tests` and expect no other skipped test. These tests must pass now: entities have no public setters, VOs are sealed, the registry builds, `Version` is a concurrency token, and every action has a covered test class.
+If `skill:remove-example` ran, the four guards of settings are skipped until you declare a setting (`tests/AppTemplate.Architecture.Tests/GuardConditions.cs`); do not edit them. All others already run on the framework's own aggregates. Run `dotnet test --project tests/AppTemplate.Architecture.Tests` and expect no other skipped test. These tests must pass now: entities have no public setters, VOs are sealed, the registry builds, `Version` is a concurrency token, and every action has a covered test class.
 
 ## 5. Tests: `tests/AppTemplate.Api.Tests/Features/<Aggregates>/`
 

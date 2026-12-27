@@ -451,56 +451,6 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("Tenancies", (string)null);
                 });
 
-            modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("citext")
-                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name", "Status");
-
-                    b.ToTable("Projects", (string)null);
-                });
-
-            modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<bool>("Done")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid>("ProjectId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProjectId");
-
-                    b.ToTable("TaskItems", (string)null);
-                });
-
             modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
                 {
                     b.Property<Guid>("RepairId")
@@ -900,15 +850,6 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
-                {
-                    b.HasOne("AppTemplate.Domain.Projects.Project", null)
-                        .WithMany("Tasks")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
@@ -1008,11 +949,6 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.Navigation("Tenancies");
-                });
-
-            modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
-                {
-                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>

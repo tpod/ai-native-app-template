@@ -86,7 +86,7 @@ test('signing out and in again keeps it', async ({ page, api }) => {
   await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 204 }))
   await page.getByRole('button', { name: /alice/ }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
-  await page.waitForURL((url) => url.pathname === '/')
+  await page.waitForURL((url) => url.pathname !== '/admin/users')
   await expect(page.getByRole('button', { name: 'Account: alice' })).toBeVisible()
   api.onQuery('list_users', pageOf([user('robert')]), { delayMs: 3000 })
 

@@ -96,16 +96,62 @@ jobs:
         if: ${{ !cancelled() }}
         run: scripts/verify.sh e2e
 
+  # example:start
+  # Whoever starts a product from this template removes the example first, so that must work after every change.
+  remove-example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: Remove the example
+        run: scripts/remove-example.sh
+
+      - name: Build
+        run: scripts/verify.sh build
+
+      - name: Architecture and API tests
+        run: scripts/verify.sh api
+        env:
+          VERIFY_NO_BUILD: 1
+
+      - name: Web checks
+        run: scripts/verify.sh web
+
+  # example:end
   # The one check that main requires, so its name must stay `verify`. It always runs: GitHub counts a skipped required
   # check as passed, so without always() a failed job above would not block a merge.
   verify:
-    needs: [dotnet, web]
+    needs:
+      - dotnet
+      - web
+      - remove-example # example:line
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every job passed
-        run: test "$DOTNET" = success && test "$WEB" = success
+        run: |
+          test "$DOTNET" = success
+          test "$WEB" = success
+          test "$REMOVE_EXAMPLE" = success # example:line
         env:
           DOTNET: ${{ needs.dotnet.result }}
           WEB: ${{ needs.web.result }}
+          REMOVE_EXAMPLE: ${{ needs.remove-example.result }} # example:line

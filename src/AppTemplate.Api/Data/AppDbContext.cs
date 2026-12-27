@@ -1,13 +1,14 @@
+// example:start
 using AppTemplate.Domain.Buildings;
-using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Contractors;
 using AppTemplate.Domain.Homes;
-using AppTemplate.Domain.Projects;
 using AppTemplate.Domain.Repairs;
+using AppTemplate.Domain.WorkOrders;
+// example:end
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Settings;
 using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
-using AppTemplate.Domain.WorkOrders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -23,8 +24,7 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
 {
     private readonly IModelContributor[] _contributors = [.. contributors];
 
-    public DbSet<Project> Projects => Set<Project>();
-
+    // example:start
     public DbSet<Building> Buildings => Set<Building>();
 
     public DbSet<Home> Homes => Set<Home>();
@@ -35,6 +35,7 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
 
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
 
+    // example:end
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
     public DbSet<User> Users => Set<User>();

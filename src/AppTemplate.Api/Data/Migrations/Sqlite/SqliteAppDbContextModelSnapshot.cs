@@ -440,57 +440,6 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("Tenancies", (string)null);
                 });
 
-            modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .UseCollation("NOCASE")
-                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name", "Status");
-
-                    b.ToTable("Projects", (string)null);
-                });
-
-            modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("Done")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<Guid>("ProjectId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProjectId");
-
-                    b.ToTable("TaskItems", (string)null);
-                });
-
             modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
                 {
                     b.Property<Guid>("RepairId")
@@ -891,15 +840,6 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
-                {
-                    b.HasOne("AppTemplate.Domain.Projects.Project", null)
-                        .WithMany("Tasks")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("AppTemplate.Domain.Repairs.OpenWorkOrder", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Repairs.Repair", null)
@@ -999,11 +939,6 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
             modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
                 {
                     b.Navigation("Tenancies");
-                });
-
-            modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
-                {
-                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Repairs.Repair", b =>

@@ -140,40 +140,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/actions/add_task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add an open task to an active project. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.acknowledgement_required, rule.blocked, validation.failed. Requires previewToken from preview_add_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
-        post: operations["add_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/add_task/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Add an open task to an active project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for add_task. Business rules: project.open_tasks_cap (hard, blocks): A project never has more than 50 open tasks. project.open_tasks_limit (soft, needs acknowledgedRules and a reason): A project has at most {project.open_task_limit} open tasks. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
-        post: operations["preview_add_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/actions/archive_building": {
         parameters: {
             query?: never;
@@ -202,40 +168,6 @@ export interface paths {
         put?: never;
         /** @description Archive a building that nobody lives in any more and that has no open repair. It can no longer be renamed or get homes, tenants or officers, and its name becomes free. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_building. Possible error codes: building.archived, building.in_use, building.not_found, validation.failed. */
         post: operations["preview_archive_building"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/archive_project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. Requires previewToken from preview_archive_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
-        post: operations["archive_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/archive_project/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Archive a project. An archived project is read-only, and its name becomes free for a new project. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for archive_project. Business rules: project.archive_needs_tasks_done (hard, blocks): A project with open tasks cannot be archived. list_rules shows their sources. Possible error codes: project.archived, project.not_found, rule.blocked, validation.failed. */
-        post: operations["preview_archive_project"];
         delete?: never;
         options?: never;
         head?: never;
@@ -412,40 +344,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/actions/complete_task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Mark an open task of an active project as done. Possible error codes: project.archived, project.not_found, task.already_done, task.not_found, validation.failed. Requires previewToken from preview_complete_task. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
-        post: operations["complete_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/complete_task/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Mark an open task of an active project as done. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for complete_task. Possible error codes: project.archived, project.not_found, task.already_done, task.not_found, validation.failed. */
-        post: operations["preview_complete_task"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/actions/complete_work_order": {
         parameters: {
             query?: never;
@@ -576,40 +474,6 @@ export interface paths {
         put?: never;
         /** @description Add a firm that does repairs. Names are unique, ignoring case. Record its certificates with add_certificate, and who signs in for it with add_contractor_user. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_contractor. Possible error codes: contractor.name_taken, validation.failed. */
         post: operations["preview_create_contractor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/create_project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Create an active project. Names are unique among active projects, ignoring case and surrounding spaces. Possible error codes: project.name_taken, validation.failed. Requires previewToken from preview_create_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
-        post: operations["create_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/create_project/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Create an active project. Names are unique among active projects, ignoring case and surrounding spaces. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_project. Possible error codes: project.name_taken, validation.failed. */
-        post: operations["preview_create_project"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1160,40 +1024,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/actions/rename_project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same. Possible error codes: project.archived, project.name_taken, project.not_found, validation.failed. Requires previewToken from preview_rename_project. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
-        post: operations["rename_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/actions/rename_project/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Rename an active project. Names are unique among active projects, ignoring case and surrounding spaces. Warns project.unchanged when the name is the same. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for rename_project. Possible error codes: project.archived, project.name_taken, project.not_found, validation.failed. */
-        post: operations["preview_rename_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/actions/reopen_repair": {
         parameters: {
             query?: never;
@@ -1653,40 +1483,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queries/get_project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Get one project with its tasks. Possible error codes: project.not_found, validation.failed. */
-        post: operations["get_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/queries/get_projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Get up to 100 projects with their tasks by id, in the order asked. Ids that do not exist are left out of the result. Possible error codes: validation.failed. */
-        post: operations["get_projects"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/queries/get_repair": {
         parameters: {
             query?: never;
@@ -1857,23 +1653,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/queries/list_projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description List projects, by default ordered by name. Search matches part of the name; status keeps projects in any of the given statuses (active, archived). Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
-        post: operations["list_projects"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/queries/list_repairs": {
         parameters: {
             query?: never;
@@ -2032,18 +1811,9 @@ export interface components {
             buildingId: string;
             label: string;
         };
-        AddTaskInput: {
-            /** Format: uuid */
-            projectId: string;
-            title: string;
-        };
         ArchiveBuildingInput: {
             /** Format: uuid */
             buildingId: string;
-        };
-        ArchiveProjectInput: {
-            /** Format: uuid */
-            projectId: string;
         };
         AssessRepairInput: {
             /** Format: uuid */
@@ -2176,12 +1946,6 @@ export interface components {
             /** Format: uuid */
             repairId: string;
         };
-        CompleteTaskInput: {
-            /** Format: uuid */
-            projectId: string;
-            /** Format: uuid */
-            taskId: string;
-        };
         CompleteWorkOrderInput: {
             /** Format: uuid */
             workOrderId: string;
@@ -2228,9 +1992,6 @@ export interface components {
             name: string;
         };
         CreateContractorInput: {
-            name: string;
-        };
-        CreateProjectInput: {
             name: string;
         };
         CreateWebhookSubscriptionInput: {
@@ -2291,13 +2052,6 @@ export interface components {
         GetHomeInput: {
             /** Format: uuid */
             homeId: string;
-        };
-        GetProjectInput: {
-            /** Format: uuid */
-            projectId: string;
-        };
-        GetProjectsInput: {
-            projectIds: string[];
         };
         GetRepairInput: {
             /** Format: uuid */
@@ -2462,17 +2216,6 @@ export interface components {
             search?: null | string;
             sort?: null | components["schemas"]["PersonSort"];
         };
-        ListProjectsInput: {
-            descending?: null | boolean;
-            includeCounts?: null | boolean;
-            /** Format: int32 */
-            page?: null | number | string;
-            /** Format: int32 */
-            pageSize?: null | number | string;
-            search?: null | string;
-            sort?: null | components["schemas"]["ProjectSort"];
-            status?: null | components["schemas"]["ProjectStatus"][];
-        };
         ListRepairsInput: {
             deadline?: null | components["schemas"]["RepairDeadlineFilter"][];
             descending?: null | boolean;
@@ -2626,16 +2369,6 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
-        PageOfProjectSummaryDto: {
-            counts: null | {
-                [key: string]: {
-                    [key: string]: number | string;
-                };
-            };
-            items: components["schemas"]["ProjectSummaryDto"][];
-            /** Format: int32 */
-            total: number | string;
-        };
         PageOfRepairSummaryDto: {
             counts: null | {
                 [key: string]: {
@@ -2733,29 +2466,6 @@ export interface components {
             /** Format: int32 */
             version: number | string;
         };
-        ProjectDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            status: components["schemas"]["ProjectStatus"];
-            tasks: components["schemas"]["TaskItemDto"][];
-            /** Format: int32 */
-            version: number | string;
-        };
-        /** @enum {unknown} */
-        ProjectSort: "name" | "status" | "task_count" | "open_task_count" | null;
-        /** @enum {unknown} */
-        ProjectStatus: "active" | "archived";
-        ProjectSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: int32 */
-            openTaskCount: number | string;
-            status: components["schemas"]["ProjectStatus"];
-            /** Format: int32 */
-            taskCount: number | string;
-        };
         RecordInvestigationInput: {
             /** Format: date */
             concludedOn: string;
@@ -2808,11 +2518,6 @@ export interface components {
             /** Format: uuid */
             buildingId: string;
             name: string;
-        };
-        RenameProjectInput: {
-            name: string;
-            /** Format: uuid */
-            projectId: string;
         };
         ReopenRepairInput: {
             /** Format: uuid */
@@ -3084,12 +2789,6 @@ export interface components {
         SuspendContractorInput: {
             /** Format: uuid */
             contractorId: string;
-        };
-        TaskItemDto: {
-            done: boolean;
-            /** Format: uuid */
-            id: string;
-            title: string;
         };
         TenancyDto: {
             /** Format: date */
@@ -3903,187 +3602,6 @@ export interface operations {
             };
         };
     };
-    add_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddTaskInput"] & {
-                    /** @description The ids of the soft business rules the preview warned about (warnings[].rule.id), once the user accepts breaking them. Needs a reason. Omit when no warning has a rule. */
-                    acknowledgedRules?: string[];
-                    /** @description Token from the matching preview operation; authorizes this execute. */
-                    previewToken: string;
-                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecuteResponse"];
-                };
-            };
-            /** @description Possible codes: preview.token_invalid, request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.acknowledgement_required, rule.blocked. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    preview_add_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddTaskInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreviewResponse"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.archived, rule.blocked. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     archive_building: {
         parameters: {
             query?: never;
@@ -4235,185 +3753,6 @@ export interface operations {
                 };
             };
             /** @description Possible codes: building.archived, building.in_use. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    archive_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ArchiveProjectInput"] & {
-                    /** @description Token from the matching preview operation; authorizes this execute. */
-                    previewToken: string;
-                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecuteResponse"];
-                };
-            };
-            /** @description Possible codes: preview.token_invalid, request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, rule.blocked. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    preview_archive_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ArchiveProjectInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreviewResponse"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.archived, rule.blocked. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5330,185 +4669,6 @@ export interface operations {
             };
         };
     };
-    complete_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompleteTaskInput"] & {
-                    /** @description Token from the matching preview operation; authorizes this execute. */
-                    previewToken: string;
-                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecuteResponse"];
-                };
-            };
-            /** @description Possible codes: preview.token_invalid, request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found, task.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, task.already_done. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    preview_complete_task: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompleteTaskInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreviewResponse"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found, task.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.archived, task.already_done. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     complete_work_order: {
         parameters: {
             query?: never;
@@ -6161,167 +5321,6 @@ export interface operations {
                 };
             };
             /** @description Possible codes: contractor.name_taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    create_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProjectInput"] & {
-                    /** @description Token from the matching preview operation; authorizes this execute. */
-                    previewToken: string;
-                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecuteResponse"];
-                };
-            };
-            /** @description Possible codes: preview.token_invalid, request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.name_taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    preview_create_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateProjectInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreviewResponse"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.name_taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9128,185 +8127,6 @@ export interface operations {
             };
         };
     };
-    rename_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RenameProjectInput"] & {
-                    /** @description Token from the matching preview operation; authorizes this execute. */
-                    previewToken: string;
-                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExecuteResponse"];
-                };
-            };
-            /** @description Possible codes: preview.token_invalid, request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, project.archived, project.name_taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    preview_rename_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RenameProjectInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PreviewResponse"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.archived, project.name_taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     reopen_repair: {
         parameters: {
             query?: never;
@@ -11414,153 +10234,6 @@ export interface operations {
             };
         };
     };
-    get_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GetProjectInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDto"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: project.not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    get_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GetProjectsInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDto"][];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     get_repair: {
         parameters: {
             query?: never;
@@ -12220,75 +10893,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageOfPersonDto"];
-                };
-            };
-            /** @description Possible codes: request.malformed. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.required. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: validation.failed. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Possible codes: internal.unexpected. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    list_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ListProjectsInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PageOfProjectSummaryDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */

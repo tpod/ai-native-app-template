@@ -13,8 +13,10 @@ public static class RolePermissions
     /// <summary><see cref="Role.Admin"/> has no row on purpose: it holds every permission, including ones added later.</summary>
     public static IReadOnlyDictionary<Role, IReadOnlySet<string>> Table { get; } = new Dictionary<Role, IReadOnlySet<string>>
     {
-        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "projects.write", "history.read", "rules.read", "settings.read", SettingPermissions.Change },
-        [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read", "settings.read" },
+        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "history.read", "rules.read", "settings.read", SettingPermissions.Change },
+        [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "history.read", "rules.read", "settings.read" },
+
+        // example:start
         [Role.Officer] = new HashSet<string>(StringComparer.Ordinal)
         {
             "buildings.read", "homes.read", "homes.manage", "contractors.read", "repairs.read", "repairs.report", "repairs.manage",
@@ -25,6 +27,8 @@ public static class RolePermissions
         // Not history, for tenants and contractors: the reasons in it are notes of the staff.
         [Role.Tenant] = new HashSet<string>(StringComparer.Ordinal) { "homes.own", "repairs.read", "repairs.report" },
         [Role.Contractor] = new HashSet<string>(StringComparer.Ordinal) { "work_orders.read", "work_orders.work" },
+
+        // example:end
     };
 
     public static bool Grants(IEnumerable<Role> roles, string permission)
