@@ -28,6 +28,18 @@ public sealed class MoveInTenantTests : HousingTestBase
     }
 
     [Fact]
+    [Covers("move_in_tenant", "auth.record_forbidden")]
+    public async Task Preview_OfficerWhoOnlyLivesThere_IsForbidden()
+    {
+        var homeId = await AddHome(await CreateBuilding());
+        var priya = await CreateOfficerWhoLivesIn(homeId);
+        var tenantId = CreateTenant("tom");
+        SignInAs(priya);
+
+        (await Preview("move_in_tenant", new { homeId, tenantId, from = Today })).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     [Covers("move_in_tenant", "user.role_missing")]
     public async Task Preview_UserWithoutTheRole_ReturnsRoleMissing()
         => (await Preview("move_in_tenant", new { homeId = await AddHome(await CreateBuilding()), tenantId = Factory.AdminId, from = Today }))

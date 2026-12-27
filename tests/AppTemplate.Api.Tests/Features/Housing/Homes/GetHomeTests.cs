@@ -23,7 +23,20 @@ public sealed class GetHomeTests : HousingTestBase
         q.ShouldSucceed();
         q.Body.GetProperty("buildingId").GetGuid().ShouldBe(buildingId);
         q.Body.GetProperty("buildingArchived").GetBoolean().ShouldBeFalse();
+        q.Body.GetProperty("canManage").GetBoolean().ShouldBeTrue();
         q.Body.GetProperty("tenancies").EnumerateArray().Select(t => t.GetProperty("tenantName").GetString()).ShouldBe(["tara", "tom"]);
+    }
+
+    [Fact]
+    public async Task Query_OfficerWhoOnlyLivesThere_MayNotManageIt()
+    {
+        var homeId = await AddHome(await CreateBuilding());
+        SignInAs(await CreateOfficerWhoLivesIn(homeId));
+
+        var q = await Query("get_home", new { homeId });
+
+        q.ShouldSucceed();
+        q.Body.GetProperty("canManage").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]

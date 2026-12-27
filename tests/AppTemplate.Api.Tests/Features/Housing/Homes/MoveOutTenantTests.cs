@@ -30,6 +30,17 @@ public sealed class MoveOutTenantTests : HousingTestBase
     }
 
     [Fact]
+    [Covers("move_out_tenant", "auth.record_forbidden")]
+    public async Task Preview_OfficerWhoOnlyLivesThere_IsForbidden()
+    {
+        var homeId = await AddHome(await CreateBuilding());
+        var priya = await CreateOfficerWhoLivesIn(homeId);
+        SignInAs(priya);
+
+        (await Preview("move_out_tenant", new { homeId, tenantId = priya, to = Today })).ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     [Covers("move_out_tenant", "home.not_a_tenant")]
     public async Task Preview_DoesNotLiveThere_ReturnsNotATenant()
         => (await Preview("move_out_tenant", new { homeId = await AddHome(await CreateBuilding()), tenantId = CreateTenant("tom"), to = Today }))

@@ -421,7 +421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that a person with the tenant role has moved into a home, on a day that is not in the future. Several people can live in one home. They can then see the home and report repairs for it. Possible error codes: building.archived, home.already_tenant, home.date_in_future, home.not_found, user.not_found, user.role_missing, validation.failed. Requires previewToken from preview_move_in_tenant. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Record that a person with the tenant role has moved into a home, on a day that is not in the future. Several people can live in one home. They can then see the home and report repairs for it. Possible error codes: auth.record_forbidden, building.archived, home.already_tenant, home.date_in_future, home.not_found, user.not_found, user.role_missing, validation.failed. Requires previewToken from preview_move_in_tenant. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["move_in_tenant"];
         delete?: never;
         options?: never;
@@ -438,7 +438,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that a person with the tenant role has moved into a home, on a day that is not in the future. Several people can live in one home. They can then see the home and report repairs for it. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_in_tenant. Possible error codes: building.archived, home.already_tenant, home.date_in_future, home.not_found, user.not_found, user.role_missing, validation.failed. */
+        /** @description Record that a person with the tenant role has moved into a home, on a day that is not in the future. Several people can live in one home. They can then see the home and report repairs for it. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_in_tenant. Possible error codes: auth.record_forbidden, building.archived, home.already_tenant, home.date_in_future, home.not_found, user.not_found, user.role_missing, validation.failed. */
         post: operations["preview_move_in_tenant"];
         delete?: never;
         options?: never;
@@ -455,7 +455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that a tenant has moved out of a home. 'to' is their last day, and not in the future. They can no longer see the home; repairs they reported stay theirs. Possible error codes: home.date_in_future, home.ends_before_start, home.not_a_tenant, home.not_found, user.not_found, validation.failed. Requires previewToken from preview_move_out_tenant. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Record that a tenant has moved out of a home. 'to' is their last day, and not in the future. They can no longer see the home; repairs they reported stay theirs. Possible error codes: auth.record_forbidden, home.date_in_future, home.ends_before_start, home.not_a_tenant, home.not_found, user.not_found, validation.failed. Requires previewToken from preview_move_out_tenant. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["move_out_tenant"];
         delete?: never;
         options?: never;
@@ -472,7 +472,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that a tenant has moved out of a home. 'to' is their last day, and not in the future. They can no longer see the home; repairs they reported stay theirs. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_out_tenant. Possible error codes: home.date_in_future, home.ends_before_start, home.not_a_tenant, home.not_found, user.not_found, validation.failed. */
+        /** @description Record that a tenant has moved out of a home. 'to' is their last day, and not in the future. They can no longer see the home; repairs they reported stay theirs. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_out_tenant. Possible error codes: auth.record_forbidden, home.date_in_future, home.ends_before_start, home.not_a_tenant, home.not_found, user.not_found, validation.failed. */
         post: operations["preview_move_out_tenant"];
         delete?: never;
         options?: never;
@@ -1386,6 +1386,7 @@ export interface components {
             /** Format: uuid */
             buildingId: string;
             buildingName: string;
+            canManage: boolean;
             /** Format: uuid */
             id: string;
             label: string;

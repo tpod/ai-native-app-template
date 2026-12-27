@@ -15,8 +15,9 @@ public sealed record HomeDto(Guid Id, Guid BuildingId, string Label, int Version
 }
 
 /// <summary>What <c>get_home</c> returns: the building and the people by name, too.</summary>
+/// <param name="CanManage">The caller is responsible for its building, and does not only live here.</param>
 public sealed record HomeDetailDto(
-    Guid Id, string Label, Guid BuildingId, string BuildingName, bool BuildingArchived, int Version, IReadOnlyList<TenancyDto> Tenancies);
+    Guid Id, string Label, Guid BuildingId, string BuildingName, bool BuildingArchived, bool CanManage, int Version, IReadOnlyList<TenancyDto> Tenancies);
 
 /// <param name="To">The last day; null while they live there.</param>
 public sealed record TenancyDto(Guid Id, Guid TenantId, string TenantName, DateOnly From, DateOnly? To);

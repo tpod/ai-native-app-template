@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Auth;
+using AppTemplate.Api.Features.Buildings;
 using AppTemplate.Domain.Buildings;
 using AppTemplate.Domain.Homes;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public sealed class GetHome : IQuery<GetHomeInput, HomeDetailDto>
             building.Id.Value,
             building.Name.Value,
             building.Status == BuildingStatus.Archived,
+            BuildingLookup.IsOfficerOf(building.Id, ctx),
             home.Version,
             [.. home.Tenancies
                 .OrderBy(t => t.To is not null).ThenByDescending(t => t.From).ThenBy(t => t.Id.Value)

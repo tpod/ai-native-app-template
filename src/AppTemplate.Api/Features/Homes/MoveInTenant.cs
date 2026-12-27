@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Features.Buildings;
 using AppTemplate.Api.Features.Users;
 using AppTemplate.Api.Settings;
@@ -20,11 +21,17 @@ public sealed class MoveInTenant(IOptions<SettingsOptions> options) : IMutation<
     private User? _tenant;
     private Building? _building;
 
-    public async Task<OneOf<Home, HomeNotFound, UserNotFound>> Load(MoveInTenantInput input, ActionContext ctx)
+    public async Task<OneOf<Home, HomeNotFound, AuthRecordForbidden, UserNotFound>> Load(MoveInTenantInput input, ActionContext ctx)
     {
         if (await HomeLookup.Find(input.HomeId, ctx) is not { } home)
         {
             return new HomeNotFound(HomeId.From(input.HomeId));
+        }
+
+        // An officer may live in a building that is not theirs. They see that home, and do not manage it.
+        if (!BuildingLookup.IsOfficerOf(home.BuildingId, ctx))
+        {
+            return new AuthRecordForbidden(nameof(Home), input.HomeId.ToString());
         }
 
         // Archived at the same moment, the building must not get another tenant.
