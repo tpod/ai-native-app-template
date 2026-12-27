@@ -115,6 +115,7 @@ test.describe('the record picker, in a dialog', () => {
     await page.getByPlaceholder('Search users…').fill('nobody')
     await expect(page.getByText('No users match')).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(page.getByPlaceholder('Search users…')).toHaveCount(0)
 
     api.failQuery('list_users', 403, 'auth.forbidden')
     await picker(page).click()

@@ -72,6 +72,7 @@ test('filters by who, by type and by person, and keeps that in the address', asy
   await page.getByRole('button', { name: 'Made by' }).click()
   await page.getByRole('checkbox', { name: 'An AI agent' }).click()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'Type' }).click()
   await page.getByRole('checkbox', { name: 'User' }).click()
   await page.keyboard.press('Escape')
