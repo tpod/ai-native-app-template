@@ -23,7 +23,13 @@ public sealed class AddBuildingOfficer : IMutation<AddBuildingOfficerInput, Buil
         }
 
         _user = await UserLookup.Find(input.UserId, ctx);
-        return _user is null ? new UserNotFound(UserId.From(input.UserId)) : building;
+        if (_user is null)
+        {
+            return new UserNotFound(UserId.From(input.UserId));
+        }
+
+        ctx.DependOn(_user); // their role decides
+        return building;
     }
 
     public Task<OneOf<Success, BuildingIsArchived, UserRoleMissing>> Apply(Building target, AddBuildingOfficerInput input, ActionContext ctx)

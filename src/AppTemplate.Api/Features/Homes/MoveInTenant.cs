@@ -38,7 +38,13 @@ public sealed class MoveInTenant(IOptions<SettingsOptions> options) : IMutation<
         _building = await BuildingLookup.Find(home.BuildingId, ctx) ?? throw new InvalidOperationException($"Home {input.HomeId} has no building.");
         ctx.DependOn(_building);
         _tenant = await UserLookup.Find(input.TenantId, ctx);
-        return _tenant is null ? new UserNotFound(UserId.From(input.TenantId)) : home;
+        if (_tenant is null)
+        {
+            return new UserNotFound(UserId.From(input.TenantId));
+        }
+
+        ctx.DependOn(_tenant); // their role decides
+        return home;
     }
 
     public Task<OneOf<Success, BuildingIsArchived, UserRoleMissing, HomeAlreadyTenant, HomeDateInFuture>> Apply(
