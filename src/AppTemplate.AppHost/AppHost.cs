@@ -31,7 +31,13 @@ var api = builder.AddDotnetProject("api", "../AppTemplate.Api/AppTemplate.Api.cs
     .WaitFor(db)
     .WithEnvironment("Preview__SigningKey", signingKey)
     .WithEnvironment("Webhooks__SigningKey", webhookSigningKey)
-    .WithEnvironment("ClientCache__MasterKey", clientCacheMasterKey);
+    .WithEnvironment("ClientCache__MasterKey", clientCacheMasterKey)
+    .WithHttpCommand("/api/dev/demo-data", "Add demo data", commandOptions: new HttpCommandOptions
+    {
+        Description = "Fill the database with example records, through the app's own actions. A second time adds nothing.",
+        IconName = "DatabaseArrowUp",
+        IsHighlighted = true,
+    });
 
 builder.AddViteApp("web", "../web")
     .WithNpm(install: true, installCommand: "ci")

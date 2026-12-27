@@ -4,6 +4,7 @@ using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.DemoData;
 using AppTemplate.Api.Features.WorkOrders;
 using AppTemplate.Api.Mcp;
 using AppTemplate.Api.Settings;
@@ -13,6 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddAppAuth();
+builder.AddDemoData();
 
 builder.Services.AddDbContext<AppDbContext, PostgresAppDbContext>(o => o.UseNpgsql(
     builder.Configuration.GetConnectionString("appdb") is { Length: > 0 } appdb
@@ -46,6 +48,7 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapActions();
 app.MapAppAuth();
+app.MapDemoData();
 app.MapLiveUpdates();
 app.MapAppOpenApi();
 app.MapAppMcp("/mcp");

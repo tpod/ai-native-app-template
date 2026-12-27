@@ -18,6 +18,7 @@ internal sealed class DevAuthProvider(DevUsers users) : IAuthProvider
 
     private const string UsernameField = "username";
     private const string RoleField = "role";
+    private const string KeepRolesField = "keepRoles";
     private const string ReturnUrlField = "returnUrl";
 
     public string Name => "dev";
@@ -67,7 +68,9 @@ internal sealed class DevAuthProvider(DevUsers users) : IAuthProvider
             return AppErrorProblemDetails.ToResult(ValidationFailed.For(RoleField, badRole), http);
         }
 
-        if ((await users.SignInAsync(name, roles, http.RequestAborted)).TryPickT1(out var error, out var userId))
+        // Null leaves the roles alone, and makes a new user an administrator.
+        var wanted = form[KeepRolesField] == "true" ? null : roles;
+        if ((await users.SignInAsync(name, wanted, http.RequestAborted)).TryPickT1(out var error, out var userId))
         {
             return AppErrorProblemDetails.ToResult(error, http);
         }

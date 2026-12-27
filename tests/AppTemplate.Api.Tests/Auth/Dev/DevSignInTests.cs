@@ -92,6 +92,26 @@ public sealed class DevSignInTests : DevTestBase
         Strings(user, "permissions").ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Post_KeepRoles_ChangesNoRoleAndMakesNewUserAdmin()
+    {
+        var browser = NewBrowser();
+        await SignIn(browser, "vera", "Viewer");
+
+        await KeepRoles("vera");
+        Strings(await SessionUser(browser), "roles").ShouldBe(["viewer"]);
+
+        await KeepRoles("nina");
+        Strings(await SessionUser(browser), "roles").ShouldBe(["admin"]);
+
+        async Task KeepRoles(string username)
+        {
+            using var form = new FormUrlEncodedContent([new("username", username), new("keepRoles", "true")]);
+            using var response = await browser.PostAsync("/api/auth/sign-in", form, Ct);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+    }
+
     /// <summary>The last administrator cannot lose the role; <c>dev-agent</c> is always another one.</summary>
     [Fact]
     public async Task Post_AdminAgainAsViewer_IsAllowed()

@@ -36,6 +36,7 @@ src/
     Features/History/           # get_history: one record's history and why; get_history_chain: what one change set off; list_activity: the newest changes
     Features/Rules/             # list_rules: the business rule catalogue; check_rules: what applies now
     Features/Settings/          # change, reset, withdraw and list settings; seed_setting stores declared defaults
+    DemoData/                   # the demo data command, Development only: runs the steps of each IDemoData through actions
     Settings/                   # SettingReader (ctx.Settings), the catalogue, level scopes, the startup seeder
     Features/Users/             # register and list users, grant and revoke roles
     Features/Webhooks/          # create, delete and list webhook subscriptions
@@ -158,10 +159,18 @@ The sign-in provider answers *who is this*; the app answers *what may they do*. 
 
 **The development sign-in** (`Auth:Provider` = `Dev`, set in `appsettings.Development.json`) asks for a name and roles, and no password. A new user is an administrator unless you choose other roles. It exists only in the Development environment; the app refuses to start with it anywhere else.
 
-- Browser: the form at `/dev/sign-in`, which the web app opens by itself through `/api/auth/sign-in`. It is a page of the web app (`src/web/src/dev/`) that exists only on Vite's development server; `scripts/verify.sh web` checks that the production bundle does not hold it. An Api that serves a built web app has no form: use the header below.
+- Browser: the form at `/dev/sign-in`, which the web app opens by itself through `/api/auth/sign-in`. It keeps the roles a user has unless you untick that. It is a page of the web app (`src/web/src/dev/`) that exists only on Vite's development server; `scripts/verify.sh web` checks that the production bundle does not hold it. An Api that serves a built web app has no form: use the header below.
 - curl and scripts: `X-Dev-User: alice`, optionally `X-Dev-Roles: viewer` (comma-separated, sets exactly these roles; empty for none) and `X-Dev-Scope: app.read`. Any other `X-Dev-*` header is refused. Without a header, `/api` answers `auth.required`.
 - Several users in one browser: open the web app as `http://alice.localhost:<port>` and `http://bob.localhost:<port>`. Cookies belong to a host name, so each name has its own session. The browser must reach the app through localhost; from another machine, use separate browser profiles.
 - MCP: a client that sends no header is the user `dev-agent`, an administrator. Add the same headers to the client's configuration to be someone else.
+
+**Demo data** fills a development database with example records: the command "Add demo data" on the `api` resource in the Aspire dashboard, or `curl -X POST http://localhost:5180/api/dev/demo-data`. It exists only in Development, and a second run adds nothing.
+
+- An `IDemoData` in a feature folder lists the steps in order of time, each an action with its moment and input (`src/AppTemplate.Api/Features/Homes/HousingDemoData.cs`). It is found by itself. A step's key is the reference of its cause (`Cause.Job("demo-data", key)`), which is how a later run knows what was done: never rename a key or use one twice, and add new steps at the end.
+- `DemoDataRunner` runs them on a pipeline with a clock of its own. Nothing else can choose the time of a change.
+- Event handlers run later, with the real clock. For a moment in the past, the steps do the handler's work themselves, and the handler then changes nothing.
+- A step cannot override a soft rule, so plan one that breaks none.
+- The people sign in through the development sign-in by name: `helen` (administrator), `priya` and `owen` (officers), `tom`, `jack`, `amina` and `nadia` (tenants), `rob` and `gita` (contractors).
 
 ## Business rules
 
@@ -297,6 +306,7 @@ Every error is RFC 9457 ProblemDetails (`application/problem+json`), the same JS
 | Is it green? The final check | `scripts/verify.sh` (must print `VERIFY OK`; for Markdown-only changes see "Which verify to run") |
 | Quick feedback while you work | `scripts/verify.sh <stage>` (see "Which verify to run") |
 | Run everything (dashboard, Postgres `appdb` on Podman, `api`, Vite `web`) | `dotnet run --project src/AppTemplate.AppHost` |
+| Add demo data to the running app | "Add demo data" on `api` in the Aspire dashboard, or `curl -X POST http://localhost:5180/api/dev/demo-data` |
 | Full test suite (the Postgres project needs `DOCKER_HOST`, see "Databases") | `dotnet test --solution AppTemplate.slnx` |
 | Postgres tests only | `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock dotnet test --project tests/AppTemplate.Api.PostgresTests` |
 | Focused tests | `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"` |
