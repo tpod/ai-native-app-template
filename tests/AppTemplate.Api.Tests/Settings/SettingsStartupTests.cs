@@ -9,11 +9,14 @@ namespace AppTemplate.Api.Tests.Settings;
 
 public sealed class SettingsStartupTests
 {
-    [Fact]
-    public async Task Start_UnknownTimeZone_FailsNamingSetting()
+    /// <summary>The second is a zone that .NET knows and a browser does not.</summary>
+    [Theory]
+    [InlineData("Mars/Base")]
+    [InlineData("Eastern Standard Time")]
+    public async Task Start_UnknownTimeZone_FailsNamingSetting(string timeZone)
     {
         await using var factory = new ApiFactory();
-        factory.Settings["Settings:TimeZone"] = "Mars/Base";
+        factory.Settings["Settings:TimeZone"] = timeZone;
 
         Should.Throw<OptionsValidationException>(() => factory.Services).Message.ShouldContain("Settings:TimeZone");
     }
