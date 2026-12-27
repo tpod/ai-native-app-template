@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { DoorClosedIcon, LockIcon, XIcon } from 'lucide-react'
+import { DoorClosedIcon, LockIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import type { QueryResult } from '@/api/actions'
 import { buildingDetail, homeDetail, homeList } from '@/api/housing-queries'
@@ -10,6 +10,7 @@ import type { DataTableColumn } from '@/components/data-table'
 import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
+import { MemberList } from '@/components/member-list'
 import { PageHeader } from '@/components/page-header'
 import { PagedListView } from '@/components/paged-list-view'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
@@ -124,81 +125,59 @@ const homesText = (count: number) => (count === 1 ? '1 home' : `${count} homes`)
 const describeUser = ({ name }: { name: string }) => ({ label: name })
 
 function Officers({ building }: { building: Building }) {
-  const heading = useId()
   const canManage = useCan()('buildings.manage')
-
   return (
-    <section aria-labelledby={heading} className="flex min-w-0 flex-col gap-4 rounded-lg border p-4">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h2 id={heading} className="font-medium">
-          Officers
-        </h2>
-        {canManage && building.status === 'active' && (
-          <DialogButton
-            variant="ghost"
-            size="sm"
-            aria-label="Add officer"
-            dialog={(control) => (
-              <FormDialog
-                control={control}
-                action="add_building_officer"
-                title="Add officer"
-                done="Officer added"
-                description="They will see and manage the homes of this building."
-                initial={{ user: null as Picked | null }}
-                toInput={({ user }) => user && { buildingId: building.id, userId: user.id }}
-              >
-                {({ values, set, errors }) => (
-                  <RecordPicker
-                    label="User"
-                    hint="Someone with the officer role."
-                    list={userList}
-                    noun="officers"
-                    only={{ role: ['officer'] }}
-                    describe={describeUser}
-                    value={values.user}
-                    onChange={(user) => set({ user }, 'userId')}
-                    error={errors.userId}
-                  />
-                )}
-              </FormDialog>
-            )}
-          >
-            Add
-          </DialogButton>
-        )}
-      </div>
-      {building.officers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody is responsible for this building yet.</p>
-      ) : (
-        <ul className="flex flex-col gap-1 text-sm">
-          {building.officers.map((officer) => (
-            <li key={officer.id} className="flex min-h-8 items-center justify-between gap-2">
-              <span className="min-w-0 wrap-anywhere">{officer.name}</span>
-              {canManage && (
-                <DialogButton
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${officer.name}`}
-                  dialog={(control) => (
-                    <PreviewConfirmDialog
-                      control={control}
-                      action="remove_building_officer"
-                      input={{ buildingId: building.id, userId: officer.id }}
-                      title={`Remove ${officer.name}`}
-                      done="Officer removed"
-                      destructive
+    <MemberList
+      title="Officers"
+      members={building.officers}
+      empty="Nobody is responsible for this building yet."
+      add={
+        canManage && building.status === 'active'
+          ? {
+              label: 'Add officer',
+              dialog: (control) => (
+                <FormDialog
+                  control={control}
+                  action="add_building_officer"
+                  title="Add officer"
+                  done="Officer added"
+                  description="They will see and manage the homes of this building."
+                  initial={{ user: null as Picked | null }}
+                  toInput={({ user }) => user && { buildingId: building.id, userId: user.id }}
+                >
+                  {({ values, set, errors }) => (
+                    <RecordPicker
+                      label="User"
+                      hint="Someone with the officer role."
+                      list={userList}
+                      noun="officers"
+                      only={{ role: ['officer'] }}
+                      describe={describeUser}
+                      value={values.user}
+                      onChange={(user) => set({ user }, 'userId')}
+                      error={errors.userId}
                     />
                   )}
-                >
-                  <XIcon aria-hidden />
-                </DialogButton>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+                </FormDialog>
+              ),
+            }
+          : undefined
+      }
+      remove={
+        canManage
+          ? (officer) => (control) => (
+              <PreviewConfirmDialog
+                control={control}
+                action="remove_building_officer"
+                input={{ buildingId: building.id, userId: officer.id }}
+                title={`Remove ${officer.name}`}
+                done="Officer removed"
+                destructive
+              />
+            )
+          : undefined
+      }
+    />
   )
 }
 

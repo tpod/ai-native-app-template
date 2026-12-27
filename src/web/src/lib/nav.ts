@@ -2,13 +2,14 @@ import {
   ActivityIcon,
   Building2Icon,
   FolderIcon,
+  HardHatIcon,
   ScaleIcon,
   SlidersHorizontalIcon,
   UsersIcon,
   WebhookIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { buildingList } from '@/api/housing-queries'
+import { buildingList, contractorList } from '@/api/housing-queries'
 import { projectList } from '@/api/project-queries'
 import { userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
@@ -46,6 +47,15 @@ export const navItems: NavItem[] = [
     permission: 'buildings.read',
     sections: ['/buildings/', '/homes/'],
     preload: () => buildingList.page(firstPage),
+  },
+  {
+    to: '/contractors',
+    label: 'Contractors',
+    icon: HardHatIcon,
+    group: 'main',
+    permission: 'contractors.read',
+    sections: ['/contractors/'],
+    preload: () => contractorList.page(firstPage),
   },
   // No preload: every change of any record would make it load again.
   { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
