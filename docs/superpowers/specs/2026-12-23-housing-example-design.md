@@ -1,6 +1,6 @@
 # Housing repairs example: design
 
-Date: 2026-12-23. Status: **awaiting approval**. Do not build it before the project owner approves it. The next step is then `superpowers:writing-plans`. Checked on 2026-12-27 against `main` with runtime settings (#47, #49) and history causes (#50).
+Date: 2026-12-23. Status: **approved by the project owner on 2026-12-27**. Checked that day against `main` with runtime settings (#47, #49) and history causes (#50). Each part of the build order gets its own plan, written when the part before it is merged. The first is [topics and setting permissions](../plans/2026-12-27-topics-and-setting-permissions.md).
 
 ## Context
 
@@ -17,6 +17,7 @@ This document covers **step 1**. Steps 2 and 3 are described only as far as step
 3. It replaces Projects, after `feat/runtime-settings` is merged. Both exist only during the build.
 4. The 12 rules and the settings listed for step 1.
 5. Rules and settings can be filtered, and each setting says who may change it. Everyone who may read settings sees all of them; no setting is hidden. This replaces the single `settings.manage` permission of the [runtime settings design](2026-12-20-runtime-settings-design.md).
+6. The database always stores moments in UTC. The web app may show them in London time (2026-12-27).
 
 Everything marked **(my call)** was not discussed. Please check those points.
 
@@ -253,8 +254,15 @@ A setting declares a permission for its standard value and one for its own value
 | Any investigation | Send the findings within `findings_days` |
 | Reopened | As reported, from the moment of reopening |
 
-- A period in days starts on the next day and ends at the end of its last day, in `Europe/London`.
-- `Settings:TimeZone`, which decides the day a planned setting change starts, is `UTC` today. The example sets it to `Europe/London`, and the deadlines read the same option, so there is one time zone. The removal script puts `UTC` back.
+**Every moment is stored in UTC.** London time is used in two places only:
+
+- **To find the moment.** A period in days starts on the next day and ends at the end of its last day in London. The result is converted to UTC before it is stored: in summer, the end of 9 July is stored as 23:00 UTC on 9 July.
+- **To show it.** Deadlines and visit times appear in London time, whatever the time zone of the browser.
+
+More on time:
+
+- `Settings:TimeZone` names the zone for both. It is `UTC` today, and the example sets it to `Europe/London`. It never changes how a moment is stored. The removal script puts `UTC` back.
+- A caller may send a moment with another offset, such as `10:00+01:00`. The app converts it to UTC before it saves. Today Postgres refuses such a value and SQLite stores it as it is, so the framework gets one conversion for every stored moment, tested on both.
 - Working days leave out weekends and bank holidays of England and Wales. The regular holidays are calculated, and one-off changes are a list in code with their source (my call). A table that ends in some year would make tests fail on a date.
 - **Preview:** a deadline in days is the same at preview and execute, except over midnight, when `preview.stale` is correct. An emergency deadline depends on the exact moment, so it carries `[WhenSaved]`. Event payloads are part of the token as well, so they hold no moment taken from the clock.
 - `DueAt` and `DueFor` are stored, so the server can sort and filter on overdue. The page also compares with the browser's clock, because time passing sends no hint.
@@ -342,7 +350,7 @@ Each part is its own pull request and leaves the app working.
 
 1. Topics, filters and the change permission per setting. Framework only, tested on the Notes fixture; the Projects rules and setting get a topic until part 10.
 2. Move the framework tests off Projects.
-3. The new inputs.
+3. The new inputs, and the conversion of every stored moment to UTC.
 4. Building and Home, with roles and access groups.
 5. Contractor.
 6. Repair, with deadlines and working days.
