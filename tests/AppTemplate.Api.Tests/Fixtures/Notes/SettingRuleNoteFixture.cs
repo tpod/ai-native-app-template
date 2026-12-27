@@ -19,6 +19,7 @@ public static class SettingRuleNoteFixture
         Id = "note.length_limit",
         Statement = "A note over {test.limit} characters waits for a second look.",
         Owner = "Test office",
+        Topic = NoteRules.Topic,
         ValidFrom = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Sources = [new(SourceType.InternalDecision, "Decision 11", null, SourceWeight.Binding, "The rule; the number is the setting test.limit")],
         Settings = [TestSettings.Limit],

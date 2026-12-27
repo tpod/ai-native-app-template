@@ -13,6 +13,7 @@ public sealed class RuleStatementTests
         Id = "test.statement",
         Statement = "At most {test.limit} at once; above {test.limit:unit} it waits.",
         Owner = "Test team",
+        Topic = TestSettings.Topic,
         ValidFrom = DateTimeOffset.UnixEpoch,
         Sources = [new(SourceType.InternalDecision, "Test decision", null, SourceWeight.Binding, "The rule")],
         Settings = [TestSettings.Limit],
@@ -46,6 +47,7 @@ public sealed class RuleStatementTests
             Id = "test.plain",
             Statement = "Never on {Sundays}.",
             Owner = "Test team",
+            Topic = TestSettings.Topic,
             ValidFrom = DateTimeOffset.UnixEpoch,
             Sources = [new(SourceType.InternalDecision, "Test decision", null, SourceWeight.Binding, "The rule")],
         };

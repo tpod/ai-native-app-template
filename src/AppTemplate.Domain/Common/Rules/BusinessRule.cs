@@ -21,6 +21,9 @@ public abstract class BusinessRule
     /// <summary>The role or team that answers questions about the rule.</summary>
     public required string Owner { get; init; }
 
+    /// <summary>What the rule is about, to filter the catalogue. It never decides access.</summary>
+    public required Topic Topic { get; init; }
+
     /// <summary>Where the rule comes from. At least one source must be <see cref="SourceWeight.Binding"/>.</summary>
     public required IReadOnlyList<RuleSource> Sources { get; init; }
 

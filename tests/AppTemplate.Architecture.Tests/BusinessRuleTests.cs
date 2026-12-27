@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
+using AppTemplate.Domain.Users;
 using Shouldly;
 
 namespace AppTemplate.Architecture.Tests;
@@ -92,6 +93,7 @@ public sealed partial class BusinessRuleTests
         Description = "A limit for these tests.",
         Unit = "items",
         Owner = "Owner",
+        Topic = UserTopics.Users,
         Default = 10,
     };
 
@@ -185,6 +187,7 @@ public sealed partial class BusinessRuleTests
             Id = id,
             Statement = statement,
             Owner = owner,
+            Topic = UserTopics.Users,
             ValidFrom = DateTimeOffset.UnixEpoch,
             ValidTo = validTo,
             Sources = sources ?? [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The whole rule")],

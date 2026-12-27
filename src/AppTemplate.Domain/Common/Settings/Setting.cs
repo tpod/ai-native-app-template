@@ -28,6 +28,9 @@ public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IPar
 
     public required string Owner { get; init; }
 
+    /// <inheritdoc/>
+    public required Topic Topic { get; init; }
+
     /// <summary>The first value stored when the setting is new. Changing it later changes nothing already stored.</summary>
     public required T Default { get; init; }
 

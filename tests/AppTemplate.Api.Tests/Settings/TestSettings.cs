@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Settings;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,9 @@ namespace AppTemplate.Api.Tests.Settings;
 /// </summary>
 public static class TestSettings
 {
+    /// <summary>Declared first: static fields start in order.</summary>
+    public static readonly Topic Topic = new("test", "Test");
+
     public static readonly SettingLevel Team = new("team");
 
     /// <summary>The hard rule that sets <see cref="Limit"/>'s maximum. Declared before it: static fields start in order.</summary>
@@ -21,6 +25,7 @@ public static class TestSettings
         Id = "test.cap",
         Statement = "Never more than 50 items.",
         Owner = "Test team",
+        Topic = Topic,
         ValidFrom = DateTimeOffset.UnixEpoch,
         Sources = [new(SourceType.InternalDecision, "Test decision", null, SourceWeight.Binding, "The cap")],
     };
@@ -32,6 +37,7 @@ public static class TestSettings
         Description = "A limit for tests.",
         Unit = "items",
         Owner = "Test team",
+        Topic = Topic,
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, Cap),
@@ -45,6 +51,7 @@ public static class TestSettings
         Description = "A duration for tests.",
         Unit = "",
         Owner = "Test team",
+        Topic = Topic,
         Default = TimeSpan.FromDays(3),
     };
 

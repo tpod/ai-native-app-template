@@ -45,7 +45,7 @@ public sealed class SettingsStartupTests
     {
         public static readonly Setting<int> Limit = new()
         {
-            Name = "test.long_unit", Label = "Long", Description = "D", Unit = new string('u', 51), Owner = "O", Default = 1,
+            Name = "test.long_unit", Label = "Long", Description = "D", Unit = new string('u', 51), Owner = "O", Topic = TestSettings.Topic, Default = 1,
         };
     }
 
@@ -53,7 +53,7 @@ public sealed class SettingsStartupTests
     {
         public static readonly Setting<int> Limit = new()
         {
-            Name = "test.limit", Label = "Again", Description = "D", Unit = "", Owner = "O", Default = 1,
+            Name = "test.limit", Label = "Again", Description = "D", Unit = "", Owner = "O", Topic = TestSettings.Topic, Default = 1,
         };
     }
 }

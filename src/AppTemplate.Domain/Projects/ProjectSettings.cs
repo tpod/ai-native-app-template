@@ -20,6 +20,7 @@ public static class ProjectSettings
         Id = "project.open_tasks_cap",
         Statement = "A project never has more than 50 open tasks.",
         Owner = "Project office",
+        Topic = ProjectTopics.Projects,
         ValidFrom = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Sources =
         [
@@ -34,6 +35,7 @@ public static class ProjectSettings
         Description = "Above this many open tasks, adding a task warns.",
         Unit = "tasks",
         Owner = "Project office",
+        Topic = ProjectTopics.Projects,
         Default = 10,
         Min = SettingBound.Of(1, "A project needs room for one task."),
         Max = SettingBound.Of(50, OpenTasksCap),

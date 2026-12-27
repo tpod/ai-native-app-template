@@ -20,6 +20,9 @@ public interface ISetting
     /// <summary>The role or team that decides the value.</summary>
     string Owner { get; }
 
+    /// <summary>What the setting is about, to filter the catalogue. It never decides access.</summary>
+    Topic Topic { get; }
+
     /// <summary><c>int</c>, <c>decimal</c>, <c>duration</c>, <c>time</c>, or the type's name.</summary>
     string TypeName { get; }
 
