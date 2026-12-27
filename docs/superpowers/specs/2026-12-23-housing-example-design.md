@@ -1,6 +1,6 @@
 # Housing repairs example: design
 
-Date: 2026-12-23. Status: **awaiting approval**. Do not build it before the project owner approves it. The next step is then `superpowers:writing-plans`, after `feat/runtime-settings` is merged.
+Date: 2026-12-23. Status: **awaiting approval**. Do not build it before the project owner approves it. The next step is then `superpowers:writing-plans`. Checked on 2026-12-27 against `main` with runtime settings (#47, #49) and history causes (#50).
 
 ## Context
 
@@ -146,6 +146,8 @@ Each handler calls an action through `ActionRunner`. The actions change nothing 
 | `work_order.visit_planned` | `record_visit` | Tenants cannot see the work order but need the visit time. |
 | `repair.deadline_changed` | `set_work_order_deadline`, for each open work order | Contractors cannot see the repair but need the deadline. |
 
+The outbox records the event as the cause of each of these changes. The history of a repair therefore shows that a contractor's visit set off the system's change, and `get_history_chain` lists the whole chain across both records.
+
 People with the right permission may call these actions as well. That is useful when a delivery ends up dead.
 
 ## 4. Business rules
@@ -196,6 +198,9 @@ People with the right permission may call these actions as well. That is useful 
 
 - **Legal limits are bounds with a reason that cites the regulation, not hard rules.** Every hard rule must guard an action, and a rule "a deadline is never longer than the law allows" could never be broken, because the setting's range prevents it.
 - A setting applies when a deadline is set. Changing it later does not move existing deadlines.
+- Rule 14 is declared beside the settings, not in the rules file, to avoid the static initialisation cycle that `AGENTS.md` describes. Topics get a class of their own for the same reason.
+- `contractor.open_job_limit` has an `ISettingImpact`: the preview says how many contractors already have more open jobs.
+- **History shows setting changes of every building and contractor** to whoever holds `settings.read` and `history.read`. That is the known limit in `AGENTS.md`. It reveals nothing here, because officers may see all buildings and contractors anyway.
 - Two settings of step 2 wait for their records: invoice above estimate, and gas check planned ahead.
 
 ### Topics and filters (framework)
@@ -249,6 +254,7 @@ A setting declares a permission for its standard value and one for its own value
 | Reopened | As reported, from the moment of reopening |
 
 - A period in days starts on the next day and ends at the end of its last day, in `Europe/London`.
+- `Settings:TimeZone`, which decides the day a planned setting change starts, is `UTC` today. The example sets it to `Europe/London`, and the deadlines read the same option, so there is one time zone. The removal script puts `UTC` back.
 - Working days leave out weekends and bank holidays of England and Wales. The regular holidays are calculated, and one-off changes are a list in code with their source (my call). A table that ends in some year would make tests fail on a date.
 - **Preview:** a deadline in days is the same at preview and execute, except over midnight, when `preview.stale` is correct. An emergency deadline depends on the exact moment, so it carries `[WhenSaved]`. Event payloads are part of the token as well, so they hold no moment taken from the clock.
 - `DueAt` and `DueFor` are stored, so the server can sort and filter on overdue. The page also compares with the browser's clock, because time passing sends no hint.
@@ -297,7 +303,7 @@ An empty app shows nothing, and this one needs about five records before the fir
 
 It creates two buildings, about ten homes, three contractors (one with an expired gas registration) and repairs in every stage, with one overdue. It also creates one user per persona, so that you can sign in as each of them with the development sign-in. Running it twice changes nothing.
 
-The overdue repair needs a report in the past. The command runs the actions with an earlier clock, which the plan must work out without giving normal callers that possibility.
+The command runs as the system and states `Cause.Job("demo-data", …)`, which `ActionRunner` requires. The overdue repair needs a report in the past. The command runs the actions with an earlier clock, which the plan must work out without giving normal callers that possibility.
 
 ## 10. Replacing Projects
 
@@ -305,8 +311,8 @@ The overdue repair needs a report in the past. The command runs the actions with
 |---|---|
 | Skills | Worked examples move: Building for the basics, Contractor for child entities, Repair and Work order for rules across records, access and events. About ten skills |
 | `AGENTS.md`, `.claude/rules`, README | Paths and examples |
-| Postgres tests of the outbox, webhooks, concurrency and names | Move to framework records or fixtures, **not** to housing. Today `remove-example` deletes the only tests of `FOR UPDATE SKIP LOCKED` |
-| Framework tests and web tests that mention Projects | Move to the Notes or Users fixtures |
+| Postgres tests of the outbox, webhooks, concurrency, names and settings | Move to framework records or fixtures, **not** to housing. Today `remove-example` deletes the only tests of `FOR UPDATE SKIP LOCKED` and of two first setting changes at the same moment |
+| Framework tests and web tests that mention Projects | Move to the Notes, Users or `TestSettings` fixtures |
 | Settings example `project.open_task_limit` | `work_order.cost_limit`, with rule 14 as its cap |
 | Migrations | A new migration drops the Projects tables. History rows of projects stay in existing development databases; the release note advises an empty database |
 | `remove-example` | A script, see below |
@@ -325,7 +331,6 @@ The overdue repair needs a report in the past. The command runs the actions with
 | Inspections (2) | A failed one calls `report_repair` from a handler |
 | Invoices, finance (2) | One per completed work order. Finance gets an access group that every work order carries |
 | Scheduler (3) | Deadlines are stored moments with a reason, `DueFor` |
-| Cause of a change (3) | Chains through handlers exist |
 | Files, email (3) | Photos on a repair, certificates; emails on `visit_planned` and on findings |
 | Personal data (3) | A tenant is only a user id in payloads |
 
