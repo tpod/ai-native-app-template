@@ -8,7 +8,10 @@ const empty = (page: Page) => page.locator('[data-slot="empty"]')
 const bobCell = (page: Page) => page.getByRole('cell', { name: 'bob', exact: true })
 
 test('shows nothing at first, then a skeleton, then the rows', async ({ page, api }) => {
-  api.onQuery('list_users', pageOf([bob]), { delayMs: 2000 })
+  // Held back until the skeleton is there: how long that takes depends on the machine.
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  api.onQuery('list_users', () => asked.then(() => pageOf([bob])))
   // The page's clock moves only when this test says so: on a busy machine real time runs out before a check comes.
   await page.clock.install({ time: '2026-01-02T12:00:00Z' })
   await page.clock.pauseAt('2026-01-02T12:00:01Z')
@@ -24,6 +27,7 @@ test('shows nothing at first, then a skeleton, then the rows', async ({ page, ap
   await page.clock.runFor(100)
   await expect(skeletons(page)).not.toHaveCount(0)
 
+  answer()
   await page.clock.resume()
   await expect(bobCell(page)).toBeVisible()
   await expect(skeletons(page)).toHaveCount(0)
