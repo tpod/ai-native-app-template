@@ -23,8 +23,8 @@ export type Freshness = {
   staleTime(query: Pick<Query, 'queryKey'>): number
   /** A moment to compare with, for `changedSince`. */
   mark(): number
-  /** Whether this record changed, or everything was reset, after the mark was taken. */
-  changedSince(mark: number, type: string, id: string): boolean
+  /** Whether this record changed, any of this type without an id, or everything was reset, after the mark was taken. */
+  changedSince(mark: number, type: string, id?: string): boolean
   /** Calls back for each query that became stale and is not on screen. Returns how to stop. */
   onStale(listener: (query: Query) => void): () => void
 }
@@ -53,7 +53,7 @@ export function createFreshness(client: QueryClient): Freshness {
   let lostAt = -Infinity
 
   const isFollowing = () => connected || Date.now() - lostAt < DISCONNECTED_MS
-  const nameOf = (type: string, id: string) => `${type}/${id}`
+  const nameOf = (type: string, id = '*') => `${type}/${id}`
   const becameStale = (query: Query) => listeners.forEach((listener) => listener(query))
 
   async function apply(hints: Hint[]) {
@@ -63,6 +63,7 @@ export function createFreshness(client: QueryClient): Freshness {
       const name = nameOf(type, id)
       applied.set(name, Math.max(version, applied.get(name) ?? 0))
       changedAt.set(name, now)
+      changedAt.set(nameOf(type), now)
     }
     const affected = client.getQueryCache().findAll({ predicate: (query) => hints.some((hint) => isAffected(query, hint)) })
     const ownId = client.getQueryData<Session>(['session'])?.user?.id

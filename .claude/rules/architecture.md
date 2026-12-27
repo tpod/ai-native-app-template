@@ -22,7 +22,7 @@ description: >
 
 ```csharp
 // DO: query the DbContext directly (src/AppTemplate.Api/Features/Buildings/BuildingLookup.cs)
-return ctx.Db.Buildings.Include(p => c.Certificates).FirstOrDefaultAsync(p => p.Id == buildingId, ctx.CancellationToken);
+return ctx.Db.Buildings.Include(b => b.Officers).FirstOrDefaultAsync(b => b.Id == buildingId, ctx.CancellationToken);
 
 // DON'T: generic repository wrapping EF
 public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }

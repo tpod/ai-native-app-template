@@ -54,7 +54,7 @@ Copy `src/AppTemplate.Domain/Buildings/Building.cs`:
 - Derive from `AggregateRoot<TId>`. It provides `Id`, `Version`, `DomainEvents` and `Raise`. Never touch `Version`; the pipeline increments it on execute when something changed.
 - Properties use `{ get; private set; }`. `DomainEntities_HaveNoPublicSetters` rejects public setters and init accessors.
 - A private parameterless constructor for EF (`private Building() => Name = null!;`), plus a private constructor used by the static factory.
-- Creation is a static factory returning OneOf: `Building.Create(BuildingId id, BuildingName name, BuildingId? currentHolderOfName)`.
+- Creation is a static factory returning OneOf: `Building.Create(BuildingId id, BuildingName name, BuildingAddress address, BuildingId? currentHolderOfName)`.
 - Child collections: a private `List<T>` field exposed as `IReadOnlyList<T>`. Child entities (`src/AppTemplate.Domain/Contractors/Certificate.cs`, in `Contractor`) have `internal` constructors and mutators, so only the aggregate changes them.
 - Each behavior method checks invariants in order and returns the first error, for example wrong status, then a missing row (`Repair.Close`, `Contractor.RemoveCertificate`).
 - A no-op returns `Success` without changing state or raising an event.
