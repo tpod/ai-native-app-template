@@ -39,6 +39,7 @@ public sealed partial class ActionPipeline(
     PreviewTokenSigner signer,
     TimeProvider time,
     IOptions<JsonOptions> jsonOptions,
+    EventJson eventJson,
     ILogger<ActionPipeline> logger,
     ActionMetrics metrics,
     OutboxSubscriberRegistry subscribers,
@@ -594,7 +595,7 @@ public sealed partial class ActionPipeline(
     {
         var type = raised.GetType();
         return new SideEffect(
-            type.Name, EventNames.Of(type).Name, JsonSerializer.SerializeToNode(raised, type, Json)!, [.. KeysFor(type, webhooks)]);
+            type.Name, EventNames.Of(type).Name, JsonSerializer.SerializeToNode(raised, type, eventJson.Options)!, [.. KeysFor(type, webhooks)]);
     }
 
     /// <summary>The active webhooks, queried only when there is an event to deliver.</summary>
@@ -679,7 +680,7 @@ public sealed partial class ActionPipeline(
                 raised.Root.Version,
                 name.Name,
                 name.Version,
-                JsonSerializer.Serialize(raised.Event, raised.Event.GetType(), Json),
+                JsonSerializer.Serialize(raised.Event, raised.Event.GetType(), eventJson.Options),
                 occurredAt,
                 executionId,
                 action.Name,
