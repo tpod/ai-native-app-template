@@ -50,6 +50,7 @@ public sealed partial class SkillLintTests
         "src/web/e2e/projects.spec.ts",
         "src/web/src/lib/project-items.tsx",
         "tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs",
+        "tests/AppTemplate.Api.PostgresTests/HistoryCauseMigrationTests.cs",
     ];
 
     private static readonly string Root = FindRepoRoot();

@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <!-- So are the notes, the rows of the server-side list tests and the test settings. No test here uses the example,
-       except ProjectNamesTests, so removing it keeps every test of the framework. -->
+       except ProjectNamesTests, so removing the example keeps every test of the framework. -->
   <ItemGroup>
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\ListedNote.cs" Link="Fixtures\Lists\ListedNote.cs" />
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\PageNotes.cs" Link="Fixtures\Lists\PageNotes.cs" />

@@ -59,8 +59,10 @@ git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api
 git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/src/lib/project-items.tsx src/web/e2e/projects.spec.ts
 git rm -q src/web/src/api/project-queries.ts src/web/src/api/project-queries.test.ts
 git rm -r -q src/AppTemplate.Api/Data/Migrations
-git rm -q tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs
+git rm -q tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/HistoryCauseMigrationTests.cs
 ```
+
+`HistoryCauseMigrationTests` tests one of the deleted migrations, so it goes with them.
 
 ## 2. Edit `src/AppTemplate.Api/Data/AppDbContext.cs`
 
