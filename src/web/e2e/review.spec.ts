@@ -9,7 +9,7 @@ const hook = (n: number) => ({ id: `0199a000-0000-7000-8000-0000000000c${n}`, ur
 const preview = {
   changes: [{ entity: 'UserRole', id: '7', op: 'added', field: 'role', before: null, after: 'Admin' }],
   sideEffects: [
-    { event: 'UserRoleGranted', eventType: 'user.role_granted', payload: { role: 'Admin' }, subscribers: [`webhook:${hook(1).id}`, `webhook:${hook(2).id}`, 'handler:welcome-mail'] },
+    { event: 'RoleGranted', eventType: 'user.role_granted', payload: { role: 'Admin' }, subscribers: [`webhook:${hook(1).id}`, `webhook:${hook(2).id}`, 'handler:welcome-mail'] },
   ],
 }
 
