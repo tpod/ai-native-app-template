@@ -16,8 +16,8 @@ export type MockApi = {
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(
     name: N,
-    /** A function answers each request by its body, such as a page of a list. */
-    result: QueryResult<N> | ((input: QueryInput<N>) => QueryResult<N>),
+    /** A function answers each request by its body, such as a page of a list. A promise holds the answer back until a test lets it go. */
+    result: QueryResult<N> | ((input: QueryInput<N>) => QueryResult<N> | Promise<QueryResult<N>>),
     options?: { delayMs?: number },
   ): void
   /** The body of every request for this query so far. */
@@ -215,7 +215,7 @@ export const test = base.extend<{ api: MockApi }>({
         timeZone: (name) => (timeZone = name),
         onQuery: (name, result, { delayMs = 0 } = {}) =>
           results.set(name, async (route) => {
-            const json = typeof result === 'function' ? (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
+            const json = typeof result === 'function' ? await (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
             if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
             // The page may be gone by then.
             await route.fulfill({ json, headers: { 'X-User-Id': user.id } }).catch(() => {})

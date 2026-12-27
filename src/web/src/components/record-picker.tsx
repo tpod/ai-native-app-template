@@ -68,6 +68,7 @@ export function RecordPicker<N extends PagedQueryName>({ label, error, hint, val
 
 function Search<N extends PagedQueryName>({ list, noun, describe, only, value, onPick }: Source<N> & { value: Picked | null; onPick: (picked: Picked) => void }) {
   const [text, setText] = useState('')
+  const [marked, setMarked] = useState('')
   const search = useSettled(text.trim())
   const answer = useQuery({
     ...list.page({ page: 1, pageSize: SHOWN, includeCounts: true, ...only, ...(search && { search }) }),
@@ -77,15 +78,20 @@ function Search<N extends PagedQueryName>({ list, noun, describe, only, value, o
   })
   const rows = (answer.data?.items ?? []) as PagedRow<N>[]
   const total = answer.data?.total ?? 0
+  // The rows still answer the search before this one. Choosing then would take someone the reader is not looking for.
+  const pending = text.trim() !== search || answer.isPlaceholderData
+
+  // The list marks nothing by itself when an answer replaces its rows, and Enter would then do nothing.
+  const current = rows.some((row) => row.id === marked) ? marked : (rows[0]?.id ?? '')
 
   return (
-    <Command shouldFilter={false} label={`Search ${noun}`}>
+    <Command shouldFilter={false} label={`Search ${noun}`} value={current} onValueChange={setMarked}>
       <CommandInput placeholder={`Search ${noun}…`} value={text} onValueChange={setText} maxLength={MAX_SEARCH} />
-      <CommandList label={noun} className="py-1">
+      <CommandList label={noun} aria-busy={pending} className="py-1 aria-busy:opacity-50">
         {rows.map((row) => {
           const { label, detail } = describe(row)
           return (
-            <CommandItem key={row.id} value={row.id} data-checked={row.id === value?.id} onSelect={() => onPick({ id: row.id, label })}>
+            <CommandItem key={row.id} value={row.id} data-checked={row.id === value?.id} onSelect={() => !pending && onPick({ id: row.id, label })}>
               <span className="flex min-w-0 flex-col">
                 <span className="wrap-anywhere">{label}</span>
                 {detail && <span className="text-xs wrap-anywhere text-muted-foreground">{detail}</span>}
@@ -100,7 +106,7 @@ function Search<N extends PagedQueryName>({ list, noun, describe, only, value, o
         </div>
       ) : (
         <p role="status" className="px-3 pb-2 text-xs text-muted-foreground empty:hidden">
-          {!answer.data ? 'Loading…' : total === 0 ? (search ? `No ${noun} match` : `No ${noun} yet`) : total > rows.length ? `${rows.length} of ${total}. Type to find others.` : ''}
+          {!answer.data ? 'Loading…' : pending ? 'Searching…' : total === 0 ? (search ? `No ${noun} match` : `No ${noun} yet`) : total > rows.length ? `${rows.length} of ${total}. Type to find others.` : ''}
         </p>
       )}
     </Command>

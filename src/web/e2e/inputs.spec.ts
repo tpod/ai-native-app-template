@@ -78,6 +78,25 @@ test.describe('the record picker, in a dialog', () => {
     expect(api.inputs('list_users').filter((input) => input.search)).toHaveLength(1)
   })
 
+  test('does not take a row of the search before', async ({ page, api }) => {
+    await picker(page).click()
+    await expect(page.getByRole('option')).toHaveCount(10)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    api.onQuery('list_users', (input: QueryInput<'list_users'>) => held.then(() => answer(input)))
+
+    await page.getByPlaceholder('Search users…').fill('person 13')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Searching…')).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.getByPlaceholder('Search users…')).toBeVisible()
+
+    release()
+    await expect(option(page, 'person 13')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(picker(page)).toHaveText('person 13')
+  })
+
   test('works with the keyboard, and gives the focus back', async ({ page }) => {
     await picker(page).focus()
     await page.keyboard.press('Enter')
