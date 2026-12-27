@@ -28,6 +28,15 @@ public sealed class Setting<T> : ISetting where T : struct, IComparable<T>, IPar
 
     public required string Owner { get; init; }
 
+    /// <inheritdoc/>
+    public required Topic Topic { get; init; }
+
+    /// <inheritdoc/>
+    public string ChangePermission { get; init; } = SettingPermissions.Manage;
+
+    /// <inheritdoc/>
+    public string ScopeChangePermission { get; init; } = SettingPermissions.Manage;
+
     /// <summary>The first value stored when the setting is new. Changing it later changes nothing already stored.</summary>
     public required T Default { get; init; }
 

@@ -1,3 +1,4 @@
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 
 namespace AppTemplate.Api.Tests.Fixtures.Notes;
@@ -5,6 +6,9 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 /// <summary>Made-up rules for the framework tests.</summary>
 public static class NoteRules
 {
+    /// <summary>Declared first: static fields start in order.</summary>
+    public static readonly Topic Topic = new("notes", "Notes");
+
     public const string ReservedLabel = "reserved";
 
     private static readonly DateTimeOffset Start = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -15,6 +19,7 @@ public static class NoteRules
         Id = "note.drafts_stay_open",
         Statement = "A draft note is never sealed.",
         Owner = "Test office",
+        Topic = Topic,
         ValidFrom = Start,
         Sources =
         [
@@ -29,6 +34,7 @@ public static class NoteRules
         Id = "note.reserved_label",
         Statement = "A note is never sealed under a reserved label.",
         Owner = "Test office",
+        Topic = Topic,
         ValidFrom = Start,
         Sources = [new(SourceType.InternalDecision, "Decision 7", null, SourceWeight.Binding, "The whole rule")],
     };
@@ -39,6 +45,7 @@ public static class NoteRules
         Id = "note.february_freeze",
         Statement = "No note is sealed in February 2026.",
         Owner = "Test office",
+        Topic = Topic,
         ValidFrom = new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
         ValidTo = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero),
         Sources = [new(SourceType.InternalDecision, "Decision 8", null, SourceWeight.Binding, "The whole rule")],
@@ -51,6 +58,7 @@ public static class NoteRules
         Id = "note.long_notes_wait",
         Statement = $"A note over {LongNoteLength} characters is not signed at once.",
         Owner = "Test office",
+        Topic = Topic,
         ValidFrom = Start,
         Sources = [new(SourceType.InternalDecision, "Decision 9", null, SourceWeight.Binding, "The whole rule")],
     };
@@ -61,6 +69,7 @@ public static class NoteRules
         Id = "note.april_pause",
         Statement = "Notes are not signed in April 2026.",
         Owner = "Test office",
+        Topic = Topic,
         ValidFrom = new(2026, 4, 1, 0, 0, 0, TimeSpan.Zero),
         ValidTo = new(2026, 5, 1, 0, 0, 0, TimeSpan.Zero),
         Sources = [new(SourceType.InternalDecision, "Decision 10", null, SourceWeight.Binding, "The whole rule")],

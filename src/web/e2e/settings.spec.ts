@@ -1,28 +1,6 @@
 import type { Page } from '@playwright/test'
-import type { QueryResult } from '@/api/actions'
 import { expect, expectAccessible, test, type MockApi } from './fixtures'
-
-type Setting = QueryResult<'list_settings'>[number]
-
-const standardId = '0199a000-0000-7000-8000-0000000000a1'
-const entryId = '0199a000-0000-7000-8000-0000000000b1'
-
-const limit: Setting = {
-  name: 'project.open_task_limit',
-  label: 'Open tasks per project',
-  description: 'Above this many open tasks, adding a task warns.',
-  type: 'int',
-  unit: 'tasks',
-  owner: 'Project office',
-  default: '10',
-  min: { value: '1', ruleId: null, ruleStatement: null, reason: 'A project needs room for one task.' },
-  max: { value: '50', ruleId: 'project.open_tasks_cap', ruleStatement: 'A project never has more than 50 open tasks.', reason: null },
-  levels: ['standard', 'project'],
-  inForce: { value: '10', level: 'standard', scopeId: null, startsAt: '2026-01-01T00:00:00Z', isDefault: false, clamped: false },
-  upcoming: [{ entryId, value: '8', startsAt: '2030-03-01T00:00:00Z', recordedAt: '2026-01-02T00:00:00Z', withdrawnAt: null }],
-  lastChange: { userId: null, userName: 'carol', at: '2026-01-02T00:00:00Z', reason: 'Smaller teams this spring' },
-  records: [{ settingId: standardId, level: 'standard', scopeId: '00000000-0000-0000-0000-000000000000' }],
-}
+import { entryId, limit, standardId, type Setting } from './setting-mocks'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
@@ -48,10 +26,54 @@ test('lists each setting with its value, unit, range and the rule that sets an e
 
 test('a viewer sees the settings but cannot change them', async ({ page, api }) => {
   api.signInAs({ roles: ['viewer'], permissions: ['settings.read', 'rules.read', 'projects.read'] })
-  await openSettings(page, api)
+  await openSettings(page, api, [{ ...limit, canChange: { standard: false, scope: null } }])
 
   await expect(page.getByText('10 tasks', { exact: true })).toBeVisible()
   await expect(menu(page)).toHaveCount(0)
+})
+
+test('a member cannot change a standard value they have no permission for', async ({ page, api }) => {
+  api.signInAs({ roles: ['member'], permissions: ['settings.read', 'settings.change', 'history.read'] })
+  await openSettings(page, api, [{ ...limit, canChange: { standard: false, scope: null } }])
+  await menu(page).click()
+
+  await expect(page.getByRole('menuitem', { name: /history/i })).toBeVisible()
+  await expect(page.getByRole('menuitem')).toHaveCount(1)
+})
+
+test('a user who may change this one value gets its actions', async ({ page, api }) => {
+  api.signInAs({ roles: ['member'], permissions: ['settings.read', 'settings.change'] })
+  await openSettings(page, api)
+  await menu(page).click()
+
+  await expect(page.getByRole('menuitem', { name: 'Change' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /^Withdraw/ })).toBeVisible()
+})
+
+test('the settings page filters by topic and by what I may change', async ({ page, api }) => {
+  const other = (n: number): Setting => ({
+    ...limit,
+    name: `billing.fee_${n}`,
+    label: `Fee ${n}`,
+    topic: { id: 'billing', label: 'Billing' },
+    canChange: { standard: n <= 2, scope: null },
+  })
+  await openSettings(page, api, [{ ...limit, canChange: { standard: false, scope: null } }, ...Array.from({ length: 10 }, (_, i) => other(i + 1))])
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(11)
+
+  await page.getByRole('button', { name: 'Topic' }).click()
+  await page.getByRole('dialog').getByRole('checkbox', { name: 'Projects 1' }).click()
+  await expect(page).toHaveURL(/topic=projects$/)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Open tasks per project')
+
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'You can change' }).click()
+  await page.getByRole('dialog').getByRole('checkbox', { name: 'You can change 2' }).click()
+  await expect(page).toHaveURL(/canChange=yes$/)
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toContainText('Fee 1')
 })
 
 test('a change from tomorrow shows the planned change it comes before', async ({ page, api }) => {
@@ -94,6 +116,8 @@ test('the rules page shows the value in force of each setting a rule reads', asy
       strength: 'soft',
       statement: 'A project has at most 10 open tasks.',
       owner: 'Project office',
+      topic: { id: 'projects', label: 'Projects' },
+      concernsMe: true,
       validFrom: '2026-01-01T00:00:00Z',
       validTo: null,
       inForce: true,

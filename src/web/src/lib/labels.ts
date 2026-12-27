@@ -1,3 +1,27 @@
+import type { components } from '@/api/schema'
+import type { ListFilter } from '@/lib/list-state'
+
+/** What kind of source a business rule has, in words. */
+export const sourceTypeLabels: Record<components['schemas']['SourceType'], string> = {
+  law: 'Law',
+  regulation: 'Regulation',
+  authority_decision: 'Court or authority decision',
+  industry_code: 'Industry code',
+  contract: 'Contract',
+  internal_decision: 'Internal decision',
+}
+
+/** A filter with one option per topic that the rows have. Keep it in useMemo: it makes up the list's settings. */
+export function topicFilter<T extends { topic: { id: string; label: string } }>(rows: T[]): ListFilter<T> {
+  const topics = new Map(rows.map(({ topic }) => [topic.id, topic.label]))
+  return {
+    id: 'topic',
+    label: 'Topic',
+    options: [...topics].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+    valuesOf: (row) => [row.topic.id],
+  }
+}
+
 /** `archive_project` and `archiveProject` → `Archive project`. */
 export function sentence(name: string) {
   const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase()

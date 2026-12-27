@@ -1021,7 +1021,39 @@
               "string"
             ]
           },
+          "concernsMe": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SourceType"
+              }
+            ]
+          },
+          "strength": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleStrength"
+              }
+            ]
+          },
+          "topic": {
             "type": [
               "null",
               "string"
@@ -1032,6 +1064,12 @@
       },
       "ListSettingsInput": {
         "properties": {
+          "canChange": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "level": {
             "type": [
               "null",
@@ -1046,6 +1084,12 @@
             ]
           },
           "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "topic": {
             "type": [
               "null",
               "string"
@@ -1654,6 +1698,9 @@
             },
             "type": "array"
           },
+          "concernsMe": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -1681,6 +1728,9 @@
           "strength": {
             "$ref": "#/components/schemas/RuleStrength"
           },
+          "topic": {
+            "$ref": "#/components/schemas/TopicDto"
+          },
           "validFrom": {
             "format": "date-time",
             "type": "string"
@@ -1698,12 +1748,14 @@
           "strength",
           "statement",
           "owner",
+          "topic",
           "validFrom",
           "validTo",
           "inForce",
           "sources",
           "actions",
-          "settings"
+          "settings",
+          "concernsMe"
         ],
         "type": "object"
       },
@@ -1959,6 +2011,24 @@
         ],
         "type": "object"
       },
+      "SettingCanChangeDto": {
+        "properties": {
+          "scope": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "standard": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "standard",
+          "scope"
+        ],
+        "type": "object"
+      },
       "SettingChangeDto": {
         "properties": {
           "at": {
@@ -1995,6 +2065,9 @@
       },
       "SettingDto": {
         "properties": {
+          "canChange": {
+            "$ref": "#/components/schemas/SettingCanChangeDto"
+          },
           "default": {
             "type": "string"
           },
@@ -2055,6 +2128,9 @@
             },
             "type": "array"
           },
+          "topic": {
+            "$ref": "#/components/schemas/TopicDto"
+          },
           "type": {
             "type": "string"
           },
@@ -2075,6 +2151,7 @@
           "type",
           "unit",
           "owner",
+          "topic",
           "default",
           "min",
           "max",
@@ -2082,7 +2159,8 @@
           "inForce",
           "upcoming",
           "lastChange",
-          "records"
+          "records",
+          "canChange"
         ],
         "type": "object"
       },
@@ -2304,6 +2382,21 @@
           "id",
           "title",
           "done"
+        ],
+        "type": "object"
+      },
+      "TopicDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ],
         "type": "object"
       },
@@ -2852,7 +2945,7 @@
     },
     "/api/actions/change_setting": {
       "post": {
-        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_change_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_change_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "change_setting",
         "requestBody": {
           "content": {
@@ -2974,7 +3067,7 @@
     },
     "/api/actions/change_setting/preview": {
       "post": {
-        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for change_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed.",
+        "description": "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting\u0027s name, type, range (and the rules that set it) and levels. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for change_setting. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed.",
         "operationId": "preview_change_setting",
         "requestBody": {
           "content": {
@@ -4556,7 +4649,7 @@
     },
     "/api/actions/reset_setting": {
       "post": {
-        "description": "Stop a scope\u0027s own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_reset_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Stop a scope\u0027s own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_reset_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "reset_setting",
         "requestBody": {
           "content": {
@@ -4678,7 +4771,7 @@
     },
     "/api/actions/reset_setting/preview": {
       "post": {
-        "description": "Stop a scope\u0027s own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reset_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed.",
+        "description": "Stop a scope\u0027s own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app\u0027s time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reset_setting. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed.",
         "operationId": "preview_reset_setting",
         "requestBody": {
           "content": {
@@ -5192,7 +5285,7 @@
     },
     "/api/actions/withdraw_setting_change": {
       "post": {
-        "description": "Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Possible error codes: setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. Requires previewToken from preview_withdraw_setting_change. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "description": "Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. Requires previewToken from preview_withdraw_setting_change. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
         "operationId": "withdraw_setting_change",
         "requestBody": {
           "content": {
@@ -5314,7 +5407,7 @@
     },
     "/api/actions/withdraw_setting_change/preview": {
       "post": {
-        "description": "Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for withdraw_setting_change. Possible error codes: setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed.",
+        "description": "Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for withdraw_setting_change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed.",
         "operationId": "preview_withdraw_setting_change",
         "requestBody": {
           "content": {
@@ -6214,7 +6307,7 @@
     },
     "/api/queries/list_rules": {
       "post": {
-        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action.",
+        "description": "List the business rules that guard this app\u0027s actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source\u0027s type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action; topic, strength, sourceType (binding sources only) and concernsMe (rules that guard an action you may use) narrow the list. Possible error codes: validation.failed.",
         "operationId": "list_rules",
         "requestBody": {
           "content": {
@@ -6270,6 +6363,16 @@
             },
             "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
           },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
           "500": {
             "content": {
               "application/problem\u002Bjson": {
@@ -6288,7 +6391,7 @@
     },
     "/api/queries/list_settings": {
       "post": {
-        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed.",
+        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. topic and canChange narrow the list; each setting\u0027s canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed.",
         "operationId": "list_settings",
         "requestBody": {
           "content": {

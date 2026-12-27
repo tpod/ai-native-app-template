@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using AppTemplate.Api.Auth;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Users;
 using Shouldly;
 
@@ -16,7 +17,7 @@ public sealed partial class PermissionTests
     private static readonly IReadOnlyList<Type> Roots =
         [.. typeof(IAggregateRoot).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IAggregateRoot).IsAssignableFrom(t))];
 
-    private static IReadOnlyList<string> Known() => KnownPermissions.From(CoverageTests.BuildRegistry(), Roots);
+    private static IReadOnlyList<string> Known() => KnownPermissions.From(CoverageTests.BuildRegistry(), Roots, SettingDeclarations.In(typeof(Entity<>).Assembly));
 
     [Fact(Skip = GuardConditions.NoAggregateReason, SkipType = typeof(GuardConditions), SkipUnless = nameof(GuardConditions.DomainHasAggregate))]
     public void AggregateRoots_AllDeclareWellFormedReadPermission()
@@ -29,6 +30,28 @@ public sealed partial class PermissionTests
             .ToList();
 
         offenders.ShouldBeEmpty($"Add [ReadPermission(\"<area>.read\")], which get_history and check_rules require: {string.Join(", ", offenders)}");
+    }
+
+    [Fact(Skip = GuardConditions.NoSettingReason, SkipType = typeof(GuardConditions), SkipUnless = nameof(GuardConditions.DomainHasSettings))]
+    public void SettingPermissions_AreWellFormed()
+    {
+        var settings = SettingDeclarations.In(typeof(Entity<>).Assembly);
+        settings.ShouldNotBeEmpty();
+
+        settings.Where(s => !PermissionPattern().IsMatch(s.ChangePermission) || !PermissionPattern().IsMatch(s.ScopeChangePermission))
+            .Select(s => s.Name).ShouldBeEmpty();
+    }
+
+    /// <summary>A permission that only a setting names is known too, or no role could be granted it.</summary>
+    [Fact]
+    public void Known_PermissionOnlyASettingNames_IsIncluded()
+    {
+        var setting = new Setting<int>
+        {
+            Name = "a.b", Label = "L", Description = "D", Unit = "", Owner = "O", Topic = UserTopics.Users, Default = 1, ScopeChangePermission = "sample.settings",
+        };
+
+        KnownPermissions.From(CoverageTests.BuildRegistry(), Roots, [setting]).ShouldContain("sample.settings");
     }
 
     [Fact]

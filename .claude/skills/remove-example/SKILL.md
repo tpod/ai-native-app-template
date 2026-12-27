@@ -36,7 +36,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Users (`Users`, `UserLogins` and `UserRoles` tables, four operations, the `/admin/users` page) | `src/AppTemplate.Domain/Users/`, `src/AppTemplate.Api/Features/Users/`, `src/AppTemplate.Api/Data/User*.cs`, `tests/AppTemplate.Api.Tests/Features/Users/`, `src/web/src/pages/users-page.tsx` | keep; framework |
 | Auth (sign-in, session, scopes, the dev sign-in) | `src/AppTemplate.Api/Auth/`, `tests/AppTemplate.Api.Tests/Auth/`, `src/web/src/api/session.ts` | keep; framework |
 | Live updates (`GET /api/changes`, `<LiveUpdates>`) | `src/AppTemplate.Api/Actions/LiveUpdates/`, `src/AppTemplate.Api/Data/ChangeFeedStore.cs`, `tests/AppTemplate.Api.Tests/LiveUpdates/`, `tests/AppTemplate.Api.PostgresTests/ChangeFeed*.cs`, `src/web/src/components/live-updates.tsx`, `src/web/src/lib/live-updates*.ts`, `src/web/src/lib/background*.ts`, `src/web/src/lib/refetch*.ts` | keep; framework, tested on the Notes fixture and Users |
-| Runtime settings (`SettingRecords` and `SettingEntries` tables, five operations, the `/settings` page) | `src/AppTemplate.Domain/Common/Settings/`, `src/AppTemplate.Domain/Settings/`, `src/AppTemplate.Api/Settings/`, `src/AppTemplate.Api/Features/Settings/`, `tests/AppTemplate.Api.Tests/Settings/`, `tests/AppTemplate.Api.Tests/Features/Settings/`, `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx`, `src/web/e2e/settings.spec.ts` | keep; framework, tested on `TestSettings`. The example's own setting, its `project` level, its preview sentence and the rule `project.open_tasks_cap` go with the Projects folders; four tests that use them change (step 1) |
+| Runtime settings (`SettingRecords` and `SettingEntries` tables, five operations, the `/settings` page) | `src/AppTemplate.Domain/Common/Settings/`, `src/AppTemplate.Domain/Settings/`, `src/AppTemplate.Api/Settings/`, `src/AppTemplate.Api/Features/Settings/`, `tests/AppTemplate.Api.Tests/Settings/`, `tests/AppTemplate.Api.Tests/Features/Settings/`, `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx`, `src/web/e2e/settings.spec.ts`, `src/web/e2e/setting-mocks.ts` | keep; framework, tested on `TestSettings`. The example's own setting, its `project` level, its preview sentence and the rule `project.open_tasks_cap` go with the Projects folders; four tests that use them change (step 1) |
 | Access groups (`IAccessGrouped`, `VisibleTo`) | `src/AppTemplate.Domain/Common/`, `src/AppTemplate.Api/Data/AccessGroupMapping.cs`, `tests/AppTemplate.Api.PostgresTests/VisibleToTests.cs` | keep; framework |
 | What the roles may do with Projects | `src/AppTemplate.Api/Auth/RolePermissions.cs` | edit (step 2) |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
@@ -81,7 +81,7 @@ Three changes:
 2. Delete the line `public DbSet<Project> Projects => Set<Project>();` and the blank line after it.
 3. In `ConfigureConventions`, replace `typeof(Project).Assembly` with `typeof(IAggregateRoot).Assembly`. It must still point at the Domain assembly, so VOs you add later are mapped by convention.
 
-Then take `"projects.read"` and `"projects.write"` out of both rows in `src/AppTemplate.Api/Auth/RolePermissions.cs`. `RolePermissions_Table_NamesOnlyKnownPermissions` fails while a role has a permission that nothing declares. `member` and `viewer` then both hold `history.read` and `rules.read`; they differ again once your own aggregate adds its permissions.
+Then take `"projects.read"` and `"projects.write"` out of both rows in `src/AppTemplate.Api/Auth/RolePermissions.cs`. `RolePermissions_Table_NamesOnlyKnownPermissions` fails while a role has a permission that nothing declares. `member` then differs from `viewer` only by `settings.change`, which changes nothing until a setting names a permission that members hold.
 
 ## 3. Replace `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs`
 
@@ -109,7 +109,7 @@ public sealed class PersistenceTests
 
 ## 4. Nothing to do for the architecture guards
 
-Thirteen guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
+Seventeen guards assert that the collection they check is non-empty, so an empty loop cannot pass vacuously. They skip themselves while there is nothing to check, and they re-enable automatically. Do not edit them. The conditions live in `tests/AppTemplate.Architecture.Tests/GuardConditions.cs`:
 
 | Guard | Runs when |
 |---|---|
@@ -117,8 +117,9 @@ Thirteen guards assert that the collection they check is non-empty, so an empty 
 | `CaseInsensitiveText_IsMappedOnBothProviders` | a property in the model uses `IsCaseInsensitive()` (`ModelHasCaseInsensitiveText`) |
 | `Registry_ApiAssembly_BuildsWithoutViolations`, `EveryAction_HasMatchingTestsClass`, `EveryAction_HasCoversForHappyPathEachErrorAndStale` | the Api assembly has a type marked `[Action]` or `[Query]` (`ApiHasActions`) |
 | `BusinessRules_AreCompleteAndSourced`, `BusinessRuleIds_AreUniqueAndNoErrorCode`, `BusinessRules_EachGuardAnAction` | a Domain class declares a business rule as a static field (`DomainHasRules`) |
+| `SettingNames_AreUniqueAndWellFormed`, `SettingDefaults_AreInsideRangeAndRoundTrip`, `SettingLevels_DoNotListStandard`, `SettingPermissions_AreWellFormed` | a Domain class declares a setting as a static field (`DomainHasSettings`) |
 
-After this skill, none of them is skipped. They pass on the framework's webhook and user aggregates, their operations, the case-insensitive name of a user and the rules in `src/AppTemplate.Domain/Users/UserRules.cs`.
+After this skill, only the four guards of settings are skipped, until you declare a setting. The others pass on the framework's webhook and user aggregates, their operations, the case-insensitive name of a user and the rules in `src/AppTemplate.Domain/Users/UserRules.cs`.
 
 ## 5. Re-add the `InitialCreate` migration
 
@@ -226,7 +227,7 @@ The skills in `.claude/skills/` keep the Projects files as their worked examples
 scripts/verify.sh
 ```
 
-It must end with `VERIFY OK`. The `dotnet test` step reports no skipped tests and no failures.
+It must end with `VERIFY OK`. The `dotnet test` step reports no failures and skips only the four guards of settings (step 4).
 
 Commit, for example: `git add -A && git commit -m "refactor!: remove the Projects example"`.
 

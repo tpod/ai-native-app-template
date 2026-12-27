@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
@@ -17,12 +18,13 @@ public sealed record WithdrawSettingChangeInput(Guid SettingId, Guid EntryId);
 [Action(
     "withdraw_setting_change",
     "Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change "
-    + "that has started cannot be withdrawn: schedule a new value with change_setting instead.",
-    Permission = "settings.manage")]
-public sealed class WithdrawSettingChange(SettingLevelScopes levels, IOptions<SettingsOptions> options)
+    + "that has started cannot be withdrawn: schedule a new value with change_setting instead. Some values need a permission "
+    + "of their own; list_settings shows in canChange which ones you may change.",
+    Permission = SettingPermissions.Change)]
+public sealed class WithdrawSettingChange(SettingLookup lookup, IOptions<SettingsOptions> options)
     : IMutation<WithdrawSettingChangeInput, SettingRecord>
 {
-    public async Task<OneOf<SettingRecord, SettingRecordNotFound>> Load(WithdrawSettingChangeInput input, ActionContext ctx)
+    public async Task<OneOf<SettingRecord, SettingRecordNotFound, AuthForbidden, AuthRecordForbidden>> Load(WithdrawSettingChangeInput input, ActionContext ctx)
     {
         var id = SettingRecordId.From(input.SettingId);
         var record = await ctx.Db.SettingRecords.Include(r => r.Entries).FirstOrDefaultAsync(r => r.Id == id, ctx.CancellationToken);
@@ -32,13 +34,14 @@ public sealed class WithdrawSettingChange(SettingLevelScopes levels, IOptions<Se
         }
 
         // A specific level's record belongs to its scope: one the caller cannot see answers as missing.
-        if (record.Level != SettingLevel.Standard.Name
-            && (levels.Find(record.Level) is not { } scopes || !await scopes.IsVisible(record.ScopeId, ctx)))
+        var scope = await lookup.VisibleScope(record.Level, record.ScopeId, ctx);
+        if (scope is null && record.Level != SettingLevel.Standard.Name)
         {
             return new SettingRecordNotFound(input.SettingId);
         }
 
-        return record;
+        return (await lookup.CheckChange(lookup.Find(record.Name), scope, ctx))
+            .Match<OneOf<SettingRecord, SettingRecordNotFound, AuthForbidden, AuthRecordForbidden>>(_ => record, e => e, e => e);
     }
 
     public Task<OneOf<Success, SettingEntryNotFound, SettingEntryStarted>> Apply(SettingRecord target, WithdrawSettingChangeInput input, ActionContext ctx)

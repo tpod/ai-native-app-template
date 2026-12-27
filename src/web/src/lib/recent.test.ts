@@ -1,5 +1,6 @@
 import { QueryObserver, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { settingsOf } from '@/api/queries'
 import { createFreshness, type Freshness } from './freshness'
 import { createQueryClient } from './query-client'
 import { keepRecentFresh } from './recent'
@@ -110,6 +111,18 @@ describe('keepRecentFresh', () => {
     await change('a')
 
     expect(names()).toEqual([])
+  })
+
+  it('keeps the lists the user opened when many records each read their own settings', async () => {
+    await visit(list('Project'))
+    for (let i = 0; i < 6; i++) {
+      const { queryKey, meta } = settingsOf('project', `${i}`)
+      await visit(query(queryKey, `settings ${i}`, meta?.viewed))
+    }
+
+    await change('p', 'Project')
+
+    expect(names()).toEqual(['Project'])
   })
 
   it('refetches at most once per 5 seconds, and once more after a burst', async () => {

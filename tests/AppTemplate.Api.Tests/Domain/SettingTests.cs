@@ -1,3 +1,4 @@
+using AppTemplate.Api.Tests.Settings;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
@@ -12,6 +13,7 @@ public sealed class SettingTests
         Id = "test.cap",
         Statement = "Never more than 50.",
         Owner = "Owner",
+        Topic = TestSettings.Topic,
         ValidFrom = DateTimeOffset.UnixEpoch,
         Sources = [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The cap")],
     };
@@ -23,6 +25,7 @@ public sealed class SettingTests
         Description = "A limit.",
         Unit = "tasks",
         Owner = "Owner",
+        Topic = TestSettings.Topic,
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, Cap),
@@ -30,17 +33,17 @@ public sealed class SettingTests
 
     private static readonly Setting<decimal> Rate = new()
     {
-        Name = "test.rate", Label = "Rate", Description = "A rate.", Unit = "percent", Owner = "Owner", Default = 7.5m,
+        Name = "test.rate", Label = "Rate", Description = "A rate.", Unit = "percent", Owner = "Owner", Topic = TestSettings.Topic, Default = 7.5m,
     };
 
     private static readonly Setting<TimeSpan> Window = new()
     {
-        Name = "test.window", Label = "Window", Description = "A window.", Unit = "", Owner = "Owner", Default = TimeSpan.FromDays(3),
+        Name = "test.window", Label = "Window", Description = "A window.", Unit = "", Owner = "Owner", Topic = TestSettings.Topic, Default = TimeSpan.FromDays(3),
     };
 
     private static readonly Setting<TimeOnly> Cutoff = new()
     {
-        Name = "test.cutoff", Label = "Cutoff", Description = "A time.", Unit = "", Owner = "Owner", Default = new TimeOnly(17, 0),
+        Name = "test.cutoff", Label = "Cutoff", Description = "A time.", Unit = "", Owner = "Owner", Topic = TestSettings.Topic, Default = new TimeOnly(17, 0),
     };
 
     [Fact]
@@ -146,7 +149,7 @@ public sealed class SettingTests
 
     private static class Holder
     {
-        public static readonly Setting<int> B = new() { Name = "h.b", Label = "B", Description = "B", Unit = "", Owner = "O", Default = 1 };
-        public static readonly Setting<int> A = new() { Name = "h.a", Label = "A", Description = "A", Unit = "", Owner = "O", Default = 1 };
+        public static readonly Setting<int> B = new() { Name = "h.b", Label = "B", Description = "B", Unit = "", Owner = "O", Topic = TestSettings.Topic, Default = 1 };
+        public static readonly Setting<int> A = new() { Name = "h.a", Label = "A", Description = "A", Unit = "", Owner = "O", Topic = TestSettings.Topic, Default = 1 };
     }
 }

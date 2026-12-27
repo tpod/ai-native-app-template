@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Features.Rules;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
@@ -11,7 +12,12 @@ namespace AppTemplate.Api.Features.Settings;
 /// <param name="Search">Only settings whose label or name contains this text, ignoring case.</param>
 /// <param name="Level">With <paramref name="ScopeId"/>: the value in force for that scope, and its record beside the standard one.</param>
 /// <param name="ScopeId">The scope of <paramref name="Level"/>, such as a project id.</param>
-public sealed record ListSettingsInput(string? Search = null, string? Level = null, Guid? ScopeId = null);
+/// <param name="Topic">Only settings of this topic, by its id, e.g. <c>projects</c>.</param>
+/// <param name="CanChange">
+/// True for only the settings whose standard value, or value of the given scope, you may change; false for the others.
+/// </param>
+public sealed record ListSettingsInput(
+    string? Search = null, string? Level = null, Guid? ScopeId = null, string? Topic = null, bool? CanChange = null);
 
 [Query(
     "list_settings",
@@ -19,20 +25,24 @@ public sealed record ListSettingsInput(string? Search = null, string? Level = nu
     + "force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change "
     + "with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and "
     + "scopeId to see the value, planned changes and record of one scope, such as a project. "
-    + "Change a value with change_setting.",
+    + "topic and canChange narrow the list; each setting's canChange says whether you may change its standard value and "
+    + "that of the given scope. Change a value with change_setting.",
     Permission = "settings.read")]
 public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) : IQuery<ListSettingsInput, IReadOnlyList<SettingDto>>
 {
     public async Task<OneOf<IReadOnlyList<SettingDto>>> Run(ListSettingsInput input, ActionContext ctx)
     {
+        // A hidden or unknown scope reads as the standard level, as for a setting that has no such level.
+        var scope = await lookup.VisibleScope(input.Level, input.ScopeId, ctx);
+        var canChange = await lookup.CanChange(scope, ctx);
         var search = input.Search?.Trim();
         var settings = catalog.All
             .Where(s => string.IsNullOrEmpty(search)
                 || s.Label.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || s.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Where(s => input.Topic is null || s.Topic.Id == input.Topic)
+            .Where(s => input.CanChange is not { } wanted || (canChange(s) is { Standard: true } or { Scope: true }) == wanted)
             .ToList();
-        // A hidden or unknown scope reads as the standard level, as for a setting that has no such level.
-        var scope = await lookup.VisibleScope(input.Level, input.ScopeId, ctx);
         var records = await SettingLookup.Records([.. settings.Select(s => s.Name)], scope, ctx);
         var lastChanges = await LastChanges(records, ctx);
         var now = ctx.Time.GetUtcNow();
@@ -53,6 +63,7 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
                     setting.TypeName,
                     setting.Unit,
                     setting.Owner,
+                    TopicDto.From(setting.Topic),
                     setting.DefaultText,
                     Bound(setting.MinText, setting.MinSetBy?.Id, setting.MinSetBy?.Statement, setting.MinReason),
                     Bound(setting.MaxText, setting.MaxSetBy?.Id, setting.MaxSetBy?.Statement, setting.MaxReason),
@@ -62,7 +73,8 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
                     own.Where(r => lastChanges.ContainsKey(r.Id.Value)).Select(r => lastChanges[r.Id.Value])
                         .OrderByDescending(c => c.Id).Select(c => c.Change).FirstOrDefault(),
                     [.. applying.OrderBy(r => r.Level == SettingLevel.Standard.Name ? 0 : 1)
-                        .Select(r => new SettingRecordRefDto(r.Id.Value, r.Level, r.ScopeId))]);
+                        .Select(r => new SettingRecordRefDto(r.Id.Value, r.Level, r.ScopeId))],
+                    canChange(setting));
             }),
         ];
         return OneOf<IReadOnlyList<SettingDto>>.FromT0(result);

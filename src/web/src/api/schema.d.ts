@@ -81,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_change_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_change_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["change_setting"];
         delete?: never;
         options?: never;
@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for change_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. */
+        /** @description Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept; a change planned for a later day stays and the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for change_setting. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.out_of_range, setting.scope_not_found, setting.starts_in_past, validation.failed. */
         post: operations["preview_change_setting"];
         delete?: never;
         options?: never;
@@ -353,7 +353,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_reset_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. Requires previewToken from preview_reset_setting. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["reset_setting"];
         delete?: never;
         options?: never;
@@ -370,7 +370,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reset_setting. Possible error codes: setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. */
+        /** @description Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reset_setting. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. */
         post: operations["preview_reset_setting"];
         delete?: never;
         options?: never;
@@ -455,7 +455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Possible error codes: setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. Requires previewToken from preview_withdraw_setting_change. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. Requires previewToken from preview_withdraw_setting_change. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["withdraw_setting_change"];
         delete?: never;
         options?: never;
@@ -472,7 +472,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for withdraw_setting_change. Possible error codes: setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. */
+        /** @description Withdraw a planned change of a runtime setting before it starts, so the value before it stays in force. A change that has started cannot be withdrawn: schedule a new value with change_setting instead. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for withdraw_setting_change. Possible error codes: auth.forbidden, auth.record_forbidden, setting.entry_not_found, setting.entry_started, setting.record_not_found, validation.failed. */
         post: operations["preview_withdraw_setting_change"];
         delete?: never;
         options?: never;
@@ -676,7 +676,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action. */
+        /** @description List the business rules that guard this app's actions, with the sources each rule comes from. A hard rule blocks and nobody can override it; a soft rule can be overridden with acknowledgedRules and a reason. Read each source's type, weight and establishes before citing it: an internal decision is not law. Optional search matches id, statement, owner and source; action keeps the rules of one action; topic, strength, sourceType (binding sources only) and concernsMe (rules that guard an action you may use) narrow the list. Possible error codes: validation.failed. */
         post: operations["list_rules"];
         delete?: never;
         options?: never;
@@ -693,7 +693,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. Change a value with change_setting. Possible error codes: validation.failed. */
+        /** @description List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. topic and canChange narrow the list; each setting's canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed. */
         post: operations["list_settings"];
         delete?: never;
         options?: never;
@@ -984,13 +984,19 @@ export interface components {
         };
         ListRulesInput: {
             action?: null | string;
+            concernsMe?: null | boolean;
             search?: null | string;
+            sourceType?: null | components["schemas"]["SourceType"];
+            strength?: null | components["schemas"]["RuleStrength"];
+            topic?: null | string;
         };
         ListSettingsInput: {
+            canChange?: null | boolean;
             level?: null | string;
             /** Format: uuid */
             scopeId?: null | string;
             search?: null | string;
+            topic?: null | string;
         };
         ListUsersInput: {
             descending?: null | boolean;
@@ -1142,6 +1148,7 @@ export interface components {
         Role: "admin" | "member" | "viewer";
         RuleDto: {
             actions: string[];
+            concernsMe: boolean;
             id: string;
             inForce: boolean;
             owner: string;
@@ -1149,6 +1156,7 @@ export interface components {
             sources: components["schemas"]["RuleSource"][];
             statement: string;
             strength: components["schemas"]["RuleStrength"];
+            topic: components["schemas"]["TopicDto"];
             /** Format: date-time */
             validFrom: string;
             /** Format: date-time */
@@ -1211,6 +1219,10 @@ export interface components {
             ruleStatement: null | string;
             value: string;
         };
+        SettingCanChangeDto: {
+            scope: null | boolean;
+            standard: boolean;
+        };
         SettingChangeDto: {
             /** Format: date-time */
             at: string;
@@ -1220,6 +1232,7 @@ export interface components {
             userName: null | string;
         };
         SettingDto: {
+            canChange: components["schemas"]["SettingCanChangeDto"];
             default: string;
             description: string;
             inForce: components["schemas"]["SettingInForceDto"];
@@ -1231,6 +1244,7 @@ export interface components {
             name: string;
             owner: string;
             records: components["schemas"]["SettingRecordRefDto"][];
+            topic: components["schemas"]["TopicDto"];
             type: string;
             unit: string;
             upcoming: components["schemas"]["SettingEntryDto"][];
@@ -1292,6 +1306,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string;
+        };
+        TopicDto: {
+            id: string;
+            label: string;
         };
         UserDto: {
             /** Format: uuid */
@@ -4447,6 +4465,15 @@ export interface operations {
             };
             /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,17 +1,9 @@
 import type { components } from '@/api/schema'
+import { sourceTypeLabels } from '@/lib/labels'
 
 type Source = components['schemas']['RuleSource']
 
-/** The type is always shown next to the weight, so an internal decision is never mistaken for law. */
-const typeLabels: Record<Source['type'], string> = {
-  law: 'Law',
-  regulation: 'Regulation',
-  authority_decision: 'Court or authority decision',
-  industry_code: 'Industry code',
-  contract: 'Contract',
-  internal_decision: 'Internal decision',
-}
-
+/** The weight is always shown next to the type, so an internal decision is never mistaken for law. */
 const weightLabels: Record<Source['weight'], string> = {
   binding: 'binding',
   guiding: 'guidance',
@@ -32,7 +24,7 @@ export function RuleSources({ sources }: { sources: Source[] }) {
             s.reference
           )}
           <p className="text-xs text-muted-foreground">
-            {typeLabels[s.type]}, {weightLabels[s.weight]}
+            {sourceTypeLabels[s.type]}, {weightLabels[s.weight]}
           </p>
           <p className="text-xs text-muted-foreground">Covers: {s.establishes}</p>
         </li>

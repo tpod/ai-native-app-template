@@ -587,6 +587,7 @@ public sealed class ActionRegistryTests
         Id = id,
         Statement = "Sample statement.",
         Owner = "Owner",
+        Topic = new Topic("sample", "Sample"),
         ValidFrom = DateTimeOffset.UnixEpoch,
         Sources = [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The whole rule")],
     };

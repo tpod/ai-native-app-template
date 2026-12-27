@@ -1,3 +1,4 @@
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using AppTemplate.Domain.Common.Rules;
 using Shouldly;
 
@@ -13,6 +14,7 @@ public sealed class BusinessRuleTests
         Id = id,
         Statement = "Statement.",
         Owner = "Owner",
+        Topic = NoteRules.Topic,
         ValidFrom = From,
         ValidTo = validTo,
         Sources = [new(SourceType.InternalDecision, "Decision 1", null, SourceWeight.Binding, "The whole rule")],

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi, withoutStream } from './fixtures'
+import { limit } from './setting-mocks'
 
 const id = '0199a000-0000-7000-8000-000000000001'
 const taskId = '0199a000-0000-7000-8000-000000000002'
@@ -243,8 +244,41 @@ test('renames from the page menu, starting with the current name', async ({ page
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name' })).toHaveValue('Alpha')
 })
 
+/** The open-task limit of the project, as the server answers a user who may or may not change it. */
+const limitFor = (scope: boolean) => [{ ...limit, canChange: { standard: false, scope } }]
+const limitItems = ['Open-task limit', 'Use the standard open-task limit']
+
+test('the open-task limit shows only when the server allows it', async ({ page, api }) => {
+  api.signInAs({ roles: ['member'], permissions: ['projects.read', 'projects.write', 'settings.read', 'settings.change'] })
+  mockProject(api)
+  api.onQuery('list_settings', limitFor(true))
+  await page.goto(`/projects/${id}`)
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  for (const name of limitItems) await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible()
+  expect(api.inputs('list_settings')[0]).toEqual({ level: 'project', scopeId: id })
+
+  api.onQuery('list_settings', limitFor(false))
+  await page.reload()
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible()
+  // The answer that leaves the items out is the second one, so wait until it has been asked for.
+  await expect.poll(() => api.queried('list_settings')).toBeGreaterThan(1)
+  for (const name of limitItems) await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0)
+})
+
+test('the project page does not ask for settings the user may not read', async ({ page, api }) => {
+  api.signInAs({ roles: ['member'], permissions: ['projects.read', 'projects.write'] })
+  mockProject(api)
+  await page.goto(`/projects/${id}`)
+  await page.getByRole('button', { name: 'Actions for Alpha' }).click()
+
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible()
+  expect(api.queried('list_settings')).toBe(0)
+})
+
 test("changes the project's own open-task limit from the page menu", async ({ page, api }) => {
   mockProject(api)
+  api.onQuery('list_settings', limitFor(true))
   api.onAction('change_setting')
   await page.goto(`/projects/${id}`)
 
@@ -260,6 +294,7 @@ test("changes the project's own open-task limit from the page menu", async ({ pa
 
 test('a project follows the standard open-task limit again from the page menu', async ({ page, api }) => {
   mockProject(api)
+  api.onQuery('list_settings', limitFor(true))
   api.onAction('reset_setting')
   await page.goto(`/projects/${id}`)
 

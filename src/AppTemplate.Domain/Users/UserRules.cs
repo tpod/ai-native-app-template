@@ -20,6 +20,7 @@ public static class UserRules
         Id = "user.two_admins",
         Statement = $"At least {MinimumAdmins} users are administrators.",
         Owner = Owner,
+        Topic = UserTopics.Users,
         ValidFrom = Start,
         Sources =
         [
@@ -32,6 +33,7 @@ public static class UserRules
         Id = "user.own_admin_role",
         Statement = "Administrators do not revoke their own admin role.",
         Owner = Owner,
+        Topic = UserTopics.Users,
         ValidFrom = Start,
         Sources =
         [
@@ -44,6 +46,7 @@ public static class UserRules
         Id = "user.no_self_grant",
         Statement = "Nobody except an administrator grants a role to themselves.",
         Owner = Owner,
+        Topic = UserTopics.Users,
         ValidFrom = Start,
         Sources =
         [
@@ -56,6 +59,7 @@ public static class UserRules
         Id = "user.admin_by_admin",
         Statement = "Only an administrator grants or revokes the admin role.",
         Owner = Owner,
+        Topic = UserTopics.Users,
         ValidFrom = Start,
         Sources =
         [

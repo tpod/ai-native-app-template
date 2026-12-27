@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Settings;
+using AppTemplate.Domain.Users;
 using Shouldly;
 
 namespace AppTemplate.Architecture.Tests;
@@ -42,12 +43,12 @@ public sealed partial class SettingTests
     /// <summary>Proves the default check finds its mistakes while the Domain has no setting.</summary>
     [Fact]
     public void Problems_DefaultOutsideRange_IsReported()
-        => Problems(new Setting<int> { Name = "a.b", Label = "L", Description = "D", Unit = "", Owner = "O", Default = 0, Min = SettingBound.Of(1, "r") })
+        => Problems(new Setting<int> { Name = "a.b", Label = "L", Description = "D", Unit = "", Owner = "O", Topic = UserTopics.Users, Default = 0, Min = SettingBound.Of(1, "r") })
             .ShouldHaveSingleItem().ShouldContain("default");
 
     [Fact]
     public void Problems_GoodSetting_NoneReported()
-        => Problems(new Setting<int> { Name = "a.b", Label = "L", Description = "D", Unit = "", Owner = "O", Default = 5, Min = SettingBound.Of(1, "r") })
+        => Problems(new Setting<int> { Name = "a.b", Label = "L", Description = "D", Unit = "", Owner = "O", Topic = UserTopics.Users, Default = 5, Min = SettingBound.Of(1, "r") })
             .ShouldBeEmpty();
 
     private static IReadOnlyList<ISetting> Declared() => SettingDeclarations.In(typeof(Entity<>).Assembly);

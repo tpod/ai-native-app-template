@@ -36,11 +36,19 @@ public sealed record AuthForbidden(string? Permission, IReadOnlyList<string> Rol
     public override object? Details => new { permission = Permission, roles = Roles };
 }
 
-/// <summary>The user may do this to other records of the type, but this one is in an access group they are not in.</summary>
+/// <summary>
+/// The user may do this to other records of the type, but not to this one: it is in an access group they are not in, or
+/// it is a scope whose settings they may not change.
+/// </summary>
 [Error("auth.record_forbidden", ErrorKind.Forbidden, "Record not accessible")]
 public sealed record AuthRecordForbidden(string AggregateType, string AggregateId) : AppError
 {
-    public override string Message => $"You do not have access to this {AggregateType}.";
+    /// <summary>The caller may see the record. Only the change is refused.</summary>
+    public bool SettingsOnly { get; init; }
+
+    public override string Message => SettingsOnly
+        ? $"You may see this {AggregateType}, but not change its settings."
+        : $"You do not have access to this {AggregateType}.";
     public override string Suggestion => "Ask an administrator for access to this record, or choose another one.";
     public override object? Details => new { aggregateType = AggregateType, aggregateId = AggregateId };
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Settings;
@@ -22,8 +23,9 @@ public sealed record ChangeSettingInput(string Name, string Value, string? Level
     "Change a runtime setting: a business value, such as a limit, that applies while the app runs. Give the new value as "
     + "invariant text, for the standard level or for one scope of a more specific level. It starts now, or at the start of "
     + "startsOn, a day after today in the app's time zone. Earlier values are kept; a change planned for a later day stays and "
-    + "the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels.",
-    Permission = "settings.manage")]
+    + "the preview warns about it. list_settings shows each setting's name, type, range (and the rules that set it) and levels. "
+    + "Some values need a permission of their own; list_settings shows in canChange which ones you may change.",
+    Permission = SettingPermissions.Change)]
 public sealed class ChangeSetting(SettingLookup lookup, IOptions<SettingsOptions> options, IEnumerable<ISettingImpact> impacts)
     : IMutation<ChangeSettingInput, SettingRecord>
 {
@@ -31,15 +33,23 @@ public sealed class ChangeSetting(SettingLookup lookup, IOptions<SettingsOptions
     private SettingScope? _scope;
     private string? _impact;
 
-    public async Task<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound>> Load(ChangeSettingInput input, ActionContext ctx)
+    public async Task<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>> Load(
+        ChangeSettingInput input, ActionContext ctx)
     {
         var resolved = await lookup.Resolve(input.Name, input.Level, input.ScopeId, ctx);
         if (!resolved.TryPickT0(out var found, out var error))
         {
-            return error.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound>>(e => e, e => e, e => e);
+            return error.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>>(
+                e => e, e => e, e => e);
         }
 
         (_setting, _scope) = found;
+        if (!(await lookup.CheckChange(_setting, _scope, ctx)).TryPickT0(out _, out var refused))
+        {
+            return refused.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>>(
+                e => e, e => e);
+        }
+
         if (impacts.FirstOrDefault(i => i.SettingName == _setting.Name) is { } impact
             && _setting.Normalize(input.Value).TryPickT0(out var proposed, out _))
         {

@@ -1,3 +1,4 @@
+using AppTemplate.Api.Features.Rules;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
 
@@ -36,6 +37,10 @@ public sealed record SettingChangeDto(Guid? UserId, string? UserName, DateTimeOf
 /// <summary>A stored record of the setting: pass <paramref name="SettingId"/> to get_history or withdraw_setting_change.</summary>
 public sealed record SettingRecordRefDto(Guid SettingId, string Level, Guid ScopeId);
 
+/// <summary>Which of a setting's values the caller may change.</summary>
+/// <param name="Scope">The value of the scope asked about; null without one, or when the setting has no such level.</param>
+public sealed record SettingCanChangeDto(bool Standard, bool? Scope);
+
 /// <summary>A declared setting with its value in force.</summary>
 /// <param name="Type">int, decimal, duration or time.</param>
 /// <param name="Default">The declared default, stored once as the first standard value.</param>
@@ -48,6 +53,7 @@ public sealed record SettingDto(
     string Type,
     string Unit,
     string Owner,
+    TopicDto Topic,
     string Default,
     SettingBoundDto? Min,
     SettingBoundDto? Max,
@@ -55,7 +61,8 @@ public sealed record SettingDto(
     SettingInForceDto InForce,
     IReadOnlyList<SettingEntryDto> Upcoming,
     SettingChangeDto? LastChange,
-    IReadOnlyList<SettingRecordRefDto> Records);
+    IReadOnlyList<SettingRecordRefDto> Records,
+    SettingCanChangeDto CanChange);
 
 /// <param name="InForce">The value at the moment asked about; null before the setting's first stored value.</param>
 /// <param name="FirstValueAt">When the setting's first standard value started; null while none is stored.</param>

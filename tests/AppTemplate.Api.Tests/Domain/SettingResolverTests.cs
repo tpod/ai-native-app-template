@@ -1,3 +1,4 @@
+using AppTemplate.Api.Tests.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
 using Shouldly;
@@ -17,6 +18,7 @@ public sealed class SettingResolverTests
         Description = "A limit.",
         Unit = "tasks",
         Owner = "Owner",
+        Topic = TestSettings.Topic,
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, "Cap."),

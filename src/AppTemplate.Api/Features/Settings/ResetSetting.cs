@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
@@ -24,22 +25,31 @@ public sealed record ResetSettingInput(string Name, string Level, Guid ScopeId, 
     "reset_setting",
     "Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the "
     + "start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a "
-    + "new value, use change_setting.",
-    Permission = "settings.manage")]
+    + "new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones "
+    + "you may change.",
+    Permission = SettingPermissions.Change)]
 public sealed class ResetSetting(SettingLookup lookup, IOptions<SettingsOptions> options) : IMutation<ResetSettingInput, SettingRecord>
 {
     private ISetting _setting = null!;
     private SettingScope? _scope;
 
-    public async Task<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound>> Load(ResetSettingInput input, ActionContext ctx)
+    public async Task<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>> Load(
+        ResetSettingInput input, ActionContext ctx)
     {
         var resolved = await lookup.Resolve(input.Name, input.Level, input.ScopeId, ctx);
         if (!resolved.TryPickT0(out var found, out var error))
         {
-            return error.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound>>(e => e, e => e, e => e);
+            return error.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>>(
+                e => e, e => e, e => e);
         }
 
         (_setting, _scope) = found;
+        if (!(await lookup.CheckChange(_setting, _scope, ctx)).TryPickT0(out _, out var refused))
+        {
+            return refused.Match<OneOf<SettingRecord, SettingNotFound, SettingLevelNotAllowed, SettingScopeNotFound, AuthForbidden, AuthRecordForbidden>>(
+                e => e, e => e);
+        }
+
         return await SettingLookup.FindOrCreate(_setting, _scope, ctx);
     }
 

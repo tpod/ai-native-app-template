@@ -1,5 +1,6 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Settings;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using AppTemplate.Domain.Common.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,9 @@ namespace AppTemplate.Api.Tests.Settings;
 /// </summary>
 public static class TestSettings
 {
+    /// <summary>Declared first: static fields start in order.</summary>
+    public static readonly Topic Topic = new("test", "Test");
+
     public static readonly SettingLevel Team = new("team");
 
     /// <summary>The hard rule that sets <see cref="Limit"/>'s maximum. Declared before it: static fields start in order.</summary>
@@ -21,6 +25,7 @@ public static class TestSettings
         Id = "test.cap",
         Statement = "Never more than 50 items.",
         Owner = "Test team",
+        Topic = Topic,
         ValidFrom = DateTimeOffset.UnixEpoch,
         Sources = [new(SourceType.InternalDecision, "Test decision", null, SourceWeight.Binding, "The cap")],
     };
@@ -32,9 +37,25 @@ public static class TestSettings
         Description = "A limit for tests.",
         Unit = "items",
         Owner = "Test team",
+        Topic = Topic,
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, Cap),
+        Levels = [Team],
+        // A permission that a member holds and that belongs to the framework.
+        ScopeChangePermission = "rules.read",
+    };
+
+    /// <summary>Has the team level but names no permission, so only administrators change any of its values.</summary>
+    public static readonly Setting<decimal> Fee = new()
+    {
+        Name = "test.fee",
+        Label = "Test fee",
+        Description = "An amount for tests.",
+        Unit = "pounds",
+        Owner = "Test team",
+        Topic = Topic,
+        Default = 7.5m,
         Levels = [Team],
     };
 
@@ -45,6 +66,7 @@ public static class TestSettings
         Description = "A duration for tests.",
         Unit = "",
         Owner = "Test team",
+        Topic = Topic,
         Default = TimeSpan.FromDays(3),
     };
 
@@ -61,13 +83,27 @@ public static class TestSettings
 public sealed class TestTeamLevel : ISettingLevelScope
 {
     private int _checks;
+    private int _changeChecks;
 
     public HashSet<Guid> Visible { get; } = [];
 
+    /// <summary>The teams whose own values a user who is no administrator may change.</summary>
+    public HashSet<Guid> Changeable { get; } = [];
+
     public SettingLevel Level => TestSettings.Team;
+
+    /// <summary>Administrators may change every team, as real levels let them through access groups.</summary>
+    public Task<bool> MayChange(Guid scopeId, ActionContext ctx)
+    {
+        Interlocked.Increment(ref _changeChecks);
+        return Task.FromResult(ctx.User is { IsAdmin: true } || Changeable.Contains(scopeId));
+    }
 
     /// <summary>How many times a scope was checked: one check per call, never one per stored record.</summary>
     public int Checks => _checks;
+
+    /// <summary>How many times <see cref="MayChange"/> was asked: once per call, never once per setting.</summary>
+    public int ChangeChecks => _changeChecks;
 
     public Task<bool> IsVisible(Guid scopeId, ActionContext ctx)
     {

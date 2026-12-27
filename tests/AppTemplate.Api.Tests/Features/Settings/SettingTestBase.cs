@@ -1,6 +1,8 @@
+using System.Net;
 using System.Text.Json;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Api.Tests.Settings;
+using AppTemplate.Domain.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -27,6 +29,35 @@ public abstract class SettingTestBase : ApiTestBase
     }
 
     protected override void ConfigureServices(IServiceCollection services) => TestSettings.Register(services);
+
+    /// <summary>
+    /// Signs in as a member, who holds settings.change and the permission of test.limit's own values, but not
+    /// settings.manage. <see cref="TeamId"/> is visible to them; they may change it when <paramref name="ownTeam"/>.
+    /// </summary>
+    protected void SignInAsMember(bool ownTeam)
+    {
+        Teams.Visible.Add(TeamId);
+        if (ownTeam)
+        {
+            Teams.Changeable.Add(TeamId);
+        }
+
+        SignInAs(Factory.CreateUser("mia", Role.Member));
+    }
+
+    protected static void ShouldMissPermission(ApiResponse response, string permission)
+    {
+        response.ShouldFailWith("auth.forbidden", HttpStatusCode.Forbidden);
+        response.Body.GetProperty("details").GetProperty("permission").GetString().ShouldBe(permission);
+    }
+
+    protected static void ShouldRefuseTeam(ApiResponse response)
+    {
+        response.ShouldFailWith("auth.record_forbidden", HttpStatusCode.Forbidden);
+        response.Body.GetProperty("detail").GetString().ShouldBe("You may see this team, but not change its settings.");
+        response.Body.GetProperty("details").GetProperty("aggregateType").GetString().ShouldBe("team");
+        response.Body.GetProperty("details").GetProperty("aggregateId").GetString().ShouldBe(TeamId.ToString());
+    }
 
     protected static JsonElement ResultOf(ApiResponse execute) => execute.Body.GetProperty("result");
 

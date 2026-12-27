@@ -14,6 +14,7 @@ public static class ProjectRules
         Id = "project.archive_needs_tasks_done",
         Statement = "A project with open tasks cannot be archived.",
         Owner = Owner,
+        Topic = ProjectTopics.Projects,
         ValidFrom = Start,
         Sources =
         [
@@ -27,6 +28,7 @@ public static class ProjectRules
         Id = "project.open_tasks_limit",
         Statement = "A project has at most {project.open_task_limit} open tasks.",
         Owner = Owner,
+        Topic = ProjectTopics.Projects,
         ValidFrom = Start,
         Settings = [ProjectSettings.OpenTaskLimit],
         Sources =

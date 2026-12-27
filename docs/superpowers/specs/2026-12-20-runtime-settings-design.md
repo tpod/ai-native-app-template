@@ -2,6 +2,9 @@
 
 Date: 2026-12-20. Status: approved 2026-12-20. Next step: `superpowers:writing-plans`.
 
+Who may change a setting was redesigned later: each setting names its own permissions. See
+`docs/superpowers/specs/2026-12-23-housing-example-design.md`.
+
 ## Context
 
 Many business apps have numbers that someone outside the code decides and changes: limits, amounts, numbers of days,

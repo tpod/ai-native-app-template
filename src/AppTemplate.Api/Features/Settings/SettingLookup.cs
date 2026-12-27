@@ -1,9 +1,11 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
+using OneOf.Types;
 
 namespace AppTemplate.Api.Features.Settings;
 
@@ -37,6 +39,41 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
 
         var id = scopeId ?? Guid.Empty;
         return await scopes.IsVisible(id, ctx) ? (setting, new SettingScope(scopes.Level, id)) : new SettingScopeNotFound(levelName, id);
+    }
+
+    /// <summary>
+    /// Whether the caller may change this value: the permission the setting names, then, for a scope they may see, the
+    /// level's own answer. The system may change every setting.
+    /// </summary>
+    /// <param name="setting">Null for a stored setting the code no longer declares; it needs <see cref="SettingPermissions.Manage"/>.</param>
+    public async Task<OneOf<Success, AuthForbidden, AuthRecordForbidden>> CheckChange(ISetting? setting, SettingScope? scope, ActionContext ctx)
+    {
+        var permission = PermissionToChange(setting, scope is not null);
+        if (ctx.User is { } user && !user.Can(permission))
+        {
+            return AuthForbidden.For(permission, user);
+        }
+
+        return scope is null || await MayChangeScope(scope, ctx)
+            ? new Success()
+            : new AuthRecordForbidden(scope.Level.Name, scope.Id.ToString()) { SettingsOnly = true };
+    }
+
+    /// <summary>
+    /// What <see cref="CheckChange"/> would answer for any setting, for a list: it asks the level about the scope once.
+    /// It includes the write scope and <see cref="SettingPermissions.Change"/>, which the pipeline checks before an action
+    /// runs.
+    /// </summary>
+    /// <param name="scope">A scope the caller may see, or null.</param>
+    public async Task<Func<ISetting, SettingCanChangeDto>> CanChange(SettingScope? scope, ActionContext ctx)
+    {
+        var scopeOpen = scope is not null && await MayChangeScope(scope, ctx);
+        return setting => new SettingCanChangeDto(
+            Holds(PermissionToChange(setting, ofScope: false)),
+            scope is not null && setting.Allows(scope.Level.Name) ? scopeOpen && Holds(PermissionToChange(setting, ofScope: true)) : null);
+
+        bool Holds(string permission) => ctx.User is not { } user
+            || (user.Scopes.Contains(AppScopes.Write) && user.Can(SettingPermissions.Change) && user.Can(permission));
     }
 
     /// <summary>
@@ -82,4 +119,10 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
 
     /// <summary>How a person names the level and scope: "the standard level", "project 3f2a…".</summary>
     public static string Describe(SettingScope? scope) => scope is null ? "the standard level" : $"{scope.Level.Name} {scope.Id}";
+
+    private static string PermissionToChange(ISetting? setting, bool ofScope)
+        => (ofScope ? setting?.ScopeChangePermission : setting?.ChangePermission) ?? SettingPermissions.Manage;
+
+    private async Task<bool> MayChangeScope(SettingScope scope, ActionContext ctx)
+        => ctx.User is null || (levels.Find(scope.Level.Name) is { } scopes && await scopes.MayChange(scope.Id, ctx));
 }

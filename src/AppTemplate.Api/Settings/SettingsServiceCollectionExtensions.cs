@@ -1,3 +1,4 @@
+using AppTemplate.Api.Features.Rules;
 using AppTemplate.Api.Features.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -22,6 +23,7 @@ public static class SettingsServiceCollectionExtensions
         services.TryAddSingleton<SettingCatalog>();
         services.TryAddSingleton<SettingLevelScopes>();
         services.TryAddSingleton<SettingLookup>();
+        services.TryAddSingleton<TopicCatalog>();
 
         // A feature's levels and impact sentences are found by themselves, as IRecordNames are, so deleting a feature
         // folder removes them too.

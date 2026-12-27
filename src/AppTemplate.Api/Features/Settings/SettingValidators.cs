@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions.Validation;
+using AppTemplate.Api.Features.Rules;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using FluentValidation;
@@ -47,8 +48,9 @@ public sealed class WithdrawSettingChangeInputValidator : AbstractValidator<With
 
 public sealed class ListSettingsInputValidator : AbstractValidator<ListSettingsInput>
 {
-    public ListSettingsInputValidator()
+    public ListSettingsInputValidator(TopicCatalog topics)
     {
+        TopicRules.AddTopicRule(this, x => x.Topic, topics);
         RuleFor(x => x.Search).MaximumLength(200).WithErrorCode("setting.search_too_long")
             .WithSuggestion("Search with at most 200 characters, such as part of a setting's label.");
     }
