@@ -163,7 +163,7 @@ test('shows the whole value of a shortened cell when it gets focus', async ({ pa
   await expect(page.getByRole('tooltip', { name: url })).toBeVisible()
   await page.getByRole('cell').getByText(/ago$/).focus()
 
-  const exact = await page.evaluate(() => new Date('2026-01-02T03:04:05Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }))
+  const exact = await page.evaluate(() => new Date('2026-01-02T03:04:05Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }))
   await expect(page.getByRole('tooltip', { name: exact })).toBeVisible()
 })
 

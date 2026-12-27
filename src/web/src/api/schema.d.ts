@@ -1199,6 +1199,7 @@ export interface components {
         SessionResponse: {
             cacheKey: null | string;
             provider: null | string;
+            timeZone: string;
             user: null | components["schemas"]["SessionUser"];
         };
         SessionUser: {

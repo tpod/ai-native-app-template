@@ -81,6 +81,8 @@ Keep provider details inside `src/AppTemplate.Api/Data`. Feature and domain code
 
 Case-insensitive comparisons belong in the column definition (collation), not in `ToLower()` calls in queries.
 
+**Moments are `DateTimeOffset`** in the domain, and every one is stored in UTC (`UtcMomentConverter`, set for all of them in `AppDbContext`), so a property needs no configuration. A caller may send another offset; it reads back as the same moment with offset zero. Compare and sort them in queries as usual, on both databases. Raw SQL in `Data` bypasses the converter: pass `moment.UtcDateTime`.
+
 ## Data-preserving changes
 
 Migrations run against real data. Before committing, ask what happens to existing rows.

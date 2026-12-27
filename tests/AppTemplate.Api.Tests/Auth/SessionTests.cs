@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using AppTemplate.Api.Auth;
+using AppTemplate.Api.Settings;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Auth;
@@ -47,6 +50,17 @@ public sealed class SessionTests : ApiTestBase
 
         permissions.ShouldContain("history.read");
         permissions.ShouldNotContain("users.read");
+    }
+
+    /// <summary>The web app shows every moment in it, whatever the zone of the browser.</summary>
+    [Fact]
+    public async Task Get_TimeZoneOfTheApp_IsNamed()
+    {
+        (await GetSession()).GetProperty("timeZone").GetString().ShouldBe("UTC");
+
+        Factory.Services.GetRequiredService<IOptions<SettingsOptions>>().Value.TimeZone = "Europe/London";
+
+        (await GetSession()).GetProperty("timeZone").GetString().ShouldBe("Europe/London");
     }
 
     /// <summary>A browser may keep its cookie after the development database was reset.</summary>

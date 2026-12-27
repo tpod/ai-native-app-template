@@ -13,13 +13,12 @@ import { RuleSources } from '@/components/rule-sources'
 import { ListSkeleton } from '@/components/skeletons'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { formatDay } from '@/lib/app-time'
 import { sentence, sourceTypeLabels, topicFilter } from '@/lib/labels'
 import type { ListFilter } from '@/lib/list-state'
 import { withUnit } from '@/lib/setting-items'
 
 type Rule = QueryResult<'list_rules'>[number]
-
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 const columns: DataTableColumn<Rule>[] = [
   {
@@ -39,11 +38,11 @@ const columns: DataTableColumn<Rule>[] = [
             <dt className="text-muted-foreground">Owner</dt>
             <dd>{rule.owner}</dd>
             <dt className="text-muted-foreground">Valid from</dt>
-            <dd>{day(rule.validFrom)}</dd>
+            <dd>{formatDay(rule.validFrom)}</dd>
             {rule.validTo && (
               <>
                 <dt className="text-muted-foreground">Valid to</dt>
-                <dd>{day(rule.validTo)}</dd>
+                <dd>{formatDay(rule.validTo)}</dd>
               </>
             )}
             {rule.settings.map((setting) => (

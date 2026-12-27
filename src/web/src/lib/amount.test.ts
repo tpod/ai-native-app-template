@@ -1,0 +1,12 @@
+import { expect, it } from 'vitest'
+import { toAmount } from './amount'
+
+it.each([
+  ['420', 420],
+  [' 1,250.50 ', 1250.5],
+  ['10,000', 10000],
+  ['0.5', 0.5],
+])('reads %j', (text, amount) => expect(toAmount(text)).toBe(amount))
+
+// A decimal comma must not turn 1.50 into 150.
+it.each(['', '1,50', '1.234', '-5', '£5', 'five', '1e3'])('is null for %j', (text) => expect(toAmount(text)).toBeNull())

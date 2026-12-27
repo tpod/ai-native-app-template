@@ -1912,6 +1912,9 @@
               "string"
             ]
           },
+          "timeZone": {
+            "type": "string"
+          },
           "user": {
             "oneOf": [
               {
@@ -1926,7 +1929,8 @@
         "required": [
           "provider",
           "user",
-          "cacheKey"
+          "cacheKey",
+          "timeZone"
         ],
         "type": "object"
       },

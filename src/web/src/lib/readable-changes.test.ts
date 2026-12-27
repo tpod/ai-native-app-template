@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatDate, formatMoment, setAppZone } from './app-time'
 import { readableChanges, webhookIds, type Change } from './readable-changes'
 
 const change = (over: Partial<Change>): Change => ({ entity: 'Thing', id: '1', op: 'modified', field: 'name', before: 'Old', after: 'New', ...over })
@@ -15,6 +16,15 @@ describe('readableChanges', () => {
       { label: 'Name', before: 'None', after: 'None' },
       { label: 'Name', before: 'a, b', after: '3' },
     ])
+  })
+
+  it('says a moment in the time zone of the app, and a day as a day', () => {
+    setAppZone('Europe/London')
+    expect(lines(change({ before: '2026-07-09T09:00:00.0000000Z', after: '2026-07-09T23:00:00Z' }))).toEqual([
+      { label: 'Name', before: formatMoment('2026-07-09T09:00:00Z'), after: formatMoment('2026-07-09T23:00:00Z') },
+    ])
+    expect(lines(change({ op: 'added', before: null, after: '2026-07-09' }))).toEqual([{ label: 'Name', after: formatDate('2026-07-09') }])
+    expect(lines(change({ op: 'added', before: null, after: '2026-07-09 at noon' }))).toEqual([{ label: 'Name', after: '2026-07-09 at noon' }])
   })
 
   it('uses the words of the field, also for each value of a list', () => {

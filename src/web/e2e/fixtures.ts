@@ -11,6 +11,8 @@ export type MockApi = {
   signInAs(user: Partial<SessionUser>): void
   /** Turns the browser's store on, as an Api with a master key does. A different text is a different key. */
   cacheKey(text: string | null): void
+  /** The time zone of the app, in which pages show moments. The default is UTC. */
+  timeZone(name: string): void
   /** The answer to `POST /api/queries/<name>`. Its type comes from the Api, so a contract change breaks the type check. */
   onQuery<N extends QueryName>(
     name: N,
@@ -147,6 +149,7 @@ export const test = base.extend<{ api: MockApi }>({
     async ({ page }, use) => {
       let user = alice
       let cacheKey: string | null = null
+      let timeZone = 'UTC'
       const results = new Map<string, (route: Route) => Promise<void>>()
       for (const [name, json] of Object.entries(byThemselves)) results.set(name, (route) => route.fulfill({ json }).catch(() => {}))
       const queried = new Map<string, number>()
@@ -179,7 +182,7 @@ export const test = base.extend<{ api: MockApi }>({
         (url) => url.pathname.startsWith('/api/'),
         async (route) => {
           const path = new URL(route.request().url()).pathname
-          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user, cacheKey } })
+          if (path === '/api/auth/session') return route.fulfill({ json: { provider: 'dev', user, cacheKey, timeZone } })
           if (path === '/api/changes') return stream.answer(route)
           if (path === '/api/auth/sign-in' && route.request().method() === 'POST') {
             devSignIns.push(new URLSearchParams(route.request().postData() ?? ''))
@@ -209,6 +212,7 @@ export const test = base.extend<{ api: MockApi }>({
       await use({
         signInAs: (changes) => (user = { ...user, ...changes }),
         cacheKey: (text) => (cacheKey = text === null ? null : btoa(text.padEnd(32, '.'))),
+        timeZone: (name) => (timeZone = name),
         onQuery: (name, result, { delayMs = 0 } = {}) =>
           results.set(name, async (route) => {
             const json = typeof result === 'function' ? (result as (input: unknown) => unknown)(route.request().postDataJSON()) : result
