@@ -9,7 +9,7 @@ Base: `dotnet-claude-kit:ef-core`. Differences in this template:
 
 - **Postgres at runtime, SQLite for the fast tests.** `src/AppTemplate.Api/Program.cs` registers `PostgresAppDbContext` with `UseNpgsql`; `ApiFactory` swaps in `SqliteAppDbContext`. Every schema change needs a migration for both: run `scripts/add-migration.sh <Name>`. `ProviderModelTests` fails when one set is missing or the two models differ.
 - **The fast tests run on in-memory SQLite with the real SQLite migrations** (`tests/AppTemplate.Api.Tests/Infrastructure/SqliteTestDatabase.cs`). The Postgres migrations and provider behaviour are tested in `tests/AppTemplate.Api.PostgresTests` (Testcontainers on Podman). The EF `InMemory` provider is banned (`NoAssembly_ReferencesEfCoreInMemory`).
-- **No repositories.** Handlers use `ctx.Db` (`AppDbContext`) directly. Shared reads go in a static `<Aggregate>Lookup` class next to the actions (`src/AppTemplate.Api/Features/Projects/ProjectLookup.cs`).
+- **No repositories.** Handlers use `ctx.Db` (`AppDbContext`) directly. Shared reads go in a static `<Aggregate>Lookup` class next to the actions (`src/AppTemplate.Api/Features/Buildings/BuildingLookup.cs`).
 - **Handlers never call `SaveChanges`.** The action pipeline saves on execute only, after it checks the preview token.
 - **Single-value VOs are mapped by convention**, not per property.
 
@@ -22,17 +22,17 @@ Where the kit agrees, follow it: `IEntityTypeConfiguration<T>`, no lazy loading,
 | DbContext and DbSets (abstract base everything injects) | `src/AppTemplate.Api/Data/AppDbContext.cs` |
 | Provider contexts: Postgres (the app), SQLite (the fast tests) | `src/AppTemplate.Api/Data/PostgresAppDbContext.cs`, `src/AppTemplate.Api/Data/SqliteAppDbContext.cs` |
 | Case-insensitive text, translated per provider | `src/AppTemplate.Api/Data/CaseInsensitiveText.cs` |
-| One configuration per aggregate | `src/AppTemplate.Api/Data/<Aggregate>Configuration.cs`, like `src/AppTemplate.Api/Data/ProjectConfiguration.cs` |
+| One configuration per aggregate | `src/AppTemplate.Api/Data/<Aggregate>Configuration.cs`, like `src/AppTemplate.Api/Data/BuildingConfiguration.cs` |
 | VO converter convention | `src/AppTemplate.Api/Data/ValueObjectConventions.cs` |
 | Design-time factories (used by dotnet-ef) | `src/AppTemplate.Api/Data/PostgresDesignTimeFactory.cs`, `src/AppTemplate.Api/Data/SqliteDesignTimeFactory.cs` |
 | Migrations, one set per provider (add both with `scripts/add-migration.sh <Name>`) | `src/AppTemplate.Api/Data/Migrations/Postgres/`, `src/AppTemplate.Api/Data/Migrations/Sqlite/` |
 | Test-only entities (fixtures) | `IModelContributor` (`src/AppTemplate.Api/Data/IModelContributor.cs`); not in migrations |
 
-`AppDbContext.OnModelCreating` calls `ApplyConfigurationsFromAssembly`, so a new configuration class is picked up automatically. Add a `DbSet<T>` property only for aggregate roots: `public DbSet<Project> Projects => Set<Project>();`.
+`AppDbContext.OnModelCreating` calls `ApplyConfigurationsFromAssembly`, so a new configuration class is picked up automatically. Add a `DbSet<T>` property only for aggregate roots: `public DbSet<Building> Buildings => Set<Building>();`.
 
 ## Mapping value objects
 
-**Single-value VOs** implementing `IValueObject<TSelf, TValue>` (`ProjectName`, `ProjectId`) need nothing: `ValueObjectConventions.Apply` registers a converter (`v => v.Value`, `FromTrusted`) for every one in the Domain assembly. Configure only the column: `builder.Property(p => p.Name).IsRequired().HasMaxLength(ProjectName.MaxLength);`. Reuse the VO's constants for lengths.
+**Single-value VOs** implementing `IValueObject<TSelf, TValue>` (`BuildingName`, `BuildingId`) need nothing: `ValueObjectConventions.Apply` registers a converter (`v => v.Value`, `FromTrusted`) for every one in the Domain assembly. Configure only the column: `builder.Property(p => p.Name).IsRequired().HasMaxLength(BuildingName.MaxLength);`. Reuse the VO's constants for lengths.
 
 **`AccessGroups`** of an `IAccessGrouped` root is mapped by its own convention, as a required primitive collection (a `varchar(100)[]` array on Postgres, JSON text on SQLite). Do not configure it. Filter with `.VisibleTo(ctx)`, never by comparing the column yourself.
 
@@ -42,16 +42,16 @@ Where the kit agrees, follow it: `IEntityTypeConfiguration<T>`, no lazy loading,
 
 ## Aggregate configuration checklist
 
-Follow `src/AppTemplate.Api/Data/ProjectConfiguration.cs`:
+Follow `src/AppTemplate.Api/Data/ContractorConfiguration.cs`:
 
 ```csharp
-builder.ToTable("Projects");
-builder.HasKey(p => p.Id);
-builder.Property(p => p.Id).ValueGeneratedNever();          // ids come from ctx.NewId()
-builder.Property(p => p.Version).IsConcurrencyToken();      // required for every aggregate root
-builder.Ignore(p => p.DomainEvents);
-builder.HasMany(p => p.Tasks).WithOne().HasForeignKey("ProjectId").IsRequired().OnDelete(DeleteBehavior.Cascade);
-builder.Navigation(p => p.Tasks).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_tasks");
+builder.ToTable("Contractors");
+builder.HasKey(c => c.Id);
+builder.Property(c => c.Id).ValueGeneratedNever();          // ids come from ctx.NewId()
+builder.Property(c => c.Version).IsConcurrencyToken();      // required for every aggregate root
+builder.Ignore(c => c.DomainEvents);
+builder.HasMany(c => c.Certificates).WithOne().HasForeignKey("ContractorId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+builder.Navigation(c => c.Certificates).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_certificates");
 ```
 
 - **`Version` must be a concurrency token.** The pipeline increments it on every execute that changes something and relies on `DbUpdateConcurrencyException` to detect a concurrent write (`preview.stale` with reason `concurrent_write`). `AggregateRoots_VersionIsConcurrencyToken` checks every aggregate root in the model.
@@ -69,7 +69,7 @@ scripts/add-migration.sh <Name>
 
 It runs dotnet-ef once per provider (`--context PostgresAppDbContext` into `Data/Migrations/Postgres`, `--context SqliteAppDbContext` into `Data/Migrations/Sqlite`). Read both generated migrations.
 
-- Name it for the change (`AddProjectDescription`), never `Update1`.
+- Name it for the change (`AddBuildingDescription`), never `Update1`.
 - Read the generated `Up` and `Down` before committing. Check that nothing is dropped that should be renamed.
 - The Api migrates itself only in Development (`Program.cs`). Production applies migrations explicitly (a bundle or a script); never call `Migrate()` at startup there.
 - `PersistenceTests.Model_AfterMigrations_HasNoPendingChanges` (`tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs`) fails when the model and migrations disagree.

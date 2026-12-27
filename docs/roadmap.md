@@ -8,20 +8,16 @@ An item without a design needs one first when it touches the action pipeline, pe
 
 | Item | Design | Status |
 |---|---|---|
-| Runtime settings | [design](superpowers/specs/2026-12-20-runtime-settings-design.md), [plan](superpowers/plans/2026-12-20-runtime-settings.md) | Design approved; the plan awaits approval |
 | Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | Awaiting approval |
-| The cause of every change in history | [design](superpowers/specs/2026-12-20-history-change-causes-design.md) | Awaiting approval |
 
 - The project owner approves a design or plan before anyone builds it.
-- They were written on 2026-12-20. Check them against the current code first; lists, history and the web app have changed since.
-- They refer to each other, but none blocks another. Each names what it needs from the others.
+- It was written on 2026-12-20. Check it against the current code first; lists, history, settings and the web app have changed since.
 - **Recurring and background jobs** come after the scheduler, on the same table: a finished run plans the next one. Jobs call actions through `ActionRunner`, so history and rules stay complete.
 
 ## Cheaper features
 
 - **Typed execute results.** `result` in the execute response has no type in OpenAPI, so the TypeScript client sees `unknown`, and integers are exported as `number | string`. This changes a contract: follow `skill:change-action-contract`.
-- **Complete input kit.** Each input has a label, a hint and an error, as `TextField` does, and is composed on shadcn components. Build it before generated forms.
-- **Record picker.** Reuse the server search of a paged query. Pick one record or several, with full keyboard support.
+- **Pick several records.** `<RecordPicker>` picks one. Show what is chosen as removable chips, and keep a choice that the current search does not find.
 - **Validation while typing.** Publish simple limits from the value objects, such as required, length and pattern. The server stays the authority.
 - **Generated forms.** Build the fields of a `<FormDialog>` from the action's input schema. A page can override any field. The schema needs labels and limits first, which also help agents.
 - **More list filters.** `ListDefinition` filters on enum values only; anything else needs a hand-written `Where`.
@@ -47,7 +43,6 @@ An item without a design needs one first when it touches the action pipeline, pe
 - **Error boundary.** Show a message and a reload button when a page crashes.
 - **Personal data in history.** Rows keep event payloads and the free-text `reason`, also after the record is gone. The options are to encrypt per person and delete the key, or to redact payloads.
 - **History retention.** Consider what reads old rows before removing any: `get_history`, the Activity page and the change stream, which resumes from a position in the table.
-- **Unique index for project names.** The action checks the name, but no index enforces it. The error for the losing request should still be `project.name_taken`.
 
 ## Common product needs
 

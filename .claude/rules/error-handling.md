@@ -14,7 +14,7 @@ description: >
 
 ## OneOf Results Over Exceptions
 
-- **DO** return `OneOf<T, E1, E2, …>` for expected failure paths (not found, validation, conflict). Domain methods return precise unions, e.g. `OneOf<Success, ProjectIsArchived, ProjectNameTaken>`.
+- **DO** return `OneOf<T, E1, E2, …>` for expected failure paths (not found, validation, conflict). Domain methods return precise unions, e.g. `OneOf<Success, BuildingIsArchived, BuildingNameTaken>`.
   Rationale: Exceptions hide control flow. OneOf makes every failure explicit in the type system, and the action registry reads the error type arguments as the action's declared error codes.
 
 - **DON'T** define or use a `Result` / `Result<T>` type, including `OneOf.Types.Result`.
@@ -27,13 +27,13 @@ description: >
   Rationale: `ErrorKind` (`Validation`, `NotFound`, `Conflict`, `Precondition`, `BadRequest`, `Unauthenticated`, `Forbidden`, `Unexpected`) maps to the HTTP status in one place, and the code is the stable contract agents act on.
 
 ```csharp
-// DO: a domain error (src/AppTemplate.Domain/Projects/ProjectErrors.cs)
-[Error("project.name_taken", ErrorKind.Conflict, "Project name already taken")]
-public sealed record ProjectNameTaken(string Name, ProjectId ExistingProjectId) : AppError
+// DO: a domain error (src/AppTemplate.Domain/Buildings/BuildingErrors.cs)
+[Error("building.name_taken", ErrorKind.Conflict, "Building name already taken")]
+public sealed record BuildingNameTaken(string Name, BuildingId ExistingBuildingId) : AppError
 {
-    public override string Message => $"An active project named '{Name}' already exists.";
-    public override string Suggestion => "Choose a different name; search list_projects for the name to see which exist.";
-    public override object? Details => new { name = Name, existingProjectId = ExistingProjectId.Value };
+    public override string Message => $"An active building named '{Name}' already exists.";
+    public override string Suggestion => "Choose a different name; search list_buildings for the name to see which exist.";
+    public override object? Details => new { name = Name, existingBuildingId = ExistingBuildingId.Value };
 }
 
 // DON'T
@@ -66,7 +66,7 @@ public sealed record Result<T>(T? Value, string? Error);
 - **DO** validate at system boundaries: action input, external service responses, file/config data.
   Rationale: Bad data should be rejected at the edge before it corrupts internal state.
 
-- **DO** validate action input with a FluentValidation `AbstractValidator<TInput>` in the Api. The action registry runs it with `ValidateAsync` and returns all failures as one `validation.failed` error. Value objects own their rules: use `RuleFor(x => x.Name).MustBeValid(ProjectName.Create)`, and add `.WithSuggestion("…")` and `.WithErrorCode("…")` to plain rules.
+- **DO** validate action input with a FluentValidation `AbstractValidator<TInput>` in the Api. The action registry runs it with `ValidateAsync` and returns all failures as one `validation.failed` error. Value objects own their rules: use `RuleFor(x => x.Name).MustBeValid(BuildingName.Create)`, and add `.WithSuggestion("…")` and `.WithErrorCode("…")` to plain rules.
   Rationale: The value object's `Create` stays the single source of each rule, and every field failure carries a code and a suggestion.
 
 - **DON'T** call `ValidateAndThrow`, throw or catch `ValidationException`, or add a `ValidationFilter<T>` or Mediator `ValidationBehavior`.

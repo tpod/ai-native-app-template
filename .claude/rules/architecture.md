@@ -21,8 +21,8 @@ description: >
 - **No repository pattern over EF Core.** `DbContext` is already a Unit of Work + Repository. Wrapping it adds indirection with no value and prevents access to EF Core features like change tracking, batching, and compiled queries. Actions reach the database through `ctx.Db` (`ActionContext`).
 
 ```csharp
-// DO: query the DbContext directly (src/AppTemplate.Api/Features/Projects/ProjectLookup.cs)
-return ctx.Db.Projects.Include(p => p.Tasks).FirstOrDefaultAsync(p => p.Id == projectId, ctx.CancellationToken);
+// DO: query the DbContext directly (src/AppTemplate.Api/Features/Buildings/BuildingLookup.cs)
+return ctx.Db.Buildings.Include(p => c.Certificates).FirstOrDefaultAsync(p => p.Id == buildingId, ctx.CancellationToken);
 
 // DON'T: generic repository wrapping EF
 public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }
@@ -37,12 +37,12 @@ public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }
 
 ```csharp
 // DO: one action class; HTTP, MCP and preview come from the registry
-[Action("rename_project", "Rename an active project. …", Permission = "projects.write")]
-public sealed class RenameProject : IMutation<RenameProjectInput, Project> { /* Load, Apply, Summarize, ToResult */ }
+[Action("rename_building", "Rename an active building. …", Permission = "buildings.manage")]
+public sealed class RenameBuilding : IMutation<RenameBuildingInput, Building> { /* Load, Apply, Summarize, ToResult */ }
 
 // DON'T: hand-written endpoint or MCP tool
-app.MapPost("/api/projects/{id}/rename", RenameProjectHandler);
-[McpServerTool] public static Task<string> RenameProject(...) => ...;
+app.MapPost("/api/buildings/{id}/rename", RenameBuildingHandler);
+[McpServerTool] public static Task<string> RenameBuilding(...) => ...;
 ```
 
 ## Project Organization
@@ -53,10 +53,10 @@ app.MapPost("/api/projects/{id}/rename", RenameProjectHandler);
 src/AppTemplate.Api/
   Actions/        # framework: registry, preview engine, token, validation bridge, ProblemDetails
   Features/
-    Projects/     # one file per action or query, plus validators and DTOs
-      RenameProject.cs
-      ListProjects.cs
-      ProjectValidators.cs
+    Buildings/     # one file per action or query, plus validators and DTOs
+      RenameBuilding.cs
+      ListBuildings.cs
+      BuildingValidators.cs
   Data/           # AppDbContext, EF configurations, Migrations/
   Mcp/            # MCP wiring; tools come from the registry
 ```

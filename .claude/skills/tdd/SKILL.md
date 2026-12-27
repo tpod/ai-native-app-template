@@ -17,28 +17,28 @@ Base: `dotnet-claude-kit:tdd`. Differences in this template:
 
 1. Write `tests/AppTemplate.Api.Tests/Features/<Aggregate>/<ActionClass>Tests.cs` with one test per required case (list below).
 2. Run it and watch it fail for the right reason. Before the action exists, every call returns `404 request.not_found`:
-   `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"`. Check `$?`: 0 is pass, 2 is failures, 8 is "no tests matched".
+   `dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameBuildingTests"`. Check `$?`: 0 is pass, 2 is failures, 8 is "no tests matched".
 3. Implement in order: domain (VO, behavior, errors), then the validator, then the action class (`skill:add-action`). Use `scripts/verify.sh build` between them: until the action class exists, every call still answers 404.
 4. Green: run the class again, then `dotnet test --project tests/AppTemplate.Architecture.Tests` (coverage, error codes, layering).
 5. `scripts/verify.sh` must print `VERIFY OK`.
 
 ## The test class
 
-Worked example: `tests/AppTemplate.Api.Tests/Features/Projects/RenameProjectTests.cs`, with its base `tests/AppTemplate.Api.Tests/Features/Projects/ProjectTestBase.cs`.
+Worked example: `tests/AppTemplate.Api.Tests/Features/Housing/Buildings/RenameBuildingTests.cs`, with its base `tests/AppTemplate.Api.Tests/Features/Housing/HousingTestBase.cs`.
 
 ```csharp
-public sealed class RenameProjectTests : ProjectTestBase
+public sealed class RenameBuildingTests : HousingTestBase
 {
     [Fact]
-    [Covers("rename_project", Case.HappyPath)]
-    public async Task PreviewAndExecute_NewName_RenamesProject()
+    [Covers("rename_building", Case.HappyPath)]
+    public async Task PreviewAndExecute_NewName_RenamesBuilding()
     {
-        var id = await CreateProject("Alpha");
+        var id = await CreateBuilding("Alpha");
 
-        var (p, e) = await PreviewAndExecute("rename_project", new { projectId = id, name = "Beta" });
+        var (p, e) = await PreviewAndExecute("rename_building", new { buildingId = id, name = "Beta" });
 
         p.ShouldSucceed();
-        p.Body.GetProperty("summary").GetString().ShouldBe("Rename project 'Alpha' to 'Beta'.");
+        p.Body.GetProperty("summary").GetString().ShouldBe("Rename building 'Alpha' to 'Beta'.");
         e.ShouldSucceed();
         ResultOf(e).GetProperty("name").GetString().ShouldBe("Beta");
     }
@@ -50,8 +50,8 @@ Required cases for an action:
 | Case | `[Covers]` | Typical test |
 |---|---|---|
 | Happy path | `[Covers("x", Case.HappyPath)]` | `PreviewAndExecute`; assert `summary`, `changes`, `sideEffects` and the execute `result`; check `version` moved by 1 |
-| Each domain error | `[Covers("x", "project.name_taken")]` | Arrange the state, `Preview`, then `ShouldFailWith(code, status)`; assert key `details` |
-| `validation.failed` (when a validator exists) | `[Covers("x", "validation.failed")]` | `Preview` with bad input; `ShouldHaveFieldError("name", "project_name.empty")` for each field |
+| Each domain error | `[Covers("x", "building.name_taken")]` | Arrange the state, `Preview`, then `ShouldFailWith(code, status)`; assert key `details` |
+| `validation.failed` (when a validator exists) | `[Covers("x", "validation.failed")]` | `Preview` with bad input; `ShouldHaveFieldError("name", "building_name.empty")` for each field |
 | Stale (mutations) | `[Covers("x", Case.Stale)]` | `Preview`, change the aggregate through another action, `Execute` with the old token; `ShouldFailWith("preview.stale", HttpStatusCode.Conflict)` and `details.reason` |
 | No-op (if the action can be one) | `Case.HappyPath` | Preview shows empty `changes`; execute leaves `version` unchanged |
 
@@ -64,9 +64,9 @@ A test can carry several `[Covers]` attributes. A query needs `Case.HappyPath` a
 From `tests/AppTemplate.Api.Tests/Infrastructure/ApiTestBase.cs`:
 
 - `Preview(action, input)`, `Execute(action, input, token)`, `PreviewAndExecute(action, input)` (skips execute and returns the preview twice when the preview fails), `Query(action, input)`.
-- `TokenOf(preview)`, and `IdFromChanges(preview, "TaskItem")` for the id of an added entity.
+- `TokenOf(preview)`, and `IdFromChanges(preview, "Certificate")` for the id of an added entity.
 - A test that calls `ActionRunner` directly passes a cause, `cause: Cause.Job("test")`: outside an event handler it throws without one. Inside a handler it must pass none.
-- Inputs are anonymous objects serialized as camelCase JSON: `new { projectId = id, name = "Beta" }`.
+- Inputs are anonymous objects serialized as camelCase JSON: `new { buildingId = id, name = "Beta" }`.
 - Every test starts signed in as an administrator (`Factory.AdminId`) with both scopes. `SignInAs(userId, params scopes)` and `SignOut()` change who the later requests come from. `Factory.CreateUser("vera", Role.Viewer)` adds a user and returns the id; `Factory.SetRoles(userId, …)` replaces their roles.
 
 The pipeline checks every action the same way, and the framework tests prove it, so `auth.*` codes need no `[Covers]` and no test per action. The exception is an action that returns `AuthForbidden` itself, as `get_history` and `check_rules` do: it declares `auth.forbidden`, so cover it. The same goes for `auth.record_forbidden` in a query over a grouped aggregate (`skill:add-action`). Test who may do something only when the action itself looks at `ctx.User`.
@@ -77,7 +77,7 @@ From `tests/AppTemplate.Api.Tests/Infrastructure/ApiResponseShouldly.cs`:
 - `ShouldFailWith(code, HttpStatusCode.X)`: problem+json, `code`, `status`, `details`, a non-blank `suggestion`, and `traceId` equal to the `X-Trace-Id` header.
 - `ShouldHaveFieldError(field, code)`: `validation.failed` with that entry in `details.fields`.
 
-Per-aggregate base class: one per aggregate, like `ProjectTestBase`. It overrides `CreateFactory() => new(includeFixtures: false)` so only the real app's actions are registered, and holds arrange steps that run real actions (`CreateProject`, `AddTask`, `ArchiveProject`) plus `ResultOf` and `StaleReasonOf`. Arrange through actions, not by writing to the database, so arrange and act use the same path.
+Per-aggregate base class: one per aggregate, like `HousingTestBase`. It overrides `CreateFactory() => new(includeFixtures: false)` so only the real app's actions are registered, and holds arrange steps that run real actions (`CreateBuilding`, `AddCertificate`, `ArchiveBuilding`) plus `ResultOf` and `StaleReasonOf`. Arrange through actions, not by writing to the database, so arrange and act use the same path.
 
 For framework tests of access groups and live updates:
 
@@ -90,10 +90,10 @@ Every declared setting has its default stored before the test starts, at `ApiFac
 
 ## Rules
 
-- Name tests `Method_State_Expected`: `Preview_ArchivedProject_ReturnsArchived`.
+- Name tests `Method_State_Expected`: `Preview_ArchivedBuilding_ReturnsArchived`.
 - AAA with blank lines between Arrange, Act and Assert.
 - Pass `TestContext.Current.CancellationToken` wherever analyzer xUnit1051 asks; warnings are errors.
 - Assert a collection's size before looping over it. An empty loop passes vacuously.
-- Domain unit tests (VO rules, behavior edge cases) go in `tests/AppTemplate.Api.Tests/Domain/`, like `tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs`. They supplement the action tests; they do not count for `[Covers]`.
+- Domain unit tests (VO rules, behavior edge cases) go in `tests/AppTemplate.Api.Tests/Domain/`, like `tests/AppTemplate.Api.Tests/Domain/PlainTextTests.cs`. They supplement the action tests; they do not count for `[Covers]`.
 - Framework tests (`Actions/`, `Mcp/`, `OpenApi/`, `Telemetry/`, `Http/`, `Infrastructure/`) use only the `fixture_*` Note actions in `tests/AppTemplate.Api.Tests/Fixtures/Notes/` and never reference a real feature.
 - When a test fails, read its output first: `ApiTestBase` writes each request's spans and response body there, and host logs go there too (`skill:investigate`).

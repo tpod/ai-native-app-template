@@ -15,8 +15,8 @@ A full-stack .NET 10 + React template for apps that AI agents both **build** and
 You define a feature once, as one class:
 
 ```csharp
-[Action("rename_project", "Rename an active project.")]
-public sealed class RenameProject : IMutation<RenameProjectInput, Project> { /* Load, Apply */ }
+[Action("rename_building", "Rename an active building.", Permission = "buildings.manage")]
+public sealed class RenameBuilding : IMutation<RenameBuildingInput, Building> { /* Load, Apply */ }
 ```
 
 The action registry turns that class into HTTP endpoints, an MCP tool, an OpenAPI operation and a typed TypeScript client. Nobody hand-writes endpoints or MCP tools, so no feature can exist for the UI but not for agents.
@@ -31,7 +31,7 @@ The action registry turns that class into HTTP endpoints, an MCP tool, an OpenAP
 | **Behavior lives on the aggregate; actions only load data** | No public setters. A database-dependent check, such as name uniqueness, is loaded by the action and passed in as data, so the domain stays pure and easy to test. |
 | **Value objects own their rules; strongly typed ids** | `Create` returns `OneOf<Vo, ValidationError>`, so an invalid value can't exist. FluentValidation calls `Create` and never throws. |
 | **OneOf, never exceptions or a `Result` type** | Every failure is visible in the type, and the error type arguments become the action's declared error codes. |
-| **Domain events describe business facts, delivered through an outbox** | `ProjectRenamed`, not "row updated". Events appear in the preview, are stored in history, and reach handlers and publishers through outbox rows committed with the change: at least once, retried, in order per aggregate. |
+| **Domain events describe business facts, delivered through an outbox** | `BuildingRenamed`, not "row updated". Events appear in the preview, are stored in history, and reach handlers and publishers through outbox rows committed with the change: at least once, retried, in order per aggregate. |
 | **Business history in the same transaction** | Every committed event becomes an append-only row with the action, the channel, the trace id and an optional caller `reason`. Through `get_history` and `list_activity`, or the Activity page and the history of every record in the UI, an agent taking over work, or one debugging, can see what happened and why without reconstructing it. |
 | **Every state change goes through an action and raises an event** | That keeps history, validation, stale checks and telemetry complete. Jobs and imports call actions too. |
 | **Business rules are code, with a named source** | A rule someone outside the code decided, such as a law or a manager's decision, is one typed object beside its aggregate, with its owner, validity and sources. The aggregate enforces it, so every caller meets it. Hard rules block. Soft rules warn and need the rule named plus a reason, which history keeps. In-process code can never override. Git is the version history. There is no rules engine or DSL. The build fails when a rule has no source or no test. |
@@ -74,19 +74,17 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 
 ### Designed, not built
 
-- [ ] **Runtime settings**: business values that administrators change through actions, with history, start dates and a `/settings` page. Business rules read their numbers from them. The plan is written.
 - [ ] **Durable scheduler**: an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
 - [ ] **Recurring and background jobs**: built on the scheduler.
-- [ ] **The cause of every change in history**: what triggered a change, and the whole chain of changes that followed from it.
 
 ### Cheaper features
 
 - [ ] **Typed execute results**, and integers as `number` instead of `number | string` in the TypeScript client.
-- [ ] **Complete input kit**: number, date, date and time, select, multi-select, switch, multi-line text.
-- [ ] **Record picker**: choose a related record with search on the server.
+- [ ] **More inputs**: multi-select and switch.
+- [ ] **Pick several records at once** in the record picker.
 - [ ] **Validation while typing**, from the limits of the value objects.
 - [ ] **Forms generated from the input record**.
-- [ ] **More list filters**: date and number ranges, yes/no, belongs to a record.
+- [ ] **More list filters**: date and number ranges, yes/no.
 - [ ] **Admin console generated from the action registry**.
 
 ### Small wins
@@ -135,7 +133,6 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 - [ ] **Error boundary in the web app**: one failing page must not blank the whole app.
 - [ ] **Personal data in history**: erase it on request, although history is append-only.
 - [ ] **History retention**: prune or archive old rows.
-- [ ] **Unique index for project names**: two creates at the same moment can both succeed today.
 
 ### Common product needs
 
