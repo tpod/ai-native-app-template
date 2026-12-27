@@ -28,7 +28,7 @@ public sealed record RepairDto(
 /// <param name="CanManage">The caller is responsible for the building, and did not only report the repair.</param>
 /// <param name="ReportedAt">When it was reported first; <paramref name="CountsFrom"/> is later when it was opened again.</param>
 /// <param name="OpenWorkOrders">How many jobs of contractors are not finished.</param>
-/// <param name="NextVisitAt">When a contractor comes; the earliest planned visit of a job that is not finished.</param>
+/// <param name="NextVisitAt">When a contractor comes: the earliest planned visit, today or later, of a job that is not finished.</param>
 /// <param name="Investigation">Null until there is one, and for the tenant until its findings were sent.</param>
 public sealed record RepairDetailDto(
     Guid Id,

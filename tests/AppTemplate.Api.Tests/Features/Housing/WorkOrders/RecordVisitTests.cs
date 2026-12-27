@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using AppTemplate.Api.Tests.Infrastructure;
 using Shouldly;
 
@@ -17,6 +18,21 @@ public sealed class RecordVisitTests : WorkOrderTestBase
 
         SignInAs(Tom);
         (await GetRepair(repairId)).GetProperty("nextVisitAt").GetDateTimeOffset().UtcDateTime.ShouldBe(new DateTime(2026, 1, 8, 10, 0, 0));
+    }
+
+    /// <summary>The visit of today stays until midnight, because the contractor may be late.</summary>
+    [Fact]
+    public async Task GetRepair_VisitDayIsOver_ShowsNoNextVisit()
+    {
+        var (repairId, workOrderId) = await ReportAndOrder();
+        await Do("plan_visit", new { workOrderId, visitAt = Thursday });
+        await Do("record_visit", new { repairId, workOrderId });
+
+        Factory.Time.SetUtcNow(new DateTimeOffset(2026, 1, 8, 20, 0, 0, TimeSpan.Zero));
+        (await GetRepair(repairId)).GetProperty("nextVisitAt").ValueKind.ShouldBe(JsonValueKind.String);
+
+        Factory.Time.SetUtcNow(new DateTimeOffset(2026, 1, 9, 8, 0, 0, TimeSpan.Zero));
+        (await GetRepair(repairId)).GetProperty("nextVisitAt").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     [Fact]

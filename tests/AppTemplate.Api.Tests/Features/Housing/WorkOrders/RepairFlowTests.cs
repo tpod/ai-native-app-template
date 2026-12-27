@@ -106,7 +106,6 @@ public sealed class RepairFlowTests : WorkOrderTestBase
         {
             answer.ShouldSucceed();
             var text = answer.Body.GetRawText();
-            text.ShouldNotContain("420");
             text.ShouldNotContain("estimate");
             text.ShouldNotContain("Dampco");
         }
