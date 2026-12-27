@@ -18,6 +18,16 @@ public sealed record UserLoginTaken(UserId ExistingUserId) : AppError
     public override object? Details => new { existingUserId = ExistingUserId.Value };
 }
 
+[Error("user.role_missing", ErrorKind.Conflict, "User does not have the role")]
+public sealed record UserRoleMissing(UserId UserId, Role Role) : AppError
+{
+    private string RoleName => Role.ToString().ToLowerInvariant();
+
+    public override string Message => $"User {UserId.Value} does not have the {RoleName} role, which this needs.";
+    public override string Suggestion => $"Choose someone who has it, or ask an administrator to grant {RoleName} with grant_role first.";
+    public override object? Details => new { userId = UserId.Value, role = RoleName };
+}
+
 [Error("user.last_admin", ErrorKind.Conflict, "Last administrator")]
 public sealed record UserLastAdmin(UserId UserId) : AppError
 {

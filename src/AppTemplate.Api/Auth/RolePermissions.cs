@@ -15,6 +15,13 @@ public static class RolePermissions
     {
         [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "projects.write", "history.read", "rules.read", "settings.read", SettingPermissions.Change },
         [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "projects.read", "history.read", "rules.read", "settings.read" },
+        [Role.Officer] = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "buildings.read", "homes.read", "homes.manage", "repairs.report", "history.read", "rules.read", "settings.read",
+        },
+
+        // Not history: the reasons in it are notes of the staff.
+        [Role.Tenant] = new HashSet<string>(StringComparer.Ordinal) { "repairs.report" },
     };
 
     public static bool Grants(IEnumerable<Role> roles, string permission)

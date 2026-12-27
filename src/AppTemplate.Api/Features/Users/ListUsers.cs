@@ -20,6 +20,8 @@ public enum UserRoleFilter
     Admin,
     Member,
     Viewer,
+    Officer,
+    Tenant,
     None,
 }
 

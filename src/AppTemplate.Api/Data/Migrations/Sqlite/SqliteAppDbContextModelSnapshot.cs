@@ -82,7 +82,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<Guid>("ExecutionId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Payload")
@@ -136,7 +136,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<int>("Attempts")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("CompletedAt")
+                    b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<long>("HistoryEntryId")
@@ -146,10 +146,10 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("LeaseUntil")
+                    b.Property<DateTime?>("LeaseUntil")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("NextAttemptAt")
+                    b.Property<DateTime>("NextAttemptAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
@@ -186,7 +186,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RuleId")
@@ -235,13 +235,13 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("OccurredAt")
+                    b.Property<DateTime>("OccurredAt")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("ScopeId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("StartsAt")
+                    b.Property<DateTime?>("StartsAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Unit")
@@ -259,6 +259,113 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.HasIndex("ExecutionId");
 
                     b.ToTable("SettingUses", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Active'");
+
+                    b.ToTable("Buildings", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.BuildingOfficer", b =>
+                {
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("BuildingId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BuildingOfficers", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("AccessGroups")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BuildingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE")
+                        .HasAnnotation("AppTemplate:CaseInsensitive", true);
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId", "Label")
+                        .IsUnique();
+
+                    b.ToTable("Homes", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Tenancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Tenancies", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>
@@ -320,17 +427,17 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<Guid>("RecordId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("RecordedAt")
+                    b.Property<DateTime?>("RecordedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("StartsAt")
+                    b.Property<DateTime?>("StartsAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Value")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                    b.Property<DateTime?>("WithdrawnAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -466,6 +573,45 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Navigation("HistoryEntry");
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.BuildingOfficer", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany("Officers")
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Buildings.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Tenancy", b =>
+                {
+                    b.HasOne("AppTemplate.Domain.Homes.Home", null)
+                        .WithMany("Tenancies")
+                        .HasForeignKey("HomeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AppTemplate.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Projects.TaskItem", b =>
                 {
                     b.HasOne("AppTemplate.Domain.Projects.Project", null)
@@ -500,6 +646,16 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
+                {
+                    b.Navigation("Officers");
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Homes.Home", b =>
+                {
+                    b.Navigation("Tenancies");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Projects.Project", b =>

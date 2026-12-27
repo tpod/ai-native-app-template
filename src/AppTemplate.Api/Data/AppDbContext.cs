@@ -1,3 +1,5 @@
+using AppTemplate.Domain.Buildings;
+using AppTemplate.Domain.Homes;
 using AppTemplate.Domain.Projects;
 using AppTemplate.Domain.Settings;
 using AppTemplate.Domain.Users;
@@ -18,6 +20,10 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     private readonly IModelContributor[] _contributors = [.. contributors];
 
     public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<Building> Buildings => Set<Building>();
+
+    public DbSet<Home> Homes => Set<Home>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
