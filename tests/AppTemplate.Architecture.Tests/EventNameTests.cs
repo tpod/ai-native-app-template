@@ -42,7 +42,7 @@ public sealed partial class EventNameTests
 
             if (!NamePattern().IsMatch(attribute.Name))
             {
-                problems.Add($"{type.FullName}: name '{attribute.Name}' must be lowercase dotted, e.g. project.renamed");
+                problems.Add($"{type.FullName}: name '{attribute.Name}' must be lowercase dotted, e.g. user.registered");
             }
 
             if (attribute.Version < 1)

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AppTemplate.Api.Actions;
 
-/// <summary>A non-blocking note attached to a preview, such as "this project already has 90 tasks".</summary>
+/// <summary>A non-blocking note attached to a preview, such as "this visit is after the deadline".</summary>
 /// <param name="Code">A stable code; the rule's id when <paramref name="Rule"/> is set.</param>
 /// <param name="Rule">The broken soft rule. Execute then needs its id in <c>acknowledgedRules</c> and a <c>reason</c>.</param>
 public sealed record PreviewWarning(string Code, string Message, BrokenRule? Rule = null);
@@ -62,7 +62,7 @@ public sealed class ActionContext
 
     public IReadOnlyList<PreviewWarning> Warnings => _warnings;
 
-    /// <summary>Reads runtime settings for this call: <c>await ctx.Settings.Get(ProjectSettings.OpenTaskLimit, scope)</c>.</summary>
+    /// <summary>Reads runtime settings for this call: <c>await ctx.Settings.Get(WorkOrderSettings.CostLimit, scope)</c>.</summary>
     public SettingReader Settings => field ??= new SettingReader(this);
 
     /// <summary>

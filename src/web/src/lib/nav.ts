@@ -24,7 +24,7 @@ export type NavItem = {
   group: 'main' | 'admin'
   /** The link shows only to users who may open the page: the same permission as its route in `main.tsx`. */
   permission: string
-  /** Path prefixes of the record pages below this one, e.g. `/projects/`. */
+  /** Path prefixes of the record pages below this one, e.g. `/buildings/`. */
   sections?: string[]
   /** The list this page shows first. It is loaded once the page the user came for has what it needs. */
   preload?: () => AnyQuery

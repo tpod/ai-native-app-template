@@ -27,7 +27,7 @@ type Props<N extends ActionName & PreviewName, V> = {
   action: N
   /** What the action does, as a command: "Rename Alpha". Titles the dialog and labels its confirm button. */
   title: string
-  /** What the success message says: "Project renamed". */
+  /** What the success message says: "User registered". */
   done: string
   /** Under the title on the first step. */
   description?: string

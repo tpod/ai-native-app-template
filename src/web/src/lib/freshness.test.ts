@@ -67,17 +67,17 @@ describe('hinted', () => {
   it('makes the record, the lists of its type and queries that also show the type stale', async () => {
     client.setQueryData(item('bob'), 'data')
     client.setQueryData(list, 'data')
-    await show(['Project', 'item', 'p1', 'get_history'], { alsoShows: ['User'] }).then(() => stops.pop()?.())
+    await show(['Note', 'item', 'p1', 'get_history'], { alsoShows: ['User'] }).then(() => stops.pop()?.())
 
     await freshness.hinted([bob(2)])
 
     expect(isStale(item('bob'))).toBe(true)
     expect(isStale(list)).toBe(true)
-    expect(isStale(['Project', 'item', 'p1', 'get_history'])).toBe(true)
+    expect(isStale(['Note', 'item', 'p1', 'get_history'])).toBe(true)
   })
 
   it('leaves other records, other types, app data, previews and the session alone', async () => {
-    const others = [item('carol'), ['Project', 'list', 'list_projects', {}], ['app', 'list_rules', {}], ['preview', 'grant_role', 'bob'], ['session']]
+    const others = [item('carol'), ['Note', 'list', 'list_notes', {}], ['app', 'list_rules', {}], ['preview', 'grant_role', 'bob'], ['session']]
     for (const key of others) client.setQueryData(key, 'data')
 
     await freshness.hinted([bob(2)])

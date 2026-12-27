@@ -7,7 +7,7 @@ const homeId = '0199a000-0000-7000-8000-000000000201'
 const priyaId = '0199a000-0000-7000-8000-000000000301'
 const tomId = '0199a000-0000-7000-8000-000000000302'
 
-/** An officer: no buildings.manage, and nothing of the projects or the users. */
+/** An officer: no buildings.manage, and nothing of the users. */
 const priya = {
   id: priyaId,
   name: 'priya',
@@ -45,6 +45,7 @@ const home: QueryResult<'get_home'> = {
 function mockHousing(api: MockApi) {
   api.onQuery('list_buildings', pageOf([{ id: buildingId, name: 'Mill House', address: '1 Mill Lane, Leeds', status: 'active', homeCount: 1 }]))
   api.onQuery('get_building', building)
+  api.onQuery('get_buildings', [building])
   api.onQuery('list_homes', pageOf([{ id: homeId, label: 'Flat 1', buildingId, buildingName: 'Mill House', tenants: ['tom'] }]))
   api.onQuery('get_home', home)
   api.onQuery('get_history', [])

@@ -17,10 +17,10 @@ public sealed class HistoryPersistenceTests
         var executionId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var written = new HistoryEntry(
-            aggregateType: "Project",
+            aggregateType: "Note",
             aggregateId: "0f8fad5b-d9cb-469f-a165-70867728950e",
             aggregateVersion: 3,
-            eventType: "project.renamed",
+            eventType: "note.renamed",
             eventVersion: 1,
             payload: """{"oldName":"A","newName":"B"}""",
             occurredAt: occurredAt,
@@ -43,10 +43,10 @@ public sealed class HistoryPersistenceTests
         var read = await c2.History.SingleAsync(TestContext.Current.CancellationToken);
 
         read.Id.ShouldBeGreaterThan(0);
-        read.AggregateType.ShouldBe("Project");
+        read.AggregateType.ShouldBe("Note");
         read.AggregateId.ShouldBe("0f8fad5b-d9cb-469f-a165-70867728950e");
         read.AggregateVersion.ShouldBe(3);
-        read.EventType.ShouldBe("project.renamed");
+        read.EventType.ShouldBe("note.renamed");
         read.EventVersion.ShouldBe(1);
         read.Payload.ShouldBe("""{"oldName":"A","newName":"B"}""");
         read.OccurredAt.ShouldBe(occurredAt);

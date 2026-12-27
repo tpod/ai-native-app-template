@@ -30,7 +30,7 @@ public sealed class ListedNote : IAccessGrouped
 {
     public required NoteId Id { get; init; }
 
-    /// <summary>Case-insensitive text, like a project's name.</summary>
+    /// <summary>Case-insensitive text, like a user's name.</summary>
     public required NoteText Title { get; init; }
 
     /// <summary>Plain text.</summary>

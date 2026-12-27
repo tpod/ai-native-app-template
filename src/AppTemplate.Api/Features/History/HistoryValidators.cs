@@ -10,10 +10,10 @@ public sealed class GetHistoryInputValidator : AbstractValidator<GetHistoryInput
     {
         RuleFor(x => x.AggregateType).NotEmpty()
             .WithErrorCode("history.field_required")
-            .WithSuggestion("Pass the aggregate's type name, e.g. \"Project\".");
+            .WithSuggestion("Pass the aggregate's type name, e.g. \"User\".");
         RuleFor(x => x.AggregateId).NotEmpty()
             .WithErrorCode("history.field_required")
-            .WithSuggestion("Pass the aggregate's id, e.g. a project id from list_projects.");
+            .WithSuggestion("Pass the aggregate's id, e.g. a user id from list_users.");
         RuleFor(x => x.Limit).InclusiveBetween(1, GetHistory.MaxLimit)
             .When(x => x.Limit is not null)
             .WithErrorCode("history.limit_out_of_range")

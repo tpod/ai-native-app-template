@@ -6,7 +6,7 @@ using OneOf;
 
 namespace AppTemplate.Api.Features.History;
 
-/// <param name="AggregateType">The aggregate's type name, e.g. <c>Project</c>. Case-insensitive.</param>
+/// <param name="AggregateType">The aggregate's type name, e.g. <c>User</c>. Case-insensitive.</param>
 /// <param name="AggregateId">The aggregate's id. A GUID in any standard format matches.</param>
 /// <param name="AfterId">Only entries with a larger id: pass the last id of the previous oldest-first page.</param>
 /// <param name="Limit">Entries per page, 1 to 200; 50 when omitted.</param>

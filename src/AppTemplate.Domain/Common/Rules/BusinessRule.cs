@@ -4,7 +4,7 @@ namespace AppTemplate.Domain.Common.Rules;
 
 /// <summary>
 /// A rule someone outside the code decided, with the source it comes from. Declared once as a <c>static readonly</c>
-/// field next to its aggregate, for example <c>ProjectRules.ArchiveNeedsTasksDone</c>.
+/// field next to its aggregate, for example <c>UserRules.NoSelfGrant</c>.
 /// </summary>
 /// <remarks>
 /// An ordinary failure, such as a missing id or a finished state, is an <see cref="AppError"/> and not a rule: nobody
@@ -12,7 +12,7 @@ namespace AppTemplate.Domain.Common.Rules;
 /// </remarks>
 public abstract class BusinessRule
 {
-    /// <summary>Stable identifier, e.g. <c>project.archive_needs_tasks_done</c>. Never rename it: clients and stored rows use it.</summary>
+    /// <summary>Stable identifier, e.g. <c>user.no_self_grant</c>. Never rename it: clients and stored rows use it.</summary>
     public required string Id { get; init; }
 
     /// <summary>The rule in plain language, as a person reads it.</summary>

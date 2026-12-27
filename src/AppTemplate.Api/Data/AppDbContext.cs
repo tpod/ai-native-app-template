@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Buildings;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Contractors;
 using AppTemplate.Domain.Homes;
 using AppTemplate.Domain.Projects;
@@ -60,7 +61,7 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        ValueObjectConventions.Apply(configurationBuilder, typeof(Project).Assembly);
+        ValueObjectConventions.Apply(configurationBuilder, typeof(IAggregateRoot).Assembly);
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcMomentConverter>();
     }
 

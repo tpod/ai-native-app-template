@@ -60,3 +60,16 @@ internal static class BuildingIdSuggestion
 {
     public const string Text = "Use an id returned by list_buildings.";
 }
+
+public sealed class GetBuildingsInputValidator : AbstractValidator<GetBuildingsInput>
+{
+    private const int Most = 100;
+
+    public GetBuildingsInputValidator()
+    {
+        RuleFor(x => x.BuildingIds).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithErrorCode("building_ids.empty").WithSuggestion("Pass at least one id from list_buildings.")
+            .Must(ids => ids.Count <= Most).WithErrorCode("building_ids.too_many").WithMessage($"More than {Most} ids.")
+            .WithSuggestion($"Ask for at most {Most} buildings at a time.");
+    }
+}

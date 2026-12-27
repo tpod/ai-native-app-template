@@ -112,7 +112,7 @@ export const webhookList = defineList('WebhookSubscription', 'list_webhook_subsc
 export const settingList = defineList('SettingRecord', 'list_settings')
 
 /**
- * The settings with the values of one record, such as a project's own limit. A record's page reads it beside the record,
+ * The settings with the values of one record, such as a building's own limit. A record's page reads it beside the record,
  * so it does not count as a list the user opened: a few records would push out the real ones.
  */
 export const settingsOf = (level: string, scopeId: string) => ({ ...settingList({ level, scopeId }), meta: { viewed: false } })

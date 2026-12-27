@@ -12,7 +12,7 @@ export function useSession(): SignedIn {
   return session
 }
 
-/** `useCan()('projects.write')`: hides what the Api would refuse. The Api still checks every call. */
+/** `useCan()('users.manage')`: hides what the Api would refuse. The Api still checks every call. */
 export function useCan() {
   const { user } = useSession()
   return (permission: string) => user.permissions.includes(permission)

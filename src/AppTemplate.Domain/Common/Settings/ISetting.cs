@@ -7,7 +7,7 @@ namespace AppTemplate.Domain.Common.Settings;
 /// <summary>A setting's declaration without its type, for the catalogue and the generic actions.</summary>
 public interface ISetting
 {
-    /// <summary>Permanent, like rule ids and event names: <c>project.open_task_limit</c>.</summary>
+    /// <summary>Permanent, like rule ids and event names: <c>work_order.cost_limit</c>.</summary>
     string Name { get; }
 
     string Label { get; }
@@ -27,7 +27,7 @@ public interface ISetting
     string ChangePermission { get; }
 
     /// <summary>
-    /// The permission to change a scope's own value, such as one project's. The level then decides for which scopes. A
+    /// The permission to change a scope's own value, such as one building's. The level then decides for which scopes. A
     /// role that gets it also needs <see cref="SettingPermissions.Change"/>.
     /// </summary>
     string ScopeChangePermission { get; }

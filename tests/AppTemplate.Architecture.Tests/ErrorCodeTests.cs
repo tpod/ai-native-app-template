@@ -33,7 +33,7 @@ public sealed partial class ErrorCodeTests
 
             if (!CodePattern().IsMatch(attribute.Code))
             {
-                problems.Add($"{type.FullName}: code '{attribute.Code}' must be lowercase dotted, e.g. project.not_found");
+                problems.Add($"{type.FullName}: code '{attribute.Code}' must be lowercase dotted, e.g. user.not_found");
             }
 
             if (string.IsNullOrWhiteSpace(attribute.Title))

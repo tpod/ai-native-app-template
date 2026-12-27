@@ -6,7 +6,7 @@ using OneOf;
 
 namespace AppTemplate.Api.Features.Rules;
 
-/// <param name="AggregateType">The aggregate's type name, e.g. <c>Project</c>. Case-insensitive.</param>
+/// <param name="AggregateType">The aggregate's type name, e.g. <c>User</c>. Case-insensitive.</param>
 /// <param name="AggregateId">The aggregate's id.</param>
 public sealed record CheckRulesInput(string AggregateType, Guid AggregateId);
 

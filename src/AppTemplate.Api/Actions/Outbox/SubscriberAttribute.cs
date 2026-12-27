@@ -11,7 +11,7 @@ public sealed class SubscriberAttribute(string name) : Attribute
     public string Name { get; } = name;
 
     /// <summary>
-    /// Publishers only: the event classes to receive, e.g. <c>[typeof(ProjectRenamed)]</c>. Null receives every event.
+    /// Publishers only: the event classes to receive, e.g. <c>[typeof(RoleGranted)]</c>. Null receives every event.
     /// </summary>
     public Type[]? Events { get; init; }
 }

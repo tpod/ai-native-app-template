@@ -7,14 +7,14 @@ public sealed class LocalPathTests
 {
     [Theory]
     [InlineData("/")]
-    [InlineData("/projects/1?tab=a")]
-    [InlineData("/projects?next=https://evil.example#top")]
+    [InlineData("/users/1?tab=a")]
+    [InlineData("/users?next=https://evil.example#top")]
     public void OrRoot_PathOnThisSite_IsKept(string returnUrl) => LocalPath.OrRoot(returnUrl).ShouldBe(returnUrl);
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("projects")]
+    [InlineData("users")]
     [InlineData("~/x")]
     [InlineData("//evil.example")]
     [InlineData("https://evil.example")]

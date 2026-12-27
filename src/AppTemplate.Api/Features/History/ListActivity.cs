@@ -21,7 +21,7 @@ public enum MadeBy
     System,
 }
 
-/// <param name="AggregateType">Only these aggregate types, e.g. <c>Project</c>. Case-insensitive. Omitted: every type the caller may read.</param>
+/// <param name="AggregateType">Only these aggregate types, e.g. <c>User</c>. Case-insensitive. Omitted: every type the caller may read.</param>
 /// <param name="MadeBy">Only changes made by any of these.</param>
 /// <param name="UserName">Only changes by users whose name contains this text.</param>
 /// <param name="Limit">Entries per page, 1 to 200; 50 when omitted.</param>

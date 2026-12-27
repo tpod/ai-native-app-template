@@ -5,13 +5,13 @@ using OneOf.Types;
 namespace AppTemplate.Domain.Settings;
 
 /// <summary>
-/// The stored values of one setting at one level and scope, e.g. <c>project.open_task_limit</c> for one project. Its
+/// The stored values of one setting at one level and scope, e.g. <c>work_order.cost_limit</c> for one building. Its
 /// <see cref="AggregateRoot{TId}.Version"/> and history are per value, so changing one setting never makes a preview
 /// of another stale.
 /// </summary>
 /// <remarks>
 /// Not <see cref="IAccessGrouped"/>: a standard value is for everyone with <c>settings.read</c>, and the groups of a
-/// specific level belong to its scope (a project), which the Api checks through the level.
+/// specific level belong to its scope (a building), which the Api checks through the level.
 /// </remarks>
 [ReadPermission("settings.read")]
 public sealed class SettingRecord : AggregateRoot<SettingRecordId>
@@ -37,7 +37,7 @@ public sealed class SettingRecord : AggregateRoot<SettingRecordId>
 
     public string Level { get; private set; }
 
-    /// <summary>The scope of a specific level, e.g. a project id; <see cref="Guid.Empty"/> for standard.</summary>
+    /// <summary>The scope of a specific level, e.g. a building id; <see cref="Guid.Empty"/> for standard.</summary>
     public Guid ScopeId { get; private set; }
 
     public IReadOnlyList<SettingEntry> Entries => _entries;

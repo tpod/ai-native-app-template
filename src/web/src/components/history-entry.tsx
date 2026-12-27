@@ -12,7 +12,7 @@ import { textInWords } from '@/lib/readable-changes'
 
 type Entry = QueryResult<'get_history'>[number]
 
-/** `project.task_added` → `Task added`: what is around it already says which aggregate this is. */
+/** `user.role_granted` → `Role granted`: what is around it already says which aggregate this is. */
 function eventLabel(eventType: string) {
   return sentence(eventType.slice(eventType.indexOf('.') + 1))
 }

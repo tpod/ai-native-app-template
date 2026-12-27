@@ -108,7 +108,7 @@ public sealed partial class BusinessRuleTests
     {
         if (!IdPattern().IsMatch(rule.Id))
         {
-            yield return $"{rule.Id}: id must be lowercase dotted, e.g. project.archive_needs_tasks_done";
+            yield return $"{rule.Id}: id must be lowercase dotted, e.g. user.no_self_grant";
         }
 
         if (string.IsNullOrWhiteSpace(rule.Statement))

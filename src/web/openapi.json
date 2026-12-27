@@ -995,6 +995,21 @@
         ],
         "type": "object"
       },
+      "GetBuildingsInput": {
+        "properties": {
+          "buildingIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "buildingIds"
+        ],
+        "type": "object"
+      },
       "GetContractorInput": {
         "properties": {
           "contractorId": {
@@ -14573,6 +14588,90 @@
         ]
       }
     },
+    "/api/queries/get_buildings": {
+      "post": {
+        "description": "Get up to 100 buildings by id, each as get_building returns it, in the order asked. Ids that do not exist are left out of the result. Possible error codes: validation.failed.",
+        "operationId": "get_buildings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetBuildingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuildingDetailDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/queries/get_contractor": {
       "post": {
         "description": "Get one contractor with its certificates, also expired ones, the people who sign in for it and how many jobs it has open. Possible error codes: contractor.not_found, validation.failed.",
@@ -16185,7 +16284,7 @@
     },
     "/api/queries/list_settings": {
       "post": {
-        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. topic and canChange narrow the list; each setting\u0027s canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed.",
+        "description": "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope. topic and canChange narrow the list; each setting\u0027s canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed.",
         "operationId": "list_settings",
         "requestBody": {
           "content": {

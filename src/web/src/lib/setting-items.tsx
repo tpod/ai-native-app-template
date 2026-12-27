@@ -17,7 +17,7 @@ export const withUnit = (value: string, unit: string) => (unit ? `${value} ${uni
 export const plannedText = ({ value, startsAt }: PlannedChange, unit: string) =>
   [value === null ? 'Standard value from' : `${withUnit(value, unit)} from`, startsAt && formatDay(startsAt)].join(' ')
 
-/** Which value to change: the standard one, or that of one scope, such as a project. */
+/** Which value to change: the standard one, or that of one scope, such as a building. */
 type Scope = { level: string; scopeId: string; name: string }
 
 type SettingRef = { name: string; label: string; unit: string }

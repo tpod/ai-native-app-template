@@ -1568,6 +1568,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/get_buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Get up to 100 buildings by id, each as get_building returns it, in the order asked. Ids that do not exist are left out of the result. Possible error codes: validation.failed. */
+        post: operations["get_buildings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/get_contractor": {
         parameters: {
             query?: never;
@@ -1900,7 +1917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope, such as a project. topic and canChange narrow the list; each setting's canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed. */
+        /** @description List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and scopeId to see the value, planned changes and record of one scope. topic and canChange narrow the list; each setting's canChange says whether you may change its standard value and that of the given scope. Change a value with change_setting. Possible error codes: validation.failed. */
         post: operations["list_settings"];
         delete?: never;
         options?: never;
@@ -2244,6 +2261,9 @@ export interface components {
         GetBuildingInput: {
             /** Format: uuid */
             buildingId: string;
+        };
+        GetBuildingsInput: {
+            buildingIds: string[];
         };
         GetContractorInput: {
             /** Format: uuid */
@@ -11004,6 +11024,75 @@ export interface operations {
             };
             /** @description Possible codes: building.not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_buildings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetBuildingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingDetailDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

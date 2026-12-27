@@ -80,7 +80,7 @@ describe('keepRecentFresh', () => {
   })
 
   it('keeps the last 20 records and the last 5 lists, across types', async () => {
-    for (let i = 0; i < 6; i++) await visit(list(i % 2 ? 'User' : 'Project', `${i}`))
+    for (let i = 0; i < 6; i++) await visit(list(i % 2 ? 'User' : 'Note', `${i}`))
     for (let i = 0; i < 21; i++) await visit(record(`${i}`))
 
     await change('0')
@@ -88,8 +88,8 @@ describe('keepRecentFresh', () => {
     await passes(5000)
     await change('1')
     expect(names()).toContain('1')
-    await change('p', 'Project')
-    expect(names()).toEqual(['Project 2', 'Project 4'])
+    await change('p', 'Note')
+    expect(names()).toEqual(['Note 2', 'Note 4'])
   })
 
   it('opening one again makes it the newest', async () => {
@@ -114,15 +114,15 @@ describe('keepRecentFresh', () => {
   })
 
   it('keeps the lists the user opened when many records each read their own settings', async () => {
-    await visit(list('Project'))
+    await visit(list('Note'))
     for (let i = 0; i < 6; i++) {
-      const { queryKey, meta } = settingsOf('project', `${i}`)
+      const { queryKey, meta } = settingsOf('team', `${i}`)
       await visit(query(queryKey, `settings ${i}`, meta?.viewed))
     }
 
-    await change('p', 'Project')
+    await change('p', 'Note')
 
-    expect(names()).toEqual(['Project'])
+    expect(names()).toEqual(['Note'])
   })
 
   it('refetches at most once per 5 seconds, and once more after a burst', async () => {

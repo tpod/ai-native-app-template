@@ -111,7 +111,7 @@ public sealed partial class ActionRegistry
 
             if ((action?.Permission ?? query?.Permission) is not { } permission)
             {
-                Fail("must declare a Permission, for example \"projects.write\".");
+                Fail("must declare a Permission, for example \"users.manage\".");
             }
             else if (!PermissionPattern().IsMatch(permission))
             {
