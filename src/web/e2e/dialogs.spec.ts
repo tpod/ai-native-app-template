@@ -277,6 +277,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(dialog(page).getByText('Preview of grant_role')).toBeVisible()
       await expectAccessible(page)
       await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
 
       await menuButton(page, 'bob').click()
       await page.getByRole('menuitem', { name: 'Business history' }).click()
@@ -393,6 +394,7 @@ test.describe('a two-step dialog', () => {
     await fillIn(page, api)
 
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: 'New webhook' }).first().click()
 
     await expect(urlField(page)).toHaveValue('')

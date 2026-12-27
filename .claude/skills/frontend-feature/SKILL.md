@@ -299,6 +299,28 @@ An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.ts
 
 `errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. `set` clears the errors of the values it changes; name the input field too when it differs: `set({ names }, 'events')`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`.
 
+### The fields of a form
+
+Each is in `src/web/src/components/`, and takes `label`, `value`, `onChange`, `error` and an optional `hint`:
+
+| The user enters | Field | Its value |
+|---|---|---|
+| One line, or several | `<TextField>`, `<TextAreaField>` | text |
+| One of a fixed, short list | `<ChoiceField options={…}>` | the option's value, or `''` |
+| Yes or no | `<CheckboxField>` | boolean |
+| A day | `<DateField>` | `2026-07-09`, as the Api takes a `DateOnly` |
+| A day with a time | `<DateTimeField>` | `2026-07-09T10:00` in the app's zone; `toMoment(value)` in `toInput` makes it a moment, or null |
+| Money | `<AmountField>` | text; `toAmount(value)` in `toInput` makes it a number, or null |
+| A record | `<RecordPicker list={userList} …>` | `{ id, label }`, or null |
+
+The record picker searches on the server, so it needs a paged query (`definePagedList`). `describe` names a row, and `only` holds filters of the query, such as `{ status: ['active'] }`. When `errors` uses another name than the value, as with `user` and `userId`, pass that name to `set`.
+
+A control that is missing here goes in a `<Field>` (`field.tsx`), which connects its label, hint and error.
+
+### Times
+
+Moments are in UTC in the Api and in the app's own time zone (`Settings:TimeZone`) on every page, whatever the zone of the browser. Show them with `formatDay` or `formatMoment` from `src/web/src/lib/app-time.ts`, or `<RelativeTime>`, never with `toLocaleString`. A day without a time takes `formatDate`. A review does this by itself.
+
 For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (`src/web/src/components/input-action-form.tsx`) goes straight from one input to the review, and leaves the input empty and focused after a success.
 
 ## 7. Page and route

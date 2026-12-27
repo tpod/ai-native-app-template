@@ -8,22 +8,29 @@ const empty = (page: Page) => page.locator('[data-slot="empty"]')
 const bobCell = (page: Page) => page.getByRole('cell', { name: 'bob', exact: true })
 
 test('shows nothing at first, then a skeleton, then the rows', async ({ page, api }) => {
-  api.onQuery('list_users', pageOf([bob]), { delayMs: 2000 })
-  // Timed in the page: on a busy machine a check from here can come after the skeleton is already there.
-  await page.addInitScript(() => {
-    new MutationObserver(() => {
-      const seen = document.documentElement.dataset
-      if (document.querySelector('h1')) seen.headingAt ??= String(performance.now())
-      if (document.querySelector('[data-slot="skeleton"]')) seen.skeletonAt ??= String(performance.now())
-    }).observe(document, { childList: true, subtree: true })
-  })
+  // Held back until the skeleton is there: how long that takes depends on the machine.
+  let answer = () => {}
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  api.onQuery('list_users', () => asked.then(() => pageOf([bob])))
+  // The page's clock moves only when this test says so: on a busy machine real time runs out before a check comes.
+  await page.clock.install({ time: '2026-01-02T12:00:00Z' })
+  await page.clock.pauseAt('2026-01-02T12:00:01Z')
 
   await page.goto('/admin/users')
+  // Small steps: the page needs its timers to start, and these must not use up the wait.
+  await expect(async () => {
+    await page.clock.runFor(10)
+    expect(await page.getByRole('heading', { level: 1, name: 'Users' }).isVisible()).toBe(true)
+  }).toPass({ intervals: [50] })
+  await page.clock.runFor(250)
+  await expect(skeletons(page)).toHaveCount(0)
+  await page.clock.runFor(100)
+  await expect(skeletons(page)).not.toHaveCount(0)
+
+  answer()
+  await page.clock.resume()
   await expect(bobCell(page)).toBeVisible()
   await expect(skeletons(page)).toHaveCount(0)
-
-  const { headingAt, skeletonAt } = await page.evaluate(() => ({ ...document.documentElement.dataset }))
-  expect(Number(skeletonAt) - Number(headingAt)).toBeGreaterThan(250)
 })
 
 test('shows no skeleton for a quick answer', async ({ page, api }) => {

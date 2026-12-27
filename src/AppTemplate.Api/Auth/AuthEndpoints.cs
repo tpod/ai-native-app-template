@@ -8,13 +8,15 @@ using AppTemplate.Domain.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AppTemplate.Api.Auth;
 
 /// <param name="Provider">The active sign-in provider, e.g. <c>dev</c>, or null when none is configured.</param>
 /// <param name="User">Null when nobody is signed in.</param>
 /// <param name="CacheKey">Encrypts what the web app stores in the browser (<see cref="ClientCacheKeys"/>), or null when that is off.</param>
-public sealed record SessionResponse(string? Provider, SessionUser? User, string? CacheKey);
+/// <param name="TimeZone">The IANA time zone the app shows and enters moments in (<see cref="SettingsOptions.TimeZone"/>).</param>
+public sealed record SessionResponse(string? Provider, SessionUser? User, string? CacheKey, string TimeZone);
 
 /// <param name="Permissions">What the roles allow, so the web app can hide what the Api would refuse.</param>
 public sealed record SessionUser(Guid Id, string Name, IReadOnlyList<Role> Roles, IReadOnlyList<string> Permissions);
@@ -48,22 +50,23 @@ public static class AuthEndpoints
 
     private static async Task<Ok<SessionResponse>> GetSession(
         HttpContext http, AppDbContext db, ActionRegistry registry, SettingCatalog settings, RecordAccessLoader access, ClientCacheKeys cacheKeys,
-        IServiceProvider services, CancellationToken ct)
+        IOptions<SettingsOptions> options, IServiceProvider services, CancellationToken ct)
     {
         http.Response.Headers.CacheControl = "no-store";
         var provider = services.GetService<IAuthProvider>()?.Name;
+        var timeZone = options.Value.TimeZone;
 
         // A session whose user no longer exists counts as signed out.
         if (CallerIdentity.From(http.User) is not { } identity || await CallerAuthorization.LoadAsync(db, identity, ct) is not { } caller)
         {
-            return TypedResults.Ok(new SessionResponse(provider, null, null));
+            return TypedResults.Ok(new SessionResponse(provider, null, null, timeZone));
         }
 
         var user = await Describe(db, registry, settings, caller, ct);
         var cacheKey = cacheKeys.IsEnabled
             ? cacheKeys.For(caller.Id, user.Permissions, (await access.ForAsync(caller, ct)).Groups)
             : null;
-        return TypedResults.Ok(new SessionResponse(provider, user, cacheKey));
+        return TypedResults.Ok(new SessionResponse(provider, user, cacheKey, timeZone));
     }
 
     private static async Task<SessionUser> Describe(

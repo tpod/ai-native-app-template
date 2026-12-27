@@ -14,11 +14,12 @@ import { ListSkeleton } from '@/components/skeletons'
 import { StatusBadge } from '@/components/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { formatDay } from '@/lib/app-time'
 import { historyItem } from '@/lib/history-item'
 import { topicFilter } from '@/lib/labels'
 import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
-import { changeSettingItem, day, withdrawItem, withUnit, type Setting } from '@/lib/setting-items'
+import { changeSettingItem, withdrawItem, withUnit, type Setting } from '@/lib/setting-items'
 
 type Bound = NonNullable<Setting['min']>
 /** A setting is known by its name, which is permanent. */
@@ -94,7 +95,7 @@ const columns: DataTableColumn<Row>[] = [
       return (
         <span>
           {next.value === null ? 'Standard value from' : `${withUnit(next.value, setting.unit)} from`}{' '}
-          {next.startsAt && day(next.startsAt)}
+          {next.startsAt && formatDay(next.startsAt)}
         </span>
       )
     },

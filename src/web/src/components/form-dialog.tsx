@@ -127,7 +127,7 @@ function FormSteps<N extends ActionName & PreviewName, V>({
     if (view === 'review') heading.current?.focus()
     else if (view === 'form') {
       const find = (selector: string) => form.current?.querySelector<HTMLElement>(selector)
-      const field = find('[aria-invalid=true]') ?? find('input, textarea, button[role=checkbox]')
+      const field = find('[aria-invalid=true]') ?? find('input, textarea, select, button[role=checkbox], button[role=combobox]')
       field?.focus()
     }
   }, [view])

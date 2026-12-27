@@ -44,7 +44,10 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
         => optionsBuilder.ReplaceService<IModelCacheKeyFactory, ContributorModelCacheKeyFactory>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-        => ValueObjectConventions.Apply(configurationBuilder, typeof(Project).Assembly);
+    {
+        ValueObjectConventions.Apply(configurationBuilder, typeof(Project).Assembly);
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcMomentConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,9 +1,13 @@
+import { setAppZone } from '@/lib/app-time'
 import { noteRequest } from '@/lib/background'
 import { api, backgroundHeaders } from './client'
 import type { components } from './schema'
 
-/** Without the cache key: only what listens to `onCacheKey` gets that, so that it does not stay in memory. */
-export type Session = Omit<components['schemas']['SessionResponse'], 'cacheKey'>
+/**
+ * Without the cache key: only what listens to `onCacheKey` gets that, so that it does not stay in memory. The time zone
+ * is in `lib/app-time.ts`, for everything that shows a moment.
+ */
+export type Session = Omit<components['schemas']['SessionResponse'], 'cacheKey' | 'timeZone'>
 export type SessionUser = components['schemas']['SessionUser']
 
 type CacheKeyListener = (userId: string, cacheKey: string | null) => void
@@ -21,7 +25,8 @@ export async function fetchSession(): Promise<Session> {
     headers: noteRequest() ? backgroundHeaders : undefined,
   })
   if (!data) throw new Error(`The app could not read your session (status ${response.status}).`)
-  const { cacheKey, ...session } = data
+  const { cacheKey, timeZone, ...session } = data
+  setAppZone(timeZone)
   userOfPage ??= session.user?.id
   if (session.user) cacheKeyListener?.(session.user.id, cacheKey)
   return session

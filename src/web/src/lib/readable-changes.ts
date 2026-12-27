@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema'
+import { formatDate, formatMoment } from '@/lib/app-time'
 import type { FieldWords } from '@/lib/change-labels'
 import { sentence } from '@/lib/labels'
 
@@ -9,6 +10,8 @@ export type SideEffect = Omit<components['schemas']['SideEffect'], 'payload'> & 
 export type ReadableChange = { label: string; before?: string; after?: string }
 
 const ID = /(^i|I)d$/
+const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/
+const DATE = /^\d{4}-\d\d-\d\d$/
 
 /** The changes of a preview as a person reads them. Ids say nothing to them, so of those only that they change. */
 export function readableChanges(changes: Change[], words: Record<string, Record<string, FieldWords>>): ReadableChange[] {
@@ -36,6 +39,8 @@ function inWords(value: unknown, words: Record<string, string> = {}): string {
   if (typeof value === 'object') return JSON.stringify(value)
   const text = String(value)
   if (Object.hasOwn(words, text)) return words[text]
+  if (MOMENT.test(text)) return formatMoment(text)
+  if (DATE.test(text)) return formatDate(text)
   return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : text
 }
 

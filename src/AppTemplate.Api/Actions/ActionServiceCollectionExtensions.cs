@@ -70,6 +70,7 @@ public static class ActionServiceCollectionExtensions
         services.AddValidatorsFromAssembly(typeof(Program).Assembly);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ActionMetrics>();
+        services.TryAddSingleton<EventJson>();
         services.TryAddSingleton<ActionPipeline>();
         services.TryAddSingleton<ActionRunner>();
         services.AddOutbox();

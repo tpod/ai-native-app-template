@@ -56,6 +56,8 @@ test('filters by the options of one filter, and counts them', async ({ page, api
   await page.getByRole('button', { name: 'In force' }).click()
   await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Not in force 0' })).toBeVisible()
   await page.keyboard.press('Escape')
+  // One that is still closing takes the focus back, which closes the next.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await strength(page).click()
   const options = page.getByRole('dialog')
   await expect(options.getByRole('checkbox', { name: 'Needs a reason 9' })).toBeVisible()
@@ -163,7 +165,7 @@ test('shows the whole value of a shortened cell when it gets focus', async ({ pa
   await expect(page.getByRole('tooltip', { name: url })).toBeVisible()
   await page.getByRole('cell').getByText(/ago$/).focus()
 
-  const exact = await page.evaluate(() => new Date('2026-01-02T03:04:05Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }))
+  const exact = await page.evaluate(() => new Date('2026-01-02T03:04:05Z').toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }))
   await expect(page.getByRole('tooltip', { name: exact })).toBeVisible()
 })
 

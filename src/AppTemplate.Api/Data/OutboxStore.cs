@@ -20,15 +20,17 @@ public sealed class OutboxStore(AppDbContext db)
         OutboxLane lane, int batchSize, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
     {
         var webhooks = lane == OutboxLane.Webhooks;
+        // Raw SQL passes values as they are, so in the form UtcMomentConverter stores.
+        var (at, until) = (now.UtcDateTime, leaseUntil.UtcDateTime);
 
         // SKIP LOCKED needs FOR UPDATE, which only Postgres has; SQLite serializes writers, so it needs neither.
         // The NOT EXISTS reads unlocked rows, so a skipped earlier row still blocks its later rows.
         var ids = db.Database.IsNpgsql()
             ? db.Database.SqlQuery<long>($"""
-                UPDATE "OutboxDeliveries" SET "Status" = 'InFlight', "LeaseUntil" = {leaseUntil}, "Attempts" = "Attempts" + 1
+                UPDATE "OutboxDeliveries" SET "Status" = 'InFlight', "LeaseUntil" = {until}, "Attempts" = "Attempts" + 1
                 WHERE "Id" IN (
                     SELECT d."Id" FROM "OutboxDeliveries" d
-                    WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {now}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {now}))
+                    WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {at}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {at}))
                       AND (d."Subscriber" LIKE 'webhook:%') = {webhooks}
                       AND NOT EXISTS (
                         SELECT 1 FROM "OutboxDeliveries" e
@@ -40,10 +42,10 @@ public sealed class OutboxStore(AppDbContext db)
                 RETURNING "Id" AS "Value"
                 """)
             : db.Database.SqlQuery<long>($"""
-                UPDATE "OutboxDeliveries" SET "Status" = 'InFlight', "LeaseUntil" = {leaseUntil}, "Attempts" = "Attempts" + 1
+                UPDATE "OutboxDeliveries" SET "Status" = 'InFlight', "LeaseUntil" = {until}, "Attempts" = "Attempts" + 1
                 WHERE "Id" IN (
                     SELECT d."Id" FROM "OutboxDeliveries" d
-                    WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {now}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {now}))
+                    WHERE ((d."Status" = 'Pending' AND d."NextAttemptAt" <= {at}) OR (d."Status" = 'InFlight' AND d."LeaseUntil" < {at}))
                       AND (d."Subscriber" LIKE 'webhook:%') = {webhooks}
                       AND NOT EXISTS (
                         SELECT 1 FROM "OutboxDeliveries" e
@@ -93,10 +95,8 @@ public sealed class OutboxStore(AppDbContext db)
             ct);
 
     /// <summary>Deletes delivered rows completed before <paramref name="cutoff"/>. Dead rows are kept.</summary>
-    /// <remarks>Raw SQL: EF's SQLite provider cannot translate <see cref="DateTimeOffset"/> comparisons.</remarks>
     public Task<int> DeleteDoneBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
-        => db.Database.ExecuteSqlAsync(
-            $"""DELETE FROM "OutboxDeliveries" WHERE "Status" = 'Done' AND "CompletedAt" < {cutoff}""", ct);
+        => db.OutboxDeliveries.Where(d => d.Status == OutboxStatus.Done && d.CompletedAt < cutoff).ExecuteDeleteAsync(ct);
 
     private IQueryable<OutboxDelivery> InFlight(long id, int attempt)
         => db.OutboxDeliveries.Where(d => d.Id == id && d.Status == OutboxStatus.InFlight && d.Attempts == attempt);

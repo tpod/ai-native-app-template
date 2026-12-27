@@ -1,18 +1,17 @@
 import { PencilIcon, RotateCcwIcon, Undo2Icon } from 'lucide-react'
 import type { QueryResult } from '@/api/actions'
 import type { MenuItem } from '@/components/action-menu'
+import { DateField } from '@/components/date-field'
 import { FormDialog } from '@/components/form-dialog'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
 import { TextField } from '@/components/text-field'
+import { formatDay } from '@/lib/app-time'
 
 export type Setting = QueryResult<'list_settings'>[number]
 type Entry = Setting['upcoming'][number]
 
 /** A value with its unit: "10 tasks". */
 export const withUnit = (value: string, unit: string) => (unit ? `${value} ${unit}` : value)
-
-/** The day a value starts, in the reader's own words. */
-export const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /** Which value to change: the standard one, or that of one scope, such as a project. */
 type Scope = { level: string; scopeId: string; name: string }
@@ -57,9 +56,8 @@ export function changeSettingItem(setting: SettingRef, { scope, current = '', la
               onChange={(value) => set({ value })}
               error={errors.value}
             />
-            <TextField
+            <DateField
               label="Starts on (optional)"
-              type="date"
               value={values.startsOn}
               onChange={(startsOn) => set({ startsOn })}
               error={errors.startsOn}
@@ -91,7 +89,7 @@ export function resetSettingItem(setting: SettingRef, scope: Scope, label = 'Use
 
 /** The menu entry that withdraws a planned change before it starts. */
 export function withdrawItem(setting: SettingRef, settingId: string, entry: Entry): MenuItem {
-  const when = entry.startsAt ? day(entry.startsAt) : 'planned change'
+  const when = entry.startsAt ? formatDay(entry.startsAt) : 'planned change'
   const what = entry.value === null ? 'the reset' : withUnit(entry.value, setting.unit)
   return {
     label: `Withdraw ${when}`,
