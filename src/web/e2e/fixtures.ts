@@ -82,6 +82,7 @@ const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_users: pageOf([]),
   list_webhook_subscriptions: [],
   list_activity: [],
+  list_settings: [],
   check_rules: { checkedAt: '2026-01-02T03:04:05Z', actions: [] },
 }
 
@@ -95,6 +96,7 @@ const alice: SessionUser = {
     'projects.read',
     'projects.write',
     'rules.read',
+    'settings.change',
     'settings.manage',
     'settings.read',
     'users.manage',

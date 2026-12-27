@@ -11,12 +11,14 @@ const rule = (id: string, statement: string) => ({
   strength: 'hard' as const,
   statement,
   owner: 'IT',
+  topic: { id: 'users', label: 'Users' },
   validFrom: '2026-01-01T00:00:00Z',
   validTo: null,
   inForce: true,
   sources: [],
   actions: ['grant_role'],
   settings: [],
+  concernsMe: true,
 })
 const firstRule = rule('user.first', 'The first rule.')
 const secondRule = rule('user.second', 'The second rule.')

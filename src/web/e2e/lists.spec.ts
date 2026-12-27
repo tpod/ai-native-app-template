@@ -1,19 +1,24 @@
 import type { Page } from '@playwright/test'
+import type { QueryResult } from '@/api/actions'
 import { expect, expectAccessible, expectNoSidewaysScroll, phone, test, type MockApi } from './fixtures'
 
 /** Lists that are loaded in full, on the pages of rules and webhooks. Those that the server pages: paged-lists.spec.ts. */
 
-const rule = (id: string, strength: 'hard' | 'soft', statement: string, source: { reference: string; establishes: string }) => ({
+type Rule = QueryResult<'list_rules'>[number]
+
+const rule = (id: string, strength: 'hard' | 'soft', statement: string, source: { reference: string; establishes: string }): Rule => ({
   id,
   strength,
   statement,
   owner: 'IT',
+  topic: { id: 'other', label: 'Other' },
   validFrom: '2026-01-01T00:00:00Z',
   validTo: null,
   inForce: true,
-  sources: [{ type: 'internal_decision' as const, weight: 'binding' as const, ...source, link: null }],
+  sources: [{ type: 'internal_decision', weight: 'binding', ...source, link: null }],
   actions: [strength === 'hard' ? 'grant_role' : 'revoke_role'],
   settings: [],
+  concernsMe: false,
 })
 
 const twoAdmins = 'At least two people are administrators.'
@@ -64,6 +69,38 @@ test('filters by the options of one filter, and counts them', async ({ page, api
   await options.getByRole('checkbox', { name: 'Needs a reason 9' }).click()
   await expect(page).toHaveURL(/strength=hard%2Csoft$/)
   await expect(shown(page)).toHaveText('11 of 11')
+})
+
+test('the rules page filters by topic, source and what concerns me', async ({ page, api }) => {
+  const law = (id: string, statement: string, weight: 'binding' | 'background'): Rule => ({
+    ...rule(id, 'hard', statement, { reference: 'The Act', establishes: 'It.' }),
+    sources: [{ type: 'law', weight, reference: 'The Act', establishes: 'It.', link: null }],
+  })
+  api.onQuery('list_rules', [
+    { ...rules[0], topic: { id: 'users', label: 'Users' }, concernsMe: true },
+    law('other.by_law', 'The law decides.', 'binding'),
+    law('other.near_law', 'The law is background only.', 'background'),
+    ...rules.slice(3),
+  ])
+  await page.goto('/rules')
+  await expect(statements(page)).toHaveCount(11)
+  const choose = async (filter: string, option: string) => {
+    await page.goto('/rules')
+    await page.getByRole('button', { name: filter }).and(page.locator('[aria-haspopup=dialog]')).click()
+    await page.getByRole('dialog').getByRole('checkbox', { name: option }).click()
+  }
+
+  await choose('Topic', 'Users 1')
+  await expect(page).toHaveURL(/topic=users$/)
+  await expect(statements(page)).toHaveText([twoAdmins])
+
+  await choose('Source', 'Law 1')
+  await expect(page).toHaveURL(/source=law$/)
+  await expect(statements(page)).toHaveText(['The law decides.'])
+
+  await choose('Concerns me', 'Concerns me 1')
+  await expect(page).toHaveURL(/concernsMe=yes$/)
+  await expect(statements(page)).toHaveText([twoAdmins])
 })
 
 test('keeps search, filters and sort after a reload', async ({ page, api }) => {

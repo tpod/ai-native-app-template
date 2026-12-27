@@ -56,6 +56,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
           strength: 'soft',
           statement: 'At least two people are administrators.',
           owner: 'IT',
+          topic: { id: 'users', label: 'Users' },
+          concernsMe: true,
           validFrom: '2026-01-01T00:00:00Z',
           validTo: null,
           inForce: false,

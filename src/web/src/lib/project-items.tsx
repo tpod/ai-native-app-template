@@ -34,7 +34,7 @@ export function renameItem(project: Named): MenuItem {
 }
 
 /** The setting a project can have its own value of. Its standard value is on the settings page. */
-const openTaskLimit = { name: 'project.open_task_limit', label: 'open-task limit', unit: 'tasks' }
+export const openTaskLimit = { name: 'project.open_task_limit', label: 'open-task limit', unit: 'tasks' }
 
 /** The menu entry that gives a project its own open-task limit, which wins over the standard one. */
 export function openTaskLimitItem(project: Named): MenuItem {

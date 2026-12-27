@@ -15,6 +15,8 @@ import { StatusBadge } from '@/components/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
+import { topicFilter } from '@/lib/labels'
+import type { ListFilter } from '@/lib/list-state'
 import { useCan } from '@/lib/session-context'
 import { changeSettingItem, day, withdrawItem, withUnit, type Setting } from '@/lib/setting-items'
 
@@ -51,6 +53,7 @@ const columns: DataTableColumn<Row>[] = [
       <div className="flex min-w-48 flex-col gap-1 whitespace-normal">
         <span className="font-medium">{setting.label}</span>
         <span className="font-mono text-xs text-muted-foreground">{setting.name}</span>
+        <span className="text-xs text-muted-foreground">{setting.topic.label}</span>
       </div>
     ),
   },
@@ -126,6 +129,17 @@ const changesOf = { type: 'SettingRecord', idKey: 'name' }
 
 const searchIn = (setting: Row) => [setting.label, setting.name, setting.description, setting.owner]
 
+/** The page acts on the standard value, so that is the one it means. */
+const canChange: ListFilter<Row> = {
+  id: 'canChange',
+  label: 'You can change',
+  options: [
+    { value: 'yes', label: 'You can change' },
+    { value: 'no', label: 'Only others can' },
+  ],
+  valuesOf: (setting) => [setting.canChange.standard ? 'yes' : 'no'],
+}
+
 /**
  * The page acts on the standard value. A scope's own value, such as a project's, is changed and reset from the menu of
  * that record, where its name is known.
@@ -133,14 +147,14 @@ const searchIn = (setting: Row) => [setting.label, setting.name, setting.descrip
 function RowActions({ setting }: { setting: Setting }) {
   const can = useCan()
   const standard = setting.records.find((r) => r.level === 'standard')
-  const manage = can('settings.manage')
+  const change = setting.canChange.standard
   return (
     <div className="flex md:justify-end">
       <ActionMenu
         label={`Actions for ${setting.label}`}
         items={[
-          manage && changeSettingItem(setting, { current: setting.inForce.level === 'standard' ? setting.inForce.value : '' }),
-          ...(manage && standard ? setting.upcoming.map((entry) => withdrawItem(setting, standard.settingId, entry)) : []),
+          change && changeSettingItem(setting, { current: setting.inForce.level === 'standard' ? setting.inForce.value : '' }),
+          ...(change && standard ? setting.upcoming.map((entry) => withdrawItem(setting, standard.settingId, entry)) : []),
           !!standard && historyItem({ aggregateType: 'SettingRecord', aggregateId: standard.settingId, label: setting.label }, can),
         ]}
       />
@@ -165,6 +179,7 @@ export default function SettingsPage() {
 
 function SettingList({ settings }: { settings: Setting[] }) {
   const rows = useMemo(() => settings.map((setting): Row => ({ ...setting, id: setting.name })), [settings])
+  const filters = useMemo(() => [topicFilter(rows), canChange], [rows])
   return (
     <div className="md:[&_td]:py-4 md:[&_td]:align-top">
       <ListView
@@ -175,6 +190,7 @@ function SettingList({ settings }: { settings: Setting[] }) {
         columns={columns}
         rows={rows}
         searchIn={searchIn}
+        filters={filters}
         empty={<EmptyState icon={SlidersHorizontalIcon} title="No settings yet" description="A setting appears here once the code declares it." />}
       />
     </div>

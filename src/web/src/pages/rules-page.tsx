@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScaleIcon } from 'lucide-react'
 import { Link } from 'react-router'
@@ -13,7 +13,7 @@ import { RuleSources } from '@/components/rule-sources'
 import { ListSkeleton } from '@/components/skeletons'
 import { Badge } from '@/components/ui/badge'
 import { usePageTitle } from '@/hooks/use-page-title'
-import { sentence } from '@/lib/labels'
+import { sentence, sourceTypeLabels, topicFilter } from '@/lib/labels'
 import type { ListFilter } from '@/lib/list-state'
 import { withUnit } from '@/lib/setting-items'
 
@@ -27,7 +27,10 @@ const columns: DataTableColumn<Rule>[] = [
     header: 'Rule',
     cell: ({ row: { original: rule } }) => (
       <div className="flex min-w-60 flex-col gap-2 whitespace-normal">
-        <p className="font-medium">{rule.statement}</p>
+        <div className="flex flex-col gap-1">
+          <p className="font-medium">{rule.statement}</p>
+          <span className="text-xs text-muted-foreground">{rule.topic.label}</span>
+        </div>
         {/* Nearly every rule is in force, so only the exception is worth a mark. */}
         {!rule.inForce && <Badge variant="secondary">Not in force</Badge>}
         <details className="text-xs">
@@ -92,6 +95,7 @@ const columns: DataTableColumn<Rule>[] = [
 
 const searchIn = (rule: Rule) => [rule.id, rule.statement, rule.owner, ...rule.sources.flatMap((s) => [s.reference, s.establishes])]
 
+/** The filters after Topic, whose options depend on the rules. */
 const filters: ListFilter<Rule>[] = [
   {
     id: 'strength',
@@ -101,6 +105,22 @@ const filters: ListFilter<Rule>[] = [
       { value: 'soft', label: 'Needs a reason' },
     ],
     valuesOf: (rule) => [rule.strength],
+  },
+  {
+    id: 'source',
+    label: 'Source',
+    options: Object.entries(sourceTypeLabels).map(([value, label]) => ({ value, label })),
+    // A law that is background only does not make the rule a legal one.
+    valuesOf: (rule) => rule.sources.filter((s) => s.weight === 'binding').map((s) => s.type),
+  },
+  {
+    id: 'concernsMe',
+    label: 'Concerns me',
+    options: [
+      { value: 'yes', label: 'Concerns me' },
+      { value: 'no', label: 'Does not' },
+    ],
+    valuesOf: (rule) => [rule.concernsMe ? 'yes' : 'no'],
   },
   {
     id: 'inForce',
@@ -123,27 +143,26 @@ export default function RulesPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Business rules" description="What the app enforces, and who decided it." />
       <QueryView query={rules} skeleton={<ListSkeleton columns={columns} />}>
-        {(rows) => (
-          <div className="md:[&_td]:py-4 md:[&_td]:align-top">
-            <ListView
-              id="rules"
-              noun="rules"
-              searchLabel="Search rules"
-              columns={columns}
-              rows={rows}
-              searchIn={searchIn}
-              filters={filters}
-              empty={
-                <EmptyState
-                  icon={ScaleIcon}
-                  title="No business rules yet"
-                  description="A rule appears here once the code declares it."
-                />
-              }
-            />
-          </div>
-        )}
+        {(rows) => <RuleList rules={rows} />}
       </QueryView>
+    </div>
+  )
+}
+
+function RuleList({ rules }: { rules: Rule[] }) {
+  const all = useMemo(() => [topicFilter(rules), ...filters], [rules])
+  return (
+    <div className="md:[&_td]:py-4 md:[&_td]:align-top">
+      <ListView
+        id="rules"
+        noun="rules"
+        searchLabel="Search rules"
+        columns={columns}
+        rows={rules}
+        searchIn={searchIn}
+        filters={all}
+        empty={<EmptyState icon={ScaleIcon} title="No business rules yet" description="A rule appears here once the code declares it." />}
+      />
     </div>
   )
 }

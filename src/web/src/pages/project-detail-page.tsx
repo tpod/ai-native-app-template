@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { ListTodoIcon } from 'lucide-react'
 import type { QueryResult } from '@/api/actions'
 import { projectDetail } from '@/api/project-queries'
+import { settingList } from '@/api/queries'
 import { ActionMenu } from '@/components/action-menu'
 import type { DataTableColumn } from '@/components/data-table'
 import { DialogButton } from '@/components/dialog-button'
@@ -19,7 +20,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { historyItem } from '@/lib/history-item'
 import type { ListFilter } from '@/lib/list-state'
-import { archiveItem, openTaskLimitItem, renameItem, standardOpenTaskLimitItem } from '@/lib/project-items'
+import { archiveItem, openTaskLimit, openTaskLimitItem, renameItem, standardOpenTaskLimitItem } from '@/lib/project-items'
 import { useCan } from '@/lib/session-context'
 
 type Task = QueryResult<'get_project'>['tasks'][number]
@@ -60,6 +61,9 @@ export default function ProjectDetailPage() {
   const can = useCan()
   const canWrite = can('projects.write')
   const canChange = active && canWrite
+  // Each setting has a permission of its own, so the server says who may change this project's limit.
+  const settings = useQuery({ ...settingList({ level: 'project', scopeId: id }), enabled: can('settings.read') })
+  const canChangeLimit = settings.data?.some((s) => s.name === openTaskLimit.name && s.canChange.scope === true) ?? false
   usePageTitle(project?.name)
 
   const columns = useMemo<DataTableColumn<Task>[]>(
@@ -114,8 +118,8 @@ export default function ProjectDetailPage() {
                 subject={{ type: 'Project', id }}
                 items={[
                   canWrite && renameItem({ id, name, status }),
-                  can('settings.manage') && openTaskLimitItem({ id, name, status }),
-                  can('settings.manage') && standardOpenTaskLimitItem({ id, name, status }),
+                  canChangeLimit && openTaskLimitItem({ id, name, status }),
+                  canChangeLimit && standardOpenTaskLimitItem({ id, name, status }),
                   canWrite && archiveItem({ id, name, status }),
                 ]}
               />
