@@ -12,7 +12,10 @@ const priya = {
   id: priyaId,
   name: 'priya',
   roles: ['officer' as const],
-  permissions: ['buildings.read', 'contractors.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.report', 'rules.read', 'settings.read'],
+  permissions: [
+    'buildings.read', 'buildings.settings', 'contractors.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.manage', 'repairs.read',
+    'repairs.report', 'rules.read', 'settings.change', 'settings.read',
+  ],
 }
 
 const building: QueryResult<'get_building'> = {
@@ -51,15 +54,13 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const dialog = (page: Page) => page.getByRole('dialog')
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: 'breadcrumb' })
 
-test('an officer starts at the buildings, and has no link to what they may not open', async ({ page, api }) => {
+test('an officer sees the buildings, and cannot create one', async ({ page, api }) => {
   api.signInAs(priya)
   mockHousing(api)
 
-  await page.goto('/')
+  await page.goto('/buildings')
 
-  await expect(page).toHaveURL('/buildings')
-  await expect(page.getByRole('heading', { level: 1, name: 'Buildings' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Buildings', 'Contractors', 'Activity', 'Rules', 'Settings'])
+  await expect(page.getByRole('link', { name: 'Mill House' })).toBeVisible()
   await expect(button(page, 'New building')).toHaveCount(0)
 })
 

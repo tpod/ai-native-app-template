@@ -16,8 +16,11 @@ import BuildingsPage from '@/pages/buildings-page'
 import ContractorDetailPage from '@/pages/contractor-detail-page'
 import ContractorsPage from '@/pages/contractors-page'
 import HomeDetailPage from '@/pages/home-detail-page'
+import MyRepairsPage from '@/pages/my-repairs-page'
 import NotFoundPage from '@/pages/not-found-page'
 import ProjectDetailPage from '@/pages/project-detail-page'
+import RepairDetailPage from '@/pages/repair-detail-page'
+import RepairsPage from '@/pages/repairs-page'
 import RulesPage from '@/pages/rules-page'
 import SettingsPage from '@/pages/settings-page'
 import StartPage from '@/pages/start-page'
@@ -73,6 +76,30 @@ createRoot(document.getElementById('root')!).render(
                       element={
                         <RequirePermission permission="homes.read">
                           <HomeDetailPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="repairs"
+                      element={
+                        <RequirePermission permission="repairs.manage">
+                          <RepairsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="repairs/:id"
+                      element={
+                        <RequirePermission permission="repairs.read">
+                          <RepairDetailPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="my-repairs"
+                      element={
+                        <RequirePermission permission="homes.own">
+                          <MyRepairsPage />
                         </RequirePermission>
                       }
                     />

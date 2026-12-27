@@ -13,6 +13,7 @@ export const recordTypes: Record<string, RecordType> = {
   Project: { label: 'Project', permission: 'projects.read', path: (id) => `/projects/${id}` },
   Building: { label: 'Building', permission: 'buildings.read', path: (id) => `/buildings/${id}` },
   Home: { label: 'Home', permission: 'homes.read', path: (id) => `/homes/${id}` },
+  Repair: { label: 'Repair', permission: 'repairs.read', path: (id) => `/repairs/${id}` },
   Contractor: { label: 'Contractor', permission: 'contractors.read', path: (id) => `/contractors/${id}` },
   User: { label: 'User', permission: 'users.read' },
   WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },

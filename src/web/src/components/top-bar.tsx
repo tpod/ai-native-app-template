@@ -25,7 +25,7 @@ const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ B' : 'Ctrl B
 export function TopBar({ pageTitle }: { pageTitle?: string }) {
   const { pathname, state } = useLocation()
   const can = useCan()
-  const current = currentNav(pathname)
+  const current = currentNav(pathname, can)
   const listSearch = (state as { listSearch?: string } | null)?.listSearch ?? ''
   const list = current && !current.exact && can(current.item.permission) ? current.item : undefined
   const here = current?.exact ? current.item.label : pageTitle

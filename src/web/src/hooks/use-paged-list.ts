@@ -15,14 +15,15 @@ type Options<N extends PagedQueryName> = {
   filters: PagedFilter<N>[]
   sorts: PagedSorts<N>
   only?: Partial<QueryInput<N>>
+  prefix?: string
 }
 
 /** What a list in the address asks for, and the server's answer to it. The previous answer stays while the next one loads. */
-export function usePagedList<N extends PagedQueryName>({ list, filters, sorts, only }: Options<N>) {
+export function usePagedList<N extends PagedQueryName>({ list, filters, sorts, only, prefix }: Options<N>) {
   const settings = useMemo(
     // PagedFilter is a FilterChoice whose names and values are known to the query. TypeScript cannot see that for any N.
-    () => ({ filters: filters as unknown as FilterChoice[], sortable: Object.keys(sorts), paged: true }),
-    [filters, sorts],
+    () => ({ filters: filters as unknown as FilterChoice[], sortable: Object.keys(sorts), paged: true, prefix }),
+    [filters, sorts, prefix],
   )
   const { state, set, reset } = useListState(settings)
   const settled = useSettledState(state)

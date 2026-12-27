@@ -18,6 +18,9 @@ const appZone = () => zone ?? browserZone()
 /** "9 Jul 2026": the day a moment falls on. */
 export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: appZone() })
 
+/** "9 Jul 2026" for the midnight that ends that day: the last day that is in time for a deadline. */
+export const formatEndOfDay = (iso: string) => formatDay(new Date(Date.parse(iso) - 1).toISOString())
+
 /** "9 Jul 2026, 10:00". */
 export const formatMoment = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: appZone() })

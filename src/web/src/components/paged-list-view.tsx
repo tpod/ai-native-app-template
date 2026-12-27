@@ -34,6 +34,8 @@ type Props<N extends PagedQueryName> = {
   sorts: PagedSorts<N>
   /** What the page fixes, such as the building whose homes it lists. The query's definition names these fields in `within`. */
   only?: Partial<QueryInput<N>>
+  /** For the second list of a page: goes before its parameters in the address, so that each list has a search of its own. */
+  prefix?: string
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
   /** The record a row opens, to load it before it is asked for. The next page is always loaded ahead. */
@@ -54,10 +56,11 @@ export function PagedListView<N extends PagedQueryName>({
   filters,
   sorts,
   only,
+  prefix,
   empty,
   prefetch,
 }: Props<N>) {
-  const { state, set, reset, answer, stale, fetching, updatedAt, next } = usePagedList({ list: definition, filters, sorts, only })
+  const { state, set, reset, answer, stale, fetching, updatedAt, next } = usePagedList({ list: definition, filters, sorts, only, prefix })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(

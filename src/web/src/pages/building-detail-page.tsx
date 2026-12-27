@@ -11,6 +11,7 @@ import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
 import { MemberList } from '@/components/member-list'
+import { OwnSettings } from '@/components/own-settings'
 import { PageHeader } from '@/components/page-header'
 import { PagedListView } from '@/components/paged-list-view'
 import { PreviewConfirmDialog } from '@/components/preview-confirm-dialog'
@@ -211,6 +212,7 @@ export default function BuildingDetailPage() {
             <Homes building={building} />
             <div className="flex min-w-0 flex-col gap-6">
               <Officers building={building} />
+              <OwnSettings level="building" scopeId={id} name={building.name} />
               {can('history.read') && <RecentChanges aggregateType="Building" aggregateId={id} label={building.name} />}
             </div>
           </div>

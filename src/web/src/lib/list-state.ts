@@ -36,6 +36,8 @@ export type ListSettings = {
   privateSearch?: boolean
   /** The server pages the list. */
   paged?: boolean
+  /** Goes before the names of its parameters in the address, for a second list on one page: `repairs.` */
+  prefix?: string
 }
 
 /** A list whose rows are all loaded. */
@@ -60,16 +62,17 @@ const PAGE_NUMBER = /^[1-9]\d{0,5}$/
 
 /** Unknown filter values, sort columns and pages are dropped, so an old or hand-made address still shows a list. */
 export function readListState(params: URLSearchParams, settings: ListSettings): ListState {
+  const get = (name: string) => params.get(`${settings.prefix ?? ''}${name}`) ?? ''
   const filters: Record<string, string[]> = {}
   for (const filter of settings.filters) {
-    const chosen = (params.get(filter.id) ?? '').split(',')
+    const chosen = get(filter.id).split(',')
     const values = filter.options.map((o) => o.value).filter((value) => chosen.includes(value))
     if (values.length > 0) filters[filter.id] = values
   }
-  const sort = params.get(SORT) ?? ''
+  const sort = get(SORT)
   const id = sort.replace(/^-/, '')
-  const search = params.get(SEARCH) ?? ''
-  const page = params.get(PAGE) ?? ''
+  const search = get(SEARCH)
+  const page = get(PAGE)
   return {
     search: settings.paged ? acceptedSearch(search) : search,
     filters,
@@ -91,7 +94,11 @@ function acceptedSearch(search: string) {
 /** A copy of `params` with the list's own parameters replaced. Defaults are left out. */
 export function writeListState(params: URLSearchParams, state: ListState, settings: ListSettings): URLSearchParams {
   const next = new URLSearchParams(params)
-  const put = (key: string, value: string) => (value ? next.set(key, value) : next.delete(key))
+  const put = (name: string, value: string) => {
+    const key = `${settings.prefix ?? ''}${name}`
+    if (value) next.set(key, value)
+    else next.delete(key)
+  }
   put(SEARCH, state.search)
   for (const filter of settings.filters) {
     const chosen = state.filters[filter.id] ?? []

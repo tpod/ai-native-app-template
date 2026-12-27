@@ -104,6 +104,16 @@ describe('writeListState', () => {
     )
   })
 
+  it('keeps two lists of one page apart by their prefix', () => {
+    const second = { ...paged, prefix: 'repairs.' }
+    const state: ListState = { search: 'mould', filters: { status: ['active'] }, sort: { id: 'name', desc: true }, page: 2 }
+    const address = writeListState(new URLSearchParams('search=tom'), state, second)
+
+    expect(address.toString()).toBe('search=tom&repairs.search=mould&repairs.status=active&repairs.sort=-name&repairs.page=2')
+    expect(readListState(address, second)).toEqual(state)
+    expect(readListState(address, paged)).toEqual({ ...all, search: 'tom' })
+  })
+
   it('writes the page of a paged list, and leaves out the first', () => {
     expect(writeListState(new URLSearchParams(), { ...all, page: 3 }, paged).toString()).toBe('page=3')
     expect(writeListState(new URLSearchParams('page=3'), all, paged).toString()).toBe('')
