@@ -228,6 +228,41 @@ test('moves out only someone who still lives there', async ({ page, api }) => {
   expect(api.calls.at(-1)).toMatchObject({ phase: 'execute', body: { homeId, tenantId: tomId, to: '2026-01-31' } })
 })
 
+test('shows the history of one tenancy, also of one that has ended', async ({ page, api }) => {
+  mockHousing(api)
+  const entry = (id: number, eventType: string, tenancyId: string): QueryResult<'get_history'>[number] => ({
+    id,
+    occurredAt: '2026-01-02T03:04:05Z',
+    eventType,
+    eventVersion: 1,
+    payload: { homeId, tenancyId },
+    action: 'move_in_tenant',
+    channel: 'http',
+    client: null,
+    executionId: '0199a000-0000-7000-8000-0000000000e1',
+    userId: null,
+    userName: null,
+    reason: null,
+    traceId: null,
+    aggregateVersion: id,
+    overriddenRules: [],
+    correlationId: null,
+    causationId: null,
+    cause: null,
+    causedBy: null,
+    setOffBy: null,
+    step: null,
+    settingsUsed: [],
+  })
+  api.onQuery('get_history', [entry(2, 'home.tenant_moved_in', 't1'), entry(1, 'home.tenant_moved_out', 't2')])
+  await page.goto(`/homes/${homeId}`)
+
+  await button(page, 'Business history of tara').click()
+
+  await expect(dialog(page).getByText('Tenant moved out')).toBeVisible()
+  await expect(dialog(page).getByText('Tenant moved in')).toHaveCount(0)
+})
+
 test('an officer changes nothing in the home where they only live', async ({ page, api }) => {
   api.signInAs(priya)
   mockHousing(api)
@@ -235,7 +270,7 @@ test('an officer changes nothing in the home where they only live', async ({ pag
 
   await page.goto(`/homes/${homeId}`)
 
-  await expect(page.getByRole('cell', { name: 'tara' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'tara', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Move/ })).toHaveCount(0)
 })
 

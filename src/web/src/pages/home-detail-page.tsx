@@ -9,6 +9,7 @@ import { DateField } from '@/components/date-field'
 import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
+import { HistoryButton } from '@/components/history-button'
 import { ListView } from '@/components/list-view'
 import { PageHeader } from '@/components/page-header'
 import { QueryView } from '@/components/query-view'
@@ -120,7 +121,12 @@ export default function HomeDetailPage() {
         id: 'actions',
         header: '',
         enableSorting: false,
-        cell: ({ row }) => <div className="flex md:justify-end">{canManage && row.original.to === null && moveOut(id, row.original)}</div>,
+        cell: ({ row: { original: tenancy } }) => (
+          <div className="flex items-center gap-1 md:justify-end">
+            {canManage && tenancy.to === null && moveOut(id, tenancy)}
+            <HistoryButton aggregateType="Home" aggregateId={id} filter={{ key: 'tenancyId', value: tenancy.id }} label={tenancy.tenantName} />
+          </div>
+        ),
       },
     ],
     [id, canManage],
