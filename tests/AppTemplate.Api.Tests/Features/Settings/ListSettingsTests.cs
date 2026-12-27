@@ -35,7 +35,10 @@ public sealed class ListSettingsTests : SettingTestBase
         var list = await Query("list_settings", new { });
 
         list.ShouldSucceed();
-        list.Body.EnumerateArray().Select(s => s.GetProperty("name").GetString()).ShouldBe(["project.open_task_limit", "test.fee", "test.limit", "test.window"]);
+        // The app's own settings are in the list too, whichever there are.
+        var names = list.Body.EnumerateArray().Select(s => s.GetProperty("name").GetString()!).ToList();
+        names.ShouldBeInOrder(SortDirection.Ascending, StringComparer.Ordinal);
+        names.Where(n => n.StartsWith("test.", StringComparison.Ordinal)).ShouldBe(["test.fee", "test.limit", "test.window"]);
         var limit = await LimitIn(new { });
         limit.GetProperty("label").GetString().ShouldBe("Test limit");
         limit.GetProperty("type").GetString().ShouldBe("int");

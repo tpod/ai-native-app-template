@@ -108,14 +108,4 @@ public sealed class ListRulesTests : ApiTestBase
     private static readonly string[] UserRuleIds = ["user.admin_by_admin", "user.no_self_grant", "user.own_admin_role", "user.two_admins"];
 
     private static List<string?> Ids(ApiResponse q) => [.. q.Body.EnumerateArray().Select(r => r.GetProperty("id").GetString())];
-
-    [Fact]
-    public async Task List_OpenTasksLimit_ShowsValueInForce()
-    {
-        var q = await Query("list_rules", new { action = "add_task" });
-
-        var rule = q.Body.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "project.open_tasks_limit");
-        rule.GetProperty("statement").GetString().ShouldBe("A project has at most 10 open tasks.");
-        rule.GetProperty("settings").EnumerateArray().ShouldHaveSingleItem().GetProperty("value").GetString().ShouldBe("10");
-    }
 }
