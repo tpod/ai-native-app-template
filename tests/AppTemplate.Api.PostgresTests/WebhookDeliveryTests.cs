@@ -8,12 +8,13 @@ using Shouldly;
 namespace AppTemplate.Api.PostgresTests;
 
 /// <summary>Create a webhook, commit an event, deliver it: the whole path on real Postgres. Only the network is fake.</summary>
-public sealed class WebhookDeliveryTests(PostgresContainerFixture postgres) : PostgresTestBase(postgres)
+public sealed class WebhookDeliveryTests(PostgresContainerFixture postgres) : NoteTestBase(postgres)
 {
     private readonly RecordingHandler _receiver = new();
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        base.ConfigureServices(services);
         services.Configure<WebhookOptions>(o =>
         {
             o.AllowedHosts.Add("good.example");
@@ -26,9 +27,9 @@ public sealed class WebhookDeliveryTests(PostgresContainerFixture postgres) : Po
     public async Task ExecuteAndDrain_Webhook_IsDeliveredAndDone()
     {
         var created = await PreviewAndExecute(
-            "create_webhook_subscription", new { url = "https://good.example/hook", events = new[] { "project.created" } });
+            "create_webhook_subscription", new { url = "https://good.example/hook", events = new[] { "note.created" } });
         var id = WebhookSubscriptionId.From(created.GetProperty("result").GetProperty("id").GetGuid());
-        await PreviewAndExecute("create_project", new { name = "Alpha" });
+        await CreateNote("Alpha");
 
         await DrainOutboxAsync();
 

@@ -1,6 +1,6 @@
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
-using AppTemplate.Domain.Projects;
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -11,21 +11,16 @@ namespace AppTemplate.Api.PostgresTests;
 /// The claim on real Postgres: concurrent claimers never share a row (FOR UPDATE SKIP LOCKED), a later row of the
 /// same aggregate waits for the earlier one, and an expired lease is reclaimed.
 /// </summary>
-public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : PostgresTestBase(postgres)
+public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : NoteTestBase(postgres)
 {
-    private const string Key = "handler:project-recorder";
-
-    protected override void ConfigureServices(IServiceCollection services)
-        => services.AddEventHandler<ProjectRecorder>(ServiceLifetime.Singleton);
-
     [Fact]
     public async Task Execute_ThenDrain_DeliversOnPostgres()
     {
-        await PreviewAndExecute("create_project", new { name = "Alpha" });
+        await CreateNote("Alpha");
 
         await DrainOutboxAsync();
 
-        Services.GetRequiredService<ProjectRecorder>().Received.OfType<ProjectCreated>().Single().Name.ShouldBe("Alpha");
+        Recorder.Received.OfType<NoteCreated>().ShouldHaveSingleItem().Text.ShouldBe("Alpha");
         await using var db = NewContext();
         (await db.OutboxDeliveries.SingleAsync(Ct)).Status.ShouldBe(OutboxStatus.Done);
     }
@@ -35,7 +30,7 @@ public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : Postgr
     {
         for (var i = 0; i < 40; i++)
         {
-            await PreviewAndExecute("create_project", new { name = $"P{i:00}" });
+            await CreateNote($"N{i:00}");
         }
 
         List<long> claimed = [];
@@ -54,14 +49,14 @@ public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : Postgr
     {
         for (var i = 0; i < 10; i++)
         {
-            await PreviewAndExecute("create_project", new { name = $"P{i:00}" });
+            await CreateNote($"N{i:00}");
         }
 
         await using var holder = Services.CreateAsyncScope();
         var holderDb = holder.ServiceProvider.GetRequiredService<AppDbContext>();
         await using var transaction = await holderDb.Database.BeginTransactionAsync(Ct);
         var now = DateTimeOffset.UtcNow;
-        var held = await holder.ServiceProvider.GetRequiredService<OutboxStore>().ClaimAsync(OutboxLane.Local, 5, now,now.AddMinutes(5), Ct);
+        var held = await holder.ServiceProvider.GetRequiredService<OutboxStore>().ClaimAsync(OutboxLane.Local, 5, now, now.AddMinutes(5), Ct);
 
         var other = await Claim(5).WaitAsync(TimeSpan.FromSeconds(10), Ct);
 
@@ -74,27 +69,28 @@ public sealed class OutboxClaimTests(PostgresContainerFixture postgres) : Postgr
     [Fact]
     public async Task ClaimAsync_SameAggregateRows_ClaimsOnlyEarliest()
     {
-        var created = await PreviewAndExecute("create_project", new { name = "Alpha" });
-        var id = created.GetProperty("result").GetProperty("id").GetGuid();
-        await PreviewAndExecute("rename_project", new { projectId = id, name = "Beta" });
-        await PreviewAndExecute("rename_project", new { projectId = id, name = "Gamma" });
+        var id = await CreateNote("Alpha");
+        await EditNote(id, "Beta");
+        await EditNote(id, "Gamma");
 
         var ids = await Claim(10);
 
         await using var db = NewContext();
-        var first = await db.OutboxDeliveries.Where(d => d.Subscriber == Key).OrderBy(d => d.Id).FirstAsync(Ct);
-        ids.ShouldBe([first.Id]);
+        var rows = await db.OutboxDeliveries.Where(d => d.Subscriber == RecorderKey).OrderBy(d => d.Id).ToListAsync(Ct);
+        rows.Count.ShouldBe(3);
+        ids.ShouldBe([rows[0].Id]);
     }
 
     [Fact]
     public async Task ClaimAsync_LeaseExpired_ReclaimsRow()
     {
-        await PreviewAndExecute("create_project", new { name = "Alpha" });
+        await CreateNote("Alpha");
         var now = DateTimeOffset.UtcNow;
         var first = await Claim(10, leaseUntil: now.AddSeconds(-1));
 
         var second = await Claim(10);
 
+        first.ShouldHaveSingleItem();
         second.ShouldBe(first);
         await using var db = NewContext();
         (await db.OutboxDeliveries.SingleAsync(Ct)).Attempts.ShouldBe(2);

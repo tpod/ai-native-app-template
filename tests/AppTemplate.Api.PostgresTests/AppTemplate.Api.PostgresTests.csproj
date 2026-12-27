@@ -17,12 +17,13 @@
     <Compile Include="..\AppTemplate.Api.Tests\Infrastructure\TestUsers.cs" Link="Infrastructure\TestUsers.cs" />
   </ItemGroup>
 
-  <!-- The rows of the server-side list tests are the same in both suites. -->
+  <!-- So are the notes, the rows of the server-side list tests and the test settings. No test here uses the example,
+       except ProjectNamesTests, so removing it keeps every test of the framework. -->
   <ItemGroup>
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\ListedNote.cs" Link="Fixtures\Lists\ListedNote.cs" />
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\PageNotes.cs" Link="Fixtures\Lists\PageNotes.cs" />
-    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\NoteId.cs" Link="Fixtures\Notes\NoteId.cs" />
-    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\NoteText.cs" Link="Fixtures\Notes\NoteText.cs" />
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\*.cs" LinkBase="Fixtures\Notes" />
+    <Compile Include="..\AppTemplate.Api.Tests\Settings\TestSettings.cs" Link="Settings\TestSettings.cs" />
   </ItemGroup>
 
   <ItemGroup>
