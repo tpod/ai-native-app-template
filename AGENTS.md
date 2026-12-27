@@ -166,7 +166,7 @@ The sign-in provider answers *who is this*; the app answers *what may they do*. 
 
 **Demo data** fills a development database with example records: the command "Add demo data" on the `api` resource in the Aspire dashboard, or `curl -X POST http://localhost:5180/api/dev/demo-data`. It exists only in Development, and a second run adds nothing.
 
-- An `IDemoData` in a feature folder lists the steps in order of time, each an action with its moment and input (`src/AppTemplate.Api/Features/Homes/HousingDemoData.cs`). It is found by itself. A step's key is the reference of its cause (`Cause.Job("demo-data", key)`), which is how a later run knows what was done: never rename a key, and add new steps at the end.
+- An `IDemoData` in a feature folder lists the steps in order of time, each an action with its moment and input (`src/AppTemplate.Api/Features/Homes/HousingDemoData.cs`). It is found by itself. A step's key is the reference of its cause (`Cause.Job("demo-data", key)`), which is how a later run knows what was done: never rename a key or use one twice, and add new steps at the end.
 - `DemoDataRunner` runs them on a pipeline with a clock of its own. Nothing else can choose the time of a change.
 - Event handlers run later, with the real clock. For a moment in the past, the steps do the handler's work themselves, and the handler then changes nothing.
 - A step cannot override a soft rule, so plan one that breaks none.

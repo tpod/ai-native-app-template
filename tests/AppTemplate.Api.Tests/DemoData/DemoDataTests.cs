@@ -105,6 +105,17 @@ public sealed class DemoDataTests : DevTestBase
         (await Items("priya", "list_homes", new { pageSize = 100 })).Count.ShouldBe(6);
     }
 
+    /// <summary>A first sign-in without a choice of roles makes an administrator, who would not see an officer's side.</summary>
+    [Fact]
+    public async Task Post_PersonaWhoIsAdministrator_LosesThatRole()
+    {
+        await Items("priya", "list_users", new { });
+
+        await Add();
+
+        (await Items("priya", "list_homes", new { pageSize = 100 })).Count.ShouldBe(6);
+    }
+
     [Fact]
     public async Task Post_OtherSite_IsRefused()
     {
@@ -173,6 +184,17 @@ public sealed class DemoDataRunnerTests : DevTestBase
         (await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.CountAsync(Ct)).ShouldBe(2);
     }
 
+    /// <summary>History knows a step by its key alone, so a second one would take over the record of the first.</summary>
+    [Fact]
+    public async Task Run_SameKeyTwice_Throws()
+    {
+        _source.SecondKey = "ann";
+
+        var error = await Should.ThrowAsync<InvalidOperationException>(() => Factory.Services.GetRequiredService<DemoDataRunner>().RunAsync(Ct));
+
+        error.Message.ShouldContain("'ann'");
+    }
+
     /// <summary>Only the command's own pipeline has the earlier clock.</summary>
     [Fact]
     public async Task Run_Always_LeavesTheAppsClockAlone()
@@ -192,12 +214,14 @@ public sealed class DemoDataRunnerTests : DevTestBase
     {
         public string RoleOfSecond { get; set; } = "viewer";
 
+        public string SecondKey { get; set; } = "bea";
+
         public IReadOnlyList<DemoStep> Steps(DemoClock clock) =>
         [
             new("ann", clock.At(-5, 9), "register_user", _ => new { name = "ann", issuer = "dev", subject = "ann" }, "User"),
             new("ann-role", clock.At(-5, 10), "grant_role", ids => new { userId = ids["ann"], role = "member" }),
-            new("bea", clock.At(-4, 9), "register_user", _ => new { name = "bea", issuer = "dev", subject = "bea" }, "User"),
-            new("bea-role", clock.At(-4, 10), "grant_role", ids => new { userId = ids["bea"], role = RoleOfSecond }),
+            new(SecondKey, clock.At(-4, 9), "register_user", _ => new { name = "bea", issuer = "dev", subject = "bea" }, "User"),
+            new("bea-role", clock.At(-4, 10), "grant_role", ids => new { userId = ids[SecondKey], role = RoleOfSecond }),
         ];
     }
 }

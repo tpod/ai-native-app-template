@@ -14,7 +14,7 @@ public interface IDemoData
 }
 
 /// <summary>One action of the demo data.</summary>
-/// <param name="Key">Names the step in history and never changes. The input of a later step finds the record by it.</param>
+/// <param name="Key">Names the step in history, once over all demo data, and never changes. The input of a later step finds the record by it.</param>
 /// <param name="At">When it happens. Not in the future.</param>
 /// <param name="Input">The action's input, given the ids of the records that earlier steps made.</param>
 /// <param name="Makes">The aggregate type whose id later steps need, as history names it, or null when they need none.</param>

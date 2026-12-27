@@ -44,10 +44,16 @@ internal sealed partial class DemoDataRunner(
         try
         {
             var clock = new DemoClock(time.GetUtcNow(), options.Value.Zone);
-            var added = 0;
-            foreach (var source in sources)
+            List<IReadOnlyList<DemoStep>> lists = [.. sources.Select(source => source.Steps(clock))];
+            if (lists.SelectMany(steps => steps).CountBy(step => step.Key).FirstOrDefault(key => key.Value > 1).Key is { } twice)
             {
-                var ran = await RunAsync(source.Steps(clock), ct);
+                throw new InvalidOperationException($"Two steps of the demo data have the key '{twice}'. History knows a step by its key alone.");
+            }
+
+            var added = 0;
+            foreach (var steps in lists)
+            {
+                var ran = await RunAsync(steps, ct);
                 if (ran.TryPickT1(out var error, out var count))
                 {
                     return OneOf<DemoDataResult, AppError>.FromT1(error);

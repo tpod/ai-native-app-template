@@ -44,6 +44,11 @@ internal sealed class HousingDemoData : IDemoData
             var (name, role) = people[i];
             yield return new(name, clock.At(-90, 9, i * 5), "register_user", _ => new RegisterUserInput(name, DevUsers.Issuer, name), nameof(User));
             yield return new($"{name}-role", clock.At(-90, 9, (i * 5) + 1), "grant_role", ids => new GrantRoleInput(ids[name], role));
+            if (role != Role.Admin)
+            {
+                // Whoever signed in with this name before became an administrator, and would see everything.
+                yield return new($"{name}-not-admin", clock.At(-90, 9, (i * 5) + 2), "revoke_role", ids => new RevokeRoleInput(ids[name], Role.Admin));
+            }
         }
     }
 
