@@ -16,7 +16,7 @@ public static class SettingsServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.AddOptions<SettingsOptions>()
             .BindConfiguration(SettingsOptions.Section)
-            .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out _), "Settings:TimeZone must be an IANA time zone id such as Europe/Stockholm.")
+            .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZone, out var zone) && zone.HasIanaId, "Settings:TimeZone must be an IANA time zone id such as Europe/Stockholm.")
             .ValidateOnStart();
         services.AddOptions<SettingCatalogOptions>().ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SettingCatalogOptions>, SettingCatalogValidator>());
