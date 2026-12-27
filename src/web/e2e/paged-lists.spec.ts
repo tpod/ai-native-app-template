@@ -305,8 +305,10 @@ test('asks for nothing else when a search is typed on a later page', async ({ pa
 
   await expect(nameCells(page).first()).toHaveText('user 01')
   const searches = api.inputs('list_users').flatMap((input) => (input.search ? `${input.page} ${input.search}` : []))
-  expect(searches[0]).toBe('1 user')
-  expect(searches).not.toContain('3 user')
+  // On a slow machine the pause between two keys is long enough for a search of its own.
+  expect(searches).toContain('1 user')
+  // The page the reader was on. Page 2 may be there: the next page of a list loads ahead.
+  expect(searches.filter((asked) => asked.startsWith('3 '))).toEqual([])
 })
 
 test('keeps the rows on screen until the last page has loaded', async ({ page, api }) => {
