@@ -171,6 +171,22 @@ public sealed class ListSettingsTests : SettingTestBase
         limit.GetProperty("upcoming").EnumerateArray().Select(e => e.GetProperty("value").GetString()).ShouldBe(["12"]);
     }
 
+    /// <summary>Withdrawing needs the record of the planned change.</summary>
+    [Fact]
+    public async Task List_PlannedChangesOfTwoLevels_NameTheirLevelAndRecord()
+    {
+        SignInAsMember(ownTeam: false);
+        Factory.InsertSettingRecord("test.limit", "standard", Guid.Empty, ("10", Now.AddDays(-1)), ("12", Now.AddDays(5)));
+        Factory.InsertSettingRecord("test.limit", "team", TeamId, ("3", Now.AddDays(-1)), ("4", Now.AddDays(2)));
+
+        var limit = await LimitIn(new { level = "team", scopeId = TeamId });
+
+        var records = limit.GetProperty("records").EnumerateArray().ToDictionary(r => r.GetProperty("level").GetString()!, r => r.GetProperty("settingId").GetGuid());
+        limit.GetProperty("upcoming").EnumerateArray()
+            .Select(e => (e.GetProperty("value").GetString(), e.GetProperty("level").GetString(), e.GetProperty("settingId").GetGuid()))
+            .ShouldBe([("4", "team", records["team"]), ("12", "standard", records["standard"])]);
+    }
+
     [Fact]
     public async Task List_LastChangeShowsUserAndReason()
     {

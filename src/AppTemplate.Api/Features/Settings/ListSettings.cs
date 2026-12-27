@@ -69,7 +69,7 @@ public sealed class ListSettings(SettingCatalog catalog, SettingLookup lookup) :
                     Bound(setting.MaxText, setting.MaxSetBy?.Id, setting.MaxSetBy?.Statement, setting.MaxReason),
                     [SettingLevel.Standard.Name, .. setting.Levels.Select(l => l.Name)],
                     SettingInForceDto.From(setting.Resolve(applying, now)),
-                    [.. applying.SelectMany(r => r.PlannedAfter(now)).OrderBy(e => e.StartsAt).Select(SettingEntryDto.From)],
+                    [.. applying.SelectMany(r => r.PlannedAfter(now).Select(e => PlannedChangeDto.From(r, e))).OrderBy(e => e.StartsAt)],
                     own.Where(r => lastChanges.ContainsKey(r.Id.Value)).Select(r => lastChanges[r.Id.Value])
                         .OrderByDescending(c => c.Id).Select(c => c.Change).FirstOrDefault(),
                     [.. applying.OrderBy(r => r.Level == SettingLevel.Standard.Name ? 0 : 1)

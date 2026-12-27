@@ -2,10 +2,13 @@ import { CheckIcon } from 'lucide-react'
 import { cn } from 'cn'
 import type { Repair } from '@/lib/repair-items'
 
-/** What has happened to a repair, and what comes next. A routine repair needs no investigation, so it has no such step. */
-function stepsOf({ status, urgency, investigation }: Repair) {
+/**
+ * What has happened to a repair, and what comes next. A routine repair needs no investigation, so it has no such step.
+ * A tenant sees an investigation only once its findings were sent, so after the work is done theirs may be missing for good.
+ */
+function stepsOf({ status, urgency, investigation, canManage }: Repair) {
   const done = status === 'work_done' || status === 'closed'
-  const mayNeedOne = !done && urgency !== 'routine'
+  const mayNeedOne = urgency !== 'routine' && (canManage || !done)
   return [
     { label: 'Reported', done: true },
     { label: 'Assessed', done: status !== 'reported' },

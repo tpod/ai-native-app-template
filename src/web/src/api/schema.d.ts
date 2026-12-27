@@ -2362,6 +2362,20 @@ export interface components {
         };
         /** @enum {unknown} */
         PersonSort: "name" | null;
+        PlannedChangeDto: {
+            /** Format: uuid */
+            entryId: string;
+            level: string;
+            /** Format: date-time */
+            recordedAt: null | string;
+            /** Format: uuid */
+            settingId: string;
+            /** Format: date-time */
+            startsAt: null | string;
+            value: null | string;
+            /** Format: date-time */
+            withdrawnAt: null | string;
+        };
         PreviewResponse: {
             action: string;
             changes: components["schemas"]["Change"][];
@@ -2678,7 +2692,7 @@ export interface components {
             topic: components["schemas"]["TopicDto"];
             type: string;
             unit: string;
-            upcoming: components["schemas"]["SettingEntryDto"][];
+            upcoming: components["schemas"]["PlannedChangeDto"][];
         };
         SettingEntryDto: {
             /** Format: uuid */

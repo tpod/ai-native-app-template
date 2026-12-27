@@ -2577,6 +2577,58 @@
           null
         ]
       },
+      "PlannedChangeDto": {
+        "properties": {
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "settingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withdrawnAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "settingId",
+          "level",
+          "entryId",
+          "value",
+          "startsAt",
+          "recordedAt",
+          "withdrawnAt"
+        ],
+        "type": "object"
+      },
       "PreviewResponse": {
         "properties": {
           "action": {
@@ -3818,7 +3870,7 @@
           },
           "upcoming": {
             "items": {
-              "$ref": "#/components/schemas/SettingEntryDto"
+              "$ref": "#/components/schemas/PlannedChangeDto"
             },
             "type": "array"
           }

@@ -76,11 +76,11 @@ function Deadlines({ repair: { dueFor, dueAt, dueOn, investigation, canManage } 
 /** The question the tenant has to answer once the work is done. It is the one thing they do here, so it has buttons. */
 function IsItSolved({ repair }: { repair: Repair }) {
   if (repair.canManage || repair.status !== 'work_done') return null
-  if (repair.confirmed) return <p className="text-sm">You said that the problem is solved. We will close this repair.</p>
   return (
     <Section title="Is the problem solved?">
+      {repair.confirmed && <p className="text-sm">You said that the problem is solved. We will close this repair.</p>}
       <div className="flex flex-wrap gap-2">
-        <ItemButton item={confirmItem(repair)} />
+        {!repair.confirmed && <ItemButton item={confirmItem(repair)} />}
         <ItemButton item={reopenItem(repair)} outline />
       </div>
     </Section>

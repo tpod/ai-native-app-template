@@ -248,6 +248,21 @@ test('a tenant without a home is told why they cannot report', async ({ page, ap
   await expect(button(page, 'Report repair')).toHaveCount(0)
 })
 
+test('a tenant is told when their homes could not be loaded, and can try again', async ({ page, api }) => {
+  api.signInAs(tom)
+  mockRepairs(api)
+  api.failQuery('list_my_homes', 500, 'internal.unexpected')
+  await page.goto('/my-repairs')
+  await expect(page.getByText('Your homes could not be loaded')).toBeVisible()
+  await expect(button(page, 'Report repair')).toHaveCount(0)
+
+  api.onQuery('list_my_homes', [{ id: homeId, label: 'Flat 12', buildingName: 'Mill House', address: '1 Mill Lane, Leeds' }])
+  await button(page, 'Try again').click()
+
+  await expect(button(page, 'Report repair')).toBeVisible()
+  await expect(page.getByText('Your homes could not be loaded')).toHaveCount(0)
+})
+
 test('a tenant says whether the problem is solved, and sees nothing of the staff', async ({ page, api }) => {
   api.signInAs(tom)
   mockRepairs(api, { ...repair, status: 'work_done', dueFor: null, dueAt: null, dueOn: null, investigation: null, canManage: false })
@@ -264,6 +279,24 @@ test('a tenant says whether the problem is solved, and sees nothing of the staff
 
   await expect(page.getByText('Repair opened again')).toBeVisible()
   expect(api.calls.at(-1)).toMatchObject({ name: 'reopen_repair', phase: 'execute', body: { repairId } })
+})
+
+test('a tenant can still say that the problem is back after they confirmed the repair', async ({ page, api }) => {
+  api.signInAs(tom)
+  mockRepairs(api, { ...repair, status: 'work_done', dueFor: null, dueAt: null, dueOn: null, confirmed: true, canManage: false })
+  await page.goto(`/repairs/${repairId}`)
+
+  await expect(page.getByText('You said that the problem is solved.')).toBeVisible()
+  await expect(button(page, 'Problem is solved')).toHaveCount(0)
+  await expect(button(page, 'Problem is still there')).toBeVisible()
+})
+
+test('a possible hazard still needs its investigation after the work is done', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockRepairs(api, { ...repair, status: 'work_done', urgency: 'possible_hazard', dueFor: null, dueAt: null, dueOn: null, investigation: null })
+  await page.goto(`/repairs/${repairId}`)
+
+  await expect(page.getByRole('list', { name: 'Progress' }).getByRole('listitem').filter({ hasText: 'Investigated' })).toHaveAttribute('aria-current', 'step')
 })
 
 const home: QueryResult<'get_home'> = {
@@ -305,23 +338,66 @@ test('a home shows its repairs, and an officer reports one for a tenant', async 
   expect(api.calls.at(-1)).toMatchObject({ phase: 'execute', body: { homeId, tenantId: tomId, category: 'gas', immediateDanger: true } })
 })
 
-test('an officer gives a building a stricter period of its own', async ({ page, api }) => {
-  api.signInAs(priya)
+const days = {
+  ...limit,
+  name: 'repair.make_safe_days',
+  label: 'Make a significant hazard safe within',
+  unit: 'working days',
+  levels: ['standard', 'building'],
+  inForce: { ...limit.inForce, value: '5' },
+  upcoming: [],
+  canChange: { standard: false, scope: true },
+}
+
+function mockBuilding(api: MockApi) {
   mockRepairs(api)
   api.onQuery('list_homes', pageOf([]))
   api.onQuery('get_building', {
     id: buildingId, name: 'Mill House', address: '1 Mill Lane, Leeds', status: 'active', version: 3, officers: [{ id: priyaId, name: 'priya' }], homeCount: 0,
   })
-  const days = {
-    ...limit,
-    name: 'repair.make_safe_days',
-    label: 'Make a significant hazard safe within',
-    unit: 'working days',
-    levels: ['standard', 'building'],
-    inForce: { ...limit.inForce, value: '5' },
-    upcoming: [],
-    canChange: { standard: false, scope: true },
-  }
+}
+
+test('an officer sees the planned change of a building, and withdraws it', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockBuilding(api)
+  const ownId = '0199a000-0000-7000-8000-0000000000a2'
+  const ownEntry = '0199a000-0000-7000-8000-0000000000b2'
+  const planned = { startsAt: '2030-04-01T00:00:00Z', recordedAt: '2026-01-02T00:00:00Z', withdrawnAt: null }
+  api.onQuery('list_settings', [{
+    ...days,
+    upcoming: [
+      { ...planned, entryId: ownEntry, value: '3', settingId: ownId, level: 'building' },
+      { ...planned, entryId: '0199a000-0000-7000-8000-0000000000b3', value: '4', settingId: limit.records[0].settingId, level: 'standard' },
+    ],
+    records: [...limit.records, { settingId: ownId, level: 'building', scopeId: buildingId }],
+  }])
+  api.onAction('withdraw_setting_change')
+  await page.goto(`/buildings/${buildingId}`)
+
+  await expect(page.getByText(/^3 working days from/)).toBeVisible()
+  await expect(page.getByText(/^4 working days from/)).toHaveCount(0)
+  await button(page, `Actions for ${days.label}`).click()
+  await expect(page.getByRole('menuitem', { name: 'Business history' })).toBeVisible()
+  await page.getByRole('menuitem', { name: /^Withdraw/ }).click()
+  await dialog(page).getByRole('button', { name: /^Withdraw/ }).click()
+
+  await expect(page.getByText('Change withdrawn')).toBeVisible()
+  expect(api.calls.at(-1)).toMatchObject({ phase: 'execute', body: { settingId: ownId, entryId: ownEntry } })
+})
+
+test('a building says when its settings could not be loaded', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockBuilding(api)
+  api.failQuery('list_settings', 500, 'internal.unexpected')
+  await page.goto(`/buildings/${buildingId}`)
+
+  const settings = page.getByRole('region', { name: 'Settings' })
+  await expect(settings.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('an officer gives a building a stricter period of its own', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockBuilding(api)
   api.onQuery('list_settings', [limit, days])
   api.onAction('change_setting')
   await page.goto(`/buildings/${buildingId}`)

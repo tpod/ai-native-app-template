@@ -8,10 +8,14 @@ import { TextField } from '@/components/text-field'
 import { formatDay } from '@/lib/app-time'
 
 export type Setting = QueryResult<'list_settings'>[number]
-type Entry = Setting['upcoming'][number]
+type PlannedChange = Setting['upcoming'][number]
 
 /** A value with its unit: "10 tasks". */
 export const withUnit = (value: string, unit: string) => (unit ? `${value} ${unit}` : value)
+
+/** A planned change in words: "8 tasks from 1 March 2030". */
+export const plannedText = ({ value, startsAt }: PlannedChange, unit: string) =>
+  [value === null ? 'Standard value from' : `${withUnit(value, unit)} from`, startsAt && formatDay(startsAt)].join(' ')
 
 /** Which value to change: the standard one, or that of one scope, such as a project. */
 type Scope = { level: string; scopeId: string; name: string }
@@ -88,7 +92,7 @@ export function resetSettingItem(setting: SettingRef, scope: Scope, label = 'Use
 }
 
 /** The menu entry that withdraws a planned change before it starts. */
-export function withdrawItem(setting: SettingRef, settingId: string, entry: Entry): MenuItem {
+export function withdrawItem(setting: SettingRef, entry: PlannedChange): MenuItem {
   const when = entry.startsAt ? formatDay(entry.startsAt) : 'planned change'
   const what = entry.value === null ? 'the reset' : withUnit(entry.value, setting.unit)
   return {
@@ -99,7 +103,7 @@ export function withdrawItem(setting: SettingRef, settingId: string, entry: Entr
       <PreviewConfirmDialog
         control={control}
         action="withdraw_setting_change"
-        input={{ settingId, entryId: entry.entryId }}
+        input={{ settingId: entry.settingId, entryId: entry.entryId }}
         title={`Withdraw ${what} from ${when}`}
         done="Change withdrawn"
       />
