@@ -59,7 +59,7 @@ public sealed record RepairFindingsAlreadySent(RepairId RepairId) : AppError
 public sealed record RepairInvestigationDate(DateOnly Date, DateOnly Earliest, DateOnly Today) : AppError
 {
     public override string Message
-        => string.Create(CultureInfo.InvariantCulture, $"An investigation on {Date:yyyy-MM-dd} is not possible: the problem was reported on {Earliest:yyyy-MM-dd} and today is {Today:yyyy-MM-dd}.");
+        => string.Create(CultureInfo.InvariantCulture, $"An investigation on {Date:yyyy-MM-dd} is not possible: the problem was reported, or the repair opened again, on {Earliest:yyyy-MM-dd} and today is {Today:yyyy-MM-dd}.");
 
     public override string Suggestion => string.Create(CultureInfo.InvariantCulture, $"Use a day from {Earliest:yyyy-MM-dd} to {Today:yyyy-MM-dd}.");
     public override object? Details => new { date = Date, earliest = Earliest, today = Today };

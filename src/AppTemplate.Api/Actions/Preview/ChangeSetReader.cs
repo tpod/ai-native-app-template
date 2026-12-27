@@ -13,10 +13,13 @@ public static class ChangeSetReader
 {
     private const string VersionProperty = "Version";
 
+    private const string Withheld = "withheld";
+
     private const string CommitStampProperty = nameof(ICommitStamped.RecordedAt);
 
-    public static IReadOnlyList<Change> Read(ChangeTracker tracker)
-        => [.. tracker.Entries().SelectMany(ChangesOf)
+    /// <param name="withheld">The properties whose values the caller may not see, by entity (<see cref="ActionContext.Withhold"/>).</param>
+    public static IReadOnlyList<Change> Read(ChangeTracker tracker, IReadOnlyDictionary<object, HashSet<string>>? withheld = null)
+        => [.. tracker.Entries().SelectMany(entry => ChangesOf(entry, withheld?.GetValueOrDefault(entry.Entity)))
             .OrderBy(c => c.Entity, StringComparer.Ordinal)
             .ThenBy(c => c.Id, StringComparer.Ordinal)
             .ThenBy(c => c.Field, StringComparer.Ordinal)];
@@ -55,7 +58,7 @@ public static class ChangeSetReader
     /// <summary>The entry's primary key as provider values, joined with <c>|</c>; the <c>id</c> used in <see cref="Change"/>.</summary>
     internal static string KeyOf(EntityEntry entry) => KeyString(entry, entry.Metadata.FindPrimaryKey()!.Properties, original: false);
 
-    private static IEnumerable<Change> ChangesOf(EntityEntry entry)
+    private static IEnumerable<Change> ChangesOf(EntityEntry entry, HashSet<string>? withheld = null)
     {
         var op = entry.State switch
         {
@@ -90,6 +93,12 @@ public static class ChangeSetReader
             if (op == "modified" && (!property.IsModified || JsonNode.DeepEquals(before, after)))
             {
                 continue;
+            }
+
+            if (withheld?.Contains(path) == true)
+            {
+                before = before is null ? null : JsonValue.Create(Withheld);
+                after = after is null ? null : JsonValue.Create(Withheld);
             }
 
             yield return new Change(entity, id, op, FieldName(path), before, after);

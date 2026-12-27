@@ -95,6 +95,13 @@ public sealed class RecordInvestigationTests : RepairTestBase
             .ShouldHaveFieldError("findings", "investigation_findings.empty");
 
     [Fact]
+    public async Task Preview_UnknownOutcome_ReturnsEnum()
+        => (await Preview(
+                "record_investigation",
+                new { repairId = Guid.NewGuid(), outcome = 9, physicalInspection = true, findings = "Mould.", concludedOn = "2026-01-05" }))
+            .ShouldHaveFieldError("outcome", "outcome.enum");
+
+    [Fact]
     [Covers("record_investigation", Case.Stale)]
     public async Task Execute_InvestigatedSincePreview_ReturnsStale()
     {

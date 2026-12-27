@@ -128,7 +128,7 @@ public sealed partial class ActionPipeline(
             return (AppError)applied.Value;
         }
 
-        var (changes, events, _) = ReadChangeSet(action, db);
+        var (changes, events, _) = ReadChangeSet(action, ctx);
         var sideEffects = SideEffects(events, await LoadWebhooksAsync(db, events, ct));
         var warnings = Warnings(ctx, BrokenSoftRules(db));
         var expiresAt = time.GetUtcNow() + action.PreviewLifetime;
@@ -265,7 +265,7 @@ public sealed partial class ActionPipeline(
         }
 
         // The hash ignores subscribers, so webhooks are loaded only once the change set is known to match.
-        var (changes, events, changedRoots) = ReadChangeSet(action, db);
+        var (changes, events, changedRoots) = ReadChangeSet(action, ctx);
         var softRules = BrokenSoftRules(db);
         if (!string.Equals(ChangeSetHasher.Hash(changes, SideEffects(events, webhooks: []), Warnings(ctx, softRules)), token.ChangesHash, StringComparison.Ordinal))
         {
@@ -551,9 +551,10 @@ public sealed partial class ActionPipeline(
     /// <c>internal.unexpected</c> and nothing commits.
     /// </exception>
     private static (IReadOnlyList<Change> Changes, IReadOnlyList<RaisedEvent> Events, IReadOnlyList<IAggregateRoot> ChangedRoots)
-        ReadChangeSet(ActionDescriptor action, AppDbContext db)
+        ReadChangeSet(ActionDescriptor action, ActionContext ctx)
     {
-        var changes = ChangeSetReader.Read(db.ChangeTracker);
+        var db = ctx.Db;
+        var changes = ChangeSetReader.Read(db.ChangeTracker, ctx.Withheld);
         var changedRoots = ChangedRoots(action, db);
         var roots = db.ChangeTracker.Entries<IAggregateRoot>().ToList();
         List<RaisedEvent> events = [.. roots.SelectMany(root => root.Entity.DomainEvents.Select(e =>

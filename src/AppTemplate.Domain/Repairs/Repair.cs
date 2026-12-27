@@ -208,7 +208,7 @@ public sealed class Repair : AggregateRoot<RepairId>, IAccessGrouped
         InvestigatedOn = investigation.ConcludedOn;
         FindingsSentAt = null;
         FindingsDueAt = clock.EndOf(WorkingDays.Add(investigation.ConcludedOn, findingsDays.Value));
-        Raise(new RepairInvestigated(Id.Value, NameOf(investigation.Outcome), investigation.PhysicalInspection, investigation.ConcludedOn));
+        Raise(new RepairInvestigated(Id.Value, NameOf(investigation.Outcome), investigation.PhysicalInspection, investigation.Findings.Value, investigation.ConcludedOn));
 
         // Once the work is done, an investigation only records what was found.
         if (Status == RepairStatus.WorkDone)

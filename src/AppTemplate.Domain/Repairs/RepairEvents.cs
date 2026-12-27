@@ -11,8 +11,9 @@ public sealed record RepairReported(
 [Event("repair.assessed", 1)]
 public sealed record RepairAssessed(Guid RepairId, string Urgency) : IDomainEvent;
 
+/// <summary>Holds what was written: a later investigation and a reopening replace it on the repair, and only history keeps it.</summary>
 [Event("repair.investigated", 1)]
-public sealed record RepairInvestigated(Guid RepairId, string Outcome, bool PhysicalInspection, DateOnly InvestigatedOn) : IDomainEvent;
+public sealed record RepairInvestigated(Guid RepairId, string Outcome, bool PhysicalInspection, string Findings, DateOnly InvestigatedOn) : IDomainEvent;
 
 [Event("repair.findings_sent", 1)]
 public sealed record RepairFindingsSent(Guid RepairId) : IDomainEvent;

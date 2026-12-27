@@ -97,6 +97,13 @@ public sealed class ListRepairsTests : RepairTestBase
     [Covers("list_repairs", "validation.failed")]
     public async Task Query_PageZero_ReturnsOutOfRange()
         => (await Query("list_repairs", new { page = 0 })).ShouldHaveFieldError("page", "list.page_out_of_range");
+
+    [Theory]
+    [InlineData("status")]
+    [InlineData("urgency")]
+    [InlineData("deadline")]
+    public async Task Query_UnknownFilterValue_ReturnsEnum(string filter)
+        => (await Query("list_repairs", new Dictionary<string, int[]> { [filter] = [9] })).ShouldHaveFieldError($"{filter}[0]", $"{filter}.enum");
 }
 
 public sealed class GetRepairTests : RepairTestBase

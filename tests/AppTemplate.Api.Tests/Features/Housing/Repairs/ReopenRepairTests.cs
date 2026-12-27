@@ -30,6 +30,51 @@ public sealed class ReopenRepairTests : RepairTestBase
     }
 
     [Fact]
+    public async Task Preview_FindingsNotSentYet_ShowsThemToTheOfficerOnly()
+    {
+        var repairId = await ReportAndFinish("possible_hazard");
+        await Investigate(repairId);
+
+        var officer = await Preview("reopen_repair", new { repairId });
+        SignInAs(Tom);
+        var tenant = await Preview("reopen_repair", new { repairId });
+
+        officer.Body.GetRawText().ShouldContain("Mould behind the wardrobe.");
+        tenant.ShouldSucceed();
+        tenant.Body.GetRawText().ShouldNotContain("Mould behind the wardrobe.");
+        var before = tenant.Body.GetProperty("changes").EnumerateArray()
+            .ToDictionary(c => c.GetProperty("field").GetString()!, c => c.GetProperty("before").ToString());
+        foreach (var field in new[] { "findings", "findingsDueAt", "investigatedOn", "outcome", "physicalInspection" })
+        {
+            before[field].ShouldBe("withheld", field);
+        }
+    }
+
+    [Fact]
+    public async Task Preview_FindingsSent_ShowsThemToTheTenant()
+    {
+        var repairId = await ReportAndFinish("possible_hazard");
+        await Investigate(repairId);
+        await Do("send_findings", new { repairId });
+        SignInAs(Tom);
+
+        (await Preview("reopen_repair", new { repairId })).Body.GetRawText().ShouldContain("Mould behind the wardrobe.");
+    }
+
+    [Fact]
+    public async Task Execute_Investigated_KeepsTheFindingsInHistory()
+    {
+        var repairId = await ReportAndFinish("possible_hazard");
+        await Investigate(repairId);
+
+        await Do("reopen_repair", new { repairId });
+
+        var history = await Query("get_history", new { aggregateType = "Repair", aggregateId = repairId });
+        history.Body.EnumerateArray().Single(e => e.GetProperty("eventType").GetString() == "repair.investigated")
+            .GetProperty("payload").GetProperty("findings").GetString().ShouldBe("Mould behind the wardrobe.");
+    }
+
+    [Fact]
     public async Task Execute_ReportedAsDanger_IsDueWithinHoursAgain()
     {
         var repairId = await ReportAndFinish("emergency", immediateDanger: true);

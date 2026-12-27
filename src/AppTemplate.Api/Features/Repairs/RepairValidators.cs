@@ -10,6 +10,7 @@ public sealed class ReportRepairInputValidator : AbstractValidator<ReportRepairI
     public ReportRepairInputValidator()
     {
         RuleFor(x => x.HomeId).NotEmpty().WithSuggestion("Use an id returned by list_my_homes or list_homes.");
+        RuleFor(x => x.Category).IsInEnum().WithSuggestion("Use one of: \"gas\", \"damp_and_mould\", \"heating\", \"electrical\", \"plumbing\", \"other\".");
         RuleFor(x => x.Description).MustBeValid(RepairDescription.Create);
         RuleFor(x => x.TenantId).NotEqual(Guid.Empty).WithErrorCode("tenant_id.empty").WithSuggestion("Use the tenantId of a tenancy returned by get_home, or leave it out.");
     }
@@ -17,7 +18,11 @@ public sealed class ReportRepairInputValidator : AbstractValidator<ReportRepairI
 
 public sealed class AssessRepairInputValidator : AbstractValidator<AssessRepairInput>
 {
-    public AssessRepairInputValidator() => RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+    public AssessRepairInputValidator()
+    {
+        RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+        RuleFor(x => x.Urgency).IsInEnum().WithSuggestion("Use one of: \"emergency\", \"possible_hazard\", \"routine\".");
+    }
 }
 
 public sealed class RecordInvestigationInputValidator : AbstractValidator<RecordInvestigationInput>
@@ -25,6 +30,7 @@ public sealed class RecordInvestigationInputValidator : AbstractValidator<Record
     public RecordInvestigationInputValidator()
     {
         RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
+        RuleFor(x => x.Outcome).IsInEnum().WithSuggestion("Use one of: \"no_hazard\", \"significant_hazard\", \"emergency_hazard\".");
         RuleFor(x => x.Findings).MustBeValid(InvestigationFindings.Create);
     }
 }
@@ -59,7 +65,15 @@ public sealed class CancelRepairInputValidator : AbstractValidator<CancelRepairI
     public CancelRepairInputValidator() => RuleFor(x => x.RepairId).NotEmpty().WithSuggestion(RepairIdSuggestion.Text);
 }
 
-public sealed class ListRepairsInputValidator : ListInputValidator<ListRepairsInput, RepairSort>;
+public sealed class ListRepairsInputValidator : ListInputValidator<ListRepairsInput, RepairSort>
+{
+    public ListRepairsInputValidator()
+    {
+        Filter(x => x.Status);
+        Filter(x => x.Urgency);
+        Filter(x => x.Deadline);
+    }
+}
 
 public sealed class GetRepairInputValidator : AbstractValidator<GetRepairInput>
 {

@@ -107,6 +107,10 @@ public sealed class ReportRepairTests : RepairTestBase
             .ShouldHaveFieldError("description", "repair_description.empty");
 
     [Fact]
+    public async Task Preview_UnknownCategory_ReturnsEnum()
+        => (await Preview("report_repair", new { homeId = HomeId, category = 99, description = "Cold radiator" })).ShouldHaveFieldError("category", "category.enum");
+
+    [Fact]
     [Covers("report_repair", Case.Stale)]
     public async Task Execute_MovedOutSincePreview_ReturnsStale()
     {

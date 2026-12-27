@@ -108,6 +108,10 @@ public sealed class AssessRepairTests : RepairTestBase
         => (await Preview("assess_repair", new { repairId = Guid.Empty, urgency = "routine" })).ShouldHaveFieldError("repairId", "repair_id.not_empty");
 
     [Fact]
+    public async Task Preview_UnknownUrgency_ReturnsEnum()
+        => (await Preview("assess_repair", new { repairId = Guid.NewGuid(), urgency = 9 })).ShouldHaveFieldError("urgency", "urgency.enum");
+
+    [Fact]
     [Covers("assess_repair", Case.Stale)]
     public async Task Execute_AssessedSincePreview_ReturnsStale()
     {
