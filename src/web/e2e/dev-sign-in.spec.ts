@@ -9,8 +9,9 @@ test('signs in with a name and roles, and goes where the Api says', async ({ pag
   await page.goto('/dev/sign-in?returnUrl=%2Fprojects%3Fsearch%3Da%26b')
 
   await expect(page.getByLabel('Username')).toBeFocused()
-  await expect(page.getByLabel('Admin')).toBeChecked()
   await page.getByLabel('Username').fill('bob')
+  await page.getByLabel('Keep the roles this user has').uncheck()
+  await expect(page.getByLabel('Admin')).toBeChecked()
   await page.getByLabel('Admin').uncheck()
   await page.getByLabel('Member').check()
   await page.getByLabel('Viewer').check()
@@ -18,6 +19,18 @@ test('signs in with a name and roles, and goes where the Api says', async ({ pag
 
   await expect(page).toHaveURL('/admin/users')
   expect(api.devSignIns.map(String)).toEqual(['username=bob&returnUrl=%2Fprojects%3Fsearch%3Da%26b&role=member&role=viewer'])
+})
+
+test('keeps the roles of a user unless asked otherwise', async ({ page, api }) => {
+  api.onDevSignIn({ returnUrl: '/' })
+  await page.goto('/dev/sign-in')
+  await expect(page.getByRole('group', { name: 'Roles' })).toHaveCount(0)
+
+  await page.getByLabel('Username').fill('priya')
+  await page.getByLabel('Username').press('Enter')
+
+  await expect(page).toHaveURL('/')
+  expect(api.devSignIns.map(String)).toEqual(['username=priya&returnUrl=%2F&keepRoles=true'])
 })
 
 test('drops the error of a refused name once the name changes', async ({ page, api }) => {

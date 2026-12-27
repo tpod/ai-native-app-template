@@ -19,9 +19,10 @@ const allRoles = Object.keys(roleNames) as Role[]
 export default function DevSignInPage() {
   usePageTitle('Dev sign-in')
   const [username, setUsername] = useState('admin')
+  const [keepRoles, setKeepRoles] = useState(true)
   const [roles, setRoles] = useState<Role[]>(['admin'])
   const signIn = useMutation({
-    mutationFn: (name: string) => devSignIn(name, roles, new URLSearchParams(window.location.search).get('returnUrl') ?? '/'),
+    mutationFn: (name: string) => devSignIn(name, keepRoles ? undefined : roles, new URLSearchParams(window.location.search).get('returnUrl') ?? '/'),
     onSuccess: (result) => {
       // Loads the app again, as after a real provider.
       if ('data' in result) window.location.assign(result.data.returnUrl)
@@ -60,20 +61,31 @@ export default function DevSignInPage() {
                 </Alert>
               )}
               <TextField label="Username" value={username} onChange={setUsername} error={usernameError} autoFocus autoComplete="off" />
-              <fieldset>
-                <legend className="mb-2 font-medium">Roles</legend>
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  {allRoles.map((role) => (
-                    <Label key={role} className="font-normal">
-                      <Checkbox
-                        checked={roles.includes(role)}
-                        onCheckedChange={(on) => setRoles((now) => (on === true ? [...now, role] : now.filter((r) => r !== role)))}
-                      />
-                      {roleNames[role]}
-                    </Label>
-                  ))}
-                </div>
-              </fieldset>
+              <div className="flex flex-col gap-1">
+                <Label className="font-normal">
+                  <Checkbox checked={keepRoles} onCheckedChange={(on) => setKeepRoles(on === true)} aria-describedby="keep-roles-note" />
+                  Keep the roles this user has
+                </Label>
+                <p id="keep-roles-note" className="text-sm text-muted-foreground">
+                  A new user becomes an administrator.
+                </p>
+              </div>
+              {!keepRoles && (
+                <fieldset>
+                  <legend className="mb-2 font-medium">Roles</legend>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    {allRoles.map((role) => (
+                      <Label key={role} className="font-normal">
+                        <Checkbox
+                          checked={roles.includes(role)}
+                          onCheckedChange={(on) => setRoles((now) => (on === true ? [...now, role] : now.filter((r) => r !== role)))}
+                        />
+                        {roleNames[role]}
+                      </Label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               {/* Stays pending after a success, until the browser has left. */}
               <PendingButton type="submit" pending={signIn.isPending || (signIn.isSuccess && !problem)}>
                 Sign in

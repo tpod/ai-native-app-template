@@ -51,6 +51,8 @@ dotnet run --project src/AppTemplate.AppHost   # Aspire: API, MCP, web UI, dashb
 scripts/verify.sh                              # build, tests, client drift, web checks; must print VERIFY OK
 ```
 
+An empty app shows little. Press **Add demo data** on the `api` resource in the Aspire dashboard, or run `curl -X POST http://localhost:5180/api/dev/demo-data`, and sign in as `priya` (officer), `tom` (tenant), `rob` (contractor) or `helen` (administrator).
+
 The API is at `http://localhost:5180`, MCP at `/mcp` and OpenAPI at `/openapi/v1.json`.
 
 ## Stack
@@ -93,7 +95,6 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 - [ ] **"New version available" notice** in the web app.
 - [ ] **API reference page in development**, with Scalar.
 - [ ] **MCP hints**: mark tools as idempotent and open-world where that is true.
-- [ ] **Demo data command** that goes through actions.
 
 ### Help for projects made from the template
 

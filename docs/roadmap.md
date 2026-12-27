@@ -33,7 +33,6 @@ An item without a design needs one first when it touches the action pipeline, pe
 - **"New version available" notice.** Send a build id in a response header and offer a reload when it changes. Tabs stay open for a long time because pages update by themselves, so old clients are likely after a deploy.
 - **API reference page.** The OpenAPI document exists; Scalar only shows it. Development only.
 - **MCP hints.** Tools send the read-only and destructive hints today, in `McpToolFactory.cs`.
-- **Demo data command.** Development only, and through actions, so that history and the Activity page have content too.
 
 ## Help for projects made from the template
 
