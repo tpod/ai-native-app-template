@@ -40,7 +40,14 @@ public sealed class SetWorkOrderDeadlineInputValidator : AbstractValidator<SetWo
     public SetWorkOrderDeadlineInputValidator() => RuleFor(x => x.WorkOrderId).NotEmpty().WithSuggestion(WorkOrderIdSuggestion.Text);
 }
 
-public sealed class ListWorkOrdersInputValidator : ListInputValidator<ListWorkOrdersInput, WorkOrderSort>;
+public sealed class ListWorkOrdersInputValidator : ListInputValidator<ListWorkOrdersInput, WorkOrderSort>
+{
+    public ListWorkOrdersInputValidator()
+    {
+        Filter(x => x.Status);
+        Filter(x => x.Deadline);
+    }
+}
 
 public sealed class GetWorkOrderInputValidator : AbstractValidator<GetWorkOrderInput>
 {

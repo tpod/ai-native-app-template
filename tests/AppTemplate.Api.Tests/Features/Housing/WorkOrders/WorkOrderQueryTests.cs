@@ -57,6 +57,12 @@ public sealed class ListWorkOrdersTests : WorkOrderTestBase
         TextsOf(await Query("list_work_orders", new { contractorId = sparks }), "id").ShouldBe([second.ToString()]);
     }
 
+    [Theory]
+    [InlineData("status")]
+    [InlineData("deadline")]
+    public async Task List_UnknownFilterValue_ReturnsEnum(string filter)
+        => (await Query("list_work_orders", new Dictionary<string, int[]> { [filter] = [9] })).ShouldHaveFieldError($"{filter}[0]", $"{filter}.enum");
+
     [Fact]
     [Covers("list_work_orders", "validation.failed")]
     public async Task List_PageZero_ReturnsFieldError()
