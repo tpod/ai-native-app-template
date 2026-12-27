@@ -22,6 +22,7 @@ public enum UserRoleFilter
     Viewer,
     Officer,
     Tenant,
+    Contractor,
     None,
 }
 

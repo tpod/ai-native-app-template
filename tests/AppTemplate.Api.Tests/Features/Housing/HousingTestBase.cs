@@ -68,5 +68,23 @@ public abstract class HousingTestBase : ApiTestBase
 
     protected Task MoveOut(Guid homeId, Guid tenantId, string to = Today) => Do("move_out_tenant", new { homeId, tenantId, to });
 
+    protected async Task<Guid> CreateContractor(string name = "Dampco Ltd") => (await Do("create_contractor", new { name })).GetProperty("id").GetGuid();
+
+    /// <summary>A new user with the contractor role, who signs in for this firm.</summary>
+    protected async Task<Guid> CreateContractorUser(string name, Guid contractorId)
+    {
+        var userId = Factory.CreateUser(name, Role.Contractor);
+        await Do("add_contractor_user", new { contractorId, userId });
+        return userId;
+    }
+
+    /// <returns>The id of the certificate.</returns>
+    protected async Task<Guid> AddCertificate(Guid contractorId, string kind = "gas_registration", string validUntil = "2026-12-31")
+    {
+        var reference = Guid.NewGuid().ToString("N");
+        var contractor = await Do("add_certificate", new { contractorId, kind, reference, validUntil });
+        return contractor.GetProperty("certificates").EnumerateArray().Single(c => c.GetProperty("reference").GetString() == reference).GetProperty("id").GetGuid();
+    }
+
     protected Task ArchiveBuilding(Guid buildingId) => Do("archive_building", new { buildingId });
 }

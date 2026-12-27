@@ -9,4 +9,5 @@ export const roleNames: Record<Role, string> = {
   viewer: 'Viewer',
   officer: 'Officer',
   tenant: 'Tenant',
+  contractor: 'Contractor',
 }

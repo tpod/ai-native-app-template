@@ -13,4 +13,7 @@ public enum Role
 
     /// <summary>Rents a home.</summary>
     Tenant,
+
+    /// <summary>Works for a firm that does repairs.</summary>
+    Contractor,
 }

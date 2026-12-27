@@ -1,4 +1,5 @@
 using AppTemplate.Domain.Buildings;
+using AppTemplate.Domain.Contractors;
 using AppTemplate.Domain.Homes;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -37,6 +38,18 @@ public sealed class HousingNamesTests(PostgresContainerFixture postgres) : Postg
 
         await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
     }
+
+    [Fact]
+    public async Task Save_SecondContractorWithTheName_IsRefused()
+    {
+        await using var db = NewContext();
+        db.AddRange(NewContractor("Dampco Ltd"), NewContractor("dampco LTD"));
+
+        await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+    }
+
+    private static Contractor NewContractor(string name)
+        => Contractor.Create(ContractorId.From(Guid.CreateVersion7()), ContractorName.Create(name).AsT0, null).AsT0;
 
     private static Building NewBuilding(string name)
         => Building.Create(BuildingId.From(Guid.CreateVersion7()), BuildingName.Create(name).AsT0, BuildingAddress.Create("1 Mill Lane").AsT0, null).AsT0;
