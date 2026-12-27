@@ -58,7 +58,8 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : N
         await CreateNote("N0");
 
         await Eventually(() => _receiver.Answered.Count == 1, "the healthy webhook did not receive the event");
-        _receiver.Hanging.ShouldNotBeEmpty();
+        // Waited for too: the deliveries run at once, so the healthy one can finish before the others have started.
+        await Eventually(() => _receiver.Hanging.Count == 2, "the hanging webhooks did not receive the event");
     }
 
     private int CreatedCount()
