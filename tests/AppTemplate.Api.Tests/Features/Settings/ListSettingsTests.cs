@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
 using Shouldly;
@@ -115,6 +116,17 @@ public sealed class ListSettingsTests : SettingTestBase
         SignInAs(Factory.CreateUser("vera", Role.Viewer));
 
         CanChange(await LimitIn(new { level = "team", scopeId = TeamId })).ShouldBe((false, false));
+    }
+
+    /// <summary>An agent that may only read cannot change anything for its user, whatever the user's roles allow.</summary>
+    [Fact]
+    public async Task List_ReadScopeOnly_CanChangeNothing()
+    {
+        SignInAs(Factory.AdminId, AppScopes.Read);
+        CanChange(await LimitIn(new { })).Standard.ShouldBeFalse();
+
+        SignInAs(Factory.AdminId, AppScopes.Write);
+        CanChange(await LimitIn(new { })).Standard.ShouldBeTrue();
     }
 
     [Fact]

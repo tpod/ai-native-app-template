@@ -61,7 +61,8 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
 
     /// <summary>
     /// What <see cref="CheckChange"/> would answer for any setting, for a list: it asks the level about the scope once.
-    /// It includes <see cref="SettingPermissions.Change"/>, which the pipeline checks before an action runs.
+    /// It includes the write scope and <see cref="SettingPermissions.Change"/>, which the pipeline checks before an action
+    /// runs.
     /// </summary>
     /// <param name="scope">A scope the caller may see, or null.</param>
     public async Task<Func<ISetting, SettingCanChangeDto>> CanChange(SettingScope? scope, ActionContext ctx)
@@ -71,7 +72,8 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
             Holds(PermissionToChange(setting, ofScope: false)),
             scope is not null && setting.Allows(scope.Level.Name) ? scopeOpen && Holds(PermissionToChange(setting, ofScope: true)) : null);
 
-        bool Holds(string permission) => ctx.User is not { } user || (user.Can(SettingPermissions.Change) && user.Can(permission));
+        bool Holds(string permission) => ctx.User is not { } user
+            || (user.Scopes.Contains(AppScopes.Write) && user.Can(SettingPermissions.Change) && user.Can(permission));
     }
 
     /// <summary>
