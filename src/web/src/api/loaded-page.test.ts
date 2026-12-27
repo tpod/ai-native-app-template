@@ -28,6 +28,13 @@ describe('toLoadedPage', () => {
     expect(toLoadedPage(answer, toPageInput(state, filters, sorts)).filtered).toBe(false)
   })
 
+  it('a field that the page fixes does not narrow the list, and a search in it does', () => {
+    const input = (search: string) => ({ ...toPageInput({ search, filters: {}, page: 1 }, filters, sorts), buildingId: 'b1' })
+
+    expect(toLoadedPage(answer, input(''), ['buildingId']).filtered).toBe(false)
+    expect(toLoadedPage(answer, input('a'), ['buildingId']).filtered).toBe(true)
+  })
+
   it('answers the same question only for the same page, search, filters and sort', () => {
     const question = (change: Partial<ListState>) =>
       toLoadedPage(answer, toPageInput({ search: '', filters: {}, page: 1, ...change }, filters, sorts)).question

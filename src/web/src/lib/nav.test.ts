@@ -53,6 +53,12 @@ describe('currentNav', () => {
     expect(currentNav('/projectsX')).toBeUndefined()
   })
 
+  it('finds the buildings page also for a home, which has no list of its own', () => {
+    expect(currentNav('/buildings/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
+    expect(currentNav('/homes/1')).toMatchObject({ item: { label: 'Buildings' }, exact: false })
+    expect(currentNav('/homes')).toBeUndefined()
+  })
+
   it('ignores case, as the router does', () => {
     expect(currentNav('/Admin/Users')).toMatchObject({ item: { label: 'Users' }, exact: true })
   })

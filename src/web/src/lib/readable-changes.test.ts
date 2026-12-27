@@ -43,6 +43,12 @@ describe('readableChanges', () => {
     expect(lines(change({ field: 'ownerId', before: 'a', after: 'b' }))).toEqual([{ label: 'Owner', after: 'Changed' }])
     expect(lines(change({ field: 'ownerId', before: 'a', after: null }))).toEqual([{ label: 'Owner', after: 'Removed' }])
   })
+
+  it('says that access changed, and never to which groups', () => {
+    const groups = { field: 'accessGroups', before: ['team:1'], after: ['team:1', 'user:2'] }
+    expect(lines(change(groups))).toEqual([{ label: 'Who can see it', after: 'Changed' }])
+    expect(lines(change({ ...groups, op: 'added', before: null }))).toEqual([])
+  })
 })
 
 describe('webhookIds', () => {

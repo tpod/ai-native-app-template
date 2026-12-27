@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import type { QueryInput } from '@/api/actions'
 import type { PagedListDefinition } from '@/api/queries'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ListToolbar, type ToolbarFilter } from '@/components/list-toolbar'
@@ -31,6 +32,8 @@ type Props<N extends PagedQueryName> = {
   filters: PagedFilter<N>[]
   /** For each column that can be sorted, by its id, the query's own name for that sort. */
   sorts: PagedSorts<N>
+  /** What the page fixes, such as the building whose homes it lists. The query's definition names these fields in `within`. */
+  only?: Partial<QueryInput<N>>
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
   /** The record a row opens, to load it before it is asked for. The next page is always loaded ahead. */
@@ -50,10 +53,11 @@ export function PagedListView<N extends PagedQueryName>({
   columns,
   filters,
   sorts,
+  only,
   empty,
   prefetch,
 }: Props<N>) {
-  const { state, set, reset, answer, stale, fetching, updatedAt, next } = usePagedList({ list: definition, filters, sorts })
+  const { state, set, reset, answer, stale, fetching, updatedAt, next } = usePagedList({ list: definition, filters, sorts, only })
   const hideable = useMemo(() => hideableColumns(columns), [columns])
   const [hidden, setHidden] = useHiddenColumns(id, hideable)
   const tableColumns = useMemo(

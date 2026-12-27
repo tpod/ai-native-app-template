@@ -17,6 +17,8 @@ const DATE = /^\d{4}-\d\d-\d\d$/
 export function readableChanges(changes: Change[], words: Record<string, Record<string, FieldWords>>): ReadableChange[] {
   return changes.flatMap(({ entity, field, op, before, after }): ReadableChange[] => {
     const own = words[entity]?.[field]
+    // The groups are made of ids too. Something new always has some, and who gains or loses it is in the summary.
+    if (field === 'accessGroups') return op === 'modified' ? [{ label: own?.label ?? 'Who can see it', after: 'Changed' }] : []
     if (ID.test(field)) {
       if (op !== 'modified') return []
       return [{ label: own?.label ?? nameOf(field.replace(ID, '') || field), after: isNothing(after) ? 'Removed' : 'Changed' }]
@@ -39,9 +41,14 @@ function inWords(value: unknown, words: Record<string, string> = {}): string {
   if (typeof value === 'object') return JSON.stringify(value)
   const text = String(value)
   if (Object.hasOwn(words, text)) return words[text]
+  return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : textInWords(text)
+}
+
+/** A moment in the zone of the app, a day as a day, and any other text as it is. */
+export function textInWords(text: string) {
   if (MOMENT.test(text)) return formatMoment(text)
   if (DATE.test(text)) return formatDate(text)
-  return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : text
+  return text
 }
 
 const WEBHOOK = 'webhook:'

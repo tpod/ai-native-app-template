@@ -24,7 +24,8 @@ export type PageAnswer<T> = {
 /** Every other field of the input narrows the list: the search or a filter. */
 const notNarrowing = new Set(['page', 'pageSize', 'includeCounts', 'sort', 'descending'])
 
-export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput): LoadedPage<T> {
+/** @param within Fields that the page fixes. They do not count as narrowing, because the user cannot clear them. */
+export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput, within: readonly string[] = []): LoadedPage<T> {
   const numbers = (counts: Record<string, number | string>) =>
     Object.fromEntries(Object.entries(counts).map(([option, count]) => [option, Number(count)]))
   return {
@@ -32,7 +33,7 @@ export function toLoadedPage<T>(answer: PageAnswer<T>, input: PageInput): Loaded
     total: Number(answer.total),
     counts: Object.fromEntries(Object.entries(answer.counts ?? {}).map(([filter, counts]) => [filter, numbers(counts)])),
     page: input.page,
-    filtered: Object.keys(input).some((field) => !notNarrowing.has(field)),
+    filtered: Object.keys(input).some((field) => !notNarrowing.has(field) && !within.includes(field)),
     question: JSON.stringify(input),
   }
 }
