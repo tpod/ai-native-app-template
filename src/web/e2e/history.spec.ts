@@ -185,9 +185,9 @@ test('shows the cause of a change and who set it off', async ({ page, api }) => 
       reason: 'Welcome mail',
       settingsUsed: [
         {
-          name: 'project.open_task_limit',
+          name: 'note.open_limit',
           value: '5',
-          unit: 'tasks',
+          unit: 'notes',
           level: 'standard',
           scopeId: null,
           entryId: null,
@@ -206,7 +206,7 @@ test('shows the cause of a change and who set it off', async ({ page, api }) => 
   await expect(first).toContainText('Event: Registered')
   await expect(first).toContainText('onboarding v3, step "welcome"')
   await expect(first).toContainText('Welcome mail (given by the caller)')
-  await expect(first).toContainText('project.open_task_limit: 5 tasks')
+  await expect(first).toContainText('note.open_limit: 5 notes')
 })
 
 test('says a stated cause is stated, and that an old change has none', async ({ page, api }) => {

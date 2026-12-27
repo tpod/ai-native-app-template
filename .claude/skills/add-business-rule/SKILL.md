@@ -9,9 +9,9 @@ A rule is declared once in the Domain and enforced by the aggregate. The error o
 
 ## Rule or ordinary error?
 
-It is a **rule** when someone outside the code decided it and could be named as its source: a law, an authority, a contract, a manager. It is an ordinary `AppError` (`skill:domain-modeling`) when it is about a missing id, a format or a finished state. `project.not_found` and `project.archived` are errors. "A project with open tasks cannot be archived" is a rule.
+It is a **rule** when someone outside the code decided it and could be named as its source: a law, an authority, a contract, a manager. It is an ordinary `AppError` (`skill:domain-modeling`) when it is about a missing id, a format or a finished state. `building.not_found` and `building.archived` are errors. "A repair with an open work order is not closed" is a rule.
 
-Existing error codes are contracts: never turn one into a rule under a new code without `skill:change-action-contract`. `ctx.Warn` stays for plain notes that need no decision, such as `project.unchanged`.
+Existing error codes are contracts: never turn one into a rule under a new code without `skill:change-action-contract`. `ctx.Warn` stays for plain notes that need no decision, such as `building.unchanged`.
 
 ## Hard or soft?
 
@@ -20,7 +20,7 @@ Existing error codes are contracts: never turn one into a rule under a new code 
 
 ## Steps
 
-Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tasks_limit` (soft) in `src/AppTemplate.Domain/Projects/ProjectRules.cs`, `src/AppTemplate.Domain/Projects/Project.cs`, `src/AppTemplate.Api/Features/Projects/ArchiveProject.cs` and `src/AppTemplate.Api/Features/Projects/AddTask.cs`. For rules about the caller, see `src/AppTemplate.Domain/Users/UserRules.cs`: the action passes the caller in as a fact, and null means the system. Write the tests first (`skill:tdd`).
+Worked examples: `repair.hazard_needs_investigation` (hard) in `src/AppTemplate.Domain/Repairs/RepairRules.cs`, checked in `Repair.CheckClose` (`src/AppTemplate.Domain/Repairs/Repair.cs`) and listed by `src/AppTemplate.Api/Features/Repairs/CloseRepair.cs`; and `contractor.open_jobs` (soft, with a setting) in `src/AppTemplate.Domain/Contractors/ContractorRules.cs`, checked in `Contractor.CheckNewJob` and listed by `src/AppTemplate.Api/Features/WorkOrders/CreateWorkOrder.cs`, which changes another aggregate than the one that has the rule. For rules about the caller, see `src/AppTemplate.Domain/Users/UserRules.cs`: the action passes the caller in as a fact, and null means the system. Write the tests first (`skill:tdd`).
 
 1. **Declare** the rule as a `static readonly` field in `<Aggregate>Rules.cs` next to the aggregate.
    - `Id`: `<aggregate>.<snake_case>`. Never rename it.
@@ -28,7 +28,7 @@ Worked examples: `project.archive_needs_tasks_done` (hard) and `project.open_tas
    - `Topic`: what the rule is about, from `<Aggregate>Topics.cs` beside the aggregate, such as `UserTopics.Users`. Add a topic there when none fits. It filters the catalogue and never decides access.
    - `Sources`: at least one `Binding` source. `Establishes` says what that source supports. If a law says "to a reasonable extent" and the limit 3 is your own decision, write two sources: the internal decision establishes "the number 3", and the law is background. Never present an internal number as law.
    - `ValidFrom` and `ValidTo`: exact moments, with the offset where the rule applies. A number that changes on a known date is two rules with adjoining periods.
-   - Use a constant for a number that only a deploy changes, both in the statement and in the check. A number a business owner changes while the app runs is a setting (`skill:add-setting`): list it in `Settings`, write `{<setting name>}` in the statement, and pass the `SettingValue` to `rule.When(..., settings: [value])`. `project.open_tasks_limit` does this.
+   - Use a constant for a number that only a deploy changes, both in the statement and in the check. A number a business owner changes while the app runs is a setting (`skill:add-setting`): list it in `Settings`, write `{<setting name>}` in the statement, and pass the `SettingValue` to `rule.When(..., settings: [value])`. `contractor.open_jobs` does this.
 2. **Check** it in one method on the aggregate, `RuleCheck Check<Operation>(DateTimeOffset now, …facts)`, with `rule.When(now, broken, message, suggestion, retryAfter)`.
    - The action loads facts from the database and passes them in (golden rule 8).
    - `message` states the facts. Write times as absolute, never "in 5 minutes": the preview token binds the text of a soft rule.

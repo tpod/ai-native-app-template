@@ -17,7 +17,7 @@ public sealed class SpaFallbackTests : ApiTestBase, IAsyncDisposable
     [Fact]
     public async Task Get_ClientRoute_ServesIndexHtml()
     {
-        var response = await Client.GetAsync("/projects/123", TestContext.Current.CancellationToken);
+        var response = await Client.GetAsync("/users/123", TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("SPA");

@@ -20,7 +20,7 @@ public sealed class SettingReader
     /// The value in force: the scope's own value when it has one, otherwise the standard value, otherwise the declared
     /// default (<c>IsDefault</c>, until the startup seed has stored it).
     /// </summary>
-    /// <param name="scope">A specific level's scope, such as one project; null reads the standard value.</param>
+    /// <param name="scope">A specific level's scope, such as one building; null reads the standard value.</param>
     /// <param name="at">The moment to ask about; null means now.</param>
     public async Task<SettingValue<T>> Get<T>(Setting<T> setting, SettingScope? scope = null, DateTimeOffset? at = null)
         where T : struct, IComparable<T>, IParsable<T>, IFormattable

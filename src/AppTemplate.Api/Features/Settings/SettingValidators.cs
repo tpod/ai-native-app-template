@@ -98,7 +98,7 @@ internal static class SettingValueRules
             .When(x => !IsStandard(x.Level))
             .WithErrorCode("setting.scope_required")
             .WithMessage("This level needs the id of its scope.")
-            .WithSuggestion("Give the id of the scope this level's value is for, such as a project id.");
+            .WithSuggestion("Give the id of the scope this level's value is for.");
     }
 
     private static bool IsStandard(string? level) => string.IsNullOrEmpty(level) || level == SettingLevel.Standard.Name;
@@ -114,5 +114,5 @@ public interface ISettingScopeInput
 
 internal static class SettingSuggestions
 {
-    public const string Name = "Use a setting name from list_settings, such as project.open_task_limit.";
+    public const string Name = "Use a setting name from list_settings.";
 }

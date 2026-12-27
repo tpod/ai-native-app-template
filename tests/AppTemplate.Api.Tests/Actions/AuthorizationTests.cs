@@ -184,10 +184,10 @@ public sealed class AuthorizationTests : ApiTestBase
     public void Forbidden_Suggestion_NamesListUsersOnlyWhenAllowed()
     {
         // Viewer may not list users; admin may.
-        AuthForbidden.For("projects.write", UserWith(Role.Viewer)).Suggestion
-            .ShouldBe("Ask an administrator to grant a role with 'projects.write'.");
-        AuthForbidden.For("projects.write", UserWith(Role.Admin)).Suggestion
-            .ShouldBe("Ask an administrator to grant a role with 'projects.write'. list_users with role [\"admin\"] shows who they are.");
+        AuthForbidden.For("notes.write", UserWith(Role.Viewer)).Suggestion
+            .ShouldBe("Ask an administrator to grant a role with 'notes.write'.");
+        AuthForbidden.For("notes.write", UserWith(Role.Admin)).Suggestion
+            .ShouldBe("Ask an administrator to grant a role with 'notes.write'. list_users with role [\"admin\"] shows who they are.");
         AuthForbidden.For(null, UserWith(Role.Viewer)).Suggestion
             .ShouldBe("Ask an administrator; only the admin role may do this.");
     }

@@ -4,7 +4,7 @@ using AppTemplate.Domain.Common.Settings;
 namespace AppTemplate.Api.Settings;
 
 /// <summary>
-/// The scopes of one specific setting level, such as the projects of the <c>project</c> level. Register it with
+/// The scopes of one specific setting level, such as the buildings of the <c>building</c> level. Register it with
 /// <c>services.AddSettingLevel&lt;T&gt;()</c>. Every setting action and query that takes a scope asks it.
 /// </summary>
 public interface ISettingLevelScope

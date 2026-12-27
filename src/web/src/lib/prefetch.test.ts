@@ -209,6 +209,19 @@ describe('details', () => {
     expect(dataOf('a')).toBeUndefined()
   })
 
+  it('does not store an answer when another type that the record shows changed meanwhile', async () => {
+    const withTeam = { ...defineRecord('User', 'list_users', read, { alsoShows: ['Team'] }), readMany }
+    prefetcher.details(page, withTeam, ['a'])
+    await passes(10)
+    await freshness.hinted([{ type: 'Team', id: 't', version: 2 }])
+    await passes(ANSWER_MS)
+    expect(dataOf('a')).toBeUndefined()
+
+    prefetcher.details({}, withTeam, ['b'])
+    await passes(ANSWER_MS)
+    expect(dataOf('b')).toEqual({ id: 'b', name: 'many' })
+  })
+
   it('does not replace what a page has loaded or is loading meanwhile', async () => {
     prefetcher.details(page, batch, ['a', 'b'])
     await passes(10)

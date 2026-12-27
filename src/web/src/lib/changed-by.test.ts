@@ -7,7 +7,7 @@ type Entry = QueryResult<'list_activity'>[number]
 const now = Date.parse('2026-01-02T03:04:05Z')
 const entry = (aggregateId: string, change: Partial<Entry['change']>): Entry =>
   ({
-    aggregateType: 'Project',
+    aggregateType: 'Note',
     aggregateId,
     recordName: null,
     change: { id: 1, channel: 'http', userId: 'bob', userName: 'bob', payload: {}, occurredAt: '2026-01-02T03:04:00Z', ...change } as Entry['change'],

@@ -4,12 +4,12 @@ import type { DialogControl } from '@/hooks/use-action-preview'
 import { focusOnClose } from '@/lib/focus'
 
 export type HistoryProps = {
-  /** The aggregate root's type name, e.g. `Project`. A child entity passes its root's type and id. */
+  /** The aggregate root's type name, e.g. `User`. A child entity passes its root's type and id. */
   aggregateType: string
   aggregateId: string
   /** For a child entity: show only entries whose payload has this key and value, with a "show all" escape. */
   filter?: HistoryFilter
-  /** What the panel title names, e.g. the project or task name. */
+  /** What the panel title names, e.g. the name of the record. */
   label?: string
 }
 

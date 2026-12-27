@@ -14,7 +14,7 @@ Every `[Action]`/`[Query]` is published three ways from the same class: MCP tool
 | Tool and route name | the `name` in `[Action("name", …)]` / `[Query("name", …)]` |
 | Tool description | the attribute description, plus "Possible error codes: …" and the preview/confirmation text (`src/AppTemplate.Api/Mcp/ToolDescriptions.cs`) |
 | Input schema | the input record, through `JsonSchemaExporter` with camelCase names and snake_case enum strings (`src/AppTemplate.Api/Mcp/McpToolFactory.cs`) |
-| Output | the type returned by `ToResult` (mutations) or `Run` (queries), usually a DTO such as `ProjectDto` in `src/AppTemplate.Api/Features/Projects/ProjectDtos.cs` |
+| Output | the type returned by `ToResult` (mutations) or `Run` (queries), usually a DTO such as `BuildingDto` in `src/AppTemplate.Api/Features/Buildings/BuildingDtos.cs` |
 | Error codes | the OneOf error arguments of `Load` + `Apply` (or `Run`), plus `validation.failed` when a validator exists |
 | Field error codes | VO `ValidationError` codes and `.WithErrorCode(...)` values inside `validation.failed` |
 | Hints | `Destructive = true` sets MCP `destructiveHint`; queries are `readOnlyHint` |
@@ -26,7 +26,7 @@ The OpenAPI snapshot `src/web/openapi.json` shows all of this except the MCP too
 
 | Change | Kind | Do |
 |---|---|---|
-| New optional input field: nullable **with a default** (`ProjectStatus? Status = null`), or any type with a default the handler applies | Additive | Fine. Describe the default in the action description. A nullable parameter without a default is still required: omitting it returns `request.malformed` |
+| New optional input field: nullable **with a default** (`BuildingStatus? Status = null`), or any type with a default the handler applies | Additive | Fine. Describe the default in the action description. A nullable parameter without a default is still required: omitting it returns `request.malformed` |
 | New output field | Additive | Fine |
 | New action or query | Additive | `skill:add-action` |
 | Description wording that keeps the meaning | Additive | Fine |
@@ -55,7 +55,7 @@ The OpenAPI snapshot `src/web/openapi.json` shows all of this except the MCP too
 
 ## Procedure
 
-1. Classify the change with the table above. If it is breaking and cannot be made additive, say so explicitly in the commit message (`feat(projects)!: …` with a `BREAKING CHANGE:` footer).
+1. Classify the change with the table above. If it is breaking and cannot be made additive, say so explicitly in the commit message (`feat(buildings)!: …` with a `BREAKING CHANGE:` footer).
 2. Update the tests first (`skill:tdd`): new or changed cases in `tests/AppTemplate.Api.Tests/Features/<Aggregate>/<ActionClass>Tests.cs`, one `[Covers]` per new error code, and remove `[Covers]` for removed codes. `CoverageTests` fails on a missing code but not on a leftover one, so check by hand.
 3. Change the input record, validator, handler, domain method and DTO (`skill:add-action`). Update the `[Action]` description when behavior, defaults or warnings change. Agents read it as the tool's documentation.
 4. A persisted shape change needs a migration (`skill:ef-core`, "Data-preserving changes").

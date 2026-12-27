@@ -4,7 +4,7 @@ using AppTemplate.Api.Settings;
 namespace AppTemplate.Api.Features.Settings;
 
 /// <summary>
-/// What a change of one setting affects, as one sentence in the preview's summary, such as "3 active projects already
+/// What a change of one setting affects, as one sentence in the preview's summary, such as "3 open jobs already
 /// have more than 8 open tasks." Register it with <c>services.AddSettingImpact&lt;T&gt;()</c>. The summary is not bound by
 /// the preview token, so a count that moves by one does not make the preview stale.
 /// </summary>

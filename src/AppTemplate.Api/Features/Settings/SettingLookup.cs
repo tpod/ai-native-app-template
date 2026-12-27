@@ -117,7 +117,7 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
         return record;
     }
 
-    /// <summary>How a person names the level and scope: "the standard level", "project 3f2a…".</summary>
+    /// <summary>How a person names the level and scope: "the standard level", "building 3f2a…".</summary>
     public static string Describe(SettingScope? scope) => scope is null ? "the standard level" : $"{scope.Level.Name} {scope.Id}";
 
     private static string PermissionToChange(ISetting? setting, bool ofScope)

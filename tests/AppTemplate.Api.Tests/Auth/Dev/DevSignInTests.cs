@@ -45,9 +45,9 @@ public sealed class DevSignInTests : DevTestBase
     {
         var browser = NewBrowser();
 
-        using var response = await SubmitForm(browser, "Alice ", ["Member", "Viewer"], "/projects?tab=a");
+        using var response = await SubmitForm(browser, "Alice ", ["Member", "Viewer"], "/users?tab=a");
 
-        await ShouldLeadTo(response, "/projects?tab=a");
+        await ShouldLeadTo(response, "/users?tab=a");
         var cookie = response.Headers.GetValues("Set-Cookie").ShouldHaveSingleItem();
         cookie.ShouldStartWith("app.session=");
         cookie.ShouldContain("httponly");
@@ -132,7 +132,7 @@ public sealed class DevSignInTests : DevTestBase
     [InlineData("aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggggggggghhhhhhhhhhiiiiiiiiiijjjjjjjjjjx")]
     public async Task Post_InvalidUsername_FailsOnField(string username)
     {
-        using var response = await SubmitForm(NewBrowser(), username, ["Viewer"], "/projects");
+        using var response = await SubmitForm(NewBrowser(), username, ["Viewer"], "/users");
 
         await ShouldFailOn(response, "username");
     }

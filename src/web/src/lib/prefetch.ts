@@ -76,9 +76,9 @@ export function createPrefetcher(client: QueryClient, freshness: Freshness, isUn
     const records = await readMany(ids).catch(() => [])
     for (const id of ids) inBatch.delete(`${type}/${id}`)
     for (const record of records) {
-      // Changed meanwhile, so this may be how it was before.
-      if (freshness.changedSince(mark, type, record.id)) continue
       const options = client.defaultQueryOptions(query(record.id))
+      // Changed meanwhile, or something else that it shows, so this may be how it was before.
+      if (freshness.changedSince(mark, type, record.id) || options.meta?.alsoShows?.some((other) => freshness.changedSince(mark, other))) continue
       const known = client.getQueryCache().find({ queryKey: options.queryKey, exact: true })
       if (known && (known.state.fetchStatus !== 'idle' || known.state.dataUpdatedAt >= startedAt)) continue
       // Not setQueryData: the query would lack its function and its meta, and a change could not find or refetch it.

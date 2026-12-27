@@ -136,7 +136,7 @@ const canChange: ListFilter<Row> = {
 }
 
 /**
- * The page acts on the standard value. A scope's own value, such as a project's, is changed and reset from the menu of
+ * The page acts on the standard value. A scope's own value, such as a building's, is changed and reset from the menu of
  * that record, where its name is known.
  */
 function RowActions({ setting }: { setting: Setting }) {

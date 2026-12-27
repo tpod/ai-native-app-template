@@ -4,9 +4,10 @@ import { defineList, definePagedList, defineRecord } from './queries'
 /** The cached queries of the housing example. */
 
 export const buildingList = definePagedList('Building', 'list_buildings', { alsoShows: ['Home'] })
-export const buildingDetail = defineRecord('Building', 'get_building', (id) => readQuery('get_building', { buildingId: id }), {
-  alsoShows: ['Home', 'User'],
-})
+export const buildingDetail = {
+  ...defineRecord('Building', 'get_building', (id) => readQuery('get_building', { buildingId: id }), { alsoShows: ['Home', 'User'] }),
+  readMany: (ids: string[]) => readQuery('get_buildings', { buildingIds: ids }),
+}
 
 export const homeList = definePagedList('Home', 'list_homes', { alsoShows: ['Building', 'User'], within: ['buildingId'] })
 export const homeDetail = defineRecord('Home', 'get_home', (id) => readQuery('get_home', { homeId: id }), { alsoShows: ['Building', 'User'] })

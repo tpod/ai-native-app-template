@@ -8,8 +8,8 @@ namespace AppTemplate.Api.Tests.Domain;
 public sealed class SettingResolverTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly SettingLevel Project = new("project");
-    private static readonly Guid ProjectId = Guid.NewGuid();
+    private static readonly SettingLevel Team = new("team");
+    private static readonly Guid TeamId = Guid.NewGuid();
 
     private static readonly Setting<int> Limit = new()
     {
@@ -22,7 +22,7 @@ public sealed class SettingResolverTests
         Default = 10,
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, "Cap."),
-        Levels = [Project],
+        Levels = [Team],
     };
 
     /// <summary>A record whose entries are stamped as committed at <paramref name="recordedAt"/>.</summary>
@@ -73,25 +73,25 @@ public sealed class SettingResolverTests
     }
 
     [Fact]
-    public void Resolve_ProjectLevelOverStandard_ReturnsProjectLevel()
+    public void Resolve_TeamLevelOverStandard_ReturnsTeamLevel()
     {
-        var project = Record(Project.Name, ProjectId, ("3", null, T0.AddHours(1)));
+        var team = Record(Team.Name, TeamId, ("3", null, T0.AddHours(1)));
         var standard = Standard(("5", null, T0));
 
-        var value = SettingResolver.Resolve(Limit, [project, standard], T0.AddDays(1));
+        var value = SettingResolver.Resolve(Limit, [team, standard], T0.AddDays(1));
 
         value.Value.ShouldBe(3);
-        value.Level.ShouldBe("project");
-        value.ScopeId.ShouldBe(ProjectId);
+        value.Level.ShouldBe("team");
+        value.ScopeId.ShouldBe(TeamId);
     }
 
     [Fact]
-    public void Resolve_ProjectResetFallsToStandard()
+    public void Resolve_TeamResetFallsToStandard()
     {
-        var project = Record(Project.Name, ProjectId, ("3", null, T0.AddHours(1)), (null, null, T0.AddHours(2)));
+        var team = Record(Team.Name, TeamId, ("3", null, T0.AddHours(1)), (null, null, T0.AddHours(2)));
         var standard = Standard(("5", null, T0));
 
-        var value = SettingResolver.Resolve(Limit, [project, standard], T0.AddDays(1));
+        var value = SettingResolver.Resolve(Limit, [team, standard], T0.AddDays(1));
 
         value.Value.ShouldBe(5);
         value.Level.ShouldBe("standard");

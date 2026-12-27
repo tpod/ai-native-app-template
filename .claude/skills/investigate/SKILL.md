@@ -7,7 +7,7 @@ description: Use when an action, query, request or test fails or behaves unexpec
 
 Work in this order and stop as soon as the cause is clear. Each step narrows the next one. Do not change code until you can name the cause.
 
-**No error, but an aggregate is in an unexpected state?** Start with its history: `get_history` with `aggregateType` (e.g. `Project`) and `aggregateId`. Each row shows which action changed it, when, through which channel, the caller's `reason` and the `traceId`. The rows are durable; the trace behind a `traceId` exists only while telemetry is retained. A row's `cause` says what set it off: `request` (a person or agent), `event` (a handler; `causedBy` is the earlier row), `job` or `external`. For a change nobody asked for, follow `causedBy` back, or call `get_history_chain` with its `correlationId` to see everything that one change set off, across records. Then continue at step 2 with that `traceId`. A state change missing from history means it bypassed the pipeline, which `StateChangeTests` should have caught.
+**No error, but an aggregate is in an unexpected state?** Start with its history: `get_history` with `aggregateType` (e.g. `Building`) and `aggregateId`. Each row shows which action changed it, when, through which channel, the caller's `reason` and the `traceId`. The rows are durable; the trace behind a `traceId` exists only while telemetry is retained. A row's `cause` says what set it off: `request` (a person or agent), `event` (a handler; `causedBy` is the earlier row), `job` or `external`. For a change nobody asked for, follow `causedBy` back, or call `get_history_chain` with its `correlationId` to see everything that one change set off, across records. Then continue at step 2 with that `traceId`. A state change missing from history means it bypassed the pipeline, which `StateChangeTests` should have caught.
 
 **A side effect did not happen (a handler or publisher never ran, a webhook never arrived)?** Query `list_outbox_deliveries` with the aggregate's `aggregateType` and `aggregateId`. `pending` with a future `nextAttemptAt` is retrying (read `lastError`); `dead` gave up (read `lastError`, then fix and re-trigger through an action); `pending` with `attempts` 0 behind an earlier row of the same aggregate is waiting its turn. No row at all means the event had no subscriber when it committed: check the `AddEventHandler` / `AddEventPublisher` registration and `get_history` for the event. For a webhook (`webhook:<subscription id>`), check that `list_webhook_subscriptions` shows it with a matching event, that `Webhooks:AllowedHosts` is not empty, and that the event's record implements `IWebhookEvent` (`list_webhook_events` lists those that do); no webhook receives any other. A webhook row's `lastError` is `Webhook answered {status}.` when the receiver refused it (only 2xx counts; redirects are not followed). It is dead at once when the subscription was deleted or does not exist, or when its host is no longer in `Webhooks:AllowedHosts`. Each attempt's span, `outbox deliver {subscriber}`, links to the execute's `traceId`.
 
@@ -30,8 +30,8 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 | `auth.insufficient_scope` | The roles are enough, but the agent's connection has too few scopes | `details.requiredScope`; in Development, the `X-Dev-Scope` header |
 | `request.malformed` | JSON body did not bind to the input record | `details.path` is the JSON path that failed (a non-GUID string for a `Guid`, an array body, an empty body), or the name of a wrong `X-Dev-*` header |
 | `request.not_found` | No such route or tool | The action name is wrong or not registered; check the `[Action]`/`[Query]` name and that the app started without `ActionRegistrationException` |
-| `validation.failed` | The input's `AbstractValidator` | `details.fields[]` lists `{ field, code, message, suggestion }`; the field code names the VO rule (`project_name.too_long`) or validator (`project_id.not_empty`) |
-| `<area>.<code>` (for example `project.name_taken`) | Domain rule, returned from `Load`/`Apply`/`Run` | The `AppError` record with that code in `src/AppTemplate.Domain/`; `git grep -n '"project.name_taken"'` finds it |
+| `validation.failed` | The input's `AbstractValidator` | `details.fields[]` lists `{ field, code, message, suggestion }`; the field code names the VO rule (`building_name.too_long`) or validator (`building_id.not_empty`) |
+| `<area>.<code>` (for example `building.name_taken`) | Domain rule, returned from `Load`/`Apply`/`Run` | The `AppError` record with that code in `src/AppTemplate.Domain/`; `git grep -n '"building.name_taken"'` finds it |
 | `preview.token_invalid` | Token signature | Token edited or truncated, or the signing key changed (AppHost parameter `preview-signing-key`, config `Preview:SigningKey`) |
 | `preview.token_mismatch` | Token was issued for another action, other input or another user | Execute must send exactly the previewed input plus `previewToken`, signed in as the user who previewed |
 | `preview.expired` | Token older than its lifetime (300 s default) | Preview again |
@@ -50,7 +50,7 @@ Every error is ProblemDetails JSON, on HTTP (`application/problem+json`) and on 
 
 ## 2. Take the `traceId`
 
-The body's `traceId` equals the `X-Trace-Id` response header, which every HTTP response carries, including successes. In the UI, `<ProblemAlert>` shows it as "trace …". For a successful but wrong result, read the header: `curl -si -X POST http://localhost:5180/api/queries/list_projects -H 'X-Dev-User: alice' -H 'Content-Type: application/json' -d '{}' | grep -i x-trace-id`.
+The body's `traceId` equals the `X-Trace-Id` response header, which every HTTP response carries, including successes. In the UI, `<ProblemAlert>` shows it as "trace …". For a successful but wrong result, read the header: `curl -si -X POST http://localhost:5180/api/queries/list_buildings -H 'X-Dev-User: alice' -H 'Content-Type: application/json' -d '{}' | grep -i x-trace-id`.
 
 ## 3. Find the trace
 
@@ -59,14 +59,14 @@ With the AppHost running (`dotnet run --project src/AppTemplate.AppHost`):
 - **Aspire MCP** (`aspire` in `.mcp.json`, which runs `aspire agent mcp`): ask it for the traces and structured logs of resource `api`, filtered by the trace id. `aspire:aspire-monitoring` covers its tools. Never run `aspire agent init`.
 - **Aspire dashboard** (`http://localhost:15165`; the AppHost console prints the login link): Traces, then search for the trace id.
 
-Each action phase is one span on ActivitySource `AppTemplate.Actions`, named `action {name} {phase}` with phase `preview`, `execute` or `query`, for example `action rename_project execute`. Tags (`src/AppTemplate.Api/Actions/Telemetry/ActionTelemetry.cs`):
+Each action phase is one span on ActivitySource `AppTemplate.Actions`, named `action {name} {phase}` with phase `preview`, `execute` or `query`, for example `action rename_building execute`. Tags (`src/AppTemplate.Api/Actions/Telemetry/ActionTelemetry.cs`):
 
 | Tag | Value |
 |---|---|
-| `action.name` | `rename_project` |
+| `action.name` | `rename_building` |
 | `action.phase` | `preview`, `execute` or `query` |
-| `action.outcome` | `success`, or the error code (`project.name_taken`, `preview.stale`, `internal.unexpected`) |
-| `aggregate.type` | CLR type of the loaded aggregate (`Project`); missing when `Load` failed |
+| `action.outcome` | `success`, or the error code (`building.name_taken`, `preview.stale`, `internal.unexpected`) |
+| `aggregate.type` | CLR type of the loaded aggregate (`Building`); missing when `Load` failed |
 | `aggregate.id` | its key |
 | `preview.stale_reason` | only on `preview.stale` |
 | `user.id` | the calling user; missing when nobody is signed in or the system calls |
@@ -84,7 +84,7 @@ An exception sets span status `Error` and outcome `internal.unexpected`. EF Core
 Write or run the narrowest failing test (`skill:tdd`):
 
 ```bash
-dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameProjectTests"
+dotnet test --project tests/AppTemplate.Api.Tests --filter "FullyQualifiedName~RenameBuildingTests"
 ```
 
 Check `$?`: 0 is pass, 2 is test failures, 8 is "no test matched the filter" (fix the filter, it is not a pass).
@@ -92,13 +92,13 @@ Check `$?`: 0 is pass, 2 is test failures, 8 is "no test matched the filter" (fi
 `ApiTestBase` (`tests/AppTemplate.Api.Tests/Infrastructure/ApiTestBase.cs`) writes every request to the test output, which is printed when the test fails. Example (abridged; ids and timings vary):
 
 ```
-POST /api/actions/rename_project -> 409
+POST /api/actions/rename_building -> 409
 trace 4bf92f3577b34da6a3ce929d0e0e4736: 2 span(s)
-  [Microsoft.AspNetCore] POST /api/actions/rename_project (12.3 ms, Unset)
-  [AppTemplate.Actions] action rename_project execute (8.1 ms, Unset)
-      action.name = rename_project
+  [Microsoft.AspNetCore] POST /api/actions/rename_building (12.3 ms, Unset)
+  [AppTemplate.Actions] action rename_building execute (8.1 ms, Unset)
+      action.name = rename_building
       action.phase = execute
-      aggregate.type = Project
+      aggregate.type = Building
       aggregate.id = …
       preview.stale_reason = version_changed
       action.outcome = preview.stale

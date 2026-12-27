@@ -16,9 +16,9 @@ import { focusOnClose } from '@/lib/focus'
 type Props<N extends ActionName & PreviewName> = {
   action: N
   input: ActionInput<N>
-  /** What the action does, as a command: "Archive project". Titles the dialog and labels its confirm button. */
+  /** What the action does, as a command: "Delete webhook". Titles the dialog and labels its confirm button. */
   title: string
-  /** What the success message says: "Project archived". */
+  /** What the success message says: "Webhook deleted". */
   done: string
   destructive?: boolean
   /** `when-needed` does it at once, and asks only when a rule is broken or something else needs attention. */

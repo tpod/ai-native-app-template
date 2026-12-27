@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AppTemplate.Api.Features.Settings;
 
-/// <summary>Names a setting record by its setting's label, and for a specific level also by its scope: "Open tasks (project 3f2a…)".</summary>
+/// <summary>Names a setting record by its setting's label, and for a specific level also by its scope: "Cost limit (building 3f2a…)".</summary>
 public sealed class SettingRecordNames(SettingCatalog catalog) : IRecordNames
 {
     public string AggregateType => nameof(SettingRecord);

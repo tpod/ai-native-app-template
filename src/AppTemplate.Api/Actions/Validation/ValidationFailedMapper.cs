@@ -52,7 +52,7 @@ public static class ValidationFailedMapper
             return JsonNamingPolicy.CamelCase.ConvertName(name) + indexer;
         }));
 
-    /// <summary>ProjectId -> project_id, NotEmpty -> not_empty, URLPath -> url_path.</summary>
+    /// <summary>UserId -> user_id, NotEmpty -> not_empty, URLPath -> url_path.</summary>
     internal static string ToSnakeCase(string name)
     {
         var sb = new StringBuilder(name.Length + 4);

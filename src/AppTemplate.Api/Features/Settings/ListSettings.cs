@@ -11,8 +11,8 @@ namespace AppTemplate.Api.Features.Settings;
 
 /// <param name="Search">Only settings whose label or name contains this text, ignoring case.</param>
 /// <param name="Level">With <paramref name="ScopeId"/>: the value in force for that scope, and its record beside the standard one.</param>
-/// <param name="ScopeId">The scope of <paramref name="Level"/>, such as a project id.</param>
-/// <param name="Topic">Only settings of this topic, by its id, e.g. <c>projects</c>.</param>
+/// <param name="ScopeId">The scope of <paramref name="Level"/>, such as the id of a record.</param>
+/// <param name="Topic">Only settings of this topic, by its id, e.g. <c>users</c>.</param>
 /// <param name="CanChange">
 /// True for only the settings whose standard value, or value of the given scope, you may change; false for the others.
 /// </param>
@@ -24,7 +24,7 @@ public sealed record ListSettingsInput(
     "List the runtime settings: business values, such as limits, that change while the app runs. Each has its value in "
     + "force (and the level it comes from), range (and the business rule that sets an end), planned changes, last change "
     + "with who and why, and its stored record (settingId for get_history and withdraw_setting_change). Give level and "
-    + "scopeId to see the value, planned changes and record of one scope, such as a project. "
+    + "scopeId to see the value, planned changes and record of one scope. "
     + "topic and canChange narrow the list; each setting's canChange says whether you may change its standard value and "
     + "that of the given scope. Change a value with change_setting.",
     Permission = "settings.read")]

@@ -104,7 +104,7 @@ const newBuilding = (
   </DialogButton>
 )
 
-const prefetch: ListPrefetch = { detail: buildingDetail }
+const prefetch: ListPrefetch = { detail: buildingDetail, rows: 'filtered' }
 
 export default function BuildingsPage() {
   usePageTitle('Buildings')

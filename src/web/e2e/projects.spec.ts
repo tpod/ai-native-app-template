@@ -245,7 +245,7 @@ test('renames from the page menu, starting with the current name', async ({ page
 })
 
 /** The open-task limit of the project, as the server answers a user who may or may not change it. */
-const limitFor = (scope: boolean) => [{ ...limit, canChange: { standard: false, scope } }]
+const limitFor = (scope: boolean) => [{ ...limit, name: 'project.open_task_limit', levels: ['standard', 'project'], canChange: { standard: false, scope } }]
 const limitItems = ['Open-task limit', 'Use the standard open-task limit']
 
 test('the open-task limit shows only when the server allows it', async ({ page, api }) => {

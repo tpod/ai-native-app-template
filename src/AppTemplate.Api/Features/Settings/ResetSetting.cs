@@ -12,8 +12,8 @@ using OneOf.Types;
 
 namespace AppTemplate.Api.Features.Settings;
 
-/// <param name="Level">A specific level the setting declares, such as project. The standard level cannot be reset.</param>
-/// <param name="ScopeId">The scope of that level, such as a project id.</param>
+/// <param name="Level">A specific level the setting declares; list_settings names them. The standard level cannot be reset.</param>
+/// <param name="ScopeId">The scope of that level, such as the id of a record.</param>
 /// <param name="StartsOn">The day the reset starts, in the app's time zone; leave it out to start now.</param>
 public sealed record ResetSettingInput(string Name, string Level, Guid ScopeId, DateOnly? StartsOn = null) : ISettingScopeInput
 {

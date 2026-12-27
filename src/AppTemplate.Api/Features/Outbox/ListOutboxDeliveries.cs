@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Features.Outbox;
 
 /// <param name="Status">Only deliveries in this status; omitted lists every status.</param>
 /// <param name="Subscriber">Only this subscriber key, e.g. <c>handler:project-indexer</c>.</param>
-/// <param name="AggregateType">Only deliveries of this aggregate type, e.g. <c>Project</c>.</param>
+/// <param name="AggregateType">Only deliveries of this aggregate type, e.g. <c>User</c>.</param>
 /// <param name="AggregateId">Only deliveries of this aggregate id.</param>
 /// <param name="Limit">Rows per page, 1 to 200; 50 when omitted.</param>
 /// <param name="BeforeId">Page back: only rows with a lower id than this.</param>

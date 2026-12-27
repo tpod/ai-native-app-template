@@ -40,7 +40,7 @@ public sealed class SettingRecordTests
     [Fact]
     public void Schedule_NullValue_RaisesReset()
     {
-        var record = SettingRecord.Create(SettingRecordId.From(Guid.NewGuid()), "test.limit", "project", Guid.NewGuid());
+        var record = SettingRecord.Create(SettingRecordId.From(Guid.NewGuid()), "test.limit", "team", Guid.NewGuid());
 
         record.Schedule(SettingEntryId.From(Guid.NewGuid()), null, Now.AddDays(1), Now).IsT0.ShouldBeTrue();
 

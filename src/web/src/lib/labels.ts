@@ -22,7 +22,7 @@ export function topicFilter<T extends { topic: { id: string; label: string } }>(
   }
 }
 
-/** `archive_project` and `archiveProject` → `Archive project`. */
+/** `grant_role` and `grantRole` → `Grant role`. */
 export function sentence(name: string) {
   const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)

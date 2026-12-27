@@ -60,7 +60,7 @@ public sealed class HistoryEntry
     /// <summary>Store-generated and monotonic: the global order of history. Agents cite it as evidence.</summary>
     public long Id { get; init; }
 
-    /// <summary>CLR name of the owning aggregate root, e.g. <c>Project</c>.</summary>
+    /// <summary>CLR name of the owning aggregate root, e.g. <c>User</c>.</summary>
     public string AggregateType { get; init; }
 
     /// <summary>The owning root's key as the change set writes it (a lowercase GUID for Guid ids).</summary>
@@ -69,7 +69,7 @@ public sealed class HistoryEntry
     /// <summary>The owning root's <c>Version</c> after the execute that raised the event.</summary>
     public int AggregateVersion { get; init; }
 
-    /// <summary>The event's stable <c>[Event]</c> name, e.g. <c>project.renamed</c>.</summary>
+    /// <summary>The event's stable <c>[Event]</c> name, e.g. <c>user.registered</c>.</summary>
     public string EventType { get; init; }
 
     public int EventVersion { get; init; }

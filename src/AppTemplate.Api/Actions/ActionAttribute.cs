@@ -13,7 +13,7 @@ public sealed class ActionAttribute(string name, string description) : Attribute
 
     public string Description { get; } = description;
 
-    /// <summary>Required: the permission a caller's roles must grant, as <c>&lt;area&gt;.&lt;verb&gt;</c>, e.g. <c>projects.write</c>. Startup fails without it.</summary>
+    /// <summary>Required: the permission a caller's roles must grant, as <c>&lt;area&gt;.&lt;verb&gt;</c>, e.g. <c>users.manage</c>. Startup fails without it.</summary>
     public string? Permission { get; init; }
 
     /// <summary>When true, MCP execute tools carry <c>destructiveHint</c>.</summary>

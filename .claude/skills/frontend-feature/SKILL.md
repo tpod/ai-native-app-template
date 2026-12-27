@@ -7,7 +7,7 @@ description: Use when adding or changing a page in src/web for an action or quer
 
 The web app is React + Vite + TypeScript with Tailwind v4, shadcn/ui (radix base, lucide icons), TanStack Query, TanStack Table v9 and react-router. It talks to the Api only through the client generated from `src/web/openapi.json`. Run every npm and shadcn command from `src/web`.
 
-Worked examples: `src/web/src/pages/projects-page.tsx` (list, filter, create, row menu) and `src/web/src/pages/project-detail-page.tsx` (detail, child list, page menu, a quick inline form).
+Worked examples: `src/web/src/pages/buildings-page.tsx` (list, filter, create, row menu) and `src/web/src/pages/building-detail-page.tsx` (detail, a list of its homes, page menu, its own settings).
 
 ## 1. Make sure the client knows the action
 
@@ -26,9 +26,9 @@ Never edit `src/web/src/api/schema.d.ts` by hand. `scripts/verify.sh` fails when
 
 | Need | Use |
 |---|---|
-| Run a query | `runQuery('list_projects', { status: ['active'] })` |
-| Row or result type | `QueryResult<'list_projects'>['items'][number]` for a paged list, `QueryResult<'list_rules'>[number]` for one that loads in full, `QueryResult<'get_project'>['tasks'][number]` |
-| Input type of an action | `ActionInput<'rename_project'>` |
+| Run a query | `runQuery('list_buildings', { status: ['active'] })` |
+| Row or result type | `QueryResult<'list_buildings'>['items'][number]` for a paged list, `QueryResult<'list_rules'>[number]` for one that loads in full, `QueryResult<'get_contractor'>['certificates'][number]` |
+| Input type of an action | `ActionInput<'rename_building'>` |
 | Preview / execute by hand | `previewAction(name, input)`, `executeAction(name, input, previewToken)`; prefer the dialogs below |
 
 Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetails body (`code`, `suggestion`, `traceId`, …). It never throws for an error response.
@@ -37,10 +37,10 @@ Every call returns `{ data } | { problem }`, where `problem` is the ProblemDetai
 
 `<QueryView>` (`src/web/src/components/query-view.tsx`) shows every state of a query the same way: a skeleton when loading takes longer than 300 ms, "Not found" and "No access" for a 404 or 403, `<ProblemAlert>` for any other problem, and "Could not reach the server" with "Try again" when no answer came. When a refetch fails it keeps the data and shows `<LoadError>` above it, so a form someone is typing in stays. Content fades in after a skeleton, and only then.
 
-Define the query first, in a file for your aggregate such as `src/web/src/api/project-queries.ts`. Everything that is cached, refetched or loaded ahead uses the definition, so a page never writes a `queryKey` itself:
+Define the query first, in a file for your aggregate such as `src/web/src/api/housing-queries.ts`. Everything that is cached, refetched or loaded ahead uses the definition, so a page never writes a `queryKey` itself:
 
 ```ts
-// The first argument is the aggregate type as its history names it, such as 'Project'.
+// The first argument is the aggregate type as its history names it, such as 'Building'.
 export const invoiceList = definePagedList('Invoice', 'list_invoices', { alsoShows: ['Customer'] })
 export const invoiceDetail = defineRecord('Invoice', 'get_invoice', (id) => readQuery('get_invoice', { invoiceId: id }), {
   alsoShows: ['Customer'],
@@ -80,23 +80,23 @@ The query decides:
 
 | The query answers with | Use | Searches, filters, sorts and counts |
 |---|---|---|
-| One page: `{ items, total, counts }`, such as `list_projects` | `<PagedListView>` (`src/web/src/components/paged-list-view.tsx`) | the server, over every row |
+| One page: `{ items, total, counts }`, such as `list_buildings` | `<PagedListView>` (`src/web/src/components/paged-list-view.tsx`) | the server, over every row |
 | A plain list, such as `list_rules` | `<ListView>` (`src/web/src/components/list-view.tsx`) | the browser, over the rows it has |
 
 Never give one page of rows to `<ListView>`: it would search that page only.
 
-Both look the same: a search, filters with counts, sortable headers, a column menu and which rows are shown. The search, filters, sort and page live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. They show `empty` when there are no rows at all, and "No projects match" with "Clear filters" when the filters leave none.
+Both look the same: a search, filters with counts, sortable headers, a column menu and which rows are shown. The search, filters, sort and page live in the address, so back, reload and a shared link keep them; hidden columns are kept in the browser under the list's `id`. They show `empty` when there are no rows at all, and "No buildings match" with "Clear filters" when the filters leave none.
 
 A list of at most 10 rows (`SMALL_LIST` in `src/web/src/lib/list-state.ts`) has no search, filters or column menu until one of them is in use, such as from a link. Once there, they stay while the page is open. A browser test that uses them needs more rows, a larger `total`, or a search in the address.
 
-Give `empty` the button that creates the first record, the same `<DialogButton>` as in the page header (`newProject` in `src/web/src/pages/projects-page.tsx`). Not a `<FormDialog>` with a `trigger`: that one goes away, with what the user typed, when someone else creates a record meanwhile.
+Give `empty` the button that creates the first record, the same `<DialogButton>` as in the page header (`newBuilding` in `src/web/src/pages/buildings-page.tsx`). Not a `<FormDialog>` with a `trigger`: that one goes away, with what the user typed, when someone else creates a record meanwhile.
 
 ### A paged list
 
 It runs the query itself, because what the query asks for is what the list shows. So the page has no `useQuery`.
 
 ```tsx
-type Summary = QueryResult<'list_projects'>['items'][number]
+type Summary = QueryResult<'list_buildings'>['items'][number]
 
 // At module scope: they are the list's settings, and a new array each render rebuilds the table.
 const columns: DataTableColumn<Summary>[] = [
@@ -108,10 +108,10 @@ const columns: DataTableColumn<Summary>[] = [
       <StatusBadge tone={status === 'active' ? 'success' : 'neutral'}>{status}</StatusBadge>
     ),
   },
-  { accessorKey: 'taskCount', header: 'Tasks', numeric: true },
-  { id: 'actions', header: '', enableSorting: false, cell: ({ row }) => <ProjectActions project={row.original} /> },
+  { accessorKey: 'homeCount', header: 'Homes', numeric: true },
+  { id: 'actions', header: '', enableSorting: false, cell: ({ row }) => <BuildingActions building={row.original} /> },
 ]
-const filters: PagedFilter<'list_projects'>[] = [
+const filters: PagedFilter<'list_buildings'>[] = [
   {
     id: 'status', // the field of the query's input, and its name in the address: ?status=active
     label: 'Status',
@@ -122,18 +122,18 @@ const filters: PagedFilter<'list_projects'>[] = [
   },
 ]
 // For each column that can be sorted, the query's name for that sort. No other column gets a sort header.
-const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', taskCount: 'task_count' }
+const sorts: PagedSorts<'list_buildings'> = { name: 'name', status: 'status' }
 
 <PagedListView
-  id="projects"
-  noun="projects"
-  searchLabel="Search projects"
-  list={projectList}
+  id="buildings"
+  noun="buildings"
+  searchLabel="Search buildings"
+  list={buildingList}
   prefetch={prefetch}
   columns={columns}
   filters={filters}
   sorts={sorts}
-  empty={<EmptyState icon={FolderIcon} title="No projects yet" action={canWrite && newProject} />}
+  empty={<EmptyState icon={Building2Icon} title="No buildings yet" action={canManage && newBuilding} />}
 />
 ```
 
@@ -141,7 +141,7 @@ const sorts: PagedSorts<'list_projects'> = { name: 'name', status: 'status', tas
 
 ```tsx
 // At module scope as well.
-const prefetch: ListPrefetch = { detail: projectDetail, rows: 'filtered' }
+const prefetch: ListPrefetch = { detail: buildingDetail, rows: 'filtered' }
 ```
 
 With `detail` alone, a record loads when the mouse rests on its row or the row gets focus, and a list with at most 5 rows loads all of its records. The next page always loads ahead, also without `prefetch`. `rows` adds more:
@@ -153,9 +153,11 @@ With `detail` alone, a record loads when the mouse rests on its row or the row g
 | `'page'` | every row on the page | people go through the list one record after another |
 | a number | the first so many rows; only in `<PagedListView>` | the first few are the ones people open, such as the newest |
 
-Every value but `'none'` needs a record that can be read together with others: add `readMany` to its definition, as `projectDetail` has, on top of a batch query (`skill:add-action`). The type check refuses it otherwise.
+Every value but `'none'` needs a record that can be read together with others: add `readMany` to its definition, as `buildingDetail` has, on top of a batch query (`skill:add-action`). The type check refuses it otherwise.
 
 The type check refuses a filter, an option or a sort that the query does not know. The search always goes into the address, so the query must not search a text that may hold a secret.
+
+**A list inside a record's page**, such as the homes of one building, passes `only={{ buildingId: building.id }}`. The user sees no filter for it and cannot clear it. Name the field in the list's definition, `within: ['buildingId']`, so that an empty list says "No homes yet" and not "No homes match". The second list of a page also gets a `prefix`, such as `prefix="jobs."`, which goes before its parameters in the address: otherwise both lists read the same search.
 
 ### A list that loads in full
 
@@ -197,37 +199,37 @@ Below the `md` breakpoint each row becomes a card: the first column is its title
 
 A text that may be long goes in `<TruncatedText>`, and a time in `<RelativeTime>` (`src/web/src/components/truncated-text.tsx`, `relative-time.tsx`): both take focus and show the whole value in a tooltip.
 
-A row that changes or appears while the page is open is highlighted for four seconds, so a change by someone else is noticed. The lists do this themselves (`src/web/src/hooks/use-row-marks.ts`), and say who made the change to a user who may read history. A `<ListView>` needs `changesOf` for the name: `{ type: 'WebhookSubscription' }`, or `{ type: 'Project', idKey: 'taskId' }` for the children of a record. Keep it at module scope. They compare a row's content between two answers, so a row must not hold a value that differs on every request, such as "seconds ago". A `<ListView>` of a record's children gets `key={id}` of the record: the children of another record are another list, not changes.
+A row that changes or appears while the page is open is highlighted for four seconds, so a change by someone else is noticed. The lists do this themselves (`src/web/src/hooks/use-row-marks.ts`), and say who made the change to a user who may read history. A `<ListView>` needs `changesOf` for the name: `{ type: 'WebhookSubscription' }`, or `{ type: 'Contractor', idKey: 'certificateId' }` for the children of a record. Keep it at module scope. They compare a row's content between two answers, so a row must not hold a value that differs on every request, such as "seconds ago". A `<ListView>` of a record's children gets `key={id}` of the record: the children of another record are another list, not changes.
 
 ## 5. Actions go in an `<ActionMenu>`
 
 Each record gets one menu, "Actions for <name>", in the last column of a list and in the `actions` of a record page's `<PageHeader>`. It renders nothing when the user may do none of its items, and puts destructive items last, after a line.
 
 ```tsx
-function ProjectActions({ project }: { project: Summary }) {
+function BuildingActions({ building }: { building: Summary }) {
   const can = useCan()
   const { search } = useLocation()
   return (
     <ActionMenu
-      label={`Actions for ${project.name}`}
-      subject={{ type: 'Project', id: project.id }}
+      label={`Actions for ${building.name}`}
+      subject={{ type: 'Building', id: building.id }}
       items={[
         // With the list's search, so the breadcrumb on the record leads back to the same list.
-        { label: 'Open', icon: ArrowRightIcon, to: `/projects/${project.id}`, state: { listSearch: search } },
-        historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can),
-        can('projects.write') && {
+        { label: 'Open', icon: ArrowRightIcon, to: `/buildings/${building.id}`, state: { listSearch: search } },
+        historyItem({ aggregateType: 'Building', aggregateId: building.id, label: building.name }, can),
+        can('buildings.manage') && {
           label: 'Archive',
           icon: ArchiveIcon,
           destructive: true,
-          action: 'archive_project',
-          blocked: project.status === 'archived' && 'This project is archived.',
+          action: 'archive_building',
+          blocked: building.status === 'archived' && 'This building is archived.',
           dialog: (control) => (
             <PreviewConfirmDialog
               control={control}
-              action="archive_project"
-              input={{ projectId: project.id }}
-              title={`Archive ${project.name}`}
-              done="Project archived"
+              action="archive_building"
+              input={{ buildingId: building.id }}
+              title={`Archive ${building.name}`}
+              done="Building archived"
               destructive
             />
           ),
@@ -250,9 +252,9 @@ The menu opens the dialog above the page (`<DialogHost>` in `src/web/src/App.tsx
 Every aggregate and child entity a page shows offers its business history. A record's own page has `<RecentChanges>` (`src/web/src/components/recent-changes.tsx`) beside its content: the five newest changes and "Show all", behind `can('history.read')`. A row in a list has `historyItem` (`src/web/src/lib/history-item.tsx`) in its menu, or a `<HistoryButton>` (`src/web/src/components/history-button.tsx`) where it has no menu. Both open `get_history` in a side panel and leave themselves out for users without `history.read`.
 
 ```tsx
-historyItem({ aggregateType: 'Project', aggregateId: project.id, label: project.name }, can)
+historyItem({ aggregateType: 'Building', aggregateId: building.id, label: building.name }, can)
 // A child entity has no history of its own: pass its root, plus a filter on its id key in the event payloads.
-historyItem({ aggregateType: 'Project', aggregateId: projectId, filter: { key: 'taskId', value: task.id }, label: task.title }, can)
+historyItem({ aggregateType: 'Contractor', aggregateId: contractorId, filter: { key: 'certificateId', value: certificate.id }, label: certificate.reference }, can)
 ```
 
 ### Business rules stay out of the way
@@ -278,17 +280,17 @@ Each change is one line with the field's name and its values in words: `dueDate`
 
 ### The components
 
-An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows the summary, the changes, who is notified and the warnings, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. It opens with focus on its title, so a second Enter from what opened it neither confirms nor cancels. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. An action the domain refuses in the entity's current state, such as renaming an archived project, is `blocked` in the menu (section 5).
+An action without input to fill in uses `<PreviewConfirmDialog>` (`src/web/src/components/preview-confirm-dialog.tsx`), as in the menu above. It previews when it opens, shows the summary, the changes, who is notified and the warnings, asks for a tick and a reason to override a soft rule, executes with the preview token on confirm, and shows a Re-preview button on `preview.stale` or `preview.expired`. `title` is a command, because it also labels the confirm button; `done` is the success toast. It opens with focus on its title, so a second Enter from what opened it neither confirms nor cancels. A preview without changes has no confirm button. Pass `destructive` for actions with `Destructive = true`. Never call `executeAction` without a preview in the UI. An action the domain refuses in the entity's current state, such as renaming an archived building, is `blocked` in the menu (section 5).
 
 An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.tsx`): the form, then the preview, in one dialog. "Back" keeps the values and closing drops them. A `validation.failed` from the preview returns to the form with the message under its field; any other problem stays on the review.
 
 ```tsx
 <FormDialog
-  action="rename_project"
-  title={`Rename ${project.name}`}
-  done="Project renamed"
-  initial={{ name: project.name }}
-  toInput={({ name }) => (name.trim() ? { projectId: project.id, name } : null)} // null keeps "Review" disabled
+  action="rename_building"
+  title={`Rename ${building.name}`}
+  done="Building renamed"
+  initial={{ name: building.name }}
+  toInput={({ name }) => (name.trim() ? { buildingId: building.id, name } : null)} // null keeps "Review" disabled
   control={control} // or trigger={<Button>Rename</Button>} for a button that a refetch never removes
 >
   {({ values, set, errors }) => (
@@ -351,7 +353,7 @@ For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (
    ```
 
 5. Add the aggregate to `recordTypes` in `src/web/src/lib/records.ts`: its label, its read permission and the path of its page. The Activity page filters by it and links to it.
-6. On links from a list to a record, pass the list's search along, as `projects-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
+6. On links from a list to a record, pass the list's search along, as `buildings-page.tsx` does with `state={{ listSearch: … }}`. The breadcrumb then leads back to the filtered list.
 
 ### Hide what the user may not do
 
@@ -360,7 +362,7 @@ For a quick entry repeated many times, such as "Add task", `<InputActionForm>` (
 ```tsx
 const can = useCan()
 
-items={[can('projects.write') && archiveItem(project)]}
+items={[can('buildings.manage') && archiveBuildingItem(building)]}
 ```
 
 In a table cell, call it in a small component rendered by the cell, so `columns` can stay at module scope (`RowActions` in `src/web/src/pages/webhooks-page.tsx`). This is for convenience only: the Api checks every call, and a missed item ends in `auth.forbidden`. `<SessionGate>` renders the app only for a signed-in user, and a session that ends leads back to the sign-in page, so a page handles neither.
@@ -377,7 +379,7 @@ When the records of a type belong to access groups, the page also needs a group 
 
 ## 9. Verify
 
-Write a browser test for the page in `src/web/e2e/<aggregate>.spec.ts`; `src/web/e2e/projects.spec.ts` and `src/web/e2e/dialogs.spec.ts` are the worked examples. Import `test` and `expect` from `src/web/e2e/fixtures.ts`, not from Playwright: that `test` mocks the Api, signs in `alice` as an administrator, and fails on a request without a mock or an error in the console.
+Write a browser test for the page in `src/web/e2e/<aggregate>.spec.ts`; `src/web/e2e/buildings.spec.ts` and `src/web/e2e/dialogs.spec.ts` are the worked examples. Import `test` and `expect` from `src/web/e2e/fixtures.ts`, not from Playwright: that `test` mocks the Api, signs in `alice` as an administrator, and fails on a request without a mock or an error in the console.
 
 ```ts
 test('voids an invoice from its menu', async ({ page, api }) => {
@@ -395,7 +397,7 @@ test('voids an invoice from its menu', async ({ page, api }) => {
 })
 ```
 
-A paged query is mocked with one page, `api.onQuery('list_projects', pageOf(rows))`, or with a function that answers each request by its input, as in `src/web/e2e/paged-lists.spec.ts`; `api.inputs(name)` lists what was asked for. The shared behaviour of paged lists is tested there, so a page's own test checks its filters and sorts. A list with `prefetch` and at most 5 rows also asks for the records of those rows, so mock that query as well (`mockProject` in `src/web/e2e/projects.spec.ts`), and count requests by their input rather than in total.
+A paged query is mocked with one page, `api.onQuery('list_buildings', pageOf(rows))`, or with a function that answers each request by its input, as in `src/web/e2e/paged-lists.spec.ts`; `api.inputs(name)` lists what was asked for. The shared behaviour of paged lists is tested there, so a page's own test checks its filters and sorts. A list with `prefetch` and at most 5 rows also asks for the records of those rows, so mock that query as well (`mockHousing` in `src/web/e2e/buildings.spec.ts`), and count requests by their input rather than in total.
 
 `api.onAction(name, { preview, execute, executeDelayMs })` sets the answers; `problem(status, code, details)` makes one fail, and a list of execute answers is used in turn. Run the accessibility check in both themes with `test.use({ colorScheme })`. Use `api.signInAs({ … })` to be a user with fewer permissions, `await api.connected()`, a wait until `api.queried(name)` counts the refetch that connecting starts, and then `api.change(type, id)` to send a live update, and `phone` with `expectNoSidewaysScroll` for the small screen. While a dialog is open, the rest of the page is hidden from `getByRole`; pass `includeHidden: true` to look at it. A violation is a fault in the page: fix it there, and never exclude it from the check.
 
@@ -406,6 +408,6 @@ npm run typecheck
 npm run test:e2e -- e2e/<aggregate>.spec.ts
 ```
 
-The browser tests use port 5199. If another checkout is using it, wait for that run to end; do not stop it.
+The browser tests take a free port, so two checkouts can run them at the same time. On a small machine that makes both slow, and a test that waits for something can then fail.
 
 Then run `scripts/verify.sh` once from the repository root; it runs every browser test and must print `VERIFY OK`. To click through, run `dotnet run --project src/AppTemplate.AppHost` and open the `web` resource's URL from the Aspire dashboard (`http://localhost:15165`). Sign in with any name; sign in again as a viewer, and with no roles, to see the page as those users do. Vite proxies `/api` and `/mcp` to the Api.

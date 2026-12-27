@@ -8,7 +8,7 @@ namespace AppTemplate.Api.Features.History;
 /// </summary>
 public interface IRecordNames
 {
-    /// <summary>The aggregate's type name: <c>nameof(Project)</c>.</summary>
+    /// <summary>The aggregate's type name: <c>nameof(User)</c>.</summary>
     string AggregateType { get; }
 
     /// <summary>

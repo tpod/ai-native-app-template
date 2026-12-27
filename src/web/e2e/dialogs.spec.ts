@@ -294,7 +294,7 @@ test.describe('a two-step dialog', () => {
 
   async function fillIn(page: Page, api: MockApi) {
     api.onQuery('list_webhook_subscriptions', [])
-    api.onQuery('list_webhook_events', ['project.created'])
+    api.onQuery('list_webhook_events', ['user.registered'])
     await page.goto('/admin/webhooks')
     await page.getByRole('button', { name: 'New webhook' }).first().click()
     await expect(dialog(page)).toContainText('Step 1 of 2')
@@ -354,16 +354,16 @@ test.describe('a two-step dialog', () => {
     await fillIn(page, api)
     await api.connected()
     await dialog(page).getByRole('checkbox', { name: 'Every event' }).click()
-    await dialog(page).getByRole('checkbox', { name: 'project.created' }).click()
+    await dialog(page).getByRole('checkbox', { name: 'user.registered' }).click()
     api.failQuery('list_webhook_events', 0)
     await api.reset()
     const retry = dialog(page).getByRole('button', { name: 'Try again' })
     await expect(retry).toBeVisible()
 
-    api.onQuery('list_webhook_events', ['project.created'])
+    api.onQuery('list_webhook_events', ['user.registered'])
     await retry.click()
 
-    await expect(dialog(page).getByRole('checkbox', { name: 'project.created' })).toBeChecked()
+    await expect(dialog(page).getByRole('checkbox', { name: 'user.registered' })).toBeChecked()
     await expect(dialog(page)).toContainText('Step 1 of 2')
   })
 

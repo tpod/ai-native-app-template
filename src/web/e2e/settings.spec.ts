@@ -10,25 +10,25 @@ async function openSettings(page: Page, api: MockApi, rows: Setting[] = [limit])
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
 }
 
-const menu = (page: Page) => page.getByRole('button', { name: 'Actions for Open tasks per project' })
+const menu = (page: Page) => page.getByRole('button', { name: 'Actions for Open notes per team' })
 
 test('lists each setting with its value, unit, range and the rule that sets an end', async ({ page, api }) => {
   await openSettings(page, api)
 
-  const row = page.getByRole('row', { name: /Open tasks per project/ })
-  await expect(row.getByText('project.open_task_limit')).toBeVisible()
-  await expect(row.getByText('10 tasks', { exact: true })).toBeVisible()
-  await expect(row.getByText('A project needs room for one task.')).toBeVisible()
-  await expect(row.getByRole('link', { name: 'project.open_tasks_cap' })).toHaveAttribute('href', '/rules?search=project.open_tasks_cap')
-  await expect(row.getByText('8 tasks from')).toBeVisible()
+  const row = page.getByRole('row', { name: /Open notes per team/ })
+  await expect(row.getByText('note.open_limit')).toBeVisible()
+  await expect(row.getByText('10 notes', { exact: true })).toBeVisible()
+  await expect(row.getByText('A team needs room for one note.')).toBeVisible()
+  await expect(row.getByRole('link', { name: 'note.open_cap' })).toHaveAttribute('href', '/rules?search=note.open_cap')
+  await expect(row.getByText('8 notes from')).toBeVisible()
   await expect(row.getByText('Smaller teams this spring')).toBeVisible()
 })
 
 test('a viewer sees the settings but cannot change them', async ({ page, api }) => {
-  api.signInAs({ roles: ['viewer'], permissions: ['settings.read', 'rules.read', 'projects.read'] })
+  api.signInAs({ roles: ['viewer'], permissions: ['settings.read', 'rules.read', 'notes.read'] })
   await openSettings(page, api, [{ ...limit, canChange: { standard: false, scope: null } }])
 
-  await expect(page.getByText('10 tasks', { exact: true })).toBeVisible()
+  await expect(page.getByText('10 notes', { exact: true })).toBeVisible()
   await expect(menu(page)).toHaveCount(0)
 })
 
@@ -63,10 +63,10 @@ test('the settings page filters by topic and by what I may change', async ({ pag
   await expect(rows).toHaveCount(11)
 
   await page.getByRole('button', { name: 'Topic' }).click()
-  await page.getByRole('dialog').getByRole('checkbox', { name: 'Projects 1' }).click()
-  await expect(page).toHaveURL(/topic=projects$/)
+  await page.getByRole('dialog').getByRole('checkbox', { name: 'Notes 1' }).click()
+  await expect(page).toHaveURL(/topic=notes$/)
   await expect(rows).toHaveCount(1)
-  await expect(rows.first()).toContainText('Open tasks per project')
+  await expect(rows.first()).toContainText('Open notes per team')
 
   await page.goto('/settings')
   await page.getByRole('button', { name: 'You can change' }).click()
@@ -79,8 +79,8 @@ test('the settings page filters by topic and by what I may change', async ({ pag
 test('a change from tomorrow shows the planned change it comes before', async ({ page, api }) => {
   api.onAction('change_setting', {
     preview: {
-      summary: "Change 'Open tasks per project' to 12 tasks. 1 active project already has more than 12 open tasks.",
-      warnings: [{ code: 'setting.change_planned', message: '8 tasks is planned from 1 March 2030 UTC and will replace this value.', rule: null }],
+      summary: "Change 'Open notes per team' to 12 notes. 1 team already has more than 12 open notes.",
+      warnings: [{ code: 'setting.change_planned', message: '8 notes is planned from 1 March 2030 UTC and will replace this value.', rule: null }],
     },
   })
   await openSettings(page, api)
@@ -90,9 +90,9 @@ test('a change from tomorrow shows the planned change it comes before', async ({
   await dialog(page).getByLabel(/Starts on/).fill('2030-01-02')
   await dialog(page).getByRole('button', { name: 'Review' }).click()
 
-  await expect(dialog(page).getByText('1 active project already has more than 12 open tasks.')).toBeVisible()
-  await expect(dialog(page).getByText('8 tasks is planned from 1 March 2030 UTC and will replace this value.')).toBeVisible()
-  expect(api.calls[0].body).toMatchObject({ name: 'project.open_task_limit', value: '12', level: 'standard', startsOn: '2030-01-02' })
+  await expect(dialog(page).getByText('1 team already has more than 12 open notes.')).toBeVisible()
+  await expect(dialog(page).getByText('8 notes is planned from 1 March 2030 UTC and will replace this value.')).toBeVisible()
+  expect(api.calls[0].body).toMatchObject({ name: 'note.open_limit', value: '12', level: 'standard', startsOn: '2030-01-02' })
 })
 
 test('withdraws a planned change', async ({ page, api }) => {
@@ -112,25 +112,25 @@ test('withdraws a planned change', async ({ page, api }) => {
 test('the rules page shows the value in force of each setting a rule reads', async ({ page, api }) => {
   api.onQuery('list_rules', [
     {
-      id: 'project.open_tasks_limit',
+      id: 'note.open_notes',
       strength: 'soft',
-      statement: 'A project has at most 10 open tasks.',
-      owner: 'Project office',
-      topic: { id: 'projects', label: 'Projects' },
+      statement: 'A team has at most 10 open notes.',
+      owner: 'Records office',
+      topic: { id: 'notes', label: 'Notes' },
       concernsMe: true,
       validFrom: '2026-01-01T00:00:00Z',
       validTo: null,
       inForce: true,
       sources: [],
-      actions: ['add_task'],
-      settings: [{ name: 'project.open_task_limit', value: '10', unit: 'tasks', level: 'standard', startsAt: '2026-01-01T00:00:00Z' }],
+      actions: ['add_note'],
+      settings: [{ name: 'note.open_limit', value: '10', unit: 'notes', level: 'standard', startsAt: '2026-01-01T00:00:00Z' }],
     },
   ])
   await page.goto('/rules')
   await page.getByText('Details').click()
 
-  await expect(page.getByRole('link', { name: 'project.open_task_limit' })).toHaveAttribute('href', '/settings?search=project.open_task_limit')
-  await expect(page.getByText('10 tasks', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'note.open_limit' })).toHaveAttribute('href', '/settings?search=note.open_limit')
+  await expect(page.getByText('10 notes', { exact: true })).toBeVisible()
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

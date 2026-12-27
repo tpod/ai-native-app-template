@@ -5,8 +5,8 @@ using OneOf;
 
 namespace AppTemplate.Api.Features.Settings;
 
-/// <param name="Level">standard (the default) or a more specific level the setting declares, such as project.</param>
-/// <param name="ScopeId">The scope of a specific level, such as a project id. Leave it out for standard.</param>
+/// <param name="Level">standard (the default) or a more specific level the setting declares; list_settings names them.</param>
+/// <param name="ScopeId">The scope of a specific level, such as the id of a record. Leave it out for standard.</param>
 /// <param name="At">The moment to ask about; leave it out for now. A past moment gives the value that applied then.</param>
 public sealed record GetSettingInput(string Name, string? Level = null, Guid? ScopeId = null, DateTimeOffset? At = null) : ISettingScopeInput;
 

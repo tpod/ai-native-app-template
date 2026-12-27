@@ -35,8 +35,8 @@ public sealed class AppErrorTests
     [Fact]
     public void For_FieldError_BuildsSingleFieldFailure()
     {
-        var v = ValidationFailed.For("name", new ValidationError("project_name.empty", "Name is empty", "Provide a name"));
+        var v = ValidationFailed.For("name", new ValidationError("note_text.empty", "Name is empty", "Provide a name"));
         v.Code.ShouldBe("validation.failed");
-        v.Fields.ShouldHaveSingleItem().ShouldBe(new FieldFailure("name", "project_name.empty", "Name is empty", "Provide a name"));
+        v.Fields.ShouldHaveSingleItem().ShouldBe(new FieldFailure("name", "note_text.empty", "Name is empty", "Provide a name"));
     }
 }

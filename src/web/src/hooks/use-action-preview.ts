@@ -36,9 +36,9 @@ type Options<N extends ActionName & PreviewName> = {
   input: ActionInput<N>
   /** Previews while true. Turning true takes `input` and starts afresh. */
   enabled: boolean
-  /** What the action does, as a command: "Archive project". Labels the confirm button. */
+  /** What the action does, as a command: "Delete webhook". Labels the confirm button. */
   title: string
-  /** What the success message says: "Project archived". */
+  /** What the success message says: "Webhook deleted". */
   done: string
   destructive?: boolean
   confirm?: Confirm

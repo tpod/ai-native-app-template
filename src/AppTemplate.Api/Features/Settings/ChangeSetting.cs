@@ -12,8 +12,8 @@ using OneOf.Types;
 namespace AppTemplate.Api.Features.Settings;
 
 /// <param name="Value">The new value as invariant text: 10, 7.5, 3.00:00:00 (days.hours:minutes:seconds) or 17:00.</param>
-/// <param name="Level">standard (the default) or a more specific level the setting declares, such as project.</param>
-/// <param name="ScopeId">The scope of a specific level, such as a project id. Leave it out for standard.</param>
+/// <param name="Level">standard (the default) or a more specific level the setting declares; list_settings names them.</param>
+/// <param name="ScopeId">The scope of a specific level, such as the id of a record. Leave it out for standard.</param>
 /// <param name="StartsOn">The day the value starts, in the app's time zone; leave it out to start now.</param>
 public sealed record ChangeSettingInput(string Name, string Value, string? Level = null, Guid? ScopeId = null, DateOnly? StartsOn = null)
     : ISettingScopeInput;

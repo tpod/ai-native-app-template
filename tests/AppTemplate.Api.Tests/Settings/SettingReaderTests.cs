@@ -32,7 +32,7 @@ public sealed class SettingReaderTests : ApiTestBase
     }
 
     [Fact]
-    public async Task Get_ProjectScopeOverStandard_ReturnsTeamLevel()
+    public async Task Get_TeamScopeOverStandard_ReturnsTeamLevel()
     {
         var now = Factory.Time.GetUtcNow();
         Factory.InsertSettingRecord("test.limit", "standard", Guid.Empty, ("5", now.AddDays(-2)));

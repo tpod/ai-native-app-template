@@ -22,7 +22,7 @@ export type MenuItem = {
   label: string
   icon?: LucideIcon
   destructive?: boolean
-  /** Why the record's state does not allow it now: "This project is archived." The item then shows it and does nothing. */
+  /** Why the record's state does not allow it now: "This repair is closed." The item then shows it and does nothing. */
   blocked?: string | false
   /** The action it runs. With the menu's `subject`, a hard business rule that is broken now blocks the item. */
   action?: ActionName
