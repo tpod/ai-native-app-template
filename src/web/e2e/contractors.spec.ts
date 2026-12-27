@@ -103,6 +103,43 @@ test('removes a certificate', async ({ page, api }) => {
   expect(api.calls.at(-1)).toMatchObject({ phase: 'execute', body: { contractorId, certificateId: 'c2' } })
 })
 
+test('shows the history of one certificate, also to who may not change it', async ({ page, api }) => {
+  api.signInAs({ permissions: ['contractors.read', 'history.read'] })
+  mockContractors(api)
+  const entry = (id: number, eventType: string, certificateId: string): QueryResult<'get_history'>[number] => ({
+    id,
+    occurredAt: '2026-01-02T03:04:05Z',
+    eventType,
+    eventVersion: 1,
+    payload: { contractorId, certificateId },
+    action: 'add_certificate',
+    channel: 'http',
+    client: null,
+    executionId: '0199a000-0000-7000-8000-0000000000e1',
+    userId: null,
+    userName: null,
+    reason: null,
+    traceId: null,
+    aggregateVersion: id,
+    overriddenRules: [],
+    correlationId: null,
+    causationId: null,
+    cause: null,
+    causedBy: null,
+    setOffBy: null,
+    step: null,
+    settingsUsed: [],
+  })
+  api.onQuery('get_history', [entry(2, 'contractor.certificate_removed', 'c1'), entry(1, 'contractor.certificate_added', 'c2')])
+  await page.goto(`/contractors/${contractorId}`)
+
+  await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+  await button(page, 'Business history of Liability insurance PL-2025-9').click()
+
+  await expect(dialog(page).getByText('Certificate added')).toBeVisible()
+  await expect(dialog(page).getByText('Certificate removed')).toHaveCount(0)
+})
+
 test('adds a person among those with the role, and removes one', async ({ page, api }) => {
   mockContractors(api)
   api.onQuery('list_users', pageOf([{ id: 'u2', name: 'carla', roles: ['contractor'] }]))

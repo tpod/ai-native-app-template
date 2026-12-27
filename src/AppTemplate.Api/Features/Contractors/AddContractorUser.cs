@@ -23,7 +23,13 @@ public sealed class AddContractorUser : IMutation<AddContractorUserInput, Contra
         }
 
         _user = await UserLookup.Find(input.UserId, ctx);
-        return _user is null ? new UserNotFound(UserId.From(input.UserId)) : contractor;
+        if (_user is null)
+        {
+            return new UserNotFound(UserId.From(input.UserId));
+        }
+
+        ctx.DependOn(_user); // their role decides
+        return contractor;
     }
 
     public Task<OneOf<Success, UserRoleMissing>> Apply(Contractor target, AddContractorUserInput input, ActionContext ctx)

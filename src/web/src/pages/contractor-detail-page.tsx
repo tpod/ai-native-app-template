@@ -12,6 +12,7 @@ import { DateField } from '@/components/date-field'
 import { DialogButton } from '@/components/dialog-button'
 import { EmptyState } from '@/components/empty-state'
 import { FormDialog } from '@/components/form-dialog'
+import { HistoryButton } from '@/components/history-button'
 import { ListView } from '@/components/list-view'
 import { MemberList } from '@/components/member-list'
 import { PageHeader } from '@/components/page-header'
@@ -85,9 +86,9 @@ function Certificates({ contractor: { id, certificates } }: { contractor: Contra
         id: 'actions',
         header: '',
         enableSorting: false,
-        cell: ({ row: { original: certificate } }) =>
-          canManage && (
-            <div className="flex md:justify-end">
+        cell: ({ row: { original: certificate } }) => (
+          <div className="flex items-center gap-1 md:justify-end">
+            {canManage && (
               <DialogButton
                 size="sm"
                 variant="outline"
@@ -105,8 +106,15 @@ function Certificates({ contractor: { id, certificates } }: { contractor: Contra
               >
                 Remove
               </DialogButton>
-            </div>
-          ),
+            )}
+            <HistoryButton
+              aggregateType="Contractor"
+              aggregateId={id}
+              filter={{ key: 'certificateId', value: certificate.id }}
+              label={`${certificateKinds[certificate.kind]} ${certificate.reference}`}
+            />
+          </div>
+        ),
       },
     ],
     [id, canManage],
