@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Webhooks;
-using AppTemplate.Domain.Projects;
+using AppTemplate.Api.Tests.Fixtures.Notes;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -11,9 +11,9 @@ namespace AppTemplate.Api.PostgresTests;
 /// The real background worker with a receiver that never answers: local handlers and other webhooks keep flowing.
 /// On Postgres because deliveries run concurrently, which the fast suite's single SQLite connection cannot do.
 /// </summary>
-public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : PostgresTestBase(postgres)
+public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : NoteTestBase(postgres)
 {
-    private const int Projects = 3;
+    private const int Notes = 3;
 
     // Less than the 10 s a single hanging delivery takes, so no test passes by outwaiting it.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(7);
@@ -22,7 +22,7 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : P
 
     protected override void ConfigureServices(IServiceCollection services)
     {
-        services.AddEventHandler<ProjectRecorder>(ServiceLifetime.Singleton);
+        base.ConfigureServices(services);
         services.Configure<OutboxOptions>(o => o.WorkerEnabled = true);
         services.Configure<WebhookOptions>(o =>
         {
@@ -37,10 +37,12 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : P
     {
         await CreateWebhook("https://hangs.example/hook");
 
-        await CreateProjects();
+        for (var i = 0; i < Notes; i++)
+        {
+            await CreateNote($"N{i}");
+        }
 
-        var recorder = Services.GetRequiredService<ProjectRecorder>();
-        await Eventually(() => CreatedCount(recorder) == Projects, "handlers did not receive every event");
+        await Eventually(() => CreatedCount() == Notes, "handlers did not receive every event");
     }
 
     [Fact]
@@ -51,34 +53,25 @@ public sealed class WebhookIsolationTests(PostgresContainerFixture postgres) : P
         await CreateWebhook("https://good.example/hook");
         await CreateWebhook("https://hangs.example/last");
 
-        // One project: its rows commit together, so one batch holds them all. An event from a later project could miss
-        // that batch and rightly wait for it, up to one 10 s timeout.
-        await CreateProject("P0");
+        // One note: its rows commit together, so one batch holds them all. An event from a later note could miss that
+        // batch and rightly wait for it, up to one 10 s timeout.
+        await CreateNote("N0");
 
         await Eventually(() => _receiver.Answered.Count == 1, "the healthy webhook did not receive the event");
         _receiver.Hanging.ShouldNotBeEmpty();
     }
 
-    private static int CreatedCount(ProjectRecorder recorder)
+    private int CreatedCount()
     {
+        var recorder = Recorder;
         lock (recorder.Received)
         {
-            return recorder.Received.OfType<ProjectCreated>().Count();
+            return recorder.Received.OfType<NoteCreated>().Count();
         }
     }
 
     private Task CreateWebhook(string url)
-        => PreviewAndExecute("create_webhook_subscription", new { url, events = new[] { "project.created" } });
-
-    private async Task CreateProjects()
-    {
-        for (var i = 0; i < Projects; i++)
-        {
-            await CreateProject($"P{i}");
-        }
-    }
-
-    private Task CreateProject(string name) => PreviewAndExecute("create_project", new { name });
+        => PreviewAndExecute("create_webhook_subscription", new { url, events = new[] { "note.created" } });
 
     private static async Task Eventually(Func<bool> condition, string because)
     {

@@ -1,6 +1,10 @@
 using System.Net;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Features.Settings;
+using AppTemplate.Api.Settings;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Api.Tests.Settings;
+using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -10,6 +14,12 @@ namespace AppTemplate.Api.Tests.Features.Settings;
 public sealed class ChangeSettingTests : SettingTestBase
 {
     private readonly BeforeNextSave _otherWriter = new();
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        base.ConfigureServices(services);
+        services.AddSettingImpact<FeeImpact>();
+    }
 
     protected override ApiFactory CreateFactory()
     {
@@ -293,18 +303,19 @@ public sealed class ChangeSettingTests : SettingTestBase
     }
 
     [Fact]
-    public async Task Preview_LowerLimit_SummaryNamesAffectedProjects()
+    public async Task Preview_SettingWithAnImpact_SummaryEndsWithIt()
     {
-        var (_, created) = await PreviewAndExecute("create_project", new { name = "Alpha" });
-        var projectId = ResultOf(created).GetProperty("id").GetGuid();
-        for (var i = 1; i <= 4; i++)
-        {
-            (await PreviewAndExecute("add_task", new { projectId, title = $"Task {i}" })).execute.ShouldSucceed();
-        }
-
-        var preview = await Preview("change_setting", new { name = "project.open_task_limit", value = "3" });
+        var preview = await Preview("change_setting", new { name = "test.fee", value = "9" });
 
         preview.ShouldSucceed();
-        preview.Body.GetProperty("summary").GetString()!.ShouldEndWith("1 active project already has more than 3 open tasks.");
+        preview.Body.GetProperty("summary").GetString()!.ShouldEndWith("Going from 7.5 to 9 affects the standard level.");
+    }
+
+    private sealed class FeeImpact : ISettingImpact
+    {
+        public string SettingName => TestSettings.Fee.Name;
+
+        public Task<string?> Describe(string currentText, string proposedText, SettingScope? scope, ActionContext ctx)
+            => Task.FromResult<string?>($"Going from {currentText} to {proposedText} affects {(scope is null ? "the standard level" : "one scope")}.");
     }
 }

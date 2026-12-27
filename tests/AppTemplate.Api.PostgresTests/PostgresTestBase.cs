@@ -32,7 +32,7 @@ public abstract class PostgresTestBase(PostgresContainerFixture postgres) : IAsy
 
     protected PostgresApiFactory Host { get; private set; } = null!;
 
-    public async ValueTask InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         _connectionString = await postgres.CreateDatabaseAsync();
         Host = new PostgresApiFactory(_connectionString, ConfigureServices);

@@ -8,13 +8,12 @@ namespace AppTemplate.Api.PostgresTests;
 public sealed class ConcurrencyTokenTests(PostgresContainerFixture postgres) : PostgresTestBase(postgres)
 {
     [Fact]
-    public async Task SaveChanges_ProjectChangedByOtherContext_ThrowsConcurrencyException()
+    public async Task SaveChanges_UserChangedByOtherContext_ThrowsConcurrencyException()
     {
-        await PreviewAndExecute("create_project", new { name = "Alpha" });
         await using var first = NewContext();
         await using var second = NewContext();
-        var a = await first.Projects.SingleAsync(Ct);
-        var b = await second.Projects.SingleAsync(Ct);
+        var a = await first.Users.SingleAsync(Ct);
+        var b = await second.Users.SingleAsync(Ct);
 
         ((IAggregateRoot)a).IncrementVersion();
         await first.SaveChangesAsync(Ct);

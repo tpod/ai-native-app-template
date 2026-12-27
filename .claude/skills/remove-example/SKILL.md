@@ -25,8 +25,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Migrations | `src/AppTemplate.Api/Data/Migrations/` | delete and re-add `InitialCreate` (step 5) |
 | Feature tests | `tests/AppTemplate.Api.Tests/Features/Projects/` | delete |
 | Domain tests | `tests/AppTemplate.Api.Tests/Domain/ProjectNameTests.cs`, `tests/AppTemplate.Api.Tests/Domain/ProjectTests.cs`, `tests/AppTemplate.Api.Tests/Domain/TaskTitleTests.cs` | delete |
-| Postgres tests that use Projects | `tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs`, `tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs`, `tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs`, `tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs` | delete; `MigrationTests.cs` stays (step 1) |
-| Persistence tests | `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs` | keep only the pending-model check (step 3) |
+| Postgres test of the example | `tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs` | delete; every other test there stays (step 3) |
 | Architecture guard that needs case-insensitive text | `tests/AppTemplate.Architecture.Tests/ProviderModelTests.cs` | no change; it checks the name of a user (step 4) |
 | Server-side lists (`ListDefinition`, `ListInputValidator`) | `src/AppTemplate.Api/Actions/Lists/`, `src/AppTemplate.Api/Data/TextSearch.cs`, `tests/AppTemplate.Api.Tests/Lists/`, `tests/AppTemplate.Api.Tests/Fixtures/Lists/`, `tests/AppTemplate.Api.PostgresTests/ServerSideListTests.cs` | keep; framework, tested on its own fixture and `list_users` |
 | Business history (`History` table, `get_history`, `list_activity`, `<HistoryButton>`, the `/activity` page) | `src/AppTemplate.Api/Data/HistoryEntry*.cs`, `src/AppTemplate.Api/Features/History/`, `tests/AppTemplate.Api.Tests/Features/History/`, `src/web/src/components/history-*.tsx`, `src/web/src/lib/history-item.tsx`, `src/web/src/components/recent-changes.tsx`, `src/web/src/pages/activity-page.tsx`, `src/web/e2e/activity.spec.ts` | keep; framework, tested on the Notes fixture |
@@ -36,7 +35,7 @@ Run every command from the repo root unless the step says otherwise. Follow the 
 | Users (`Users`, `UserLogins` and `UserRoles` tables, four operations, the `/admin/users` page) | `src/AppTemplate.Domain/Users/`, `src/AppTemplate.Api/Features/Users/`, `src/AppTemplate.Api/Data/User*.cs`, `tests/AppTemplate.Api.Tests/Features/Users/`, `src/web/src/pages/users-page.tsx` | keep; framework |
 | Auth (sign-in, session, scopes, the dev sign-in) | `src/AppTemplate.Api/Auth/`, `tests/AppTemplate.Api.Tests/Auth/`, `src/web/src/api/session.ts` | keep; framework |
 | Live updates (`GET /api/changes`, `<LiveUpdates>`) | `src/AppTemplate.Api/Actions/LiveUpdates/`, `src/AppTemplate.Api/Data/ChangeFeedStore.cs`, `tests/AppTemplate.Api.Tests/LiveUpdates/`, `tests/AppTemplate.Api.PostgresTests/ChangeFeed*.cs`, `src/web/src/components/live-updates.tsx`, `src/web/src/lib/live-updates*.ts`, `src/web/src/lib/background*.ts`, `src/web/src/lib/refetch*.ts` | keep; framework, tested on the Notes fixture and Users |
-| Runtime settings (`SettingRecords` and `SettingEntries` tables, five operations, the `/settings` page) | `src/AppTemplate.Domain/Common/Settings/`, `src/AppTemplate.Domain/Settings/`, `src/AppTemplate.Api/Settings/`, `src/AppTemplate.Api/Features/Settings/`, `tests/AppTemplate.Api.Tests/Settings/`, `tests/AppTemplate.Api.Tests/Features/Settings/`, `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx`, `src/web/e2e/settings.spec.ts`, `src/web/e2e/setting-mocks.ts` | keep; framework, tested on `TestSettings`. The example's own setting, its `project` level, its preview sentence and the rule `project.open_tasks_cap` go with the Projects folders; four tests that use them change (step 1) |
+| Runtime settings (`SettingRecords` and `SettingEntries` tables, five operations, the `/settings` page) | `src/AppTemplate.Domain/Common/Settings/`, `src/AppTemplate.Domain/Settings/`, `src/AppTemplate.Api/Settings/`, `src/AppTemplate.Api/Features/Settings/`, `tests/AppTemplate.Api.Tests/Settings/`, `tests/AppTemplate.Api.Tests/Features/Settings/`, `src/web/src/pages/settings-page.tsx`, `src/web/src/lib/setting-items.tsx`, `src/web/e2e/settings.spec.ts`, `src/web/e2e/setting-mocks.ts` | keep; framework, tested on `TestSettings`. The example's own setting, its `project` level, its preview sentence and the rule `project.open_tasks_cap` go with the Projects folders, and so do their tests |
 | Access groups (`IAccessGrouped`, `VisibleTo`) | `src/AppTemplate.Domain/Common/`, `src/AppTemplate.Api/Data/AccessGroupMapping.cs`, `tests/AppTemplate.Api.PostgresTests/VisibleToTests.cs` | keep; framework |
 | What the roles may do with Projects | `src/AppTemplate.Api/Auth/RolePermissions.cs` | edit (step 2) |
 | OpenAPI snapshot | `src/web/openapi.json` | regenerate (step 6) |
@@ -60,18 +59,10 @@ git rm -r -q tests/AppTemplate.Api.Tests/Features/Projects tests/AppTemplate.Api
 git rm -r -q src/web/src/pages/projects-page.tsx src/web/src/pages/project-detail-page.tsx src/web/src/lib/project-items.tsx src/web/e2e/projects.spec.ts
 git rm -q src/web/src/api/project-queries.ts src/web/src/api/project-queries.test.ts
 git rm -r -q src/AppTemplate.Api/Data/Migrations
-git rm -q tests/AppTemplate.Api.PostgresTests/ConcurrencyTokenTests.cs tests/AppTemplate.Api.PostgresTests/OutboxClaimTests.cs tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/ProjectRecorder.cs tests/AppTemplate.Api.PostgresTests/WebhookDeliveryTests.cs tests/AppTemplate.Api.PostgresTests/WebhookIsolationTests.cs
+git rm -q tests/AppTemplate.Api.PostgresTests/ProjectNamesTests.cs tests/AppTemplate.Api.PostgresTests/HistoryCauseMigrationTests.cs
 ```
 
-The deleted Postgres tests drive the outbox claim, webhooks and concurrency tokens through Projects. They are the only tests of `FOR UPDATE SKIP LOCKED`, so restore them from Git history and point them at your own aggregate once you have one.
-
-The settings tests use the example's setting `project.open_task_limit` in four places:
-
-```bash
-git rm -q tests/AppTemplate.Api.PostgresTests/SettingConcurrencyTests.cs
-```
-
-Then delete the test `Preview_LowerLimit_SummaryNamesAffectedProjects` from `tests/AppTemplate.Api.Tests/Features/Settings/ChangeSettingTests.cs` and `List_OpenTasksLimit_ShowsValueInForce` from `tests/AppTemplate.Api.Tests/Features/Rules/ListRulesTests.cs`, and drop `"project.open_task_limit", ` from the expected names in `tests/AppTemplate.Api.Tests/Features/Settings/ListSettingsTests.cs`. `SettingConcurrencyTests` is the only test of two first changes racing on Postgres: restore it for a setting level of your own once you have one.
+`HistoryCauseMigrationTests` tests one of the deleted migrations, so it goes with them.
 
 ## 2. Edit `src/AppTemplate.Api/Data/AppDbContext.cs`
 
@@ -83,29 +74,9 @@ Three changes:
 
 Then take `"projects.read"` and `"projects.write"` out of both rows in `src/AppTemplate.Api/Auth/RolePermissions.cs`. `RolePermissions_Table_NamesOnlyKnownPermissions` fails while a role has a permission that nothing declares. `member` then differs from `viewer` only by `settings.change`, which changes nothing until a setting names a permission that members hold.
 
-## 3. Replace `tests/AppTemplate.Api.Tests/Data/PersistenceTests.cs`
+## 3. Nothing to do for the framework's tests
 
-Its other tests exercise `Project`. Keep only the check that the migrations match the model. Write the whole file as:
-
-```csharp
-using AppTemplate.Api.Tests.Infrastructure;
-using Microsoft.EntityFrameworkCore;
-using Shouldly;
-
-namespace AppTemplate.Api.Tests.Data;
-
-public sealed class PersistenceTests
-{
-    [Fact]
-    public async Task Model_AfterMigrations_HasNoPendingChanges()
-    {
-        using var db = new SqliteTestDatabase();
-        await using var c = db.NewContext();
-        c.Database.HasPendingModelChanges().ShouldBeFalse();
-        await Task.CompletedTask;
-    }
-}
-```
+They use the Notes fixture, `TestSettings` and users, never the example, on SQLite and on Postgres. Removing the example removes only tests of the example. Do not delete or edit any other test.
 
 ## 4. Nothing to do for the architecture guards
 
