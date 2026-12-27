@@ -83,6 +83,7 @@ public static class TestSettings
 public sealed class TestTeamLevel : ISettingLevelScope
 {
     private int _checks;
+    private int _changeChecks;
 
     public HashSet<Guid> Visible { get; } = [];
 
@@ -93,10 +94,16 @@ public sealed class TestTeamLevel : ISettingLevelScope
 
     /// <summary>Administrators may change every team, as real levels let them through access groups.</summary>
     public Task<bool> MayChange(Guid scopeId, ActionContext ctx)
-        => Task.FromResult(ctx.User is { IsAdmin: true } || Changeable.Contains(scopeId));
+    {
+        Interlocked.Increment(ref _changeChecks);
+        return Task.FromResult(ctx.User is { IsAdmin: true } || Changeable.Contains(scopeId));
+    }
 
     /// <summary>How many times a scope was checked: one check per call, never one per stored record.</summary>
     public int Checks => _checks;
+
+    /// <summary>How many times <see cref="MayChange"/> was asked: once per call, never once per setting.</summary>
+    public int ChangeChecks => _changeChecks;
 
     public Task<bool> IsVisible(Guid scopeId, ActionContext ctx)
     {
