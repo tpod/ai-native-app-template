@@ -30,6 +30,38 @@ public sealed class ResetSettingTests : SettingTestBase
     }
 
     [Fact]
+    public async Task Reset_OwnTeam_MemberMay()
+    {
+        PinTeamTo3();
+        SignInAsMember(ownTeam: true);
+
+        var (_, execute) = await PreviewAndExecute("reset_setting", new { name = "test.limit", level = "team", scopeId = TeamId });
+
+        execute.ShouldSucceed();
+        (await ReadLimit(TeamId)).Value.ShouldBe(5);
+    }
+
+    [Fact]
+    [Covers("reset_setting", "auth.record_forbidden")]
+    public async Task Reset_OtherTeam_MemberIsRefused()
+    {
+        PinTeamTo3();
+        SignInAsMember(ownTeam: false);
+
+        ShouldRefuseTeam(await Preview("reset_setting", new { name = "test.limit", level = "team", scopeId = TeamId }));
+    }
+
+    /// <summary>test.fee names no permission, so its own values are for administrators too.</summary>
+    [Fact]
+    [Covers("reset_setting", "auth.forbidden")]
+    public async Task Reset_SettingWithoutPermission_MemberIsRefused()
+    {
+        SignInAsMember(ownTeam: true);
+
+        ShouldMissPermission(await Preview("reset_setting", new { name = "test.fee", level = "team", scopeId = TeamId }), "settings.manage");
+    }
+
+    [Fact]
     public async Task Preview_NothingPinned_WarnsUnchanged()
     {
         Teams.Visible.Add(TeamId);

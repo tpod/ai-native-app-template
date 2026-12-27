@@ -1,9 +1,11 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Auth;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Settings;
 using AppTemplate.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using OneOf;
+using OneOf.Types;
 
 namespace AppTemplate.Api.Features.Settings;
 
@@ -38,6 +40,33 @@ public sealed class SettingLookup(SettingCatalog catalog, SettingLevelScopes lev
         var id = scopeId ?? Guid.Empty;
         return await scopes.IsVisible(id, ctx) ? (setting, new SettingScope(scopes.Level, id)) : new SettingScopeNotFound(levelName, id);
     }
+
+    /// <summary>
+    /// Whether the caller may change this value: the permission the setting names, then, for a scope they may see, the
+    /// level's own answer. The system may change every setting.
+    /// </summary>
+    /// <param name="setting">Null for a stored setting the code no longer declares; it needs <see cref="SettingPermissions.Manage"/>.</param>
+    public async Task<OneOf<Success, AuthForbidden, AuthRecordForbidden>> CheckChange(ISetting? setting, SettingScope? scope, ActionContext ctx)
+    {
+        if (ctx.User is not { } user)
+        {
+            return new Success();
+        }
+
+        var permission = PermissionToChange(setting, scope is not null);
+        if (!user.Can(permission))
+        {
+            return AuthForbidden.For(permission, user);
+        }
+
+        return scope is null || await MayChangeScope(scope, ctx) ? new Success() : new AuthRecordForbidden(scope.Level.Name, scope.Id.ToString());
+    }
+
+    private static string PermissionToChange(ISetting? setting, bool ofScope)
+        => (ofScope ? setting?.ScopeChangePermission : setting?.ChangePermission) ?? SettingPermissions.Manage;
+
+    private async Task<bool> MayChangeScope(SettingScope scope, ActionContext ctx)
+        => levels.Find(scope.Level.Name) is { } scopes && await scopes.MayChange(scope.Id, ctx);
 
     /// <summary>
     /// The scope of a specific level when it is registered and the caller may see it; otherwise null, so a reader falls

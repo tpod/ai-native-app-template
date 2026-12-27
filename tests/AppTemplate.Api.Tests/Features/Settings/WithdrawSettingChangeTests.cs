@@ -28,6 +28,56 @@ public sealed class WithdrawSettingChangeTests : SettingTestBase
         (await ReadLimit()).Value.ShouldBe(5);
     }
 
+    /// <summary>The team's own value: 5 since yesterday, 8 planned in ten days.</summary>
+    private object PlannedForTeam()
+    {
+        var entries = Factory.InsertSettingRecord("test.limit", "team", TeamId, ("5", Now.AddDays(-1)), ("8", Now.AddDays(10)));
+        return new { settingId = Factory.SettingRecordIdOf("test.limit", "team", TeamId), entryId = entries[1] };
+    }
+
+    [Fact]
+    public async Task Withdraw_OwnTeam_MemberMay()
+    {
+        var input = PlannedForTeam();
+        SignInAsMember(ownTeam: true);
+
+        (await PreviewAndExecute("withdraw_setting_change", input)).execute.ShouldSucceed();
+    }
+
+    [Fact]
+    [Covers("withdraw_setting_change", "auth.record_forbidden")]
+    public async Task Withdraw_OtherTeam_MemberIsRefused()
+    {
+        var input = PlannedForTeam();
+        SignInAsMember(ownTeam: false);
+
+        ShouldRefuseTeam(await Preview("withdraw_setting_change", input));
+    }
+
+    /// <summary>Without this check, anyone with settings.change could undo what an administrator planned.</summary>
+    [Fact]
+    [Covers("withdraw_setting_change", "auth.forbidden")]
+    public async Task Withdraw_StandardValue_MemberIsRefused()
+    {
+        var (settingId, _, planned) = FiveNowEightPlanned();
+        SignInAsMember(ownTeam: true);
+
+        ShouldMissPermission(await Preview("withdraw_setting_change", new { settingId, entryId = planned }), "settings.manage");
+    }
+
+    [Fact]
+    public async Task Withdraw_UndeclaredSetting_NeedsManage()
+    {
+        var entries = Factory.InsertSettingRecord("test.gone", "standard", Guid.Empty, ("5", Now.AddDays(-1)), ("8", Now.AddDays(10)));
+        var input = new { settingId = Factory.SettingRecordIdOf("test.gone", "standard", Guid.Empty), entryId = entries[1] };
+
+        SignInAsMember(ownTeam: true);
+        ShouldMissPermission(await Preview("withdraw_setting_change", input), "settings.manage");
+
+        SignInAs(Factory.AdminId);
+        (await PreviewAndExecute("withdraw_setting_change", input)).execute.ShouldSucceed();
+    }
+
     [Fact]
     public async Task Execute_ClockMovedSincePreview_Withdraws()
     {

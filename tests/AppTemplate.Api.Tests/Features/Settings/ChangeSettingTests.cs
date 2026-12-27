@@ -1,5 +1,8 @@
 using System.Net;
+using AppTemplate.Api.Actions;
 using AppTemplate.Api.Tests.Infrastructure;
+using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Features.Settings;
@@ -61,6 +64,82 @@ public sealed class ChangeSettingTests : SettingTestBase
     public async Task Preview_ScopeNotVisible_ReturnsScopeNotFound()
         => (await Preview("change_setting", new { name = "test.limit", value = "5", level = "team", scopeId = TeamId }))
             .ShouldFailWith("setting.scope_not_found", HttpStatusCode.NotFound);
+
+    private static object TeamLimit(string value) => new { name = "test.limit", value, level = "team", scopeId = TeamId };
+
+    [Fact]
+    public async Task Change_OwnTeam_MemberMay()
+    {
+        SignInAsMember(ownTeam: true);
+
+        var (_, execute) = await PreviewAndExecute("change_setting", TeamLimit("5"));
+
+        execute.ShouldSucceed();
+        (await ReadLimit(TeamId)).Value.ShouldBe(5);
+    }
+
+    [Fact]
+    [Covers("change_setting", "auth.forbidden")]
+    public async Task Change_StandardValue_MemberIsRefused()
+    {
+        SignInAsMember(ownTeam: true);
+
+        ShouldMissPermission(await Preview("change_setting", new { name = "test.limit", value = "5" }), "settings.manage");
+    }
+
+    [Fact]
+    [Covers("change_setting", "auth.record_forbidden")]
+    public async Task Change_OtherTeam_MemberIsRefused()
+    {
+        SignInAsMember(ownTeam: false);
+
+        ShouldRefuseTeam(await Preview("change_setting", TeamLimit("5")));
+    }
+
+    [Fact]
+    public async Task Change_HiddenTeam_MemberSeesNotFound()
+    {
+        SignInAsMember(ownTeam: true);
+        Teams.Visible.Clear();
+
+        (await Preview("change_setting", TeamLimit("5"))).ShouldFailWith("setting.scope_not_found", HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Change_Viewer_NeedsSettingsChange()
+    {
+        SignInAs(Factory.CreateUser("vera", Role.Viewer));
+
+        ShouldMissPermission(await Preview("change_setting", new { name = "test.limit", value = "5" }), "settings.change");
+    }
+
+    [Fact]
+    public async Task Execute_TeamLostSincePreview_KeepsOldValue()
+    {
+        SignInAsMember(ownTeam: true);
+        var preview = await Preview("change_setting", TeamLimit("5"));
+        preview.ShouldSucceed();
+        Teams.Changeable.Clear();
+
+        var execute = await Execute("change_setting", TeamLimit("5"), TokenOf(preview));
+
+        execute.ShouldFailWith("preview.stale", HttpStatusCode.Conflict);
+        execute.Body.GetProperty("details").GetProperty("cause").GetProperty("code").GetString().ShouldBe("auth.record_forbidden");
+        (await ReadLimit(TeamId)).Value.ShouldBe(10);
+    }
+
+    [Fact]
+    public async Task Change_InProcess_NeedsNoUser()
+    {
+        Teams.Visible.Add(TeamId);
+        var runner = Factory.Services.GetRequiredService<ActionRunner>();
+
+        var result = await runner.RunAsync(
+            "change_setting", TeamLimit("5"), null, TestContext.Current.CancellationToken, Cause.Job("test-job", "1"));
+
+        result.IsT0.ShouldBeTrue();
+        (await ReadLimit(TeamId)).Value.ShouldBe(5);
+    }
 
     [Fact]
     [Covers("change_setting", "setting.out_of_range")]

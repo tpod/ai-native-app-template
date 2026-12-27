@@ -22,4 +22,7 @@ public sealed class ProjectSettingLevel : ISettingLevelScope
         var id = ProjectId.From(scopeId);
         return ctx.Db.Projects.AsNoTracking().AnyAsync(p => p.Id == id, ctx.CancellationToken);
     }
+
+    /// <summary>Always: whoever may change projects may change every project.</summary>
+    public Task<bool> MayChange(Guid scopeId, ActionContext ctx) => Task.FromResult(true);
 }

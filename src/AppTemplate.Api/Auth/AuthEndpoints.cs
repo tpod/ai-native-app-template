@@ -2,6 +2,7 @@ using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
 using AppTemplate.Api.Auth.Dev;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Users;
 using Microsoft.AspNetCore.Authentication;
@@ -46,7 +47,7 @@ public static class AuthEndpoints
     }
 
     private static async Task<Ok<SessionResponse>> GetSession(
-        HttpContext http, AppDbContext db, ActionRegistry registry, RecordAccessLoader access, ClientCacheKeys cacheKeys,
+        HttpContext http, AppDbContext db, ActionRegistry registry, SettingCatalog settings, RecordAccessLoader access, ClientCacheKeys cacheKeys,
         IServiceProvider services, CancellationToken ct)
     {
         http.Response.Headers.CacheControl = "no-store";
@@ -58,19 +59,20 @@ public static class AuthEndpoints
             return TypedResults.Ok(new SessionResponse(provider, null, null));
         }
 
-        var user = await Describe(db, registry, caller, ct);
+        var user = await Describe(db, registry, settings, caller, ct);
         var cacheKey = cacheKeys.IsEnabled
             ? cacheKeys.For(caller.Id, user.Permissions, (await access.ForAsync(caller, ct)).Groups)
             : null;
         return TypedResults.Ok(new SessionResponse(provider, user, cacheKey));
     }
 
-    private static async Task<SessionUser> Describe(AppDbContext db, ActionRegistry registry, CurrentUser user, CancellationToken ct)
+    private static async Task<SessionUser> Describe(
+        AppDbContext db, ActionRegistry registry, SettingCatalog settings, CurrentUser user, CancellationToken ct)
     {
         var name = await db.Users.Where(u => u.Id == user.Id).Select(u => u.Name).FirstAsync(ct);
         var roots = db.Model.GetEntityTypes().Select(t => t.ClrType).Where(t => typeof(IAggregateRoot).IsAssignableFrom(t));
         return new SessionUser(
-            user.Id.Value, name.Value, [.. user.Roles.Order()], [.. KnownPermissions.From(registry, roots).Where(user.Can)]);
+            user.Id.Value, name.Value, [.. user.Roles.Order()], [.. KnownPermissions.From(registry, roots, settings.All).Where(user.Can)]);
     }
 
     private static Task<IResult> SignIn(HttpContext http, IServiceProvider services, string? returnUrl = null)

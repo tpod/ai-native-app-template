@@ -23,6 +23,15 @@ public interface ISetting
     /// <summary>What the setting is about, to filter the catalogue. It never decides access.</summary>
     Topic Topic { get; }
 
+    /// <summary>The permission to change the standard value.</summary>
+    string ChangePermission { get; }
+
+    /// <summary>
+    /// The permission to change a scope's own value, such as one project's. The level then decides for which scopes. A
+    /// role that gets it also needs <see cref="SettingPermissions.Change"/>.
+    /// </summary>
+    string ScopeChangePermission { get; }
+
     /// <summary><c>int</c>, <c>decimal</c>, <c>duration</c>, <c>time</c>, or the type's name.</summary>
     string TypeName { get; }
 

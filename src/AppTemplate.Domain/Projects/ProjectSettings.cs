@@ -40,5 +40,6 @@ public static class ProjectSettings
         Min = SettingBound.Of(1, "A project needs room for one task."),
         Max = SettingBound.Of(50, OpenTasksCap),
         Levels = [Level],
+        ScopeChangePermission = "projects.write",
     };
 }

@@ -17,4 +17,11 @@ public interface ISettingLevelScope
     /// reveals nothing.
     /// </summary>
     Task<bool> IsVisible(Guid scopeId, ActionContext ctx);
+
+    /// <summary>
+    /// Whether the caller may change the own values of this scope. Asked only for a visible scope, of a user who holds the
+    /// setting's permission; never when the system calls. Seeing a scope is often not enough: all staff may see a
+    /// building, while only its own officers change its values.
+    /// </summary>
+    Task<bool> MayChange(Guid scopeId, ActionContext ctx);
 }

@@ -42,6 +42,21 @@ public static class TestSettings
         Min = SettingBound.Of(1, "Room for one."),
         Max = SettingBound.Of(50, Cap),
         Levels = [Team],
+        // A permission that a member holds and that belongs to the framework.
+        ScopeChangePermission = "rules.read",
+    };
+
+    /// <summary>Has the team level but names no permission, so only administrators change any of its values.</summary>
+    public static readonly Setting<decimal> Fee = new()
+    {
+        Name = "test.fee",
+        Label = "Test fee",
+        Description = "An amount for tests.",
+        Unit = "pounds",
+        Owner = "Test team",
+        Topic = Topic,
+        Default = 7.5m,
+        Levels = [Team],
     };
 
     public static readonly Setting<TimeSpan> Window = new()
@@ -71,7 +86,14 @@ public sealed class TestTeamLevel : ISettingLevelScope
 
     public HashSet<Guid> Visible { get; } = [];
 
+    /// <summary>The teams whose own values a user who is no administrator may change.</summary>
+    public HashSet<Guid> Changeable { get; } = [];
+
     public SettingLevel Level => TestSettings.Team;
+
+    /// <summary>Administrators may change every team, as real levels let them through access groups.</summary>
+    public Task<bool> MayChange(Guid scopeId, ActionContext ctx)
+        => Task.FromResult(ctx.User is { IsAdmin: true } || Changeable.Contains(scopeId));
 
     /// <summary>How many times a scope was checked: one check per call, never one per stored record.</summary>
     public int Checks => _checks;

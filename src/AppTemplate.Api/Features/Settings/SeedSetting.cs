@@ -11,7 +11,7 @@ public sealed record SeedSettingInput(string Name);
 [Action(
     "seed_setting",
     "Store a setting's declared default as its first standard value. Does nothing when a value is stored. The app does this itself at startup.",
-    Permission = "settings.manage")]
+    Permission = SettingPermissions.Manage)]
 public sealed class SeedSetting(SettingLookup lookup) : IMutation<SeedSettingInput, SettingRecord>
 {
     private ISetting _setting = null!;
