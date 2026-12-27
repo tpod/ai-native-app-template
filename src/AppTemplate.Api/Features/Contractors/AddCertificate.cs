@@ -24,7 +24,7 @@ public sealed class AddCertificate(IOptions<SettingsOptions> options) : IMutatio
             return Task.FromResult<OneOf<Success, ValidationFailed>>(ValidationFailed.For("reference", badReference));
         }
 
-        if (input.ValidUntil < SettingDates.Today(ctx.Time.GetUtcNow(), options.Value.Zone))
+        if (input.ValidUntil < CalendarDays.Today(ctx.Time.GetUtcNow(), options.Value.Zone))
         {
             ctx.Warn("contractor.certificate_expired", "The last valid day has passed, so this certificate no longer allows any work.");
         }

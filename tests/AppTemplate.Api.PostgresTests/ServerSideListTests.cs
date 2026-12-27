@@ -62,6 +62,20 @@ public sealed class ServerSideListTests(PostgresContainerFixture postgres) : Pos
         page.Items.Select(n => n.Title).ShouldBe(titles);
     }
 
+    [Theory]
+    [InlineData(false, new[] { "one", "two", "without" })]
+    [InlineData(true, new[] { "two", "one", "without" })]
+    public async Task ToPage_SortNullsLast_PutsRowsWithoutTheValueLast(bool descending, string[] titles)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = await Seed(scope, ListedNote.Create(1, "without", size: 0), ListedNote.Create(2, "two", size: 2), ListedNote.Create(3, "one", size: 1));
+
+        var page = await NoteList.SizeCanBeMissing.ToPage(
+            db.Set<ListedNote>().AsNoTracking(), new PageNotesInput(Sort: NoteSort.Size, Descending: descending), NoteList.Row, Ct);
+
+        page.Items.Select(n => n.Title).ShouldBe(titles);
+    }
+
     [Fact]
     public async Task ToPage_EqualSortValues_ReturnsEachRowOnce()
     {

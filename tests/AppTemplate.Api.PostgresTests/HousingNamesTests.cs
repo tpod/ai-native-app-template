@@ -23,7 +23,7 @@ public sealed class HousingNamesTests(PostgresContainerFixture postgres) : Postg
     {
         await using var db = NewContext();
         var archived = NewBuilding("Mill House");
-        archived.Archive(homesWithTenants: 0).IsT0.ShouldBeTrue();
+        archived.Archive(homesWithTenants: 0, openRepairs: 0).IsT0.ShouldBeTrue();
         db.AddRange(archived, NewBuilding("mill house"));
 
         (await db.SaveChangesAsync(Ct)).ShouldBe(2);

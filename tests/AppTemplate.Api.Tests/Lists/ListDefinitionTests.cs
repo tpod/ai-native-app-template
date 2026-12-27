@@ -80,6 +80,18 @@ public sealed class ListDefinitionTests : ApiTestBase
         page.Items.Select(n => n.Size).ShouldBe([3, 2, 1]);
     }
 
+    [Theory]
+    [InlineData(false, new[] { "one", "two", "without" })]
+    [InlineData(true, new[] { "two", "one", "without" })]
+    public async Task ToPage_SortNullsLast_PutsRowsWithoutTheValueLast(bool descending, string[] titles)
+    {
+        await Seed(ListedNote.Create(1, "without", size: 0), ListedNote.Create(2, "two", size: 2), ListedNote.Create(3, "one", size: 1));
+
+        var page = await ToPage(new PageNotesInput(Sort: NoteSort.Size, Descending: descending), definition: NoteList.SizeCanBeMissing);
+
+        page.Items.Select(n => n.Title).ShouldBe(titles);
+    }
+
     [Fact]
     public async Task ToPage_SearchAndFilter_CombineWithAnd()
     {
@@ -225,10 +237,13 @@ public sealed class ListDefinitionTests : ApiTestBase
         await db.SaveChangesAsync(Ct);
     }
 
-    private async Task<Page<PagedNoteDto>> ToPage(PageNotesInput input, Func<IQueryable<ListedNote>, IQueryable<ListedNote>>? narrow = null)
+    private async Task<Page<PagedNoteDto>> ToPage(
+        PageNotesInput input,
+        Func<IQueryable<ListedNote>, IQueryable<ListedNote>>? narrow = null,
+        ListDefinition<ListedNote, PageNotesInput, NoteSort>? definition = null)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var source = scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<ListedNote>().AsNoTracking();
-        return await NoteList.Definition.ToPage(narrow is null ? source : narrow(source), input, NoteList.Row, Ct);
+        return await (definition ?? NoteList.Definition).ToPage(narrow is null ? source : narrow(source), input, NoteList.Row, Ct);
     }
 }

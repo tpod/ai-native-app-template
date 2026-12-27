@@ -54,9 +54,9 @@ public abstract class HousingTestBase : ApiTestBase
     protected Guid CreateTenant(string name) => Factory.CreateUser(name, Role.Tenant);
 
     /// <summary>An officer of no building, who sees this home only because they live in it.</summary>
-    protected async Task<Guid> CreateOfficerWhoLivesIn(Guid homeId)
+    protected async Task<Guid> CreateOfficerWhoLivesIn(Guid homeId, string name = "priya")
     {
-        var userId = Factory.CreateUser("priya", Role.Officer, Role.Tenant);
+        var userId = Factory.CreateUser(name, Role.Officer, Role.Tenant);
         await MoveIn(homeId, userId);
         return userId;
     }

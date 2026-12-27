@@ -83,7 +83,7 @@ public sealed class ChangeSetting(SettingLookup lookup, IOptions<SettingsOptions
 
         var zone = options.Value.Zone;
         var now = ctx.Time.GetUtcNow();
-        DateTimeOffset? start = input.StartsOn is { } day ? SettingDates.StartOf(day, zone) : null;
+        DateTimeOffset? start = input.StartsOn is { } day ? CalendarDays.StartOf(day, zone) : null;
         var at = start ?? now;
         // Before the unchanged check: a day that has begun is refused, whatever value is asked for.
         if (start is { } begun && begun <= now)

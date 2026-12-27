@@ -1,7 +1,7 @@
-namespace AppTemplate.Api.Settings;
+namespace AppTemplate.Domain.Common;
 
-/// <summary>Calendar days in the app's time zone (<see cref="SettingsOptions.TimeZone"/>).</summary>
-public static class SettingDates
+/// <summary>Calendar days in a time zone, usually the app's own: <c>Settings:TimeZone</c>.</summary>
+public static class CalendarDays
 {
     /// <summary>Midnight at the start of <paramref name="day"/> in <paramref name="zone"/>, as an absolute moment.</summary>
     public static DateTimeOffset StartOf(DateOnly day, TimeZoneInfo zone)

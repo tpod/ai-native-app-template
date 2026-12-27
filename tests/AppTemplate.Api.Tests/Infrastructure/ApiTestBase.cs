@@ -20,7 +20,8 @@ public abstract class ApiTestBase : IAsyncLifetime
     {
     }
 
-    public ValueTask InitializeAsync()
+    /// <summary>Override to set up what every test of a class needs. Call the base first.</summary>
+    public virtual ValueTask InitializeAsync()
     {
         Factory = CreateFactory();
         Factory.ConfigureTestServices += ConfigureServices;

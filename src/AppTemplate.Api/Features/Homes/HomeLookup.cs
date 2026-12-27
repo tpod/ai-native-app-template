@@ -1,6 +1,7 @@
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Buildings;
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Homes;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,5 +25,5 @@ internal static class HomeLookup
             .FirstOrDefaultAsync(ctx.CancellationToken);
 
     /// <summary>The day it is in the app's time zone.</summary>
-    public static DateOnly Today(ActionContext ctx, SettingsOptions options) => SettingDates.Today(ctx.Time.GetUtcNow(), options.Zone);
+    public static DateOnly Today(ActionContext ctx, SettingsOptions options) => CalendarDays.Today(ctx.Time.GetUtcNow(), options.Zone);
 }

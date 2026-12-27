@@ -7,7 +7,7 @@ namespace AppTemplate.Api.Features.Homes;
 public sealed record ListMyHomesInput;
 
 /// <summary>Not paged: a person lives in one home, or a few.</summary>
-[Query("list_my_homes", "List the homes the caller lives in now, to choose the one a repair is for.", Permission = "repairs.report")]
+[Query("list_my_homes", "List the homes the caller lives in now, to choose the one a repair is for.", Permission = "homes.own")]
 public sealed class ListMyHomes : IQuery<ListMyHomesInput, IReadOnlyList<MyHomeDto>>
 {
     public async Task<OneOf<IReadOnlyList<MyHomeDto>>> Run(ListMyHomesInput input, ActionContext ctx)
