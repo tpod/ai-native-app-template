@@ -10,6 +10,7 @@ import { Facts, Section } from '@/components/facts'
 import { JobList } from '@/components/job-list'
 import { NewJob } from '@/components/new-job'
 import { PageHeader } from '@/components/page-header'
+import { PlannedRuns } from '@/components/planned-runs'
 import { QueryView } from '@/components/query-view'
 import { RecentChanges } from '@/components/recent-changes'
 import { RepairSteps } from '@/components/repair-steps'
@@ -198,7 +199,13 @@ export default function RepairDetailPage() {
                 <Investigation repair={repair} />
                 <Jobs repair={repair} />
               </div>
-              {can('history.read') && <RecentChanges aggregateType="Repair" aggregateId={id} label={repairCategories[repair.category]} />}
+              <div className="flex min-w-0 flex-col gap-6">
+                {/* Nothing more happens to a repair that is over. */}
+                {repair.status !== 'closed' && repair.status !== 'cancelled' && (
+                  <PlannedRuns subjectType="Repair" subjectId={id} name={repairCategories[repair.category]} />
+                )}
+                {can('history.read') && <RecentChanges aggregateType="Repair" aggregateId={id} label={repairCategories[repair.category]} />}
+              </div>
             </div>
           </div>
         )

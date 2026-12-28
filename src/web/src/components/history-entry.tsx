@@ -7,8 +7,10 @@ import { RelativeTime } from '@/components/relative-time'
 import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { formatMoment } from '@/lib/app-time'
 import { channelLabel, sentence } from '@/lib/labels'
 import { textInWords } from '@/lib/readable-changes'
+import { purposeText } from '@/lib/schedule-labels'
 
 type Entry = QueryResult<'get_history'>[number]
 
@@ -65,6 +67,7 @@ function causeText(entry: Entry) {
     if (!causedBy || causedBy.hidden || !causedBy.eventType) return "A change you don't have access to"
     return `Event: ${eventLabel(causedBy.eventType)}`
   }
+  if (cause.kind === 'schedule' && cause.name) return `Planned: ${purposeText(cause.name)}${cause.dueAt ? `, due ${formatMoment(cause.dueAt)}` : ''}${stated}`
   if (cause.kind === 'job') return `Job: ${cause.name}${stated}`
   if (cause.kind === 'external') return `From ${cause.name}${stated}`
   return `${sentence(cause.kind)}${stated}`

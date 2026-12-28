@@ -235,6 +235,20 @@ test('says a stated cause is stated, and that an old change has none', async ({ 
   await expect(notRecorded).toBeVisible()
 })
 
+test('shows a planned change with its purpose and the date it was due', async ({ page, api }) => {
+  api.onQuery('get_history', [
+    {
+      ...entry(2),
+      channel: 'in_process',
+      cause: { kind: 'schedule', basis: 'recorded', name: 'remind-after-a-week', reference: null, dueAt: '2026-01-12T09:00:00Z' },
+    },
+  ])
+
+  await openHistory(page, api)
+
+  await expect(entries(page).first()).toContainText('Planned: Remind after a week, due Jan 12, 2026, 9:00 AM')
+})
+
 test('opens the chain of a change and goes back', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain }])
   api.onQuery('get_history_chain', [

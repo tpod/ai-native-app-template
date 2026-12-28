@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { QueryResult } from '@/api/actions'
 import { expect, expectAccessible, expectNoSidewaysScroll, pageOf, phone, test, type MockApi } from './fixtures'
+import { run } from './schedule-mocks'
 import { limit } from './setting-mocks'
 
 const buildingId = '0199a000-0000-7000-8000-000000000101'
@@ -15,7 +16,7 @@ const priya = {
   roles: ['officer' as const],
   permissions: [
     'buildings.read', 'buildings.settings', 'contractors.read', 'history.read', 'homes.manage', 'homes.read', 'repairs.manage', 'repairs.read',
-    'repairs.report', 'rules.read', 'settings.change', 'settings.read', 'work_orders.manage', 'work_orders.read', 'work_orders.work',
+    'repairs.report', 'rules.read', 'schedule.manage', 'schedule.read', 'settings.change', 'settings.read', 'work_orders.manage', 'work_orders.read', 'work_orders.work',
   ],
 }
 
@@ -110,7 +111,7 @@ test('an officer starts at the repairs, with the deadlines in days', async ({ pa
   await page.goto('/')
 
   await expect(page).toHaveURL('/repairs')
-  await expect(menu(page)).toHaveText(['Repairs', 'Jobs', 'Buildings', 'Contractors', 'Activity', 'Rules', 'Settings'])
+  await expect(menu(page)).toHaveText(['Repairs', 'Jobs', 'Buildings', 'Contractors', 'Activity', 'Schedule', 'Rules', 'Settings'])
   await expect(page.getByRole('cell', { name: 'Flat 12, Mill House' })).toBeVisible()
   await expect(page.getByText('Make safe by Jan 13, 2026, end of day')).toBeVisible()
   await expect(page.getByText('Send findings by Jan 9, 2026, end of day')).toBeVisible()
@@ -291,6 +292,90 @@ test('a tenant can still say that the problem is back after they confirmed the r
   await expect(page.getByText('You said that the problem is solved.')).toBeVisible()
   await expect(button(page, 'Problem is solved')).toHaveCount(0)
   await expect(button(page, 'Problem is still there')).toBeVisible()
+})
+
+const closing = {
+  ...run,
+  subjectType: 'Repair',
+  subjectId: repairId,
+  subjectName: 'Damp and mould',
+  action: 'close_repair',
+  purpose: 'close-unanswered-repair',
+  why: 'Nobody said that the problem is still there',
+  dueAt: '2126-01-21T00:00:00Z',
+  dueRule: '14 days after the work was done',
+}
+// A change of what is planned is a change of the repair.
+const changed = { aggregates: [{ type: 'Repair', id: repairId, version: 5 }] }
+const planned = (page: Page) => page.getByRole('region', { name: 'Planned' })
+const schedule = (pausedAt: string | null, canManage = true) => ({ subjectType: 'Repair', subjectId: repairId, pausedAt, canManage })
+
+test('shows what is planned for the repair, and cancels it', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockRepairs(api, { ...repair, status: 'work_done' })
+  api.onQuery('get_schedule_status', schedule(null))
+  api.onQuery('list_scheduled_runs', pageOf([closing]))
+  api.onAction('cancel_scheduled_run', { execute: changed })
+  await page.goto(`/repairs/${repairId}`)
+  await expect(planned(page)).toContainText('Close the repair')
+  await expect(planned(page)).toContainText('Jan 21, 2126, 12:00 AM')
+  await expect(planned(page)).toContainText('14 days after the work was done')
+  await expect(planned(page)).toContainText('Nobody said that the problem is still there')
+  expect(api.inputs('list_scheduled_runs')[0]).toMatchObject({ subjectType: 'Repair', subjectId: repairId })
+
+  await button(page, 'Actions for “Close the repair”').click()
+  await page.getByRole('menuitem', { name: 'Cancel' }).click()
+  await expect(dialog(page)).toContainText('Preview of cancel_scheduled_run')
+  api.onQuery('list_scheduled_runs', pageOf([]))
+  await dialog(page).getByRole('button', { name: /^Cancel “/ }).click()
+
+  await expect(planned(page)).toContainText('Nothing is planned.')
+})
+
+test('pauses a repair that has nothing planned, and resumes it with the new dates', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockRepairs(api)
+  api.onQuery('get_schedule_status', schedule(null))
+  api.onAction('pause_schedule', { execute: changed })
+  api.onAction('resume_schedule', { preview: { summary: 'Resume. Close repair moves to 4 Feb 2026.' } })
+  await page.goto(`/repairs/${repairId}`)
+  await expect(planned(page)).toContainText('Nothing is planned.')
+
+  await button(page, 'Pause the schedule of Damp and mould').click()
+  await expect(dialog(page)).toContainText('Preview of pause_schedule')
+  api.onQuery('get_schedule_status', schedule('2026-01-07T12:00:00Z'))
+  await dialog(page).getByRole('button', { name: 'Pause the schedule of Damp and mould' }).click()
+  await expect(planned(page)).toContainText('Paused since Jan 7, 2026, 12:00 PM')
+  await page.reload()
+
+  await button(page, 'Resume the schedule of Damp and mould').click()
+  await expect(dialog(page)).toContainText('Close repair moves to 4 Feb 2026.')
+  expect(api.calls.at(-1)).toMatchObject({ name: 'resume_schedule', body: { subjectType: 'Repair', subjectId: repairId } })
+})
+
+test('offers no change of a schedule that the user may not manage', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockRepairs(api)
+  api.onQuery('get_schedule_status', schedule(null, false))
+  api.onQuery('list_scheduled_runs', pageOf([{ ...closing, canManage: false }]))
+  await page.goto(`/repairs/${repairId}`)
+
+  await expect(planned(page)).toContainText('Close the repair')
+  await expect(planned(page).getByRole('button')).toHaveCount(0)
+})
+
+test('a repair that is over, and a tenant, have no plans on the page', async ({ page, api }) => {
+  api.signInAs(priya)
+  mockRepairs(api, { ...repair, status: 'closed' })
+  await page.goto(`/repairs/${repairId}`)
+  await expect(page.getByRole('heading', { name: 'Latest changes' })).toBeVisible()
+  await expect(planned(page)).toHaveCount(0)
+
+  api.signInAs(tom)
+  mockRepairs(api, { ...repair, canManage: false })
+  await page.reload()
+  await expect(page.getByText('Mould behind the wardrobe.').first()).toBeVisible()
+  await expect(planned(page)).toHaveCount(0)
 })
 
 test('a possible hazard still needs its investigation after the work is done', async ({ page, api }) => {

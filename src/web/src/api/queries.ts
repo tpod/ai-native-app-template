@@ -135,6 +135,19 @@ export const scheduledRuns = definePagedList('schedule', 'list_scheduled_runs', 
   defaults: { state: ['planned', 'paused', 'needs_attention'] },
 })
 
+/** What is still planned for one record. Its page reads it beside the record, so it does not count as a list the user opened. */
+export const scheduledRunsOf = (subjectType: string, subjectId: string) => ({
+  ...scheduledRuns.page({ page: 1, pageSize: 25, includeCounts: true, subjectType, subjectId }),
+  meta: { showsAll: true, viewed: false },
+})
+
+/** Whether one record is paused, and whether the user may pause it. A pause is a change of the record. */
+export const scheduleStatus = (type: string, id: string) =>
+  queryOptions({
+    queryKey: keys.item(type, id, 'get_schedule_status'),
+    queryFn: () => readQuery('get_schedule_status', { subjectType: type, subjectId: id }),
+  })
+
 /**
  * The groups of planned runs with their limits. A run also starts and becomes late without a change of any record, so the
  * page that shows them reads them again now and then.
