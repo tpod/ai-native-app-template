@@ -46,7 +46,7 @@ public sealed record ListScheduledRunsInput(
     + "state [\"needs_attention\"] shows the runs that could not proceed and wait for a person, with the error; due [\"overdue\"] those that are late. "
     + "Search matches part of the action, the purpose or the reason.",
     Permission = "schedule.read")]
-public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IRecordNames> recordNames)
+public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IRecordNames> recordNames, IEnumerable<IManagesSchedule> managers)
     : IQuery<ListScheduledRunsInput, Page<ScheduledRunDto>>
 {
     public async Task<OneOf<Page<ScheduledRunDto>, UnknownAggregateType, AuthForbidden>> Run(ListScheduledRunsInput input, ActionContext ctx)
@@ -85,16 +85,18 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
                 r.Id, r.SubjectType, r.SubjectId, r.Action, r.InputVersion, r.Purpose, r.Why, r.DueAt, r.DueRule, r.ReadyAt, r.Group, r.State,
                 r.OnPause, r.Failures, r.LastErrorCode, r.LastError, r.CompletedAt),
             ctx.CancellationToken);
-        var names = await HistoryEntryDtos.NamesOfAsync([.. page.Items.Select(r => (r.SubjectType, r.SubjectId))], ctx, recordNames);
-        return new Page<ScheduledRunDto>([.. page.Items.Select(r => ToDto(r, names, ctx))], page.Total, page.Counts);
+        List<(string, string)> subjects = [.. page.Items.Select(r => (r.SubjectType, r.SubjectId))];
+        var names = await HistoryEntryDtos.NamesOfAsync(subjects, ctx, recordNames);
+        var manageable = await ScheduledRunLookup.ManageableAsync(subjects, ctx, managers);
+        return new Page<ScheduledRunDto>([.. page.Items.Select(r => ToDto(r, names, manageable))], page.Total, page.Counts);
     }
 
-    private ScheduledRunDto ToDto(Row r, Dictionary<(string, string), string> names, ActionContext ctx) => new(
+    private ScheduledRunDto ToDto(Row r, Dictionary<(string, string), string> names, HashSet<(string, string)> manageable) => new(
         r.Id, r.SubjectType, r.SubjectId, names.GetValueOrDefault((r.SubjectType, r.SubjectId)), r.Action, r.Purpose, r.Why, r.DueAt, r.DueRule,
         r.State == RunState.Planned && r.ReadyAt != r.DueAt ? r.ReadyAt : null,
         r.Group, r.State, r.OnPause, r.Failures, r.LastErrorCode, r.LastError,
         CanRun: catalog.ObstacleOf(r.Action, r.InputVersion, r.Group) is null,
-        CanManage: ctx.User is not { } user || user.Can(SchedulePermissions.Manage),
+        CanManage: manageable.Contains((r.SubjectType, r.SubjectId)),
         r.CompletedAt);
 
     /// <summary>Not a static field, as in other lists: what is overdue depends on the moment.</summary>

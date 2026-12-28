@@ -17,6 +17,21 @@ public sealed class FlagScheduledRunInputValidator : AbstractValidator<FlagSched
     }
 }
 
+public sealed class CancelScheduledRunInputValidator : AbstractValidator<CancelScheduledRunInput>
+{
+    public CancelScheduledRunInputValidator() => RuleFor(x => x.RunId).NotEmpty().WithSuggestion(SchedulingSuggestions.RunId);
+}
+
+public sealed class MoveScheduledRunInputValidator : AbstractValidator<MoveScheduledRunInput>
+{
+    public MoveScheduledRunInputValidator() => RuleFor(x => x.RunId).NotEmpty().WithSuggestion(SchedulingSuggestions.RunId);
+}
+
+public sealed class RetryScheduledRunInputValidator : AbstractValidator<RetryScheduledRunInput>
+{
+    public RetryScheduledRunInputValidator() => RuleFor(x => x.RunId).NotEmpty().WithSuggestion(SchedulingSuggestions.RunId);
+}
+
 public sealed class ListScheduledRunsInputValidator : ListInputValidator<ListScheduledRunsInput, ScheduledRunSort>
 {
     public ListScheduledRunsInputValidator()

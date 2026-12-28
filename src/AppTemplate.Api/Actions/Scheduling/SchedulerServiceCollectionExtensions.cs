@@ -14,6 +14,11 @@ internal static class SchedulerServiceCollectionExtensions
         services.TryAddScoped<ScheduleStartupReport>();
         services.TryAddSingleton<SchedulerProcessor>();
         services.AddHostedService<SchedulerWorker>();
+        foreach (var manager in typeof(Program).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IManagesSchedule))))
+        {
+            services.AddSingleton(typeof(IManagesSchedule), manager);
+        }
+
         return services;
     }
 }

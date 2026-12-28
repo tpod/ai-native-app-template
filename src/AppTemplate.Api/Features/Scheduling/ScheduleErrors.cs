@@ -11,6 +11,14 @@ public sealed record ScheduledRunNotFound(Guid RunId) : AppError
     public override object? Details => new { runId = RunId };
 }
 
+[Error("schedule.due_in_past", ErrorKind.Validation, "The date is in the past")]
+public sealed record ScheduledRunDueInPast(DateTimeOffset DueAt) : AppError
+{
+    public override string Message => $"{DueAt:u} is in the past.";
+    public override string Suggestion => "Give a later date, or leave dueAt out to run it as soon as possible.";
+    public override object? Details => new { dueAt = DueAt };
+}
+
 /// <summary>The run is not in a state this action works on, or it changed since the attempt the caller names.</summary>
 [Error("schedule.run_state", ErrorKind.Conflict, "The planned run is in another state")]
 public sealed record ScheduledRunStateConflict(Guid RunId, RunState State, IReadOnlyList<RunState> Allowed) : AppError

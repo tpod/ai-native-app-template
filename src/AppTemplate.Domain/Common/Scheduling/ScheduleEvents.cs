@@ -23,6 +23,10 @@ public sealed record ScheduledRunMoved(Guid RunId, string Action, string Purpose
 [Event("schedule.run_cancelled", 1)]
 public sealed record ScheduledRunCancelled(Guid RunId, string Action, string Purpose) : IDomainEvent;
 
+/// <summary>A person let a run that needed attention try again.</summary>
+[Event("schedule.run_retried", 1)]
+public sealed record ScheduledRunRetried(Guid RunId, string Action, string Purpose) : IDomainEvent;
+
 /// <summary>The run did not succeed and is not tried again until a person decides.</summary>
 /// <param name="ErrorCode">The text of the error is not here: it can hold values of the record.</param>
 [Event("schedule.run_needs_attention", 1)]

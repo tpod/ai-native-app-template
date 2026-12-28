@@ -242,6 +242,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/cancel_scheduled_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a planned run, so that its action does not happen. It cannot be brought back; the action that planned it can plan a new one. To only change the date, use move_scheduled_run. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.run_not_found, schedule.run_state, validation.failed. Requires previewToken from preview_cancel_scheduled_run. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["cancel_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/cancel_scheduled_run/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancel a planned run, so that its action does not happen. It cannot be brought back; the action that planned it can plan a new one. To only change the date, use move_scheduled_run. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for cancel_scheduled_run. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.run_not_found, schedule.run_state, validation.failed. */
+        post: operations["preview_cancel_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/cancel_work_order": {
         parameters: {
             query?: never;
@@ -582,6 +616,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/flag_scheduled_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop trying a planned run until a person decides: it then needs attention, and somebody retries, moves or cancels it. The scheduler does this itself when a run cannot proceed. Possible error codes: schedule.run_not_found, schedule.run_state, validation.failed. Requires previewToken from preview_flag_scheduled_run. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["flag_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/flag_scheduled_run/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop trying a planned run until a person decides: it then needs attention, and somebody retries, moves or cancels it. The scheduler does this itself when a run cannot proceed. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for flag_scheduled_run. Possible error codes: schedule.run_not_found, schedule.run_state, validation.failed. */
+        post: operations["preview_flag_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/grant_role": {
         parameters: {
             query?: never;
@@ -678,6 +746,40 @@ export interface paths {
         put?: never;
         /** @description Record that a tenant has moved out of a home. 'to' is their last day, and not in the future. They can no longer see the home; repairs they reported stay theirs. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_out_tenant. Possible error codes: auth.record_forbidden, home.date_in_future, home.ends_before_start, home.not_a_tenant, home.not_found, user.not_found, validation.failed. */
         post: operations["preview_move_out_tenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/move_scheduled_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give a planned run another date, or leave dueAt out to run it as soon as possible, within the limit of its group. Works for a run that needs attention too: it is then planned again. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.due_in_past, schedule.run_not_found, schedule.run_state, validation.failed. Requires previewToken from preview_move_scheduled_run. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["move_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/move_scheduled_run/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Give a planned run another date, or leave dueAt out to run it as soon as possible, within the limit of its group. Works for a run that needs attention too: it is then planned again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for move_scheduled_run. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.due_in_past, schedule.run_not_found, schedule.run_state, validation.failed. */
+        post: operations["preview_move_scheduled_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1120,6 +1222,40 @@ export interface paths {
         put?: never;
         /** @description Stop a scope's own value of a runtime setting, so that it follows the standard value again. It starts now, or at the start of startsOn, a day after today in the app's time zone. Earlier values are kept. To give the standard level a new value, use change_setting. Some values need a permission of their own; list_settings shows in canChange which ones you may change. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for reset_setting. Possible error codes: auth.forbidden, auth.record_forbidden, setting.level_not_allowed, setting.not_found, setting.scope_not_found, setting.starts_in_past, validation.failed. */
         post: operations["preview_reset_setting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/retry_scheduled_run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Try a planned run again that needs attention, once what stopped it is solved; lastError in list_scheduled_runs says what that was. It starts soon, within the limit of its group, and its date stays. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.run_not_found, schedule.run_state, validation.failed. Requires previewToken from preview_retry_scheduled_run. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["retry_scheduled_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/retry_scheduled_run/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Try a planned run again that needs attention, once what stopped it is solved; lastError in list_scheduled_runs says what that was. It starts soon, within the limit of its group, and its date stays. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for retry_scheduled_run. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.run_not_found, schedule.run_state, validation.failed. */
+        post: operations["preview_retry_scheduled_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1687,6 +1823,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_scheduled_runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the actions that are planned for a later time, for the records the caller may read, the nearest date first: what will run, when, and why then. state ["needs_attention"] shows the runs that could not proceed and wait for a person, with the error; due ["overdue"] those that are late. Search matches part of the action, the purpose or the reason. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed. */
+        post: operations["list_scheduled_runs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_settings": {
         parameters: {
             query?: never;
@@ -1865,6 +2018,10 @@ export interface components {
             /** Format: uuid */
             repairId: string;
         };
+        CancelScheduledRunInput: {
+            /** Format: uuid */
+            runId: string;
+        };
         CancelWorkOrderInput: {
             /** Format: uuid */
             workOrderId: string;
@@ -2020,6 +2177,14 @@ export interface components {
             aggregates: components["schemas"]["ChangedAggregate"][];
             changes: components["schemas"]["Change"][];
             result: unknown;
+        };
+        FlagScheduledRunInput: {
+            /** Format: int32 */
+            attempt: number | string;
+            error: string;
+            errorCode: string;
+            /** Format: uuid */
+            runId: string;
         };
         GetBuildingInput: {
             /** Format: uuid */
@@ -2242,6 +2407,21 @@ export interface components {
             strength?: null | components["schemas"]["RuleStrength"];
             topic?: null | string;
         };
+        ListScheduledRunsInput: {
+            descending?: null | boolean;
+            due?: null | components["schemas"]["RunDueFilter"][];
+            group?: null | string;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["ScheduledRunSort"];
+            state?: null | components["schemas"]["RunState"][];
+            subjectId?: null | string;
+            subjectType?: null | string;
+        };
         ListSettingsInput: {
             canChange?: null | boolean;
             level?: null | string;
@@ -2297,6 +2477,12 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        MoveScheduledRunInput: {
+            /** Format: date-time */
+            dueAt?: null | string;
+            /** Format: uuid */
+            runId: string;
+        };
         MyHomeDto: {
             address: string;
             buildingName: string;
@@ -2304,6 +2490,8 @@ export interface components {
             id: string;
             label: string;
         };
+        /** @enum {unknown} */
+        OnPause: "move_date" | "keep_date";
         OutboxDeliveryDto: {
             aggregateId: string;
             aggregateType: string;
@@ -2378,6 +2566,16 @@ export interface components {
                 };
             };
             items: components["schemas"]["RepairSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PageOfScheduledRunDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["ScheduledRunDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -2617,6 +2815,10 @@ export interface components {
             /** Format: date */
             startsOn?: null | string;
         };
+        RetryScheduledRunInput: {
+            /** Format: uuid */
+            runId: string;
+        };
         RevokeRoleInput: {
             role: components["schemas"]["Role"];
             /** Format: uuid */
@@ -2671,6 +2873,38 @@ export interface components {
         };
         /** @enum {unknown} */
         RuleStrength: "hard" | "soft";
+        /** @enum {unknown} */
+        RunDueFilter: "overdue" | "upcoming" | "none";
+        /** @enum {unknown} */
+        RunState: "planned" | "done" | "cancelled" | "needs_attention";
+        ScheduledRunDto: {
+            action: string;
+            canManage: boolean;
+            canRun: boolean;
+            /** Format: date-time */
+            completedAt: null | string;
+            /** Format: date-time */
+            dueAt: string;
+            dueRule: string;
+            /** Format: int32 */
+            failures: number | string;
+            group: string;
+            /** Format: uuid */
+            id: string;
+            lastError: null | string;
+            lastErrorCode: null | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            onPause: components["schemas"]["OnPause"];
+            purpose: string;
+            state: components["schemas"]["RunState"];
+            subjectId: string;
+            subjectName: null | string;
+            subjectType: string;
+            why: string;
+        };
+        /** @enum {unknown} */
+        ScheduledRunSort: "due" | null;
         SeedSettingInput: {
             name: string;
         };
@@ -4115,6 +4349,185 @@ export interface operations {
                 };
             };
             /** @description Possible codes: repair.has_open_work_orders, repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelScheduledRunInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_cancel_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelScheduledRunInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_state. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5863,6 +6276,185 @@ export interface operations {
             };
         };
     };
+    flag_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagScheduledRunInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_flag_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagScheduledRunInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     grant_role: {
         parameters: {
             query?: never;
@@ -6381,6 +6973,185 @@ export interface operations {
                 };
             };
             /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    move_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveScheduledRunInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.due_in_past, validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_move_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveScheduledRunInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.due_in_past, validation.failed. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8638,6 +9409,185 @@ export interface operations {
                 };
             };
             /** @description Possible codes: setting.level_not_allowed, setting.starts_in_past, validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    retry_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryScheduledRunInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch, schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_retry_scheduled_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryScheduledRunInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.run_state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11036,6 +11986,75 @@ export interface operations {
                 };
             };
             /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_scheduled_runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListScheduledRunsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfScheduledRunDto"];
+                };
+            };
+            /** @description Possible codes: history.unknown_aggregate_type, request.malformed. */
             400: {
                 headers: {
                     [name: string]: unknown;

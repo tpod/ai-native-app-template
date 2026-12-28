@@ -13,7 +13,7 @@ public static class RolePermissions
     /// <summary><see cref="Role.Admin"/> has no row on purpose: it holds every permission, including ones added later.</summary>
     public static IReadOnlyDictionary<Role, IReadOnlySet<string>> Table { get; } = new Dictionary<Role, IReadOnlySet<string>>
     {
-        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "history.read", "rules.read", "settings.read", SettingPermissions.Change, "schedule.read" },
+        [Role.Member] = new HashSet<string>(StringComparer.Ordinal) { "history.read", "rules.read", "settings.read", SettingPermissions.Change, "schedule.read", "schedule.manage" },
         [Role.Viewer] = new HashSet<string>(StringComparer.Ordinal) { "history.read", "rules.read", "settings.read", "schedule.read" },
 
         // example:start
@@ -22,7 +22,7 @@ public static class RolePermissions
             "buildings.read", "homes.read", "homes.manage", "contractors.read", "repairs.read", "repairs.report", "repairs.manage",
             "work_orders.read", "work_orders.work", "work_orders.manage",
             "history.read", "rules.read", "settings.read", SettingPermissions.Change, "buildings.settings",
-            "schedule.read",
+            "schedule.read", "schedule.manage",
         },
 
         // Not history, for tenants and contractors: the reasons in it are notes of the staff.
