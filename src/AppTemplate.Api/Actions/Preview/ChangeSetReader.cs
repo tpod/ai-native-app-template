@@ -224,6 +224,7 @@ public static class ChangeSetReader
         Guid g => JsonValue.Create(g.ToString("D")),
         DateTime d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
         DateTimeOffset d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
+        DateOnly d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
         byte[] bytes => JsonValue.Create(Convert.ToBase64String(bytes)),
         Enum e => JsonValue.Create(e.ToString()),
         _ => JsonValue.Create(ProviderString(value)),

@@ -54,6 +54,16 @@ public sealed class CreateAgentConnectionTests : AgentTestBase
         fields.ShouldNotContain("lastUsedAt");
     }
 
+    /// <summary>As every other answer writes a day: 03/04/2026 would be another day to half of the readers.</summary>
+    [Fact]
+    public async Task Preview_LastDay_IsIsoDate()
+    {
+        var p = await Preview(Action, Input());
+
+        var change = p.Body.GetProperty("changes").EnumerateArray().Single(c => c.GetProperty("field").GetString() == "lastDay");
+        change.GetProperty("after").GetString().ShouldBe(LastDay);
+    }
+
     [Fact]
     public async Task Create_TwoWithSameName_ListsBoth()
     {
