@@ -1,6 +1,9 @@
 using System.Text.Json.Nodes;
 using AppTemplate.Api.Data;
+using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Scheduling;
 using Microsoft.Extensions.Options;
 using OneOf;
 
@@ -20,6 +23,13 @@ public sealed partial class SchedulerProcessor(
     ILogger<SchedulerProcessor> logger)
 {
     private const int MaxDrainRounds = 1000;
+    private const string FlagAction = "flag_scheduled_run";
+
+    /// <summary>The code of a failure that is no <see cref="AppError"/>: an exception or a timeout.</summary>
+    private const string UnexpectedCode = "internal.unexpected";
+
+    /// <summary>How long to wait when a run needs attention and even saying so failed.</summary>
+    private static readonly TimeSpan FlagRetry = TimeSpan.FromHours(1);
 
     private SchedulerOptions Options => options.Value;
 
@@ -29,7 +39,7 @@ public sealed partial class SchedulerProcessor(
         var claimed = 0;
         foreach (var group in catalog.Groups)
         {
-            var runs = await ClaimAsync(group.Name, ct);
+            var runs = await ClaimAsync(group, ct);
             claimed += runs.Count;
             foreach (var run in runs)
             {
@@ -73,12 +83,21 @@ public sealed partial class SchedulerProcessor(
         throw new InvalidOperationException($"The schedule still had due runs after {MaxDrainRounds} rounds.");
     }
 
-    private async Task<IReadOnlyList<ScheduledRun>> ClaimAsync(string group, CancellationToken ct)
+    private async Task<IReadOnlyList<ScheduledRun>> ClaimAsync(ScheduleGroup group, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ScheduledRunStore>();
         var now = time.GetUtcNow();
-        var ids = await store.ClaimAsync(group, Options.BatchSize, Options.BatchSize, now, now + Options.LeaseDuration, ct);
+        if (!await store.AnyDueAsync(group.Name, now, ct))
+        {
+            return [];
+        }
+
+        // Read the way an action reads them, so a planned change or a value outside the range counts the same here.
+        var settings = new SettingReader(new ActionContext(scope.ServiceProvider.GetRequiredService<AppDbContext>(), time, replayIds: null, ct));
+        var perHour = (await settings.Get(group.PerHour)).Value;
+        int? perDay = group.PerDay is { } daily ? (await settings.Get(daily)).Value : null;
+        var ids = await store.ClaimWithinLimitAsync(group.Name, perHour, perDay, Options.BatchSize, now, now + Options.LeaseDuration, ct);
         return ids.Count == 0 ? [] : await store.LoadAsync(ids, ct);
     }
 
@@ -95,13 +114,66 @@ public sealed partial class SchedulerProcessor(
             return;
         }
 
-        if (await ExecuteAsync(run, ct) is { } error)
+        // Only a worker that crashed or hung leaves a claimed run with this many failures: any other failure is settled below.
+        if (run.Failures >= Options.MaxFailures)
         {
-            await store.FailAsync(run.Id, run.Attempts, "internal.unexpected", error, time.GetUtcNow() + Options.BackoffBase, ct);
+            await FlagAsync(store, run, new RunFailure(UnexpectedCode, $"Did not finish {run.Failures} times."), ct);
+            return;
+        }
+
+        if (await ExecuteAsync(run, ct) is { } failure)
+        {
+            await SettleAsync(store, run, failure, ct);
         }
     }
 
-    private async Task<string?> ExecuteAsync(ScheduledRun run, CancellationToken ct)
+    /// <summary>Tries again later, waits for a business rule or asks for attention, by what went wrong.</summary>
+    private async Task SettleAsync(ScheduledRunStore store, ScheduledRun run, RunFailure failure, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        if (failure.MayPass)
+        {
+            var failures = run.Failures + 1;
+            if (failures < Options.MaxFailures)
+            {
+                var wait = RetryBackoff.After(failures, Options.BackoffBase, Options.BackoffCap);
+                await store.FailAsync(run.Id, run.Attempts, failure.Code, failure.Message, now + wait, ct);
+                return;
+            }
+        }
+        else if (failure.RetryAfter is { } retryAfter && retryAfter > now && retryAfter <= run.DueAt + Options.RuleWaitLimit)
+        {
+            await store.WaitAsync(run.Id, run.Attempts, failure.Code, failure.Message, retryAfter, ct);
+            return;
+        }
+
+        await FlagAsync(store, run, failure, ct);
+    }
+
+    private async Task FlagAsync(ScheduledRunStore store, ScheduledRun run, RunFailure failure, CancellationToken ct)
+    {
+        OneOf<ExecuteResponse, AppError> flagged;
+        using (CauseScope.Enter(CauseOf(run)))
+        {
+            flagged = await runner.RunAsync(FlagAction, new { runId = run.Id, attempt = run.Attempts, errorCode = failure.Code, error = failure.Message }, reason: null, ct);
+        }
+
+        if (flagged.TryPickT1(out var error, out _))
+        {
+            // When a person changed the run meanwhile, this matches no row and their change stands.
+            if (await store.WaitAsync(run.Id, run.Attempts, failure.Code, failure.Message, time.GetUtcNow() + FlagRetry, ct) > 0)
+            {
+                LogNotFlagged(run.Id, run.Action, failure.Code, error.Code);
+            }
+
+            return;
+        }
+
+        LogNeedsAttention(run.Id, run.Action, failure.Code);
+    }
+
+    /// <summary>Null when the run is done, or what went wrong.</summary>
+    private async Task<RunFailure?> ExecuteAsync(ScheduledRun run, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(Options.RunTimeout);
@@ -111,14 +183,14 @@ public sealed partial class SchedulerProcessor(
 
             // WaitAsync stops waiting at the timeout even when the action ignores its token. Leaving the scope then keeps
             // the call it left behind from saving.
-            using (CauseScope.Enter(Cause.Schedule(run.Purpose, run.Id, run.PlannedByHistoryId, run.DueAt)))
+            using (CauseScope.Enter(CauseOf(run)))
             {
                 result = await runner.RunScheduledAsync(
                     catalog.FindByStoredName(run.Action)!.Action, JsonNode.Parse(run.Input)!.AsObject(), run.Why, new ScheduledAttempt(run.Id, run.Attempts), timeout.Token)
                     .WaitAsync(timeout.Token);
             }
 
-            return result.TryPickT1(out var error, out _) ? error.Message : null;
+            return result.Match(_ => null, FailureOf);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -126,13 +198,45 @@ public sealed partial class SchedulerProcessor(
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            return $"Timed out after {Options.RunTimeout}.";
+            return new RunFailure(UnexpectedCode, $"Timed out after {Options.RunTimeout}.", MayPass: true);
+        }
+#pragma warning disable CA1031 // An action's failure is recorded on its run; it must not stop the batch.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            // The message can repeat the input, which nobody may read back from the run. It goes to the log only.
+            LogRunThrew(ex, run.Id, run.Action);
+            return new RunFailure(UnexpectedCode, ex.GetType().Name, MayPass: true);
         }
     }
+
+    private static RunFailure? FailureOf(AppError error) => error switch
+    {
+        PreviewStale => new(error.Code, error.Message, MayPass: true),
+        RuleBlocked blocked => new(error.Code, error.Message, RetryAfter: blocked.RetryAfter),
+        RuleAcknowledgementRequired soft => new(error.Code, error.Message, RetryAfter: soft.RetryAfter),
+        _ => new(error.Code, error.Message),
+    };
+
+    private static Cause CauseOf(ScheduledRun run) => Cause.Schedule(run.Purpose, run.Id, run.PlannedByHistoryId, run.DueAt);
+
+    /// <summary>Why a run did not succeed.</summary>
+    /// <param name="MayPass">Another try can succeed without anybody doing something.</param>
+    /// <param name="RetryAfter">When the business rules that stopped it no longer apply, if that is known.</param>
+    private sealed record RunFailure(string Code, string Message, bool MayPass = false, DateTimeOffset? RetryAfter = null);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Planned run {RunId} of {Action} failed before it could settle; it is taken over when its lease expires")]
     private partial void LogNotSettled(Exception exception, Guid runId, string action);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Planned run {RunId} of {Action} is no longer claimed by this worker; it was changed or taken over")]
     private partial void LogClaimLost(Guid runId, string action);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Planned run {RunId} of {Action} threw")]
+    private partial void LogRunThrew(Exception exception, Guid runId, string action);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Planned run {RunId} of {Action} needs attention: {ErrorCode}")]
+    private partial void LogNeedsAttention(Guid runId, string action, string errorCode);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Planned run {RunId} of {Action} failed with {ErrorCode} and could not be marked for attention: {FlagErrorCode}. It is tried again in an hour")]
+    private partial void LogNotFlagged(Guid runId, string action, string errorCode, string flagErrorCode);
 }

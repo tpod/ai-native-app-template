@@ -9,6 +9,35 @@ namespace AppTemplate.Api.Data;
 /// </summary>
 public sealed class ScheduledRunStore(AppDbContext db)
 {
+    /// <summary>Whether a run of the group waits to start: a cheap look before anything is locked or counted.</summary>
+    public Task<bool> AnyDueAsync(string group, DateTimeOffset now, CancellationToken ct)
+        => db.ScheduledRuns.AnyAsync(r => r.Group == group && r.State == RunState.Planned && r.ReadyAt <= now, ct);
+
+    /// <summary>
+    /// <see cref="ClaimAsync(string, int, int, DateTimeOffset, DateTimeOffset, CancellationToken)"/> with as many new
+    /// starts as the group has left in the last hour and, with a daily limit, the last 24 hours. On Postgres, claims of one
+    /// group wait for each other, so the limit holds for all instances together.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> ClaimWithinLimitAsync(
+        string group, int perHour, int? perDay, int batchSize, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext({"schedule:" + group}))", ct);
+        }
+
+        var left = perHour - await StartedSinceAsync(group, now.AddHours(-1), ct);
+        if (perDay is { } daily && left > 0)
+        {
+            left = Math.Min(left, daily - await StartedSinceAsync(group, now.AddDays(-1), ct));
+        }
+
+        var claimed = await ClaimAsync(group, Math.Max(left, 0), batchSize, now, leaseUntil, ct);
+        await transaction.CommitAsync(ct);
+        return claimed;
+    }
+
     /// <summary>
     /// Takes due runs of a group for this worker until <paramref name="leaseUntil"/>, oldest first: runs that started
     /// before, then at most <paramref name="newStarts"/> others. A record has one run at a time, its earliest. On Postgres,
@@ -59,6 +88,9 @@ public sealed class ScheduledRunStore(AppDbContext db)
         => db.ScheduledRuns
             .Where(r => (r.State == RunState.Done || r.State == RunState.Cancelled) && r.CompletedAt < cutoff)
             .ExecuteDeleteAsync(ct);
+
+    private Task<int> StartedSinceAsync(string group, DateTimeOffset since, CancellationToken ct)
+        => db.ScheduledRuns.CountAsync(r => r.Group == group && r.FirstStartedAt > since, ct);
 
     private async Task<List<Guid>> ClaimAsync(
         bool started, string group, int limit, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)

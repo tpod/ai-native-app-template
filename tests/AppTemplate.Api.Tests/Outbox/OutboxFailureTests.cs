@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Fixtures.Notes;
@@ -218,11 +219,11 @@ public sealed class OutboxFailureTests : OutboxTestBase
     {
         var o = new OutboxOptions();
 
-        OutboxProcessor.Backoff(1, o).ShouldBe(TimeSpan.FromSeconds(10));
-        OutboxProcessor.Backoff(2, o).ShouldBe(TimeSpan.FromSeconds(20));
-        OutboxProcessor.Backoff(9, o).ShouldBe(TimeSpan.FromSeconds(2560));
-        OutboxProcessor.Backoff(10, o).ShouldBe(TimeSpan.FromHours(1));
-        OutboxProcessor.Backoff(40, o).ShouldBe(TimeSpan.FromHours(1));
+        RetryBackoff.After(1, o.BackoffBase, o.BackoffCap).ShouldBe(TimeSpan.FromSeconds(10));
+        RetryBackoff.After(2, o.BackoffBase, o.BackoffCap).ShouldBe(TimeSpan.FromSeconds(20));
+        RetryBackoff.After(9, o.BackoffBase, o.BackoffCap).ShouldBe(TimeSpan.FromSeconds(2560));
+        RetryBackoff.After(10, o.BackoffBase, o.BackoffCap).ShouldBe(TimeSpan.FromHours(1));
+        RetryBackoff.After(40, o.BackoffBase, o.BackoffCap).ShouldBe(TimeSpan.FromHours(1));
     }
 
     /// <summary>Drains, then jumps past the longest backoff, until no row is left pending.</summary>

@@ -30,19 +30,27 @@ public static class PlannedNoteGroups
 {
     private static readonly Topic Topic = new("planned-notes", "Planned notes");
 
-    public static readonly Setting<int> TestPerHour = new()
+    public static readonly Setting<int> TestPerHour = Limit("planned_note.per_hour", 100);
+
+    public static readonly Setting<int> DailyPerHour = Limit("planned_note.daily_per_hour", 100);
+
+    public static readonly Setting<int> DailyPerDay = Limit("planned_note.daily_per_day", 5);
+
+    public static readonly ScheduleGroup Test = new("test", "Test", TestPerHour);
+
+    public static readonly ScheduleGroup Daily = new("daily", "Daily", DailyPerHour, DailyPerDay);
+
+    private static Setting<int> Limit(string name, int value) => new()
     {
-        Name = "planned_note.per_hour",
-        Label = "Planned notes per hour",
+        Name = name,
+        Label = name,
         Description = "For tests.",
         Unit = "runs",
         Owner = "Test team",
         Topic = Topic,
-        Default = 100,
+        Default = value,
         Min = SettingBound.Of(1, "A group is stopped by an action, not by a limit."),
     };
-
-    public static readonly ScheduleGroup Test = new("test", "Test", TestPerHour);
 
     /// <summary>Not a <c>static readonly</c> field, so the catalogue does not know it.</summary>
     public static ScheduleGroup Undeclared => new("undeclared", "Undeclared", TestPerHour);
@@ -53,7 +61,8 @@ public static class PlannedNoteGroups
 /// <param name="Plan"><c>stamp</c>, or a wrong plan: <c>invalid</c>, <c>not_schedulable</c>, <c>undeclared_group</c> or <c>bad_purpose</c>.</param>
 public sealed record PlanNoteInput(
     string SubjectId, string SubjectType = "Note", string Due = "after", DateTimeOffset? At = null, int AfterHours = 24, string? Zone = null,
-    string Purpose = "stamp", string Text = "stamped", Guid? NoteId = null, string Plan = "stamp", OnPause OnPause = OnPause.KeepDate);
+    string Purpose = "stamp", string Text = "stamped", Guid? NoteId = null, string Plan = "stamp", OnPause OnPause = OnPause.KeepDate,
+    string Group = "test");
 
 [Action("fixture_plan_note", "Test fixture: plan a stamp on a note, for a record of any type.", Permission = "history.read")]
 public sealed class PlanNote : IMutation<PlanNoteInput, IAggregateRoot>
@@ -88,7 +97,9 @@ public sealed class PlanNote : IMutation<PlanNoteInput, IAggregateRoot>
             Purpose = input.Plan == "bad_purpose" ? "Bad Purpose" : input.Purpose,
             Due = due,
             Why = "Nobody stamped the note",
-            Group = input.Plan == "undeclared_group" ? PlannedNoteGroups.Undeclared : PlannedNoteGroups.Test,
+            Group = input.Plan == "undeclared_group" ? PlannedNoteGroups.Undeclared
+                : input.Group == "daily" ? PlannedNoteGroups.Daily
+                : PlannedNoteGroups.Test,
             OnPause = input.OnPause,
         });
         return new Success();
