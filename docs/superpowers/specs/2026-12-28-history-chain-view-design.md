@@ -195,7 +195,7 @@ ChainStepDto
 ## Live
 
 - Every change already refetches an open chain (`showsAll`). A run that is planned, moved, paused, flagged or cancelled raises an event, so it does too.
-- **A handler that finishes without changing anything raises nothing**, and the page would say "Working" for ever. So while a handler step is `working` or `retrying`, the chain is read again: at its next try, but at least 2 and at most 60 seconds apart (my call). `AGENTS.md` forbids a refetch interval for data that raises events; deliveries raise none. It stops when the page is in the background.
+- **A handler that finishes without changing anything raises nothing**, and the page would say "Working" for ever. So while a handler step is `working` or `retrying`, the chain is read again: at its next try, but at least 2 and at most 60 seconds apart (my call). `AGENTS.md` forbids a refetch interval for data that raises events; deliveries raise none. It stops when the page is in the background. A run that had nothing to change, or that failed and is tried again, raises nothing either, so the chain is also read again 10 seconds after a run starts, and every 30 seconds while it is late.
 - New rows fade in within 180 ms. With reduced motion they just appear.
 
 ## Accessibility

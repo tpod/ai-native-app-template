@@ -1,5 +1,6 @@
 import type { ChainChange, ChainStatus } from '@/api/queries'
 import { formatDay, formatTime } from '@/lib/app-time'
+import { FRESH_MS } from '@/lib/cache-config'
 import { eventLabel } from '@/lib/event-label'
 import { duration } from '@/lib/relative-time'
 import { actionText, purposeText } from '@/lib/schedule-labels'
@@ -139,20 +140,36 @@ function countsText({ changes, records, hiddenChanges, openSteps, startedAt, las
   return `${count(Number(changes), 'change')} on ${count(Number(records), 'record')}${over}${hidden}`
 }
 
+/** When a planned run starts: at its next try when it failed or waits for a rule, otherwise at its date. */
+export const startsAt = (step?: ChainStep) => (step?.state === 'planned' ? (step.nextAttemptAt ?? step.dueAt) : null)
+
 const SOONEST = 2000
 const LATEST = 60_000
+const AFTER_START = 10_000
+const WHILE_LATE = 30_000
 
 /**
- * In how many milliseconds to read a chain again, although no change was reported: a handler that finishes without a
- * change says so nowhere else. False when only an event can move the chain on.
+ * In how many milliseconds to read a chain again, although no change was reported: a handler or a run that finishes
+ * without a change, or fails and is tried again, says so nowhere else. False when only an event can move the chain on
+ * for now.
  */
 export function readAgainIn(status: ChainStatus | null, changes: ChainChange[], now: number): number | false {
-  const handlers = changes.flatMap(({ steps }) => steps).filter((s) => s.kind === 'handler' && isOpen(s))
-  if (handlers.length === 0) return status?.state === 'working' && SOONEST
+  const steps = changes.flatMap(({ steps }) => steps)
+  const handlers = steps.filter((s) => s.kind === 'handler' && isOpen(s))
+  if (handlers.length === 0) return status?.state === 'working' ? SOONEST : afterRun(steps, now)
   if (handlers.some((s) => s.state === 'working')) return SOONEST
   // The time of a hidden one is not known.
   const next = Math.min(...handlers.map((s) => (s.nextAttemptAt ? Date.parse(s.nextAttemptAt) - now : LATEST)))
   return Math.min(Math.max(next, SOONEST), LATEST)
+}
+
+/** Soon after the next run starts. A run that is further away needs nothing yet: a chain on screen is read again before it. */
+function afterRun(steps: ChainStep[], now: number) {
+  const starts = steps.map(startsAt).filter((at) => at !== null)
+  if (starts.length === 0) return false
+  const next = Math.min(...starts.map((at) => Date.parse(at))) - now
+  if (next <= 0) return WHILE_LATE
+  return next + AFTER_START < FRESH_MS && next + AFTER_START
 }
 
 const HOUR = 3_600_000

@@ -9,7 +9,7 @@ import { DetailRow } from '@/components/technical-details'
 import { Button } from '@/components/ui/button'
 import { usePassed } from '@/hooks/use-passed'
 import { formatExactMoment, formatMoment } from '@/lib/app-time'
-import { fold, gap, isOpen, recordLines, stepText, toTree, type ChainNode, type ChainStep, type OpenChain } from '@/lib/chain'
+import { fold, gap, isOpen, recordLines, startsAt, stepText, toTree, type ChainNode, type ChainStep, type OpenChain } from '@/lib/chain'
 import { eventLabel } from '@/lib/event-label'
 import { actorText, channelLabel } from '@/lib/labels'
 import { recordLabel } from '@/lib/records'
@@ -127,9 +127,6 @@ function Line({ dashed, className }: { dashed: boolean; className: string }) {
 function Bend({ className }: { className: string }) {
   return <span aria-hidden className={cn('absolute top-0 h-5 w-5.5 -translate-x-px rounded-bl-lg border-b-2 border-l-2', className)} />
 }
-
-/** When a planned run starts: at its next try when it failed or waits for a rule, otherwise at its date. */
-const startsAt = (step?: ChainStep) => (step?.state === 'planned' ? (step.nextAttemptAt ?? step.dueAt) : null)
 
 /** The time between a change and what followed, on a line of its own when it was long, and the time that is left until a planned run. */
 function Gap({ node: { change, step }, parent, link, dashed }: { node: ChainNode; parent?: ChainNode; link: Link; dashed: boolean }) {
@@ -367,7 +364,7 @@ function StepActions({ step, tree }: { step: ChainStep; tree: Tree }) {
     <Button
       variant="link"
       className="mb-2 ml-11 h-auto p-0"
-      aria-label={`Show the chain that ${state === 'moved' ? 'moved' : 'called off'} “${stepText(step)}”`}
+      aria-label={`Show that chain, which ${state === 'moved' ? 'moved' : 'called off'} “${stepText(step)}”`}
       onClick={() => tree.onShowChain({ correlationId: endedBy.correlationId, executionId: endedBy.executionId })}
     >
       Show that chain

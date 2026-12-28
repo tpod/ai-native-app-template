@@ -222,8 +222,8 @@ export type ChainStatus = NonNullable<QueryResult<'get_history_chain'>['status']
 
 /**
  * Every change of one chain, across records, oldest first in pages. Any change can join a chain, so any refetches it.
- * It is also read again while a handler works: one that finishes without a change raises no event, so nothing else
- * would say that the chain is over.
+ * It is also read again while a handler works or a run is due: one that finishes without a change raises no event, so
+ * nothing else would say that the chain is over.
  */
 export const chainOf = (correlationId: string) =>
   infiniteQueryOptions({

@@ -210,14 +210,18 @@ test('says that a run is overdue once its date passes', async ({ page, api }) =>
     changes: [changeOf(1, null), changeOf(2, 1, { steps: [run('planned', { dueAt: soon })] }, planned)],
   })
   await expect(state(page)).toContainText('Waiting until')
-  const before = api.queried('get_history_chain')
 
-  await page.clock.runFor('06:00')
+  await page.clock.runFor('05:02')
 
   await expect(state(page)).toContainText('Overdue')
   await expect(dialog(page).locator('ol').getByText('Overdue', { exact: true })).toBeVisible()
   await expect(dialog(page).getByText(/to go$/)).toHaveCount(0)
-  expect(api.queried('get_history_chain')).toBe(before)
+
+  // It ran and had nothing to change, which raises no event.
+  api.onQuery('get_history_chain', { status: statusOf('finished'), changes: [changeOf(1, null), changeOf(2, 1, { steps: [run('done')] }, planned)] })
+  await page.clock.runFor('00:30')
+
+  await expect(state(page)).toContainText('Finished')
 })
 
 test('shows a chain whose opened change is on the next page', async ({ page, api }) => {
@@ -305,7 +309,7 @@ test('shows a run that was called off, and the chain that did it, and goes back 
     correlationId === chain ? first : { status: statusOf('finished', { changes: 1 }), changes: [changeOf(80, null, {}, { userName: 'tom', eventType: 'user.answered' })] },
   )
 
-  await page.getByRole('button', { name: 'Show the chain that called off “Send reminder”' }).click()
+  await page.getByRole('button', { name: 'Show that chain, which called off “Send reminder”' }).click()
 
   await expect(items(page)).toHaveCount(1)
   await expect(items(page).first()).toContainText('Answered')
@@ -330,8 +334,8 @@ test('says who moved a run, and offers no chain when it is this one', async ({ p
 
   await expect(items(page).nth(2)).toContainText('Moved by alice')
   await expect(items(page).nth(3)).toContainText('Moved by the system')
-  await expect(items(page).nth(2).getByRole('button', { name: /^Show the chain that moved/ })).toBeVisible()
-  await expect(items(page).nth(3).getByRole('button', { name: /^Show the chain/ })).toHaveCount(0)
+  await expect(items(page).nth(2).getByRole('button', { name: /^Show that chain, which moved/ })).toBeVisible()
+  await expect(items(page).nth(3).getByRole('button', { name: /^Show that chain/ })).toHaveCount(0)
 })
 
 test('says that a run had nothing to change', async ({ page, api }) => {

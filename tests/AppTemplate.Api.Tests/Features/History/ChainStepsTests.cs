@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AppTemplate.Api.Actions.Events;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
@@ -25,7 +26,15 @@ public sealed class ChainStepsTests : ScheduleTestBase
         base.ConfigureServices(services);
         services.AddEventHandler<FlakyNoteHandler>(ServiceLifetime.Singleton);
         services.AddEventHandler<GroupedCopyHandler>(ServiceLifetime.Singleton);
+        services.AddEventHandler<FailingGroupedHandler>(ServiceLifetime.Singleton);
         services.AddEventPublisher<RecordingPublisher>(ServiceLifetime.Singleton);
+    }
+
+    /// <summary>Fails for a record that viewers may read, although they may not read the outbox.</summary>
+    [Subscriber("grouped-failing")]
+    private sealed class FailingGroupedHandler : IDomainEventHandler<GroupedNoteCreated>
+    {
+        public Task Handle(GroupedNoteCreated domainEvent, CancellationToken ct) => throw new InvalidOperationException($"Failed on {domainEvent.Text}");
     }
 
     [Fact]
@@ -271,6 +280,22 @@ public sealed class ChainStepsTests : ScheduleTestBase
         var given = step.EnumerateObject().Where(f => f.Value.ValueKind != JsonValueKind.Null).Select(f => f.Name);
         given.ShouldBe(["kind", "state", "hidden"], ignoreOrder: true);
         (step.GetProperty("kind").GetString(), StateOf(step), step.GetProperty("hidden").GetBoolean()).ShouldBe(("run", "planned", true));
+    }
+
+    [Fact]
+    public async Task Handler_FailedAndReaderWithoutOutbox_ShowsTheStepWithoutItsError()
+    {
+        await CreateNote(GroupedCopyHandler.Prefix + "team:a");
+        await DrainOutboxAsync();
+        var viewer = Factory.CreateUser("victor", Role.Viewer);
+        Factory.Services.GetRequiredService<TestAccessGroups>().Set(viewer, "team:a");
+        SignInAs(viewer);
+
+        var step = StepsOf(await ChangeWith("grouped_note.created")).Single(s => s.GetProperty("name").GetString() == "grouped-failing");
+
+        StateOf(step).ShouldBe("retrying");
+        step.GetProperty("hidden").GetBoolean().ShouldBeFalse();
+        step.GetProperty("error").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     [Fact]

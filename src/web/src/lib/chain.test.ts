@@ -247,6 +247,16 @@ describe('readAgainIn', () => {
     expect(readAgainIn(null, [], now)).toBe(false)
   })
 
+  it('reads again after the date of a run, which can end or fail without an event', () => {
+    const dueIn = (ms: number) => run('planned', { dueAt: new Date(now + ms).toISOString() })
+    expect(inMs('waiting', dueIn(60_000))).toBe(70_000)
+    expect(inMs('waiting', dueIn(-1000))).toBe(30_000)
+    expect(inMs('waiting', run('planned', { dueAt: START, nextAttemptAt: new Date(now + 60_000).toISOString() }))).toBe(70_000)
+    expect(inMs('waiting', dueIn(-1000), run('planned', { hidden: true, dueAt: null }))).toBe(30_000)
+    expect(inMs('paused', run('paused', { dueAt: START }))).toBe(false)
+    expect(inMs('working', dueIn(-1000), handler('working'))).toBe(2000)
+  })
+
   it('reads again soon while a handler works, also one on a page that is not loaded', () => {
     expect(inMs('working', handler('working'), retryAt(10_000))).toBe(2000)
     expect(inMs('working')).toBe(2000)
