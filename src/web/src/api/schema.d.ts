@@ -2406,6 +2406,7 @@ export interface components {
             id: number | string;
             /** Format: date-time */
             occurredAt: string;
+            steps: components["schemas"]["ChainStepDto"][];
         };
         ChainDto: {
             changes: components["schemas"]["ChainChangeDto"][];
@@ -2416,6 +2417,40 @@ export interface components {
             change: components["schemas"]["HistoryEntryDto"];
             recordName: null | string;
         };
+        ChainStepDto: {
+            action: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            dueRule: null | string;
+            endedBy: null | components["schemas"]["ChainStepEndDto"];
+            error: null | string;
+            errorCode: null | string;
+            hidden: boolean;
+            kind: components["schemas"]["ChainStepKind"];
+            name: null | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: uuid */
+            runId: null | string;
+            state: components["schemas"]["ChainStepState"];
+            why: null | string;
+        };
+        ChainStepEndDto: {
+            agentName: null | string;
+            /** Format: uuid */
+            correlationId: string;
+            /** Format: uuid */
+            executionId: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            userId: null | string;
+            userName: null | string;
+        };
+        /** @enum {unknown} */
+        ChainStepKind: "handler" | "run";
+        /** @enum {unknown} */
+        ChainStepState: "working" | "retrying" | "gave_up" | "planned" | "paused" | "needs_attention" | "called_off" | "moved" | "done";
         Change: {
             after: null | components["schemas"]["JsonNode"];
             before: null | components["schemas"]["JsonNode"];

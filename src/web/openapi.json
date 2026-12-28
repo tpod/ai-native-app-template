@@ -556,6 +556,12 @@
           "occurredAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ChainStepDto"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -565,7 +571,8 @@
           "occurredAt",
           "hidden",
           "hiddenEntries",
-          "entries"
+          "entries",
+          "steps"
         ],
         "type": "object"
       },
@@ -608,6 +615,165 @@
           "change"
         ],
         "type": "object"
+      },
+      "ChainStepDto": {
+        "properties": {
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueRule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChainStepEndDto"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChainStepKind"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextAttemptAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChainStepState"
+          },
+          "why": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "hidden",
+          "name",
+          "action",
+          "runId",
+          "dueAt",
+          "dueRule",
+          "nextAttemptAt",
+          "why",
+          "errorCode",
+          "error",
+          "endedBy"
+        ],
+        "type": "object"
+      },
+      "ChainStepEndDto": {
+        "properties": {
+          "agentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "correlationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "executionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "correlationId",
+          "executionId",
+          "occurredAt",
+          "userId",
+          "userName",
+          "agentName"
+        ],
+        "type": "object"
+      },
+      "ChainStepKind": {
+        "enum": [
+          "handler",
+          "run"
+        ]
+      },
+      "ChainStepState": {
+        "enum": [
+          "working",
+          "retrying",
+          "gave_up",
+          "planned",
+          "paused",
+          "needs_attention",
+          "called_off",
+          "moved",
+          "done"
+        ]
       },
       "Change": {
         "properties": {

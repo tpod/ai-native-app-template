@@ -43,6 +43,7 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
             return new ChainDto([]);
         }
 
+        var steps = await ChainSteps.FindAsync(id, ctx);
         var parents = await ExecutionsOfAsync([.. rows.Select(h => h.CausationId).OfType<long>().Distinct()], ctx);
         var shown = rows.Where(h => visible.Contains(h.Id)).ToList();
         var entries = (await HistoryEntryDtos.From(shown, ctx, recordNames)).ToDictionary(c => c.Id);
@@ -61,7 +62,8 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
                 first.OccurredAt,
                 Hidden: seen.Count == 0,
                 HiddenEntries: change.Count - seen.Count,
-                seen);
+                seen,
+                [.. steps[first.ExecutionId]]);
         }
     }
 

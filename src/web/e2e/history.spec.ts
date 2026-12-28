@@ -179,6 +179,7 @@ const changeOf = (n: number, causedBy: number | null, change: Entry | null): Cha
   hidden: change === null,
   hiddenEntries: change === null ? 1 : 0,
   entries: change ? [{ aggregateType: 'User', aggregateId: bob.id, recordName: 'bob', change }] : [],
+  steps: [],
 })
 
 test('shows the cause of a change and who set it off', async ({ page, api }) => {

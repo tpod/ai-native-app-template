@@ -108,7 +108,7 @@ internal static class HistoryEntryDtos
     }
 
     /// <summary>What these agents are called now, also after they were disconnected.</summary>
-    private static async Task<Dictionary<Guid, string>> AgentNamesAsync(IEnumerable<Guid?> connections, ActionContext ctx)
+    public static async Task<Dictionary<Guid, string>> AgentNamesAsync(IEnumerable<Guid?> connections, ActionContext ctx)
     {
         List<AgentConnectionId> ids = [.. connections.OfType<Guid>().Distinct().Select(AgentConnectionId.From)];
         return ids.Count == 0
