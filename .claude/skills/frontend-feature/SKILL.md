@@ -257,6 +257,10 @@ historyItem({ aggregateType: 'Building', aggregateId: building.id, label: buildi
 historyItem({ aggregateType: 'Contractor', aggregateId: contractorId, filter: { key: 'certificateId', value: certificate.id }, label: certificate.reference }, can)
 ```
 
+### What happens by itself later
+
+When an action plans runs about a record (`ctx.Schedule`), the record's own page shows them with `<PlannedRuns subjectType="Repair" subjectId={id} name={…} />` (`src/web/src/components/planned-runs.tsx`), beside the content and above `<RecentChanges>`. It has the menu per run and Pause or Resume, and leaves itself out for users without `schedule.read`. Leave it off a record that is over, where nothing more can happen. `src/web/src/pages/repair-detail-page.tsx` is the example.
+
 ### Business rules stay out of the way
 
 Don't list rules on a detail page. The dialogs show a rule and its source when the user tries an action that breaks it, the history panel shows overridden rules, and `/rules` is the catalogue.

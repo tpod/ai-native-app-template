@@ -2,17 +2,7 @@
 
 Background for the [todo list](../README.md#todo): what an item means, what it depends on and what is easy to get wrong. The list says what is open; this file only adds what the code does not show. Delete an item's notes when it is built.
 
-An item without a design needs one first when it touches the action pipeline, permissions or history.
-
-## Designed, not built
-
-| Item | Design | Status |
-|---|---|---|
-| Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | Plans [1, core](superpowers/plans/2026-12-28-durable-scheduler-1-core.md), and [2, control](superpowers/plans/2026-12-28-durable-scheduler-2-control.md), are built (`AGENTS.md`, "Scheduled runs"). Still open: [3, web](superpowers/plans/2026-12-28-durable-scheduler-3-web.md) |
-
-- The project owner approves a design or plan before anyone builds it.
-- The design and plans match the code of 2026-12-28. Check them again if the pipeline, access groups or history change before they are built.
-- **Recurring and background jobs** come after the scheduler, on the same table: a finished run plans the next one. Jobs call actions through `ActionRunner`, so history and rules stay complete.
+An item without a design needs one first when it touches the action pipeline, permissions or history. The project owner approves a design or plan before anyone builds it.
 
 ## Cheaper features
 
@@ -46,6 +36,7 @@ An item without a design needs one first when it touches the action pipeline, pe
 
 ## Common product needs
 
+- **Recurring and background jobs.** They go on the table of the [scheduler](superpowers/specs/2026-12-20-durable-scheduler-design.md): a finished run plans the next one. Jobs call actions through `ActionRunner`, so history and rules stay complete. The design must decide where a cause chain ends, or a daily job makes one endless chain.
 - **File upload and download.** Store files behind an interface and check access on download. A preview must not store the file for good, and agents need a way to send one.
 - **Email from events.** An `IEmailSender`, a development version that only logs, and one example event handler. The outbox already retries, so a handler must be idempotent.
 - **Change many records at once.** One preview for the batch, a result per record, a limit on the batch size, and row selection in lists. Agents gain as well: one confirmation instead of fifty.
