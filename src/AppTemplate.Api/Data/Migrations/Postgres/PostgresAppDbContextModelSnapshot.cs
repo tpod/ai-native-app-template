@@ -718,6 +718,34 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("Repairs", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Scheduling.ScheduleGroupState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleGroupStates", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
                 {
                     b.Property<Guid>("Id")

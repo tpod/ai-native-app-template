@@ -6,6 +6,7 @@ using AppTemplate.Domain.Repairs;
 using AppTemplate.Domain.WorkOrders;
 // example:end
 using AppTemplate.Domain.Common;
+using AppTemplate.Domain.Scheduling;
 using AppTemplate.Domain.Settings;
 using AppTemplate.Domain.Users;
 using AppTemplate.Domain.Webhooks;
@@ -60,6 +61,8 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
 
     /// <summary>The records that are paused now.</summary>
     public DbSet<SchedulePause> SchedulePauses => Set<SchedulePause>();
+
+    public DbSet<ScheduleGroupState> ScheduleGroupStates => Set<ScheduleGroupState>();
 
     internal string ContributorKey => string.Join('|', _contributors.Select(c => c.GetType().AssemblyQualifiedName));
 

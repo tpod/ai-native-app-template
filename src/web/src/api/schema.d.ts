@@ -1024,6 +1024,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/release_schedule_group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description End the stop of a schedule group. What became due meanwhile starts within the group's limit, oldest first; the preview's summary says how many runs and about how long they take. Possible error codes: schedule.group_not_found, validation.failed. Requires previewToken from preview_release_schedule_group. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["release_schedule_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/release_schedule_group/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description End the stop of a schedule group. What became due meanwhile starts within the group's limit, oldest first; the preview's summary says how many runs and about how long they take. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for release_schedule_group. Possible error codes: schedule.group_not_found, validation.failed. */
+        post: operations["preview_release_schedule_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/remove_building_officer": {
         parameters: {
             query?: never;
@@ -1460,6 +1494,40 @@ export interface paths {
         put?: never;
         /** @description Copy the deadline of the repair to one of its work orders. The app does this by itself after each change; call it only when that failed (list_outbox_deliveries). Changes nothing when they are equal. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for set_work_order_deadline. Possible error codes: auth.record_forbidden, validation.failed, work_order.not_found. */
         post: operations["preview_set_work_order_deadline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/stop_schedule_group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Emergency stop: no planned run of this group starts until release_schedule_group. Runs that are executing finish, and no date changes. What becomes due meanwhile waits. To pause what is planned for one record, use pause_schedule. Possible error codes: schedule.group_not_found, validation.failed. Requires previewToken from preview_stop_schedule_group. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["stop_schedule_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/stop_schedule_group/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Emergency stop: no planned run of this group starts until release_schedule_group. Runs that are executing finish, and no date changes. What becomes due meanwhile waits. To pause what is planned for one record, use pause_schedule. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for stop_schedule_group. Possible error codes: schedule.group_not_found, validation.failed. */
+        post: operations["preview_stop_schedule_group"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1908,6 +1976,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queries/list_schedule_groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the groups of planned runs: whether each is stopped, how many runs may start in an hour and a day, and how many wait, are overdue, are paused or need attention. The counts are totals over all records. list_scheduled_runs shows the runs themselves. */
+        post: operations["list_schedule_groups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queries/list_scheduled_runs": {
         parameters: {
             query?: never;
@@ -2337,6 +2422,11 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        GroupLimitDto: {
+            setting: string;
+            /** Format: int32 */
+            value: number | string;
+        };
         HistoryEntryDto: {
             action: string;
             /** Format: int32 */
@@ -2496,6 +2586,7 @@ export interface components {
             strength?: null | components["schemas"]["RuleStrength"];
             topic?: null | string;
         };
+        ListScheduleGroupsInput: Record<string, never>;
         ListScheduledRunsInput: {
             descending?: null | boolean;
             due?: null | components["schemas"]["RunDueFilter"][];
@@ -2789,6 +2880,9 @@ export interface components {
             /** Format: uuid */
             contractorId: string;
         };
+        ReleaseScheduleGroupInput: {
+            group: string;
+        };
         RemoveBuildingOfficerInput: {
             /** Format: uuid */
             buildingId: string;
@@ -2974,6 +3068,25 @@ export interface components {
         RunDueFilter: "overdue" | "upcoming" | "none";
         /** @enum {unknown} */
         RunState: "planned" | "paused" | "done" | "cancelled" | "needs_attention";
+        ScheduleGroupDto: {
+            label: string;
+            name: string;
+            /** Format: int32 */
+            needsAttention: number | string;
+            /** Format: int32 */
+            overdue: number | string;
+            /** Format: int32 */
+            paused: number | string;
+            perDay: null | components["schemas"]["GroupLimitDto"];
+            perHour: components["schemas"]["GroupLimitDto"];
+            /** Format: int32 */
+            planned: number | string;
+            /** Format: int32 */
+            startedLastHour: number | string;
+            stopped: boolean;
+            /** Format: date-time */
+            stoppedAt: null | string;
+        };
         ScheduleStatusDto: {
             canManage: boolean;
             /** Format: date-time */
@@ -3128,6 +3241,9 @@ export interface components {
         SourceType: "law" | "regulation" | "authority_decision" | "industry_code" | "contract" | "internal_decision";
         /** @enum {unknown} */
         SourceWeight: "binding" | "guiding" | "background";
+        StopScheduleGroupInput: {
+            group: string;
+        };
         SuspendContractorInput: {
             /** Format: uuid */
             contractorId: string;
@@ -8487,6 +8603,176 @@ export interface operations {
             };
         };
     };
+    release_schedule_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseScheduleGroupInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.group_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_release_schedule_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseScheduleGroupInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.group_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     remove_building_officer: {
         parameters: {
             query?: never;
@@ -10735,6 +11021,176 @@ export interface operations {
             };
         };
     };
+    stop_schedule_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopScheduleGroupInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.group_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_stop_schedule_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopScheduleGroupInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: schedule.group_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     suspend_contractor: {
         parameters: {
             query?: never;
@@ -12538,6 +12994,66 @@ export interface operations {
             };
             /** @description Possible codes: validation.failed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_schedule_groups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListScheduleGroupsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleGroupDto"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

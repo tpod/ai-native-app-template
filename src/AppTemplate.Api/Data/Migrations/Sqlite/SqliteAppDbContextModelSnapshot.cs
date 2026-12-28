@@ -707,6 +707,34 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("Repairs", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Domain.Scheduling.ScheduleGroupState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleGroupStates", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>
                 {
                     b.Property<Guid>("Id")

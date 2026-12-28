@@ -53,6 +53,12 @@ public sealed class ScheduledRunStore(AppDbContext db)
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext({"schedule:" + group}))", ct);
         }
 
+        // Read after the lock, so a stop that is committed holds for every instance.
+        if (await db.ScheduleGroupStates.AnyAsync(s => s.Name == group && s.Stopped, ct))
+        {
+            return [];
+        }
+
         var left = perHour - await StartedSinceAsync(group, now.AddHours(-1), ct);
         if (perDay is { } daily && left > 0)
         {
@@ -89,9 +95,20 @@ public sealed class ScheduledRunStore(AppDbContext db)
     // Each of these is guarded by the attempt it claimed: a worker whose lease expired, or whose run a person changed
     // meanwhile, cannot overwrite what is newer.
 
-    /// <summary>Extends the lease just before the run starts. 0 means that it is no longer this worker's: skip it.</summary>
+    /// <summary>
+    /// Extends the lease just before the run starts. 0 means that it must not start: it is no longer this worker's, or its
+    /// group was stopped since the claim.
+    /// </summary>
     public Task<int> RenewLeaseAsync(Guid id, int attempt, DateTimeOffset leaseUntil, CancellationToken ct)
-        => Claimed(id, attempt).ExecuteUpdateAsync(s => s.SetProperty(r => r.LeaseUntil, leaseUntil), ct);
+        => Claimed(id, attempt)
+            .Where(r => !db.ScheduleGroupStates.Any(s => s.Name == r.Group && s.Stopped))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.LeaseUntil, leaseUntil), ct);
+
+    /// <summary>Undoes the claim of a run that did not start, so that it waits again and counts towards the limit later. 0 when it is not this worker's.</summary>
+    public Task<int> GiveBackAsync(Guid id, int attempt, CancellationToken ct)
+        => Claimed(id, attempt).ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null).SetProperty(r => r.FirstStartedAt, (DateTimeOffset?)null),
+            ct);
 
     /// <summary>Lets the run try again at <paramref name="readyAt"/> and counts the failure.</summary>
     public Task<int> FailAsync(Guid id, int attempt, string errorCode, string error, DateTimeOffset readyAt, CancellationToken ct)

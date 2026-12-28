@@ -1,5 +1,6 @@
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common.Scheduling;
+using AppTemplate.Domain.Scheduling;
 
 namespace AppTemplate.Api.Features.Scheduling;
 
@@ -16,6 +17,13 @@ public sealed record ScheduledRunDto(
     Guid Id, string SubjectType, string SubjectId, string? SubjectName, string Action, string Purpose, string Why, DateTimeOffset DueAt, string DueRule,
     DateTimeOffset? NextAttemptAt, string Group, RunState State, OnPause OnPause, DateTimeOffset? PausedAt, int Failures, string? LastErrorCode, string? LastError,
     bool CanRun, bool CanManage, DateTimeOffset? CompletedAt);
+
+/// <summary>What stopping or releasing a group answers.</summary>
+/// <param name="StoppedAt">Since when it is stopped; null when it runs.</param>
+public sealed record ScheduleGroupStateDto(string Group, bool Stopped, DateTimeOffset? StoppedAt)
+{
+    internal static ScheduleGroupStateDto From(ScheduleGroupState state) => new(state.Name, state.Stopped, state.StoppedAt);
+}
 
 /// <summary>What an action on a planned run answers: the run as it is now. It never holds the input.</summary>
 /// <param name="ReadyAt">When it starts next; later than <paramref name="DueAt"/> after a failure. Null when it is not planned.</param>

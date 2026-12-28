@@ -19,7 +19,15 @@ public sealed record ScheduleSubjectNotFound(string SubjectType, string SubjectI
     public override object? Details => new { subjectType = SubjectType, subjectId = SubjectId };
 }
 
-[Error("schedule.due_in_past",ErrorKind.Validation, "The date is in the past")]
+[Error("schedule.group_not_found", ErrorKind.NotFound, "Schedule group not found")]
+public sealed record ScheduleGroupNotFound(string Name, IReadOnlyList<string> Known) : AppError
+{
+    public override string Message => $"There is no schedule group '{Name}'.";
+    public override string Suggestion => $"Use one of: {string.Join(", ", Known)}. list_schedule_groups describes them.";
+    public override object? Details => new { group = Name, known = Known };
+}
+
+[Error("schedule.due_in_past", ErrorKind.Validation, "The date is in the past")]
 public sealed record ScheduledRunDueInPast(DateTimeOffset DueAt) : AppError
 {
     public override string Message => $"{DueAt:u} is in the past.";

@@ -58,6 +58,7 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
     onPause: { hidden: true },
     pausedAt: { hidden: true },
   },
+  ScheduleGroupState: { name: { label: 'Group' }, stopped: { label: 'Stopped' }, stoppedAt: { label: 'Stopped since' } },
   SchedulePause: { pausedAt: { label: 'Paused since' }, subjectType: { hidden: true }, subjectId: { hidden: true } },
   WebhookSubscription: { url: { label: 'URL' }, filter: { label: 'Events', values: { '*': 'Every event' } } },
 }

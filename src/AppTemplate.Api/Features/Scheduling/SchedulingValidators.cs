@@ -74,6 +74,16 @@ public sealed class GetScheduleStatusInputValidator : AbstractValidator<GetSched
     }
 }
 
+public sealed class StopScheduleGroupInputValidator : AbstractValidator<StopScheduleGroupInput>
+{
+    public StopScheduleGroupInputValidator() => RuleFor(x => x.Group).NotEmpty().WithSuggestion(SchedulingSuggestions.Group);
+}
+
+public sealed class ReleaseScheduleGroupInputValidator : AbstractValidator<ReleaseScheduleGroupInput>
+{
+    public ReleaseScheduleGroupInputValidator() => RuleFor(x => x.Group).NotEmpty().WithSuggestion(SchedulingSuggestions.Group);
+}
+
 internal static class SchedulingRules
 {
     public static void MustBeRecordId<T>(this IRuleBuilder<T, string?> rule)
@@ -88,6 +98,7 @@ internal static class SchedulingRules
 internal static class SchedulingSuggestions
 {
     public const string RunId = "Give the id of a run, as list_scheduled_runs shows it.";
+    public const string Group = "Give the name of a group, as list_schedule_groups shows it.";
     public const string SubjectType = "Give the type of the record, such as \"User\".";
     public const string SubjectId = "Give the id of a record as other tools show it.";
 }

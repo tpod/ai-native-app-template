@@ -44,6 +44,29 @@ public sealed class ScheduledRunClaimTests(PostgresContainerFixture postgres) : 
     }
 
     [Fact]
+    public async Task Stop_Committed_NoWorkerStartsARunAfterwards()
+    {
+        for (var i = 0; i < 40; i++)
+        {
+            await CreateNoteWithDueRun();
+        }
+
+        var (status, preview) = await Preview("stop_schedule_group", new { group = "test" });
+        status.ShouldBe(HttpStatusCode.OK, preview.ToString());
+        var drains = Task.WhenAll(WorkerOf(Host).DrainAsync(Ct), WorkerOf(CreateSecondHost()).DrainAsync(Ct));
+        await Execute("stop_schedule_group", new { group = "test" }, preview.GetProperty("previewToken").GetString());
+        await using var db = NewContext();
+        var stopped = await db.History.Where(h => h.EventType == "schedule_group.stopped").Select(h => h.Id).SingleAsync(Ct);
+        await drains;
+
+        // At most the run that each worker was executing when the stop was saved.
+        (await db.History.CountAsync(h => h.EventType == "note.edited" && h.Id > stopped, Ct)).ShouldBeLessThanOrEqualTo(2);
+        var runs = await RunsOf();
+        runs.Count(r => r.State == RunState.Done).ShouldBe(await StampsOf());
+        runs.Where(r => r.State != RunState.Done).ShouldAllBe(r => r.State == RunState.Planned && r.LeaseUntil == null && r.Failures == 0);
+    }
+
+    [Fact]
     public async Task CancelAgainstRun_ManyRounds_HasOneWinner()
     {
         var worker = WorkerOf(CreateSecondHost());
