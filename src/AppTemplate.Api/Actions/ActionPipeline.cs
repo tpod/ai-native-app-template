@@ -453,7 +453,7 @@ public sealed partial class ActionPipeline(
             return (CurrentUser?)null;
         }
 
-        if (action.PeopleOnly && caller.Channel == ActionCaller.McpChannel)
+        if (action.PeopleOnly && (caller.Channel == ActionCaller.McpChannel || caller.User?.AgentConnectionId is not null))
         {
             return new AuthPeopleOnly(action.Name);
         }
@@ -754,6 +754,7 @@ public sealed partial class ActionPipeline(
                 groups,
                 previousGroups)
             {
+                AgentConnectionId = caller.User?.AgentConnectionId?.Value,
                 CorrelationId = correlationId,
                 CausationId = caller.Cause.CausationId,
                 CauseKind = caller.Cause.Kind,
@@ -839,6 +840,7 @@ public sealed partial class ActionPipeline(
         activity?.SetTag(ActionTelemetry.TagName, action.Name);
         activity?.SetTag(ActionTelemetry.TagPhase, phase);
         activity?.SetTag(ActionTelemetry.TagUserId, caller.User?.UserId.Value.ToString());
+        activity?.SetTag(ActionTelemetry.TagAgentId, caller.User?.AgentConnectionId?.Value.ToString());
         var started = Stopwatch.GetTimestamp();
         var outcome = ActionTelemetry.OutcomeUnexpected;
         try

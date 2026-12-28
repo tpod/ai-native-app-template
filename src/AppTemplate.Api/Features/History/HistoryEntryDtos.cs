@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Data;
+using AppTemplate.Domain.Agents;
 using AppTemplate.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,21 +31,26 @@ internal static class HistoryEntryDtos
         var starters = await StartersAsync(rows, ctx);
         var settings = await SettingsUsedAsync(executions, ctx);
 
-        List<UserId> users = [.. rows.Select(h => h.UserId).Concat(starters.Values.Select(s => (Guid?)s)).OfType<Guid>().Distinct().Select(UserId.From)];
+        List<UserId> users = [.. rows.Select(h => h.UserId).Concat(starters.Values.Select(s => (Guid?)s.UserId)).OfType<Guid>().Distinct().Select(UserId.From)];
         var names = await ctx.Db.Users.AsNoTracking()
             .Where(u => users.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id.Value, u => u.Name.Value, ct);
+        var agents = await AgentNamesAsync(rows.Select(h => h.AgentConnectionId).Concat(starters.Values.Select(s => s.AgentConnectionId)), ctx);
 
         return [.. rows.Select(h => new HistoryEntryDto(
             h.Id, h.EventType, h.EventVersion, h.OccurredAt, h.AggregateVersion, h.Action, h.Channel, h.Client,
-            h.UserId, h.UserId is { } userId ? names.GetValueOrDefault(userId) : null, h.Reason, h.TraceId, h.ExecutionId,
+            h.UserId, h.UserId is { } userId ? names.GetValueOrDefault(userId) : null,
+            h.AgentConnectionId, h.AgentConnectionId is { } agentId ? agents.GetValueOrDefault(agentId) : null,
+            h.Reason, h.TraceId, h.ExecutionId,
             [.. overridden[h.ExecutionId]],
             h.CorrelationId,
             h.CausationId,
             h.CauseKind is { } kind ? new CauseDto(kind, Cause.BasisOf(kind), h.CauseName, h.CauseReference, h.CauseDueAt) : null,
             h.CausationId is { } parent ? causedBy.GetValueOrDefault(parent) : null,
             h.UserId is null && h.CorrelationId is { } chain && starters.TryGetValue(chain, out var starter)
-                ? new SetOffByDto(starter, names.GetValueOrDefault(starter))
+                ? new SetOffByDto(
+                    starter.UserId, names.GetValueOrDefault(starter.UserId),
+                    starter.AgentConnectionId is { } startedBy ? agents.GetValueOrDefault(startedBy) : null)
                 : null,
             h.Step is { } step ? JsonSerializer.Deserialize<ProcessStepDto>(step, StepJson) : null,
             settings.TryGetValue(h.ExecutionId, out var used) ? used : [],
@@ -95,11 +101,22 @@ internal static class HistoryEntryDtos
             : new CausedByDto(p.Id, true, null, null, null, null, p.OccurredAt));
     }
 
+    /// <summary>What these agents are called now, also after they were disconnected.</summary>
+    private static async Task<Dictionary<Guid, string>> AgentNamesAsync(IEnumerable<Guid?> connections, ActionContext ctx)
+    {
+        List<AgentConnectionId> ids = [.. connections.OfType<Guid>().Distinct().Select(AgentConnectionId.From)];
+        return ids.Count == 0
+            ? []
+            : await ctx.Db.AgentConnections.AsNoTracking()
+                .Where(c => ids.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id.Value, c => c.Name.Value, ctx.CancellationToken);
+    }
+
     /// <summary>
-    /// For each chain of a change the system made, the user whose change started it, when that change had one and the
-    /// caller may see at least one record it changed.
+    /// For each chain of a change the system made, the user (and their agent) whose change started it, when that change had
+    /// one and the caller may see at least one record it changed.
     /// </summary>
-    private static async Task<Dictionary<Guid, Guid>> StartersAsync(IReadOnlyCollection<HistoryEntry> rows, ActionContext ctx)
+    private static async Task<Dictionary<Guid, (Guid UserId, Guid? AgentConnectionId)>> StartersAsync(IReadOnlyCollection<HistoryEntry> rows, ActionContext ctx)
     {
         List<Guid> chains = [.. rows.Where(h => h.UserId is null).Select(h => h.CorrelationId).OfType<Guid>().Distinct()];
         if (chains.Count == 0)
@@ -110,12 +127,12 @@ internal static class HistoryEntryDtos
         // A chain's id is the execution id of the change that started it.
         var first = await ctx.Db.History.AsNoTracking()
             .Where(h => chains.Contains(h.ExecutionId) && h.UserId != null)
-            .Select(h => new { h.Id, h.ExecutionId, UserId = h.UserId!.Value })
+            .Select(h => new { h.Id, h.ExecutionId, UserId = h.UserId!.Value, h.AgentConnectionId })
             .ToListAsync(ctx.CancellationToken);
         var visible = await HistoryVisibility.VisibleIdsAsync(ctx, [.. first.Select(f => f.Id)]);
         return first.Where(f => visible.Contains(f.Id))
             .GroupBy(f => f.ExecutionId)
-            .ToDictionary(g => g.Key, g => g.First().UserId);
+            .ToDictionary(g => g.Key, g => (g.First().UserId, g.First().AgentConnectionId));
     }
 
     /// <summary>The setting values each execution read; nothing for a caller who may not read settings.</summary>

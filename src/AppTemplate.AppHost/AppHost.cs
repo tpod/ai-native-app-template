@@ -26,12 +26,20 @@ var clientCacheMasterKey = builder.AddParameter(
     secret: true,
     persist: true);
 
+// Derives the token of each agent that a user connects; changing it stops every connection.
+var agentSigningKey = builder.AddParameter(
+    "agent-signing-key",
+    new GenerateParameterDefault { MinLength = 48, Special = false },
+    secret: true,
+    persist: true);
+
 var api = builder.AddDotnetProject("api", "../AppTemplate.Api/AppTemplate.Api.csproj")
     .WithReference(db)
     .WaitFor(db)
     .WithEnvironment("Preview__SigningKey", signingKey)
     .WithEnvironment("Webhooks__SigningKey", webhookSigningKey)
     .WithEnvironment("ClientCache__MasterKey", clientCacheMasterKey)
+    .WithEnvironment("Agents__SigningKey", agentSigningKey)
     .WithHttpCommand("/api/dev/demo-data", "Add demo data", commandOptions: new HttpCommandOptions
     {
         Description = "Fill the database with example records, through the app's own actions. A second time adds nothing.",

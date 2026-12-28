@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AppTemplate.Api.Auth;
+using AppTemplate.Domain.Agents;
 using AppTemplate.Domain.Users;
 using Shouldly;
 
@@ -41,6 +42,31 @@ public sealed class CallerIdentityTests
     {
         CallerIdentity.From(null).ShouldBeNull();
         CallerIdentity.From(new ClaimsPrincipal(new ClaimsIdentity())).ShouldBeNull();
+    }
+
+    [Fact]
+    public void From_Agent_HasItsConnection()
+    {
+        var connection = AgentConnectionId.From(Guid.NewGuid());
+
+        var identity = CallerIdentity.From(AppPrincipal.ForAgent(Alice, connection)).ShouldNotBeNull();
+
+        identity.UserId.ShouldBe(Alice);
+        identity.AgentConnectionId.ShouldBe(connection);
+    }
+
+    /// <summary>Ignoring the claim would give the agent everything its user may do.</summary>
+    [Fact]
+    public void From_MalformedAgentConnection_IsNull()
+    {
+        var connection = AgentConnectionId.From(Guid.NewGuid());
+        var agent = AppPrincipal.ForAgent(Alice, connection);
+        var claim = agent.Claims.Single(c => c.Value == connection.Value.ToString());
+
+        var forged = new ClaimsPrincipal(new ClaimsIdentity(
+            [.. agent.Claims.Where(c => c != claim), new Claim(claim.Type, "not-a-guid")], agent.Identity!.AuthenticationType));
+
+        CallerIdentity.From(forged).ShouldBeNull();
     }
 
     [Fact]

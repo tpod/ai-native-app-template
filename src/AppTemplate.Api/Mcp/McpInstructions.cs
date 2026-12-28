@@ -50,6 +50,11 @@ public static class McpInstructions
         (details.requiredScope): reconnecting with it helps, retrying does not. auth.record_forbidden means the user
         may not access that one record.
 
+        A user can limit what you may do for them. auth.agent_limited means the user may do it but did not allow you:
+        tell them which permission (details.permission); they can change it on the My agents page of the web app.
+        auth.people_only means no agent may do it: ask the user to do it in the web app. auth.token_invalid means your
+        token does not work any more (details.reason): the user must connect you again. Do not retry any of these.
+
         Successful results are always a JSON object in structuredContent (and the same JSON in the text block).
         A tool that returns a list puts it under "items", for example {"items": [...]}; a tool that returns a
         single scalar puts it under "value".

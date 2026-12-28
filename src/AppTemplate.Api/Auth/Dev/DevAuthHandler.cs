@@ -1,10 +1,12 @@
 using System.Text.Encodings.Web;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Actions.Http;
+using AppTemplate.Api.Auth.Agents;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace AppTemplate.Api.Auth.Dev;
 
@@ -29,6 +31,11 @@ internal sealed class DevAuthHandler(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        if (AgentTokenHandler.Claims(Request))
+        {
+            return Refuse(new RequestMalformed($"Send either an Authorization header or {HeaderPrefix}* headers, not both.", HeaderNames.Authorization));
+        }
+
         if (Request.Headers.Keys.FirstOrDefault(k => k.StartsWith(HeaderPrefix, StringComparison.OrdinalIgnoreCase) && !Known.Contains(k)) is { } unknown)
         {
             return Refuse(new RequestMalformed($"The header {unknown} is unknown. Use {string.Join(", ", Known)}.", unknown));

@@ -1,3 +1,4 @@
+using AppTemplate.Api.Auth.Agents;
 using Microsoft.AspNetCore.Authentication;
 
 namespace AppTemplate.Api.Auth.Dev;
@@ -30,10 +31,11 @@ internal static class DevAuthSetup
     public static bool IsMcp(HttpRequest request) => request.Path.StartsWithSegments("/mcp");
 
     /// <summary>
-    /// A dev header says who calls, and wins over a cookie. An agent on <c>/mcp</c> needs no setup. <c>/api</c> without
-    /// either is left signed out, so the web app goes through its real sign-in flow.
+    /// A dev header says who calls, and wins over a cookie. An agent on <c>/mcp</c> needs no setup, unless it brings a
+    /// token: a wrong one must never make it <c>dev-agent</c>. <c>/api</c> without any is left signed out, so the web app
+    /// goes through its real sign-in flow.
     /// </summary>
     public static bool Claims(HttpContext http)
         => http.Request.Headers.Keys.Any(k => k.StartsWith(DevAuthHandler.HeaderPrefix, StringComparison.OrdinalIgnoreCase))
-            || (IsMcp(http.Request) && !http.Request.Cookies.ContainsKey(AuthSetup.CookieName));
+            || (IsMcp(http.Request) && !http.Request.Cookies.ContainsKey(AuthSetup.CookieName) && !AgentTokenHandler.Claims(http.Request));
 }
