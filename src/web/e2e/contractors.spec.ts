@@ -133,7 +133,7 @@ test('shows the history of one certificate, also to who may not change it', asyn
     step: null,
     settingsUsed: [],
     chainChanges: 1,
-    chainPlanned: 0,
+    chainUnfinished: 0,
   })
   api.onQuery('get_history', [entry(2, 'contractor.certificate_removed', 'c1'), entry(1, 'contractor.certificate_added', 'c2')])
   await page.goto(`/contractors/${contractorId}`)

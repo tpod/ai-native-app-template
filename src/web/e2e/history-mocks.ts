@@ -33,7 +33,7 @@ export const entry = (n: number): Entry => ({
   step: null,
   settingsUsed: [],
   chainChanges: 1,
-  chainPlanned: 0,
+  chainUnfinished: 0,
 })
 
 /** Opens the history of bob in its panel, on the users page. */

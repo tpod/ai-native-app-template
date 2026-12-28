@@ -103,8 +103,8 @@ export function HistoryEntry({
 }) {
   const label = eventLabel(entry.eventType)
   const { correlationId, executionId } = entry
-  // A chain of this one change, in which nothing is planned, would show only this entry again.
-  const chained = Number(entry.chainChanges) > 1 || Number(entry.chainPlanned) > 0
+  // A chain of this one change, in which nothing is planned, still working or failed, would show only this entry again.
+  const chained = Number(entry.chainChanges) > 1 || Number(entry.chainUnfinished) > 0
 
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-4 text-sm">

@@ -197,11 +197,11 @@ test('shows a planned change with its purpose and the date it was due', async ({
   await expect(entries(page).first()).toContainText('Planned: Remind after a week, due Jan 12, 2026, 9:00 AM')
 })
 
-test('offers the chain only of a change that is not alone in it, or that planned a run', async ({ page, api }) => {
+test('offers the chain only of a change that is not alone in it, or that has an unfinished step', async ({ page, api }) => {
   api.onQuery('get_history', [
     { ...entry(3), correlationId: '0199a000-0000-7000-8000-0000000000c3' },
     { ...entry(2), correlationId: chain, chainChanges: 2 },
-    { ...entry(1), correlationId: '0199a000-0000-7000-8000-0000000000c2', chainPlanned: 1 },
+    { ...entry(1), correlationId: '0199a000-0000-7000-8000-0000000000c2', chainUnfinished: 1 },
   ])
   await openHistory(page, api)
 

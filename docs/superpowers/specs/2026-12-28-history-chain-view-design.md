@@ -175,7 +175,7 @@ ChainStepDto
 
 - `limit` counts changes, no longer entries: 50 by default, at most 200.
 - `status` covers the whole chain, on every page.
-- `get_history` gets `chainPlanned`: how many runs are still open in the chain, beside `chainChanges`.
+- `get_history` gets `chainUnfinished`, beside `chainChanges`: how many runs of the chain are still open, and how many of its handlers have not finished or gave up.
 
 ### Where the steps come from
 
@@ -206,7 +206,7 @@ ChainStepDto
 
 ## Tests
 
-- **Api**, with the Note fixtures only: a change with several events is one change; paging by change; `causedBy` when the cause is not the first entry of its execute; each step state; each chain state and which wins; a paused run whose date moved; a run moved or cancelled from another chain, also after its row is deleted; a hidden change with an open run; `why` and `error` without the permission; a chain the caller may see nothing of; `chainPlanned`.
+- **Api**, with the Note fixtures only: a change with several events is one change; paging by change; `causedBy` when the cause is not the first entry of its execute; each step state; each chain state and which wins; a paused run whose date moved; a run moved or cancelled from another chain, also after its row is deleted; a hidden change with an open run; `why` and `error` without the permission; a chain the caller may see nothing of; `chainUnfinished`.
 - **Browser** (`history.spec.ts`), with neutral records: each state; straight and branched; many follow-ups; "Show that chain" and Back; a chain that grows while it is open; the repeated read starts and stops; keyboard; both themes; 375 px. An unexpected request fails a test there, which proves that the page shows nothing an agent cannot get from the same query.
 - **Housing**: the test `WorkDone_ContractorCompletes_ChainReachesTheClosing` also checks the chain while it waits.
 - `scripts/remove-example.sh` still leaves a green repository: no framework file may depend on the housing example.

@@ -13,9 +13,10 @@ namespace AppTemplate.Api.Features.History;
 /// </summary>
 internal static class ChainSteps
 {
+    internal const string HandlerPrefix = "handler:";
+
     private const string ScheduleRead = "schedule.read";
     private const string OutboxRead = "outbox.read";
-    private const string HandlerPrefix = "handler:";
 
     // The [Event] names of ScheduledRunEvents, which never change.
     private const string RunPlanned = "schedule.run_planned";
