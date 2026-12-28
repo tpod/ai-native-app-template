@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { PagedListView } from '@/components/paged-list-view'
 import { RunProblem, RunState } from '@/components/run-state'
+import { ScheduleGroups } from '@/components/schedule-groups'
 import { ListSkeleton } from '@/components/skeletons'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { formatMoment } from '@/lib/app-time'
@@ -107,13 +108,16 @@ const fixedFilters: PagedFilter<'list_scheduled_runs'>[] = [
   },
 ]
 
+const GROUPS_REFETCH_MS = 60_000
+
 // A run has no history of its own: the events of its record name it.
 const changesOf = { idKey: 'runId' }
 
 /** Everything that happens by itself later, for the records the user may read. */
 export default function SchedulePage() {
   usePageTitle('Schedule')
-  const groups = useQuery(scheduleGroups)
+  // Runs start and become late without a change of any record, so nothing else tells the page.
+  const groups = useQuery({ ...scheduleGroups, refetchInterval: GROUPS_REFETCH_MS })
   const names = groups.data
   const filters = useMemo((): PagedFilter<'list_scheduled_runs'>[] => {
     if (!names || names.length < 2) return fixedFilters
@@ -123,6 +127,7 @@ export default function SchedulePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Schedule" description="What happens by itself later, when and why. Finished and cancelled actions show with a filter." />
+      <ScheduleGroups groups={groups} />
       {/* The groups are a filter in the address, so the list has to wait until they are known. */}
       {groups.isPending ? (
         <ListSkeleton columns={columns} />

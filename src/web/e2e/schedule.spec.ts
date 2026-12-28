@@ -174,6 +174,59 @@ test('says so when the run finished while its review was open', async ({ page, a
   await expect(dialog(page).getByRole('alert')).toContainText('schedule.run_state')
 })
 
+const stopped = { stopped: true, stoppedAt: '2026-01-07T12:00:00Z', stateId: noteId }
+const groups = (page: Page) => page.getByRole('region', { name: 'Groups' })
+
+test('stops a group after a review, and then says so', async ({ page, api }) => {
+  const shown = { ...group, perDay: { value: 1000, setting: 'reminders.per_day' }, overdue: 4, needsAttention: 1 }
+  api.onQuery('list_schedule_groups', [shown])
+  api.onAction('stop_schedule_group', { execute: { aggregates: [{ type: 'ScheduleGroupState', id: noteId, version: 1 }] } })
+  await page.goto('/schedule')
+  await expect(groups(page)).toContainText('3 started in the last hour, at most 200 an hour and 1000 a day')
+  await expect(groups(page)).toContainText('4 overdue')
+  await expect(groups(page)).toContainText('1 needs attention')
+  await expect(groups(page).getByRole('link', { name: '200 an hour' })).toHaveAttribute('href', '/settings?search=reminders.per_hour')
+  await expect(groups(page).getByRole('button', { name: 'Business history of Reminders' })).toHaveCount(0)
+
+  await groups(page).getByRole('button', { name: 'Stop Reminders' }).click()
+  await expect(dialog(page)).toContainText('Preview of stop_schedule_group')
+  api.onQuery('list_schedule_groups', [{ ...shown, ...stopped }])
+  await dialog(page).getByRole('button', { name: 'Stop Reminders' }).click()
+
+  await expect(groups(page)).toContainText('Stopped since Jan 7, 2026, 12:00 PM')
+  expect(api.calls.at(-1)).toMatchObject({ name: 'stop_schedule_group', phase: 'execute', body: { group: 'reminders' } })
+  await expect(groups(page).getByRole('button', { name: 'Release Reminders' })).toBeVisible()
+  await expect(groups(page).getByRole('button', { name: 'Business history of Reminders' })).toBeVisible()
+})
+
+test('says how much waits before a group is released', async ({ page, api }) => {
+  api.onQuery('list_schedule_groups', [{ ...group, ...stopped }])
+  api.onAction('release_schedule_group', { preview: { summary: 'Release Reminders. 400 runs are overdue; that takes about 2 hours.' } })
+  await page.goto('/schedule')
+
+  await groups(page).getByRole('button', { name: 'Release Reminders' }).click()
+
+  await expect(dialog(page)).toContainText('400 runs are overdue; that takes about 2 hours.')
+})
+
+test('shows a stopped group without a button to a user who may not control it', async ({ page, api }) => {
+  api.signInAs({ permissions: ['schedule.read'] })
+  api.onQuery('list_schedule_groups', [{ ...group, ...stopped }])
+  await page.goto('/schedule')
+
+  await expect(groups(page)).toContainText('Stopped since')
+  await expect(groups(page).getByRole('button')).toHaveCount(0)
+  await expect(groups(page).getByRole('link')).toHaveCount(0)
+})
+
+test('has no section for groups when the app has none', async ({ page, api }) => {
+  await page.goto('/schedule')
+
+  await expect(page.getByText('Nothing is planned')).toBeVisible()
+  await expect.poll(() => api.queried('list_schedule_groups')).toBeGreaterThan(0)
+  await expect(groups(page)).toHaveCount(0)
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme}`, () => {
     test.use({ colorScheme })
@@ -181,8 +234,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('is accessible, and long texts fit a phone', async ({ page, api }) => {
       const long = 'https://example.com/' + 'a-very-long-address/'.repeat(8)
       api.onQuery('list_scheduled_runs', pageOf([{ ...run, why: long, state: 'needs_attention', lastErrorCode: 'x.y', lastError: long }]))
+      const crowded = { ...group, ...stopped, label: long, perDay: { value: 1000, setting: 'reminders.per_day' }, overdue: 4, needsAttention: 2 }
+      api.onQuery('list_schedule_groups', [group, { ...crowded, name: 'closing' }])
       await page.goto('/schedule')
       await expect(cell(page, 'Send reminder')).toBeVisible()
+      await expect(groups(page)).toContainText('4 overdue')
       await expectAccessible(page)
 
       await page.setViewportSize(phone)
