@@ -26,11 +26,11 @@ public enum RunDueFilter
 
 /// <param name="SubjectType">Only runs about records of this type, e.g. <c>User</c>. Case-insensitive.</param>
 /// <param name="SubjectId">Only runs about this record.</param>
-/// <param name="Group">Only runs of this schedule group, by its name.</param>
+/// <param name="Group">Only runs of these schedule groups, by name.</param>
 public sealed record ListScheduledRunsInput(
     string? SubjectType = null,
     string? SubjectId = null,
-    string? Group = null,
+    IReadOnlyList<string>? Group = null,
     IReadOnlyList<RunState>? State = null,
     IReadOnlyList<RunDueFilter>? Due = null,
     int? Page = null,
@@ -73,9 +73,9 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
             runs = runs.Where(r => r.SubjectId == id);
         }
 
-        if (input.Group is { } group)
+        if (input.Group is { Count: > 0 } groups)
         {
-            runs = runs.Where(r => r.Group == group);
+            runs = runs.Where(r => groups.Contains(r.Group));
         }
 
         var page = await ListAt(ctx.Time.GetUtcNow()).ToPage(

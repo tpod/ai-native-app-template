@@ -2047,9 +2047,12 @@
             ]
           },
           "group": {
+            "items": {
+              "type": "string"
+            },
             "type": [
               "null",
-              "string"
+              "array"
             ]
           },
           "includeCounts": {
@@ -3972,6 +3975,13 @@
               "string"
             ]
           },
+          "stateId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "stopped": {
             "type": "boolean"
           },
@@ -3986,6 +3996,7 @@
         "required": [
           "name",
           "label",
+          "stateId",
           "stopped",
           "stoppedAt",
           "perHour",

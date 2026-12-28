@@ -47,7 +47,7 @@ export function optionsFor(queryKey: QueryKey): AnyQuery | undefined {
   return definitions.get(name)?.(queryKey)
 }
 
-type Options = Pick<CacheMeta, 'alsoShows' | 'stored'>
+type Options = Pick<CacheMeta, 'alsoShows' | 'showsAll' | 'stored'>
 
 /** A list that is loaded in full. */
 export function defineList<N extends QueryName>(type: string, name: N, options: Options = {}) {
@@ -65,19 +65,20 @@ export type PagedListDefinition<N extends PagedQueryName> = ReturnType<typeof de
 
 /**
  * A list that the server searches, filters, sorts and pages. `within` names the fields that a page fixes, such as the
- * building whose homes it lists: they are not a filter the user could clear.
+ * building whose homes it lists: they are not a filter the user could clear. `defaults` is what it asks for where the user
+ * chose nothing, such as only what is still open: the list then has to say so, because it leaves rows out.
  */
 export function definePagedList<N extends PagedQueryName>(
   type: string,
   name: N,
-  { within = [], ...options }: Options & { within?: readonly (keyof QueryInput<N> & string)[] } = {},
+  { within = [], defaults, ...options }: Options & { within?: readonly (keyof QueryInput<N> & string)[]; defaults?: Partial<QueryInput<N>> } = {},
 ) {
   const page = (input: PageInput) =>
     queryOptions({
       queryKey: keys.list(type, name, input),
       queryFn: async (): Promise<LoadedPage<PagedRow<N>>> => {
         // The types of a list's filters and sorts already hold the query's own names and values.
-        const answer = await readQuery(name, input as unknown as QueryInput<N>)
+        const answer = await readQuery(name, { ...defaults, ...input } as unknown as QueryInput<N>)
         return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input, within)
       },
       meta: { ...options, viewed: true },
@@ -123,6 +124,39 @@ export const ruleList = queryOptions({
   meta: { stored: true },
 })
 definitions.set('list_rules', () => ruleList)
+
+/**
+ * The actions planned for a later time, of records of any type. Without a choice of states it shows what is still open.
+ * A run is no aggregate: every change of one is a change of its record.
+ */
+export const scheduledRuns = definePagedList('schedule', 'list_scheduled_runs', {
+  showsAll: true,
+  within: ['subjectType', 'subjectId'],
+  defaults: { state: ['planned', 'paused', 'needs_attention'] },
+})
+
+/** What is still planned for one record. Its page reads it beside the record, so it does not count as a list the user opened. */
+export const scheduledRunsOf = (subjectType: string, subjectId: string) => ({
+  ...scheduledRuns.page({ page: 1, pageSize: 25, includeCounts: true, subjectType, subjectId }),
+  meta: { showsAll: true, viewed: false },
+})
+
+/** Whether one record is paused, and whether the user may pause it. A pause is a change of the record. */
+export const scheduleStatus = (type: string, id: string) =>
+  queryOptions({
+    queryKey: keys.item(type, id, 'get_schedule_status'),
+    queryFn: () => readQuery('get_schedule_status', { subjectType: type, subjectId: id }),
+  })
+
+/**
+ * The groups of planned runs with their limits. A run also starts and becomes late without a change of any record, so the
+ * page that shows them reads them again now and then.
+ */
+export const scheduleGroups = queryOptions({
+  queryKey: keys.list('schedule', 'list_schedule_groups', {}),
+  queryFn: () => readQuery('list_schedule_groups', {}),
+  meta: { showsAll: true },
+})
 
 export const webhookEvents = queryOptions({ queryKey: keys.app('list_webhook_events'), queryFn: () => readQuery('list_webhook_events', {}) })
 
@@ -189,10 +223,10 @@ export const activityList = (input: ActivityInput) =>
     meta: { showsAll: true, stored: true },
   })
 
-/** Who changed the records of one type lately. Read when a row on screen has just changed. */
-export const latestChangesOf = (type: string) =>
+/** Who changed the records of one type lately, or of any type. Read when a row on screen has just changed. */
+export const latestChangesOf = (type?: string) =>
   queryOptions({
-    queryKey: keys.list('activity', 'list_activity', { latest: type }),
-    queryFn: () => readQuery('list_activity', { aggregateType: [type], limit: HISTORY_PAGE }),
+    queryKey: keys.list('activity', 'list_activity', { latest: type ?? '*' }),
+    queryFn: () => readQuery('list_activity', { aggregateType: type ? [type] : undefined, limit: HISTORY_PAGE }),
     meta: { showsAll: true },
   })

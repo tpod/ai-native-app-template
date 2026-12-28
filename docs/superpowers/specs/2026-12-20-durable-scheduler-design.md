@@ -1,6 +1,6 @@
 # Durable scheduler: design
 
-Date: 2026-12-20, revised 2026-12-28. Status: **approved by the project owner on 2026-12-28**. Checked that day against `main` at `1dfbca4`; nothing is built yet. Plans: [1, core](../plans/2026-12-28-durable-scheduler-1-core.md), [2, control](../plans/2026-12-28-durable-scheduler-2-control.md), [3, web](../plans/2026-12-28-durable-scheduler-3-web.md).
+Date: 2026-12-20, revised 2026-12-28. Status: **approved by the project owner on 2026-12-28**. **Built**; `AGENTS.md`, "Scheduled runs", describes how it works now. Plans: [1, core](../plans/2026-12-28-durable-scheduler-1-core.md), [2, control](../plans/2026-12-28-durable-scheduler-2-control.md), [3, web](../plans/2026-12-28-durable-scheduler-3-web.md).
 
 ## Context
 

@@ -72,11 +72,6 @@ Coding agents get step-by-step recipes as skills in `.claude/skills/`:
 
 Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md) hold the designs, dependencies and pitfalls: read them before you start on an item.
 
-### Designed, not built
-
-- [ ] **Durable scheduler**: an action plans another action for a later time, saved with the change that plans it. People and agents can see, move, pause and cancel planned runs.
-- [ ] **Recurring and background jobs**: built on the scheduler.
-
 ### Cheaper features
 
 - [ ] **Typed execute results**, and integers as `number` instead of `number | string` in the TypeScript client.
@@ -135,6 +130,7 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 
 ### Common product needs
 
+- [ ] **Recurring and background jobs**: built on the scheduler.
 - [ ] **File upload and download**.
 - [ ] **Email from domain events**.
 - [ ] **Change many records at once**: needs its own design for preview and confirmation.

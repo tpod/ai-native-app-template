@@ -94,7 +94,8 @@ public sealed class ListScheduledRunsTests : ScheduleTestBase
         await Plan(new { subjectId = b, group = "daily", purpose = "remind" });
 
         SubjectsOf(await Query("list_scheduled_runs", new { subjectType = "note", subjectId = a.ToUpperInvariant() })).ShouldBe([a]);
-        SubjectsOf(await Query("list_scheduled_runs", new { group = "daily" })).ShouldBe([b]);
+        SubjectsOf(await Query("list_scheduled_runs", new { group = new[] { "daily" } })).ShouldBe([b]);
+        SubjectsOf(await Query("list_scheduled_runs", new { group = new[] { "daily", "test" } })).ShouldBe([a, b], ignoreOrder: true);
         SubjectsOf(await Query("list_scheduled_runs", new { search = "REMIN" })).ShouldBe([b]);
     }
 

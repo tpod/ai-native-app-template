@@ -39,7 +39,7 @@ public sealed class ListScheduledRunsInputValidator : ListInputValidator<ListSch
         Filter(x => x.State);
         Filter(x => x.Due);
         RuleFor(x => x.SubjectId).MustBeRecordId();
-        RuleFor(x => x.Group).Must(SchedulingRules.IsStorable)
+        RuleForEach(x => x.Group).Must(SchedulingRules.IsStorable)
             .WithMessage("'Group' is no name of a schedule group.").WithErrorCode("schedule.text_invalid").WithSuggestion("Give the group of a run, as this list shows it.");
     }
 }

@@ -25,6 +25,7 @@ import RepairsPage from '@/pages/repairs-page'
 import ActivityPage from '@/pages/activity-page'
 import NotFoundPage from '@/pages/not-found-page'
 import RulesPage from '@/pages/rules-page'
+import SchedulePage from '@/pages/schedule-page'
 import SettingsPage from '@/pages/settings-page'
 import StartPage from '@/pages/start-page'
 import UsersPage from '@/pages/users-page'
@@ -145,6 +146,14 @@ createRoot(document.getElementById('root')!).render(
                       element={
                         <RequirePermission permission="history.read">
                           <ActivityPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="schedule"
+                      element={
+                        <RequirePermission permission="schedule.read">
+                          <SchedulePage />
                         </RequirePermission>
                       }
                     />

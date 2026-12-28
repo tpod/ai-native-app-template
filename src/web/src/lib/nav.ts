@@ -1,5 +1,6 @@
 import {
   ActivityIcon,
+  CalendarClockIcon,
   ScaleIcon,
   SlidersHorizontalIcon,
   UsersIcon,
@@ -79,6 +80,8 @@ export const navItems: NavItem[] = [
   // example:end
   // No preload: every change of any record would make it load again.
   { to: '/activity', label: 'Activity', icon: ActivityIcon, group: 'main', permission: 'history.read' },
+  // No preload, for the same reason.
+  { to: '/schedule', label: 'Schedule', icon: CalendarClockIcon, group: 'main', permission: 'schedule.read' },
   // No preload: the change stream says nothing about rules, so they are read again each time they are shown.
   { to: '/rules', label: 'Rules', icon: ScaleIcon, group: 'main', permission: 'rules.read' },
   // No preload: a planned value comes into force without any change the stream could report.

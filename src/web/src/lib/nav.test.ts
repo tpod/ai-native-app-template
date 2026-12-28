@@ -10,8 +10,8 @@ const labels = (...permissions: string[]) =>
 
 describe('visibleNav', () => {
   it('groups the links', () => {
-    expect(labels('rules.read', 'webhooks.read', 'users.read', 'history.read')).toEqual([
-      [undefined, ['Activity', 'Rules']],
+    expect(labels('rules.read', 'webhooks.read', 'users.read', 'history.read', 'schedule.read')).toEqual([
+      [undefined, ['Activity', 'Schedule', 'Rules']],
       ['Administration', ['Webhooks', 'Users']],
     ])
   })

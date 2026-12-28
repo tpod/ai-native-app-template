@@ -19,6 +19,7 @@ export const recordTypes: Record<string, RecordType> = {
   // example:end
   User: { label: 'User', permission: 'users.read' },
   WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },
+  ScheduleGroupState: { label: 'Schedule group', permission: 'schedule.read', path: () => '/schedule' },
   SettingRecord: { label: 'Setting', permission: 'settings.read', path: () => '/settings' },
 }
 
