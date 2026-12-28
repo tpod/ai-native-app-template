@@ -10,6 +10,22 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-agent-connections-design.md` (read it first; this plan does not repeat its reasons).
 
+## Changes since the plan was written (2026-12-28)
+
+`main` replaced the Projects example with housing, and added scheduled runs, causes in history, topics and permissions per
+setting. Where a task below says otherwise, this section wins:
+
+- Tests use framework operations only (`list_users`, `list_settings`, `register_user`, fixture notes), because
+  `scripts/remove-example.sh` deletes the example and CI then runs the rest.
+- `agents.connect` goes to `Member`, `Viewer` and the example's `Officer`, not to `Tenant` or `Contractor`.
+- `CalendarDays.Today` replaces `SettingDates.Today`. `HistoryEntry.AgentConnectionId` is an init property, like the cause.
+- A permission that a setting names, such as `settings.manage`, counts as `Change` in `GrantablePermissions`.
+- `get_history_chain` returns the agent too, and `setOffBy` names the agent whose change started a chain.
+- `AgentUsageStore` is the third store in `StateChangeTests`.
+- On the page, the app's own areas come first, by name, then history, rules, settings, schedule, users, webhooks and
+  outbox. History, rules and settings start at Read, every other area at None.
+- Delivered as two pull requests, to stay under 100 files each: the Api with its documentation, then the web pages.
+
 ## Global Constraints
 
 - The golden rules in `AGENTS.md` hold. `AppTemplate.Domain` references only OneOf.
