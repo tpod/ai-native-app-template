@@ -75,6 +75,22 @@ public abstract class ApiTestBase : IAsyncLifetime
         return (preview, await Execute(action, input, TokenOf(preview)));
     }
 
+    /// <summary>
+    /// <see cref="PreviewAndExecute"/> with the clock moved in between, as it does for a real caller. An action that
+    /// writes or plans a moment needs it: with a clock that stands still, a preview that follows the clock never differs.
+    /// </summary>
+    protected async Task<(ApiResponse preview, ApiResponse execute)> PreviewAndExecuteLater(string action, object input, TimeSpan? later = null)
+    {
+        var preview = await Preview(action, input);
+        if ((int)preview.Status is < 200 or > 299)
+        {
+            return (preview, preview);
+        }
+
+        Factory.Time.Advance(later ?? TimeSpan.FromSeconds(1));
+        return (preview, await Execute(action, input, TokenOf(preview)));
+    }
+
     /// <summary>POST /api/queries/{action} with the input as the body.</summary>
     protected Task<ApiResponse> Query(string action, object input) => Post($"/api/queries/{action}", ToObject(input));
 

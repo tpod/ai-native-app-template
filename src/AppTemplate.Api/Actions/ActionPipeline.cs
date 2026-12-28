@@ -10,6 +10,7 @@ using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Scheduling;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -95,7 +96,7 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct), Services = services };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -128,6 +129,7 @@ public sealed partial class ActionPipeline(
             return (AppError)applied.Value;
         }
 
+        await CancelRunsOfDeletedAsync(ctx);
         var (changes, events, _) = ReadChangeSet(action, ctx);
         var sideEffects = SideEffects(events, await LoadWebhooksAsync(db, events, ct));
         var warnings = Warnings(ctx, BrokenSoftRules(db));
@@ -220,7 +222,7 @@ public sealed partial class ActionPipeline(
             return new PreviewExpired(token.ExpiresAt);
         }
 
-        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user, Access = await AccessOf(user, services, ct), Services = services };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -263,6 +265,8 @@ public sealed partial class ActionPipeline(
         {
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
         }
+
+        await CancelRunsOfDeletedAsync(ctx);
 
         // The hash ignores subscribers, so webhooks are loaded only once the change set is known to match.
         var (changes, events, changedRoots) = ReadChangeSet(action, ctx);
@@ -314,6 +318,7 @@ public sealed partial class ActionPipeline(
             var correlationId = await CorrelationOfAsync(db, caller.Cause, executionId, ct);
             historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId).ToList();
             db.History.AddRange(historyRows);
+            LinkPlannedRuns(db, events, historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
             // Which setting values this change read: settings history alone cannot say that afterwards.
@@ -386,7 +391,7 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct), Services = services };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
         var result = await action.RunAsync!(handler, input, ctx);
         return result.Index == 0 ? OneOf<object, AppError>.FromT0(result.Value) : (AppError)result.Value;
@@ -554,7 +559,7 @@ public sealed partial class ActionPipeline(
         ReadChangeSet(ActionDescriptor action, ActionContext ctx)
     {
         var db = ctx.Db;
-        var changes = ChangeSetReader.Read(db.ChangeTracker, ctx.Withheld);
+        var changes = ChangeSetReader.Read(db.ChangeTracker, ctx.Withheld, ctx.ShownWhenSaved);
         var changedRoots = ChangedRoots(action, db);
         var roots = db.ChangeTracker.Entries<IAggregateRoot>().ToList();
         List<RaisedEvent> events = [.. roots.SelectMany(root => root.Entity.DomainEvents.Select(e =>
@@ -587,6 +592,27 @@ public sealed partial class ActionPipeline(
         }
 
         return (changes, events, [.. changedRoots.Select(r => r.Entity)]);
+    }
+
+    /// <summary>A record that is deleted takes its open runs with it, so none is left without a subject.</summary>
+    private static async Task CancelRunsOfDeletedAsync(ActionContext ctx)
+    {
+        foreach (var root in ctx.Db.ChangeTracker.Entries<IAggregateRoot>().Where(e => e.State == EntityState.Deleted).ToList())
+        {
+            await ctx.CancelRuns(root.Entity);
+        }
+    }
+
+    /// <summary>The row of the event that planned or moved a run is the cause of what the run does. The rows pair with the events by index.</summary>
+    private static void LinkPlannedRuns(AppDbContext db, IReadOnlyList<RaisedEvent> events, IReadOnlyList<HistoryEntry> historyRows)
+    {
+        for (var i = 0; i < events.Count; i++)
+        {
+            if (events[i].Event is IPlansRun { RunId: var id })
+            {
+                db.ScheduledRuns.Local.First(r => r.Id == id).SetPlannedBy(historyRows[i]);
+            }
+        }
     }
 
     private IReadOnlyList<SideEffect> SideEffects(IReadOnlyList<RaisedEvent> events, IReadOnlyList<WebhookTarget> webhooks)

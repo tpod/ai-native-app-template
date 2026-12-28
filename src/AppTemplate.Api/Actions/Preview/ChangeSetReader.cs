@@ -19,8 +19,12 @@ public static class ChangeSetReader
     private const string CommitStampProperty = nameof(ICommitStamped.RecordedAt);
 
     /// <param name="withheld">The properties whose values the caller may not see, by entity (<see cref="ActionContext.Withhold"/>).</param>
-    public static IReadOnlyList<Change> Read(ChangeTracker tracker, IReadOnlyDictionary<object, HashSet<string>>? withheld = null)
-        => [.. tracker.Entries().SelectMany(entry => ChangesOf(entry, withheld?.GetValueOrDefault(entry.Entity)))
+    /// <param name="whenSaved">The properties whose new value follows the clock in this change only, by entity.</param>
+    public static IReadOnlyList<Change> Read(
+        ChangeTracker tracker,
+        IReadOnlyDictionary<object, HashSet<string>>? withheld = null,
+        IReadOnlyDictionary<object, HashSet<string>>? whenSaved = null)
+        => [.. tracker.Entries().SelectMany(entry => ChangesOf(entry, withheld?.GetValueOrDefault(entry.Entity), whenSaved?.GetValueOrDefault(entry.Entity)))
             .OrderBy(c => c.Entity, StringComparer.Ordinal)
             .ThenBy(c => c.Id, StringComparer.Ordinal)
             .ThenBy(c => c.Field, StringComparer.Ordinal)];
@@ -65,7 +69,7 @@ public static class ChangeSetReader
     /// <summary>The entry's primary key as provider values, joined with <c>|</c>; the <c>id</c> used in <see cref="Change"/>.</summary>
     internal static string KeyOf(EntityEntry entry) => KeyString(entry, entry.Metadata.FindPrimaryKey()!.Properties, original: false);
 
-    private static IEnumerable<Change> ChangesOf(EntityEntry entry, HashSet<string>? withheld = null)
+    private static IEnumerable<Change> ChangesOf(EntityEntry entry, HashSet<string>? withheld = null, HashSet<string>? whenSaved = null)
     {
         var op = entry.State switch
         {
@@ -89,10 +93,16 @@ public static class ChangeSetReader
                 continue;
             }
 
+            if (property.Metadata.PropertyInfo?.IsDefined(typeof(BookkeepingAttribute), inherit: false) == true)
+            {
+                continue;
+            }
+
             var before = op == "added" ? null : ValueNode(property.OriginalValue, property);
             var after = op == "deleted" ? null : ValueNode(property.CurrentValue, property);
             // A moment of the change differs between preview and execute; its words do not.
-            if (after is not null && property.Metadata.PropertyInfo?.IsDefined(typeof(WhenSavedAttribute), inherit: false) == true)
+            if (after is not null
+                && (whenSaved?.Contains(path) == true || property.Metadata.PropertyInfo?.IsDefined(typeof(WhenSavedAttribute), inherit: false) == true))
             {
                 after = JsonValue.Create(WhenSavedAttribute.Text);
             }

@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Settings;
@@ -23,6 +24,7 @@ public sealed class ActionContext
     private readonly List<PreviewWarning> _warnings = [];
     private readonly List<IAggregateRoot> _dependencies = [];
     private readonly Dictionary<object, HashSet<string>> _withheld = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, HashSet<string>> _whenSaved = new(ReferenceEqualityComparer.Instance);
     private readonly List<ISettingValue> _settingsUsed = [];
 
     /// <param name="db">The scoped context. Handlers track changes on it; the pipeline decides whether to save.</param>
@@ -129,6 +131,46 @@ public sealed class ActionContext
 
         names.UnionWith(properties);
     }
+
+    /// <summary>What <see cref="ShowWhenSaved"/> names: the properties of each entity.</summary>
+    internal IReadOnlyDictionary<object, HashSet<string>> ShownWhenSaved => _whenSaved;
+
+    /// <summary>Shows the new value of this property as "when saved", for this entity only: <see cref="WhenSavedAttribute"/> does it for all.</summary>
+    internal void ShowWhenSaved(object entity, string property)
+    {
+        if (!_whenSaved.TryGetValue(entity, out var names))
+        {
+            _whenSaved[entity] = names = [];
+        }
+
+        names.Add(property);
+    }
+
+    /// <summary>The services of this call, for the parts of the context that need more than the database. Set by the pipeline.</summary>
+    internal IServiceProvider? Services { get; init; }
+
+    /// <summary>The planned run that this call executes, so that it does not cancel or replace itself. Null for every other call.</summary>
+    internal Guid? ScheduledRunId { get; init; }
+
+    internal RunPlanner Planner => field ??= new RunPlanner(this, Services ?? throw new InvalidOperationException("Only an action that the pipeline runs can plan another."));
+
+    /// <summary>
+    /// Plans an action for a later time, saved together with this change or not at all. Call it in <c>Apply</c>, after
+    /// the domain method succeeded. The preview shows the plan, so whoever confirms this action confirms the run too.
+    /// </summary>
+    /// <param name="subject">
+    /// The tracked record the run is about. It raises the event and gets the new version, and who may see it may see the
+    /// run. The planned action may change another record.
+    /// </param>
+    /// <param name="input">The input record of an action with <c>[Schedulable]</c>. It is validated now and again when it runs.</param>
+    /// <exception cref="InvalidOperationException">The plan or the input is wrong: a programming error.</exception>
+    public Task Schedule(IAggregateRoot subject, object input, RunPlan plan) => Planner.PlanAsync(subject, input, plan);
+
+    /// <summary>
+    /// Cancels the open runs of a tracked record, for when the reason for them is gone. Nothing happens when there are none.
+    /// </summary>
+    /// <param name="purpose">Only the run for this purpose; null cancels all of them.</param>
+    public Task CancelRuns(IAggregateRoot subject, string? purpose = null) => Planner.CancelAsync(subject, purpose);
 
     internal void AddSettingUsed(ISettingValue value) => _settingsUsed.Add(value);
 

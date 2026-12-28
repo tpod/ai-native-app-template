@@ -18,12 +18,11 @@
   </ItemGroup>
 
   <!-- So are the notes, the rows of the server-side list tests and the test settings. No test here uses the example,
-       except ProjectNamesTests, so removing the example keeps every test of the framework. SubjectNoteFixture uses an internal
-       class of the Api, which only the fast suite may see. -->
+       except ProjectNamesTests, so removing the example keeps every test of the framework. -->
   <ItemGroup>
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\ListedNote.cs" Link="Fixtures\Lists\ListedNote.cs" />
     <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Lists\PageNotes.cs" Link="Fixtures\Lists\PageNotes.cs" />
-    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\*.cs" Exclude="..\AppTemplate.Api.Tests\Fixtures\Notes\SubjectNoteFixture.cs" LinkBase="Fixtures\Notes" />
+    <Compile Include="..\AppTemplate.Api.Tests\Fixtures\Notes\*.cs" LinkBase="Fixtures\Notes" />
     <Compile Include="..\AppTemplate.Api.Tests\Settings\TestSettings.cs" Link="Settings\TestSettings.cs" />
   </ItemGroup>
 
