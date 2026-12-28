@@ -114,8 +114,8 @@ export function HistoryEntry({
   const cause = causeText(entry)
   const reason = entry.reason && !overridden
   const correlationId = entry.correlationId
-  // A chain of this one change would show only this entry again.
-  const chained = Number(entry.chainChanges) > 1
+  // A chain of this one change, in which nothing is planned, would show only this entry again.
+  const chained = Number(entry.chainChanges) > 1 || Number(entry.chainPlanned) > 0
 
   return (
     <li className={`flex flex-col gap-3 rounded-lg border p-4 text-sm ${className}`}>

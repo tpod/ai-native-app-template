@@ -33,6 +33,7 @@ const entry = (n: number): Entry => ({
   step: null,
   settingsUsed: [],
   chainChanges: 1,
+  chainPlanned: 0,
 })
 
 /** Answers as the Api does: at most 50, newest first, before the id that was asked for. */
@@ -254,16 +255,18 @@ test('shows a planned change with its purpose and the date it was due', async ({
   await expect(entries(page).first()).toContainText('Planned: Remind after a week, due Jan 12, 2026, 9:00 AM')
 })
 
-test('offers the chain only of a change that is not alone in it', async ({ page, api }) => {
+test('offers the chain only of a change that is not alone in it, or that planned a run', async ({ page, api }) => {
   api.onQuery('get_history', [
     { ...entry(3), correlationId: '0199a000-0000-7000-8000-0000000000c3' },
     { ...entry(2), correlationId: chain, chainChanges: 2 },
+    { ...entry(1), correlationId: '0199a000-0000-7000-8000-0000000000c2', chainPlanned: 1 },
   ])
   await openHistory(page, api)
 
-  await expect(entries(page)).toHaveCount(2)
+  await expect(entries(page)).toHaveCount(3)
   await expect(entries(page).first().getByRole('button', { name: /^Show chain/ })).toHaveCount(0)
   await expect(entries(page).nth(1).getByRole('button', { name: 'Show chain of Changed' })).toBeVisible()
+  await expect(entries(page).nth(2).getByRole('button', { name: 'Show chain of Changed' })).toBeVisible()
 })
 
 test('opens the chain of a change and goes back', async ({ page, api }) => {

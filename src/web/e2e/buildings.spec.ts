@@ -258,6 +258,7 @@ test('shows the history of one tenancy, also of one that has ended', async ({ pa
     step: null,
     settingsUsed: [],
     chainChanges: 1,
+    chainPlanned: 0,
   })
   api.onQuery('get_history', [entry(2, 'home.tenant_moved_in', 't1'), entry(1, 'home.tenant_moved_out', 't2')])
   await page.goto(`/homes/${homeId}`)

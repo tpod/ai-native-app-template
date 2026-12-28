@@ -281,6 +281,7 @@ test.describe('the latest changes', () => {
     step: null,
     settingsUsed: [],
     chainChanges: 1,
+    chainPlanned: 0,
   })
   const latest = (page: Page) => page.getByRole('region', { name: 'Latest changes' })
 

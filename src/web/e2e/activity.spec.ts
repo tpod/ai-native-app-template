@@ -38,6 +38,7 @@ const entry = (n: number, over: Partial<Entry> = {}, change: Partial<Entry['chan
     step: null,
     settingsUsed: [],
     chainChanges: 1,
+    chainPlanned: 0,
     ...change,
   },
 })

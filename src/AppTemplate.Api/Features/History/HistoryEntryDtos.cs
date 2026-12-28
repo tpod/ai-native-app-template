@@ -31,7 +31,9 @@ internal static class HistoryEntryDtos
         var causedBy = await CausedByAsync(rows, ctx, recordNames);
         var starters = await StartersAsync(rows, ctx);
         var settings = await SettingsUsedAsync(executions, ctx);
-        var chainSizes = await ChainSizesAsync(rows, ctx);
+        List<Guid> chains = [.. rows.Select(h => h.CorrelationId).OfType<Guid>().Distinct()];
+        var chainSizes = await ChainSizesAsync(chains, ctx);
+        var planned = await ChainPlannedAsync(chains, ctx);
 
         List<UserId> users = [.. rows.Select(h => h.UserId).Concat(starters.Values.Select(s => (Guid?)s.UserId)).OfType<Guid>().Distinct().Select(UserId.From)];
         var names = await ctx.Db.Users.AsNoTracking()
@@ -57,6 +59,7 @@ internal static class HistoryEntryDtos
             h.Step is { } step ? JsonSerializer.Deserialize<ProcessStepDto>(step, StepJson) : null,
             settings.TryGetValue(h.ExecutionId, out var used) ? used : [],
             h.CorrelationId is { } own ? Math.Max(1, chainSizes.GetValueOrDefault(own)) : 1,
+            h.CorrelationId is { } planning ? planned.GetValueOrDefault(planning) : 0,
             JsonDocument.Parse(h.Payload).RootElement.Clone()))];
     }
 
@@ -142,9 +145,8 @@ internal static class HistoryEntryDtos
     /// For each chain of the page, how many changes (executes) it holds. Rows of records the caller may not see count
     /// too: the caller sees one row of the chain, and the chain itself shows the others as placeholders.
     /// </summary>
-    private static async Task<Dictionary<Guid, int>> ChainSizesAsync(IReadOnlyCollection<HistoryEntry> rows, ActionContext ctx)
+    private static async Task<Dictionary<Guid, int>> ChainSizesAsync(List<Guid> chains, ActionContext ctx)
     {
-        List<Guid> chains = [.. rows.Select(h => h.CorrelationId).OfType<Guid>().Distinct()];
         if (chains.Count == 0)
         {
             return [];
@@ -156,6 +158,23 @@ internal static class HistoryEntryDtos
             .Select(g => new { Chain = g.Key, Changes = g.Select(h => h.ExecutionId).Distinct().Count() })
             .ToListAsync(ctx.CancellationToken);
         return sizes.ToDictionary(s => s.Chain, s => s.Changes);
+    }
+
+    /// <summary>For each chain, how many runs that one of its changes planned or last moved are still open.</summary>
+    private static async Task<Dictionary<Guid, int>> ChainPlannedAsync(List<Guid> chains, ActionContext ctx)
+    {
+        if (chains.Count == 0)
+        {
+            return [];
+        }
+
+        var open = await ctx.Db.ScheduledRuns.AsNoTracking()
+            .Where(r => r.State == RunState.Planned || r.State == RunState.Paused || r.State == RunState.NeedsAttention)
+            .Where(r => r.PlannedBy!.CorrelationId != null && chains.Contains(r.PlannedBy.CorrelationId.Value))
+            .GroupBy(r => r.PlannedBy!.CorrelationId!.Value)
+            .Select(g => new { Chain = g.Key, Runs = g.Count() })
+            .ToListAsync(ctx.CancellationToken);
+        return open.ToDictionary(o => o.Chain, o => o.Runs);
     }
 
     /// <summary>The setting values each execution read; nothing for a caller who may not read settings.</summary>
