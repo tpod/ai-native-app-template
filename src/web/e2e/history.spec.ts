@@ -134,7 +134,7 @@ test('shows as much as before once a refused history can be read again', async (
   await expect(loadMore(page)).toBeEnabled()
 })
 
-type ChainEntry = QueryResult<'get_history_chain'>[number]
+type Chain = QueryResult<'get_history_chain'>
 
 const chain = '0199a000-0000-7000-8000-0000000000c1'
 
@@ -168,15 +168,17 @@ const handled = (n: number): Entry => ({
   },
 })
 
-const link = (n: number, causationId: number | null, change: Entry | null): ChainEntry => ({
+const executionOf = (n: number) => `0199a000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`
+
+/** Change `n` of the chain, set off by change `causedBy`. Without an entry it is one the user may not see. */
+const changeOf = (n: number, causedBy: number | null, change: Entry | null): Chain['changes'][number] => ({
   id: n,
-  causationId,
+  executionId: executionOf(n),
+  causedBy: causedBy === null ? null : executionOf(causedBy),
   occurredAt: '2026-01-02T03:04:05Z',
   hidden: change === null,
-  aggregateType: change && 'User',
-  aggregateId: change && bob.id,
-  recordName: change && 'bob',
-  change,
+  hiddenEntries: change === null ? 1 : 0,
+  entries: change ? [{ aggregateType: 'User', aggregateId: bob.id, recordName: 'bob', change }] : [],
 })
 
 test('shows the cause of a change and who set it off', async ({ page, api }) => {
@@ -271,11 +273,13 @@ test('offers the chain only of a change that is not alone in it, or that planned
 
 test('opens the chain of a change and goes back', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain, chainChanges: 3 }])
-  api.onQuery('get_history_chain', [
-    link(1, null, { ...entry(1), correlationId: chain, chainChanges: 3 }),
-    link(2, 1, handled(2)),
-    link(3, 2, { ...handled(3), causationId: 2 }),
-  ])
+  api.onQuery('get_history_chain', {
+    changes: [
+      changeOf(1, null, { ...entry(1), correlationId: chain, chainChanges: 3 }),
+      changeOf(2, 1, handled(2)),
+      changeOf(3, 2, { ...handled(3), causationId: 2 }),
+    ],
+  })
   await openHistory(page, api)
 
   await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
@@ -288,7 +292,7 @@ test('opens the chain of a change and goes back', async ({ page, api }) => {
 
 test('shows a step of the chain that the user may not see as a placeholder', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2)])
-  api.onQuery('get_history_chain', [link(1, null, null), link(2, 1, handled(2))])
+  api.onQuery('get_history_chain', { changes: [changeOf(1, null, null), changeOf(2, 1, handled(2))] })
   await openHistory(page, api)
 
   await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
@@ -300,7 +304,7 @@ test('shows a step of the chain that the user may not see as a placeholder', asy
 
 test('says so when nothing of a chain can be shown, and goes back', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2)])
-  api.onQuery('get_history_chain', [])
+  api.onQuery('get_history_chain', { changes: [] })
   await openHistory(page, api)
 
   await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()

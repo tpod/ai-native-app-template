@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
-import { chainOf, type ChainItem } from '@/api/queries'
+import { chainOf, type ChainChange } from '@/api/queries'
 import { HistoryEntry } from '@/components/history-entry'
 import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button'
 const INDENT = ['', 'ml-4', 'ml-8', 'ml-12'] as const
 
 /** How many causes lie between each entry and the start of the loaded chain. */
-function depths(items: ChainItem[]) {
-  const byId = new Map<string, number>()
+function depths(items: ChainChange[]) {
+  const byExecution = new Map<string, number>()
   return items.map((item) => {
-    const parent = item.causationId === null ? undefined : byId.get(String(item.causationId))
+    const parent = item.causedBy === null ? undefined : byExecution.get(item.causedBy)
     const depth = parent === undefined ? 0 : parent + 1
-    byId.set(String(item.id), depth)
+    byExecution.set(item.executionId, depth)
     return depth
   })
 }
@@ -39,7 +39,7 @@ export function HistoryChain({ correlationId, onBack }: { correlationId: string;
       </div>
     )
 
-  const items = query.data.pages.flat()
+  const items = query.data.pages.flatMap((page) => page.changes)
   const indent = depths(items)
 
   // Access can change after the history was read; an empty chain says nothing of what it held.
@@ -59,13 +59,15 @@ export function HistoryChain({ correlationId, onBack }: { correlationId: string;
       <ol className="space-y-3">
         {items.map((item, i) => {
           const className = INDENT[Math.min(indent[i], INDENT.length - 1)]
-          return item.change ? (
-            <HistoryEntry
-              key={item.id}
-              entry={item.change}
-              className={className}
-              record={item.recordName && <span className="text-muted-foreground">{item.recordName}</span>}
-            />
+          return !item.hidden ? (
+            item.entries.map(({ change, recordName }) => (
+              <HistoryEntry
+                key={change.id}
+                entry={change}
+                className={className}
+                record={recordName && <span className="text-muted-foreground">{recordName}</span>}
+              />
+            ))
           ) : (
             <li
               key={item.id}

@@ -1832,7 +1832,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers and jobs did because of it. Pass correlationId from a get_history or list_activity entry. causationId links each entry to the one that caused it. Entries the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of is empty. Page with afterId: the id of the last entry. Possible error codes: validation.failed. */
+        /** @description Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. Pass correlationId from a get_history or list_activity entry. A change is everything one execute did: entries holds its events, and causedBy is the executionId of the change that led to it. Changes the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of has no changes. Page with afterId: the id of the last change. Possible error codes: validation.failed. */
         post: operations["get_history_chain"];
         delete?: never;
         options?: never;
@@ -2393,17 +2393,27 @@ export interface components {
         };
         /** @enum {unknown} */
         CertificateKind: "gas_registration" | "liability_insurance";
-        ChainEntryDto: {
-            aggregateId: null | string;
-            aggregateType: null | string;
-            /** Format: int64 */
-            causationId: null | number | string;
-            change: null | components["schemas"]["HistoryEntryDto"];
+        ChainChangeDto: {
+            /** Format: uuid */
+            causedBy: null | string;
+            entries: components["schemas"]["ChainEntryDto"][];
+            /** Format: uuid */
+            executionId: string;
             hidden: boolean;
+            /** Format: int32 */
+            hiddenEntries: number | string;
             /** Format: int64 */
             id: number | string;
             /** Format: date-time */
             occurredAt: string;
+        };
+        ChainDto: {
+            changes: components["schemas"]["ChainChangeDto"][];
+        };
+        ChainEntryDto: {
+            aggregateId: string;
+            aggregateType: string;
+            change: components["schemas"]["HistoryEntryDto"];
             recordName: null | string;
         };
         Change: {
@@ -12726,7 +12736,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChainEntryDto"][];
+                    "application/json": components["schemas"]["ChainDto"];
                 };
             };
             /** @description Possible codes: request.malformed. */
