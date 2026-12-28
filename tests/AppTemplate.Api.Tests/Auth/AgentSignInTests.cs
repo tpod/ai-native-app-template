@@ -1,9 +1,14 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using AppTemplate.Api.Auth.Agents;
 using AppTemplate.Api.Tests.Features.Agents;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Users;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using Shouldly;
 
@@ -14,6 +19,10 @@ public sealed class AgentSignInTests : AgentTestBase
 {
     private const string ListUsers = "/api/queries/list_users";
     private static readonly string[] Paths = ["/mcp", ListUsers, "/api/actions/register_user/preview"];
+
+    private readonly LogCapture _logs = new();
+
+    protected override void ConfigureServices(IServiceCollection services) => services.AddSingleton<ILoggerProvider>(_logs);
 
     [Fact]
     public async Task Token_McpAndApi_RunAsOwner()
@@ -86,6 +95,31 @@ public sealed class AgentSignInTests : AgentTestBase
         }
     }
 
+    /// <summary>Without a key, any signature would be one that anybody can make.</summary>
+    [Fact]
+    public async Task Token_NoSigningKey_IsRefused()
+    {
+        var (_, token) = await Connect("Laptop", "users.read");
+        using var agent = AgentClient(token);
+        Factory.Services.GetRequiredService<IOptions<AgentOptions>>().Value.SigningKey = "";
+
+        await ShouldRefuse(agent, "/mcp", "unknown");
+    }
+
+    [Fact]
+    public async Task Token_AcceptedOrRefused_IsNotLogged()
+    {
+        var (id, token) = await Connect("Laptop", "users.read");
+        using var agent = AgentClient(token);
+
+        (await Post(agent, ListUsers, new { })).ShouldSucceed();
+        await Disconnect(id);
+        await ShouldRefuse(agent, ListUsers, "disconnected");
+
+        _logs.Messages.ShouldContain(m => m.Contains("token was refused"));
+        _logs.Messages.ShouldNotContain(m => m.Contains("agt_"));
+    }
+
     [Fact]
     public async Task Mcp_BasicHeader_Returns401()
     {
@@ -119,6 +153,24 @@ public sealed class AgentSignInTests : AgentTestBase
         r.Body.GetProperty("details").GetProperty("reason").GetString().ShouldBe(reason, path);
         r.Headers.WwwAuthenticate.ShouldHaveSingleItem().Scheme.ShouldBe("Bearer");
         r.Body.GetRawText().ShouldNotContain("agt_");
+    }
+
+    private sealed class LogCapture : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Messages.Enqueue(formatter(state, exception));
+
+        public void Dispose()
+        {
+        }
     }
 }
 

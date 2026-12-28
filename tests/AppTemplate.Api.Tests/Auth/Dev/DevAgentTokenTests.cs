@@ -20,10 +20,14 @@ public sealed class DevAgentTokenTests : DevTestBase
         return factory;
     }
 
-    [Fact]
-    public async Task Mcp_WrongToken_IsNotDevAgent()
+    [Theory]
+    [InlineData("Bearer agt_wrong")]
+    [InlineData("Bearer Bearer agt_wrong")]
+    [InlineData("Bearer agt_one", "Bearer agt_two")]
+    [InlineData("agt_wrong")]
+    public async Task Mcp_WrongToken_IsNotDevAgent(params string[] headers)
     {
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "agt_wrong");
+        Client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", headers).ShouldBeTrue();
 
         var response = await OriginCheckTests.PostWithOrigin(Client, "/mcp", origin: null);
 
