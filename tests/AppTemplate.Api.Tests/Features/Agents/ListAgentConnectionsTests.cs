@@ -47,12 +47,12 @@ public sealed class ListAgentConnectionsTests : AgentTestBase
     public async Task Query_SearchAndSort_FollowInput()
     {
         await Connect("Beta laptop");
-        await Connect("Alpha laptop");
+        await Connect("alpha laptop"); // sorts by letter, not by case
         await Connect("Phone");
 
         var q = await Query("list_agent_connections", new { search = "LAP", sort = "name", descending = true });
 
-        q.Body.GetProperty("items").EnumerateArray().Select(a => a.GetProperty("name").GetString()).ShouldBe(["Beta laptop", "Alpha laptop"]);
+        q.Body.GetProperty("items").EnumerateArray().Select(a => a.GetProperty("name").GetString()).ShouldBe(["Beta laptop", "alpha laptop"]);
     }
 
     /// <summary>A later version of the app can drop a permission that old connections still hold.</summary>

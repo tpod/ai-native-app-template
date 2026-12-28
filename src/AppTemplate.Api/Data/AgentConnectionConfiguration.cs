@@ -19,7 +19,7 @@ internal sealed class AgentConnectionConfiguration : IEntityTypeConfiguration<Ag
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.Version).IsConcurrencyToken();
 
-        builder.Property(c => c.Name).IsRequired().HasMaxLength(AgentName.MaxLength);
+        builder.Property(c => c.Name).IsRequired().HasMaxLength(AgentName.MaxLength).IsCaseInsensitive();
         builder.Property(c => c.Permissions).IsRequired();
         builder.Property<DateTimeOffset?>(LastUsedAt);
         builder.HasIndex(c => c.UserId);

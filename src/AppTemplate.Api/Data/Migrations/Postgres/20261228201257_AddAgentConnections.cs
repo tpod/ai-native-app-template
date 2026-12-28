@@ -23,7 +23,7 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Name = table.Column<string>(type: "citext", maxLength: 100, nullable: false),
                     Permissions = table.Column<string>(type: "text", nullable: false),
                     LastDay = table.Column<DateOnly>(type: "date", nullable: false),
                     IsDisconnected = table.Column<bool>(type: "boolean", nullable: false),
