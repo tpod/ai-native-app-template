@@ -173,6 +173,21 @@ public sealed class RunScheduledTests : ScheduleTestBase
     }
 
     [Fact]
+    public async Task Load_RunMovedSinceItsClaim_LeavesItOut()
+    {
+        await Plan(new { subjectId = await CreateNote() });
+        Factory.Time.Advance(OneDay);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ScheduledRunStore>();
+        var claimed = await store.ClaimAsync("test", 10, 10, Now, Now.AddSeconds(60), Ct);
+        (await store.LoadAsync(claimed, Ct)).Count.ShouldBe(1);
+
+        (await PreviewAndExecute("move_scheduled_run", new { runId = claimed.ShouldHaveSingleItem(), dueAt = Now.AddDays(1) })).execute.ShouldSucceed();
+
+        (await store.LoadAsync(claimed, Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Run_TimedOutButSaved_HasOneEffect()
     {
         await Plan(new { subjectId = await CreateNote() });

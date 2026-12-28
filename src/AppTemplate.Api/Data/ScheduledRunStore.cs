@@ -78,10 +78,13 @@ public sealed class ScheduledRunStore(AppDbContext db)
         return room > 0 ? [.. claimed, .. await ClaimAsync(started: false, group, room, now, leaseUntil, ct)] : claimed;
     }
 
-    /// <summary>The claimed runs with the history row that planned them, nearest date first, untracked.</summary>
+    /// <summary>
+    /// The claimed runs with the history row that planned them, nearest date first, untracked. A run that a person moved
+    /// just after the claim has no lease and is left out: its new attempt would otherwise pass for the claimed one.
+    /// </summary>
     public async Task<IReadOnlyList<ScheduledRun>> LoadAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
         => await db.ScheduledRuns.AsNoTracking().Include(r => r.PlannedBy)
-            .Where(r => ids.Contains(r.Id)).OrderBy(r => r.DueAt).ThenBy(r => r.Id).ToListAsync(ct);
+            .Where(r => ids.Contains(r.Id) && r.LeaseUntil != null).OrderBy(r => r.DueAt).ThenBy(r => r.Id).ToListAsync(ct);
 
     // Each of these is guarded by the attempt it claimed: a worker whose lease expired, or whose run a person changed
     // meanwhile, cannot overwrite what is newer.
