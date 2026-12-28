@@ -119,6 +119,8 @@ test('shows the history of one certificate, also to who may not change it', asyn
     executionId: '0199a000-0000-7000-8000-0000000000e1',
     userId: null,
     userName: null,
+    agentConnectionId: null,
+    agentName: null,
     reason: null,
     traceId: null,
     aggregateVersion: id,

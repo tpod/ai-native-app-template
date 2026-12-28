@@ -19,6 +19,8 @@ const entry = (n: number): Entry => ({
   executionId: '0199a000-0000-7000-8000-0000000000e1',
   userId: null,
   userName: null,
+  agentConnectionId: null,
+  agentName: null,
   reason: null,
   traceId: null,
   aggregateVersion: n,
@@ -159,6 +161,7 @@ const handled = (n: number): Entry => ({
   setOffBy: {
     userId: '0199a000-0000-7000-8000-00000000000a',
     userName: 'alice',
+    agentName: null,
   },
 })
 
