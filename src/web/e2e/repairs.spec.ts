@@ -371,9 +371,11 @@ test('a repair that is over, and a tenant, have no plans on the page', async ({ 
   await expect(page.getByRole('heading', { name: 'Latest changes' })).toBeVisible()
   await expect(planned(page)).toHaveCount(0)
 
+  // Off the page first: it may still load lists ahead, and an answer for another user makes it reload itself.
+  await page.goto('about:blank')
   api.signInAs(tom)
   mockRepairs(api, { ...repair, canManage: false })
-  await page.reload()
+  await page.goto(`/repairs/${repairId}`)
   await expect(page.getByText('Mould behind the wardrobe.').first()).toBeVisible()
   await expect(planned(page)).toHaveCount(0)
 })
