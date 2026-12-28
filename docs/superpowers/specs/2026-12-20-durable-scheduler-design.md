@@ -1,6 +1,6 @@
 # Durable scheduler: design
 
-Date: 2026-12-20, revised 2026-12-28. Status: **awaiting approval**. Do not build it before the project owner approves it. The next step is then `superpowers:writing-plans`. The revision was checked against `main` at `1dfbca4`; nothing was built or tested.
+Date: 2026-12-20, revised 2026-12-28. Status: **approved by the project owner on 2026-12-28**. Checked that day against `main` at `1dfbca4`; nothing is built yet. Plans: [1, core](../plans/2026-12-28-durable-scheduler-1-core.md), [2, control](../plans/2026-12-28-durable-scheduler-2-control.md), [3, web](../plans/2026-12-28-durable-scheduler-3-web.md).
 
 ## Context
 
@@ -12,7 +12,7 @@ The template can react to what already happened (the outbox), but it cannot say 
 2. Only actions, in code, plan runs. People and agents can see, cancel, move and pause them. There is no general `schedule_action` tool.
 3. Each planned run declares what a pause does to its date. There is no default.
 
-Everything marked **(my call)** was not discussed. Please check those points.
+Everything marked **(my call)** was proposed by the author and approved with the design.
 
 **What the revision changed**, because `main` changed:
 
@@ -66,12 +66,12 @@ The [comparison](#comparison-of-existing-products) of ten products is at the end
 Inside `Apply`, after the domain method succeeds:
 
 ```csharp
-ctx.Schedule(repair, new CloseRepairInput(repair.Id.Value), new()
+await ctx.Schedule(repair, new CloseRepairInput(repair.Id.Value), new()
 {
     Purpose = "close-unanswered-repair",
     Due = Due.At(clock.EndOf(clock.Today.AddDays(days.Value)), $"{days.Text} days after the work was done"),
     Why = "Nobody said that the problem is still there",
-    Group = ScheduleGroups.Housekeeping,
+    Group = RepairSchedules.Closing,
     OnPause = OnPause.MoveDate,             // or OnPause.KeepDate; required
 });
 await ctx.CancelRuns(repair, "close-unanswered-repair");   // a later action, when the reason is gone
@@ -105,6 +105,7 @@ A run belongs to its subject. There is no `Schedule` aggregate.
 
 - **Its events are raised on the subject**, through an explicit member of `IAggregateRoot` that only the framework calls, like `IncrementVersion`. The history rows then have the subject's type, id, version and access groups. `get_history`, `list_activity`, the change stream and `[ReadPermission]` work without a special case, and a record has one timeline.
 - **The subject gets a new `Version`** when a run is planned, cancelled, moved, paused or marked. Two of those at once conflict, and one caller previews again.
+- `ScheduledRun` lives beside `OutboxDelivery` in `Data/`, because it points to the history row that planned it. Groups and events are in the Domain.
 - `ChangeSetReader.RootOf` finds an owner through foreign keys, which a table for every aggregate type cannot have. It gets one more way: an entity that names its subject's type and id belongs to that tracked root.
 
 `ScheduledRun` columns:
@@ -116,15 +117,15 @@ A run belongs to its subject. There is no `Schedule` aggregate.
 | Why | `Why`, `DueRule` |
 | When | `DueAt` (UTC), optional `LocalTime` and `TimeZone`, `OnPause`, `PausedAt` |
 | State | `Planned`, `Paused`, `Done`, `Cancelled`, `NeedsAttention` |
-| Bookkeeping | `Group`, `ReadyAt`, `FirstStartedAt`, `Attempts`, `LeaseUntil`, `LastError`, `CompletedAt`, `ExecutionId` |
+| Bookkeeping | `Group`, `ReadyAt`, `FirstStartedAt`, `Attempts`, `Failures`, `LeaseUntil`, `LastError`, `CompletedAt`, `ExecutionId` |
 
 - `ReadyAt` starts equal to `DueAt` and moves on a retry. `DueAt` stays the date people see.
-- **`State` and `Attempts` are concurrency tokens** of the run row. That is what guards a run against a cancel at the same moment; see "Running".
+- **`State` and `Attempts` are concurrency tokens** of the run row. That is what guards a run against a cancel at the same moment; see "Running". `Attempts` counts the claims and also rises with every change to the run, so a worker with an old claim cannot finish a run that was moved meanwhile. `Failures` is what the limit of 10 counts.
 - Bookkeeping columns stay out of the preview's change set, as `Version` does today.
 - `SchedulePause` marks a paused record, so that a run planned during the pause is paused too. It belongs to the subject like a run.
 - `ScheduleGroupState` is a small aggregate of its own, because a stop is about no record. It exists once a group was stopped for the first time and has `[ReadPermission("schedule.read")]`.
 - Only the pipeline changes state. A new `ScheduledRunStore` in `Data/` changes bookkeeping and deletes old finished runs. `StateChangeTests` allows it by name, as it does `OutboxStore`.
-- The claim uses a partial index on `(Group, ReadyAt)` for planned runs, so finished and paused rows cost nothing.
+- The claim uses an index that starts with the group and the state, so finished and paused rows cost nothing.
 - Events: `schedule.run_planned`, `run_cancelled`, `run_moved`, `paused`, `resumed`, `run_needs_attention`, `run_retried` on the subject; `schedule_group.stopped` and `released` on the group. None is an `IWebhookEvent`. No payload holds the input or `Why`.
 - An action that deletes a record cancels its open runs in the same save. The pipeline does this, so that no run is left without a subject (my call).
 
@@ -149,7 +150,7 @@ A successful run raises no event of its own. When its action changes another rec
 | Outcome | What happens |
 |---|---|
 | Exception, timeout or lost lease | Retry with the outbox's backoff; after 10 attempts, `NeedsAttention` |
-| `preview.stale` from a concurrent write | Try again shortly; the run's state is read first |
+| `preview.stale` from a concurrent write | The same retry. A run that was cancelled, paused or moved meanwhile is left alone |
 | `rule.blocked` or a soft rule, with `retryAfter` | Wait until then, without counting an attempt. More than 30 days past `DueAt`: `NeedsAttention` (my call) |
 | The same without `retryAfter`, and any other domain or validation error | `NeedsAttention` at once |
 
@@ -197,13 +198,14 @@ A successful run raises no event of its own. When its action changes another rec
 Tenants and contractors get none of them.
 
 - **Changing a run** loads its subject as a tracked record. The pipeline's own check then refuses a record outside the caller's access groups with `auth.record_forbidden`. The actions also ask for the subject type's `[ReadPermission]`, as `get_history` does.
+- **Seeing a record is not always managing it.** An officer who lives in another building sees their own repair there. A record type can therefore answer "may this caller manage it" (`IManagesSchedule`, optional); the repair asks whether the caller is an officer of its building.
 - **Listing** follows the rule of `list_activity`: the types the caller may read and, for grouped types, the groups on the record's newest history row. Nothing copies the groups. Every subject has such a row, because planning writes one. Each query gets a test with a user outside the group.
 - `list_scheduled_runs` is a paged list, nearest date first, with filters for state, group, subject and due (`overdue`, `upcoming`). It shows the date, the rule, the reason and the last error, and never the input. `list_schedule_groups` is bounded by code and returns a plain list.
 - Bringing a run forward to now is `move_scheduled_run`. The group limit still applies.
 
 ### 10. Example, web app, telemetry
 
-- **Example (my call):** a finished repair whose tenant does not answer closes by itself. `record_work_done` plans `close_repair` after the new setting `repair.auto_close_days` (14 days, 1 to 60, own value per building). `reopen_repair` and `close_repair` cancel it.
+- **Example (my call):** a finished repair whose tenant does not answer closes by itself. `record_work_done` plans `close_repair` after the new setting `repair.auto_close_days` (14 days, 1 to 60, own value per building). At most 200 close per hour, also a setting. `reopen_repair` and `close_repair` cancel it.
   - It needs no new action, and the chain runs from the contractor's visit to the closing.
   - A repair without the investigation it needs, or with a new open work order, breaks an existing hard rule. That shows the `NeedsAttention` path.
   - The setting is internal, not law, and says so. An officer can still close earlier.
@@ -223,7 +225,7 @@ Everything this design waited for is merged: auth, access groups, runtime settin
 
 Each part ends green and updates `AGENTS.md`, the roadmap and the skills `add-action`, `change-action-contract`, `add-access-groups`, `add-setting`, `tdd` and `investigate`.
 
-Main files: `Actions/ActionPipeline.cs`, `ActionRunner.cs`, `ActionContext.cs`, `ActionCaller.cs`, `Cause.cs`, `ActionRegistry.cs`, `Actions/Preview/ChangeSetReader.cs`, `Auth/RolePermissions.cs`, `Data/HistoryEntry.cs`; `Domain/Common/IAggregateRoot.cs`, `AggregateRoot.cs` and `CalendarDays.cs`; new `Actions/Scheduling/`, `Data/ScheduledRunStore.cs`, `Features/Scheduling/` and `Domain/Common/Scheduling/`. `PreviewToken.cs` does not change. Reuse the claim, lease and settle pattern of `Data/OutboxStore.cs` and `OutboxProcessor.Backoff`.
+Main files: `Actions/ActionPipeline.cs`, `ActionRunner.cs`, `ActionContext.cs`, `ActionCaller.cs`, `Cause.cs`, `ActionRegistry.cs`, `Actions/Preview/ChangeSetReader.cs`, `Auth/RolePermissions.cs`, `Data/HistoryEntry.cs`; `Domain/Common/IAggregateRoot.cs`, `AggregateRoot.cs` and `CalendarDays.cs`; new `Actions/Scheduling/`, `Data/ScheduledRun.cs`, `Data/ScheduledRunStore.cs`, `Features/Scheduling/`, `Domain/Common/Scheduling/` and `Domain/Scheduling/`. `PreviewToken.cs` does not change. Reuse the claim, lease and settle pattern of `Data/OutboxStore.cs` and `OutboxProcessor.Backoff`.
 
 ## Verification
 
