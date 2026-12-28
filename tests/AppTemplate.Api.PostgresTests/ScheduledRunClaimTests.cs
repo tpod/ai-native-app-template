@@ -11,12 +11,15 @@ public sealed class ScheduledRunClaimTests(PostgresContainerFixture postgres) : 
     [Fact]
     public async Task Claim_TwoWorkers_NeverTakeTheSameRun()
     {
+        // Started and warm before there is work, or the first worker could finish everything alone.
+        var second = WorkerOf(CreateSecondHost());
+        (await second.DrainAsync(Ct)).ShouldBe(0);
         for (var i = 0; i < 40; i++)
         {
             await CreateNoteWithDueRun();
         }
 
-        var claimed = await Task.WhenAll(WorkerOf(Host).DrainAsync(Ct), WorkerOf(CreateSecondHost()).DrainAsync(Ct));
+        var claimed = await Task.WhenAll(WorkerOf(Host).DrainAsync(Ct), second.DrainAsync(Ct));
 
         claimed.Sum().ShouldBe(40);
         claimed.ShouldAllBe(c => c > 0);
