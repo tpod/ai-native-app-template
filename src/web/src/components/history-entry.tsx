@@ -8,7 +8,7 @@ import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatMoment } from '@/lib/app-time'
-import { channelLabel, sentence } from '@/lib/labels'
+import { actorText, channelLabel, sentence } from '@/lib/labels'
 import { textInWords } from '@/lib/readable-changes'
 import { purposeText } from '@/lib/schedule-labels'
 
@@ -40,14 +40,15 @@ async function copyTraceId(traceId: string) {
 
 /** Who made a change, through what, and when. */
 function MadeBy({ entry }: { entry: Entry }) {
+  const actor = actorText(entry.userName, entry.agentName)
   return (
     <span className="text-xs text-muted-foreground">
       {/* No name: the system, which the channel says, or a change from before the app had users. */}
-      {entry.userName && `${entry.userName} · `}
+      {actor && `${actor} · `}
       {channelLabel(entry.channel)}
       {entry.client && ` (${entry.client})`}
       {/* Whose change started the chain: not who approved this one. */}
-      {entry.setOffBy && ` · set off by ${entry.setOffBy.userName ?? 'a user'}`} ·{' '}
+      {entry.setOffBy && ` · set off by ${actorText(entry.setOffBy.userName, entry.setOffBy.agentName) ?? 'a user'}`} ·{' '}
       <RelativeTime iso={entry.occurredAt} />
     </span>
   )

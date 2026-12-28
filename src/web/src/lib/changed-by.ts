@@ -1,4 +1,5 @@
 import type { QueryResult } from '@/api/actions'
+import { actorText } from '@/lib/labels'
 
 type Entry = QueryResult<'list_activity'>[number]
 
@@ -27,8 +28,9 @@ export function changedBy(rowIds: string[], newestFirst: Entry[], { userId, now,
   return names
 }
 
-function nameOf({ channel, userId, userName }: Entry['change'], ownId: string) {
+function nameOf({ channel, userId, userName, agentName }: Entry['change'], ownId: string) {
   if (channel === 'in_process') return 'The system'
+  if (agentName) return userId === ownId ? agentName : actorText(userName, agentName)
   if (channel === 'mcp') return userId === ownId ? 'Your agent' : userName ? `${userName}'s agent` : 'An agent'
   return userId === ownId ? undefined : userName
 }

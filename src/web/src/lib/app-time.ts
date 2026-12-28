@@ -54,6 +54,9 @@ export const today = () => wallClock(Date.now()).slice(0, 10)
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
+/** `2026-07-12` for three days after `2026-07-09`. */
+export const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10)
+
 /** How far the app's clock is ahead of UTC at this moment, in milliseconds. */
 const offsetAt = (at: number) => Date.parse(`${wallClock(at)}Z`) - Math.floor(at / 1000) * 1000
 

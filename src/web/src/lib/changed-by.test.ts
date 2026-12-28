@@ -27,6 +27,11 @@ describe('changedBy', () => {
     expect(names([entry('1', { userId: 'me', channel: 'mcp' })])).toEqual({ '1': 'Your agent' })
   })
 
+  it('names a connected agent, on any channel, and whom it works for', () => {
+    expect(names([entry('1', { channel: 'mcp', agentName: 'Laptop' })])).toEqual({ '1': 'Laptop, for bob' })
+    expect(names([entry('1', { userId: 'me', agentName: 'Laptop' })])).toEqual({ '1': 'Laptop' })
+  })
+
   it('takes the newest change of each row, and none of other rows', () => {
     expect(names([entry('1', {}), entry('1', { userName: 'carol' }), entry('3', {})])).toEqual({ '1': 'bob' })
   })

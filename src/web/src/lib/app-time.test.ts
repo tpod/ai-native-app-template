@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDay, formatEndOfDay, formatMoment, setAppZone, today, toLocalText, toMoment, zoneHint } from './app-time'
+import { addDays, formatDate, formatDay, formatEndOfDay, formatMoment, setAppZone, today, toLocalText, toMoment, zoneHint } from './app-time'
 
 beforeEach(() => setAppZone('Europe/London'))
 
@@ -29,6 +29,13 @@ describe('today', () => {
   it('is the day in the zone of the app, also just after its midnight', () => {
     vi.useFakeTimers({ now: new Date('2026-07-08T23:30:00Z') })
     expect(today()).toBe('2026-07-09')
+  })
+})
+
+describe('addDays', () => {
+  it('counts calendar days, also over a clock change and a leap day', () => {
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30')
+    expect(addDays('2028-02-28', 2)).toBe('2028-03-01')
   })
 })
 

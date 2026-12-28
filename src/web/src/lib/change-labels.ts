@@ -1,12 +1,14 @@
 // example:start
 import { investigationOutcomes, jobStatuses, repairCategories, repairDuties, repairStatuses, repairUrgencies } from '@/lib/housing-labels'
 // example:end
+import { describe } from '@/lib/agent-areas'
 
 /**
  * Words for one field of a change. `values` are the words for its values; without them `true` reads as "Yes". A `hidden`
- * field is only among the technical details.
+ * field is only among the technical details. `say` writes a value that no list of words can cover. It also gets
+ * the value on the other side of the change: words that sum up must not read the same for both.
  */
-export type FieldWords = { label?: string; values?: Record<string, string>; hidden?: boolean }
+export type FieldWords = { label?: string; values?: Record<string, string>; hidden?: boolean; say?: (value: unknown, other: unknown) => string }
 
 /**
  * Words for fields whose own names do not say enough in a review, by entity and field. Everything else gets its name
@@ -60,5 +62,10 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
   },
   ScheduleGroupState: { name: { label: 'Group' }, stopped: { label: 'Stopped' }, stoppedAt: { label: 'Stopped since' } },
   SchedulePause: { pausedAt: { label: 'Paused since' }, subjectType: { hidden: true }, subjectId: { hidden: true } },
+  AgentConnection: {
+    permissions: { label: 'May do', say: (names, other) => describe(String(names).split(','), String(other ?? '').split(',')).join('; ') },
+    lastDay: { label: 'Last day' },
+    isDisconnected: { label: 'Disconnected' },
+  },
   WebhookSubscription: { url: { label: 'URL' }, filter: { label: 'Events', values: { '*': 'Every event' } } },
 }

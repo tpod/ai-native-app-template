@@ -33,6 +33,16 @@ describe('readableChanges', () => {
     ])
   })
 
+  it('lets a field say its value itself, but not that there is none', () => {
+    const labels = { Thing: { name: { say: (value: unknown) => `<${value}>` } } }
+    expect(readableChanges([change({ before: null })], labels)).toEqual([{ label: 'Name', before: 'None', after: '<New>' }])
+  })
+
+  it('tells a field the other value too, so its words can say the difference', () => {
+    const labels = { Thing: { name: { say: (value: unknown, other: unknown) => `${value}, not ${other}` } } }
+    expect(readableChanges([change({})], labels)).toEqual([{ label: 'Name', before: 'Old, not New', after: 'New, not Old' }])
+  })
+
   it('leaves out a hidden field', () => {
     expect(readableChanges([change({ field: 'input' }), change({})], { Thing: { input: { hidden: true } } })).toEqual([
       { label: 'Name', before: 'Old', after: 'New' },

@@ -18,6 +18,7 @@ export const recordTypes: Record<string, RecordType> = {
   WorkOrder: { label: 'Job', permission: 'work_orders.read', path: (id) => `/jobs/${id}` },
   // example:end
   User: { label: 'User', permission: 'users.read' },
+  AgentConnection: { label: 'Agent', permission: 'users.read', path: () => '/admin/agents' },
   WebhookSubscription: { label: 'Webhook', permission: 'webhooks.read' },
   ScheduleGroupState: { label: 'Schedule group', permission: 'schedule.read', path: () => '/schedule' },
   SettingRecord: { label: 'Setting', permission: 'settings.read', path: () => '/settings' },

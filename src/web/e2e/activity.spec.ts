@@ -67,6 +67,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+test('names a connected agent and whom it works for', async ({ page, api }) => {
+  await open(page, api, [entry(1, {}, { agentName: 'Claude Code on laptop', userName: 'Simon' })])
+
+  await expect(rows(page).first()).toContainText('Claude Code on laptop, for Simon')
+})
+
 test('filters by who, by type and by person, and keeps that in the address', async ({ page, api }) => {
   await open(page, api, [entry(1)])
   expect(api.inputs('list_activity')[0]).toEqual({ limit: 50 })
@@ -95,8 +101,10 @@ test('offers only the types the user may read', async ({ page, api }) => {
 
   await page.getByRole('button', { name: 'Type' }).click()
 
-  await expect(page.getByRole('checkbox')).toHaveCount(1)
+  // Whoever may read users may also read the agents that work for them.
+  await expect(page.getByRole('checkbox')).toHaveCount(2)
   await expect(page.getByRole('checkbox', { name: 'User' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Agent' })).toBeVisible()
 })
 
 test('loads older changes from the last one on, and tries again when that fails', async ({ page, api }) => {
