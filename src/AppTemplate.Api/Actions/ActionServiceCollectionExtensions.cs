@@ -78,7 +78,7 @@ public static class ActionServiceCollectionExtensions
         services.TryAddSingleton<EventCatalog>();
         services.AddWebhooks();
         services.AddLiveUpdates();
-        services.TryAddSingleton<ScheduleCatalog>();
+        services.AddScheduler();
 
         // One JSON configuration for request bodies, responses and the input hash.
         // A missing constructor parameter without a default, or null for a non-nullable one, fails deserialization

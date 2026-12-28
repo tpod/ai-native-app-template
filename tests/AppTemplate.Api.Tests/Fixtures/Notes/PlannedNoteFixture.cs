@@ -19,7 +19,7 @@ public static class PlannedNoteFixture
 {
     public static void Register(IServiceCollection services)
     {
-        services.Configure<ActionRegistryOptions>(o => o.Types.AddRange([typeof(PlanNote), typeof(UnplanNote), typeof(StampPlannedNote)]));
+        services.Configure<ActionRegistryOptions>(o => o.Types.AddRange([typeof(PlanNote), typeof(UnplanNote), typeof(StampPlannedNote), typeof(ActOnNote)]));
         services.Configure<SettingCatalogOptions>(o => o.Types.Add(typeof(PlannedNoteGroups)));
         services.Configure<ScheduleCatalogOptions>(o => o.Types.Add(typeof(PlannedNoteGroups)));
         services.AddScoped<IValidator<StampPlannedNoteInput>, StampPlannedNoteInputValidator>();
@@ -78,6 +78,9 @@ public sealed class PlanNote : IMutation<PlanNoteInput, IAggregateRoot>
         {
             "invalid" => new StampPlannedNoteInput(noteId, " "),
             "not_schedulable" => new EditNoteInput(noteId, input.Text),
+            "seal" => new SealNoteInput(noteId),
+            "sign" => new SignNoteInput(noteId),
+            ['a', 'c', 't', '_', .. var mode] => new ActOnNoteInput(noteId, mode),
             _ => new StampPlannedNoteInput(noteId, input.Text),
         };
         await ctx.Schedule(target, planned, new()

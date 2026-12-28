@@ -22,28 +22,30 @@ public sealed class StateChangeTests
         allowed.Count.ShouldBe(1, $"Expected exactly one save in ActionPipeline, found: {string.Join(", ", allowed.Select(a => a.Call))}");
         allowed[0].Call.ShouldBe("SaveChangesAsync");
 
-        var offenders = hits.Except(allowed).Where(h => h.Owner != OutboxStore).Select(h => $"{h.Method} calls {h.Call}").ToList();
+        var offenders = hits.Except(allowed).Where(h => !Stores.Contains(h.Owner)).Select(h => $"{h.Method} calls {h.Call}").ToList();
         offenders.ShouldBeEmpty(
             "Only ActionPipeline may change state. Call an action (ActionRunner for in-process code) instead:"
             + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
     /// <summary>
-    /// The one exception: <c>OutboxStore</c> claims and settles outbox delivery rows. They are delivery bookkeeping,
-    /// not business state, and no aggregate or history row is ever changed there.
+    /// The two exceptions: <c>OutboxStore</c> claims and settles outbox delivery rows, and <c>ScheduledRunStore</c> claims
+    /// planned runs. That is bookkeeping, not business state, and no aggregate or history row is ever changed there.
     /// </summary>
     [Fact]
-    public void StateChanges_OnlyOutboxStoreBesidesPipeline()
+    public void StateChanges_OnlyTheStoresBesidesPipeline()
     {
         var hits = Assemblies.SelectMany(StateChangingCalls).ToList();
 
-        var outboxStore = hits.Where(h => h.Owner == OutboxStore).ToList();
+        foreach (var store in Stores)
+        {
+            hits.ShouldContain(h => h.Owner == store, $"{store} claims and settles rows; the guard must see those calls.");
+        }
 
-        outboxStore.ShouldNotBeEmpty("OutboxStore claims and settles rows; the guard must see those calls.");
-        hits.Where(h => h.Owner is not (nameof(ActionPipeline) or OutboxStore)).ShouldBeEmpty();
+        hits.Where(h => h.Owner != nameof(ActionPipeline) && !Stores.Contains(h.Owner)).ShouldBeEmpty();
     }
 
-    private const string OutboxStore = "OutboxStore";
+    private static readonly string[] Stores = ["OutboxStore", "ScheduledRunStore"];
 
     /// <summary>Every call to a state-changing EF API in the assembly, outside migrations and the design-time factory.</summary>
     internal static IEnumerable<(string Owner, string Method, string Call)> StateChangingCalls(string assemblyPath)

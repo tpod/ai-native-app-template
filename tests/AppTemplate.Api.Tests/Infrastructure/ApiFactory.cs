@@ -52,6 +52,7 @@ public sealed class ApiFactory(bool includeFixtures = true, string? webRoot = nu
         ["Outbox:WorkerEnabled"] = "false",
         ["Outbox:WebhookConcurrency"] = "1",
         ["LiveUpdates:WorkerEnabled"] = "false",
+        ["Scheduler:WorkerEnabled"] = "false",
 
         // Running seed_setting on every host would cost a pipeline run per setting; CreateHost inserts the rows instead.
         ["Settings:SeedOnStartup"] = "false",

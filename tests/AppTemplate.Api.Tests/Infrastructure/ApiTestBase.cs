@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AppTemplate.Api.Actions.Outbox;
+using AppTemplate.Api.Actions.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 
@@ -107,6 +108,10 @@ public abstract class ApiTestBase : IAsyncLifetime
     /// <summary>Delivers every claimable outbox row now. Returns the rows claimed. Advance <c>Factory.Time</c> for retries.</summary>
     protected Task<int> DrainOutboxAsync()
         => Factory.Services.GetRequiredService<OutboxProcessor>().DrainAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Runs every planned run that is due now. Returns the runs started. Advance <c>Factory.Time</c> to a due date first.</summary>
+    protected Task<int> RunScheduledAsync()
+        => Factory.Services.GetRequiredService<SchedulerProcessor>().DrainAsync(TestContext.Current.CancellationToken);
 
     protected static string TokenOf(ApiResponse preview)
         => preview.Body.GetProperty("previewToken").GetString()

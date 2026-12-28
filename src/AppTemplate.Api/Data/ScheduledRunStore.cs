@@ -1,0 +1,100 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace AppTemplate.Api.Data;
+
+/// <summary>
+/// Claims and settles planned runs, the way <see cref="OutboxStore"/> does for deliveries (<c>StateChangeTests</c>
+/// allows it by name). It changes bookkeeping only: what a run does and whether it is done, cancelled or needs attention
+/// is changed by actions. Provider-specific SQL lives here and nowhere else.
+/// </summary>
+public sealed class ScheduledRunStore(AppDbContext db)
+{
+    /// <summary>
+    /// Takes due runs of a group for this worker until <paramref name="leaseUntil"/>, oldest first: runs that started
+    /// before, then at most <paramref name="newStarts"/> others. A record has one run at a time, its earliest. On Postgres,
+    /// rows another worker is claiming are skipped, not waited for.
+    /// </summary>
+    /// <remarks>Taking over an expired lease counts as a failure: the worker that had it crashed or hung.</remarks>
+    public async Task<IReadOnlyList<Guid>> ClaimAsync(
+        string group, int newStarts, int batchSize, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
+    {
+        var claimed = await ClaimAsync(started: true, group, batchSize, now, leaseUntil, ct);
+        var room = Math.Min(newStarts, batchSize - claimed.Count);
+        return room > 0 ? [.. claimed, .. await ClaimAsync(started: false, group, room, now, leaseUntil, ct)] : claimed;
+    }
+
+    /// <summary>The claimed runs with the history row that planned them, nearest date first, untracked.</summary>
+    public async Task<IReadOnlyList<ScheduledRun>> LoadAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
+        => await db.ScheduledRuns.AsNoTracking().Include(r => r.PlannedBy)
+            .Where(r => ids.Contains(r.Id)).OrderBy(r => r.DueAt).ThenBy(r => r.Id).ToListAsync(ct);
+
+    // Each of these is guarded by the attempt it claimed: a worker whose lease expired, or whose run a person changed
+    // meanwhile, cannot overwrite what is newer.
+
+    /// <summary>Extends the lease just before the run starts. 0 means that it is no longer this worker's: skip it.</summary>
+    public Task<int> RenewLeaseAsync(Guid id, int attempt, DateTimeOffset leaseUntil, CancellationToken ct)
+        => Claimed(id, attempt).ExecuteUpdateAsync(s => s.SetProperty(r => r.LeaseUntil, leaseUntil), ct);
+
+    /// <summary>Lets the run try again at <paramref name="readyAt"/> and counts the failure.</summary>
+    public Task<int> FailAsync(Guid id, int attempt, string errorCode, string error, DateTimeOffset readyAt, CancellationToken ct)
+        => Claimed(id, attempt).ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.Failures, r => r.Failures + 1)
+                .SetProperty(r => r.ReadyAt, readyAt)
+                .SetProperty(r => r.LastErrorCode, errorCode)
+                .SetProperty(r => r.LastError, Truncate(error))
+                .SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null),
+            ct);
+
+    /// <summary>Lets the run try again at <paramref name="readyAt"/>, when nothing went wrong and it only came too early.</summary>
+    public Task<int> WaitAsync(Guid id, int attempt, string errorCode, string error, DateTimeOffset readyAt, CancellationToken ct)
+        => Claimed(id, attempt).ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.ReadyAt, readyAt)
+                .SetProperty(r => r.LastErrorCode, errorCode)
+                .SetProperty(r => r.LastError, Truncate(error))
+                .SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null),
+            ct);
+
+    /// <summary>Deletes runs that were done or cancelled before <paramref name="cutoff"/>. History keeps their events.</summary>
+    public Task<int> DeleteFinishedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
+        => db.ScheduledRuns
+            .Where(r => (r.State == RunState.Done || r.State == RunState.Cancelled) && r.CompletedAt < cutoff)
+            .ExecuteDeleteAsync(ct);
+
+    private async Task<List<Guid>> ClaimAsync(
+        bool started, string group, int limit, DateTimeOffset now, DateTimeOffset leaseUntil, CancellationToken ct)
+        // Raw SQL passes values as they are, so in the form UtcMomentConverter stores.
+        => await db.Database.SqlQueryRaw<Guid>(ClaimSql(started, db.Database.IsNpgsql()), group, now.UtcDateTime, leaseUntil.UtcDateTime, limit).ToListAsync(ct);
+
+    /// <summary>
+    /// SKIP LOCKED needs FOR UPDATE, which only Postgres has; SQLite serializes writers, so it needs neither. The
+    /// NOT EXISTS reads unlocked rows, so an earlier run that another worker is claiming still holds back later ones.
+    /// </summary>
+    private static string ClaimSql(bool started, bool skipLocked) => $$"""
+        UPDATE "ScheduledRuns" SET
+            "LeaseUntil" = {2},
+            "FirstStartedAt" = COALESCE("FirstStartedAt", {1}),
+            "Failures" = "Failures" + CASE WHEN "LeaseUntil" IS NULL THEN 0 ELSE 1 END,
+            "Attempts" = "Attempts" + 1
+        WHERE "Id" IN (
+            SELECT r."Id" FROM "ScheduledRuns" r
+            WHERE r."Group" = {0} AND r."State" = 'Planned' AND r."ReadyAt" <= {1}
+              AND r."FirstStartedAt" IS {{(started ? "NOT NULL" : "NULL")}}
+              AND (r."LeaseUntil" IS NULL OR r."LeaseUntil" < {1})
+              AND NOT EXISTS (
+                SELECT 1 FROM "ScheduledRuns" o
+                WHERE o."SubjectType" = r."SubjectType" AND o."SubjectId" = r."SubjectId" AND o."Id" <> r."Id" AND o."State" = 'Planned'
+                  AND (o."LeaseUntil" >= {1}
+                    OR (o."Group" = r."Group" AND o."ReadyAt" <= {1}
+                      AND (o."ReadyAt" < r."ReadyAt" OR (o."ReadyAt" = r."ReadyAt" AND o."Id" < r."Id")))))
+            ORDER BY r."ReadyAt", r."Id"
+            LIMIT {3}
+            {{(skipLocked ? "FOR UPDATE SKIP LOCKED" : "")}})
+        RETURNING "Id" AS "Value"
+        """;
+
+    private IQueryable<ScheduledRun> Claimed(Guid id, int attempt)
+        => db.ScheduledRuns.Where(r => r.Id == id && r.State == RunState.Planned && r.Attempts == attempt);
+
+    private static string Truncate(string error)
+        => error.Length <= ScheduledRun.LastErrorMaxLength ? error : error[..ScheduledRun.LastErrorMaxLength];
+}

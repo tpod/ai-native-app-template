@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Domain.Common;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
@@ -40,8 +41,22 @@ public sealed class ActionRunner(ActionRegistry registry, ActionPipeline pipelin
             return new RequestNotFound($"/api/actions/{action}");
         }
 
+        var body = JsonSerializer.SerializeToNode(input, input.GetType(), jsonOptions.Value.SerializerOptions) as JsonObject ?? [];
+        return await RunAsync(descriptor, body, reason, caller, ct);
+    }
+
+    /// <summary>
+    /// Runs a planned action. The caller has entered the cause scope of the run. The save marks the run as done, also when
+    /// the action changes nothing; when the run was changed since <paramref name="attempt"/> claimed it, nothing is saved.
+    /// </summary>
+    internal Task<OneOf<ExecuteResponse, AppError>> RunScheduledAsync(
+        ActionDescriptor action, JsonObject input, string why, ScheduledAttempt attempt, CancellationToken ct)
+        => RunAsync(action, input, why, CallerOf(action.Name, cause: null, step: null) with { ScheduledRun = attempt }, ct);
+
+    private async Task<OneOf<ExecuteResponse, AppError>> RunAsync(
+        ActionDescriptor descriptor, JsonObject body, string? reason, ActionCaller caller, CancellationToken ct)
+    {
         var json = jsonOptions.Value.SerializerOptions;
-        var body = JsonSerializer.SerializeToNode(input, input.GetType(), json) as JsonObject ?? [];
         var preview = await pipeline.PreviewAsync(descriptor, JsonSerializer.SerializeToElement(body, json), caller, ct);
         if (preview.TryPickT1(out var error, out var previewed))
         {

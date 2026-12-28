@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Auth;
 
 namespace AppTemplate.Api.Actions;
@@ -20,6 +21,9 @@ public sealed record ActionCaller(string Channel, string? Client, CallerIdentity
 
     /// <summary>The event delivery an in-process call started in, so the save can refuse it once the delivery ended.</summary>
     internal CauseScope.Delivery? Delivery { get; init; }
+
+    /// <summary>The planned run this call executes, which its save marks as done. Null for every other call.</summary>
+    internal ScheduledAttempt? ScheduledRun { get; init; }
 
     /// <summary>
     /// The system itself (imports, jobs, event handlers), through <see cref="ActionRunner"/>. It has no user and may do
