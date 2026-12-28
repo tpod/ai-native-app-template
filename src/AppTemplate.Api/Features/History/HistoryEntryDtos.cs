@@ -9,7 +9,8 @@ namespace AppTemplate.Api.Features.History;
 
 /// <summary>
 /// Turns history rows into what the queries return: the names of the users, the overridden rules, the cause, the
-/// change that caused each one, whose change started its chain and the setting values it read. Everything is loaded
+/// change that caused each one, whose change started its chain, how many changes that chain holds and the setting
+/// values it read. Everything is loaded
 /// for the whole page at once, and nothing of a record the caller may not see is shown.
 /// </summary>
 internal static class HistoryEntryDtos
@@ -30,6 +31,9 @@ internal static class HistoryEntryDtos
         var causedBy = await CausedByAsync(rows, ctx, recordNames);
         var starters = await StartersAsync(rows, ctx);
         var settings = await SettingsUsedAsync(executions, ctx);
+        List<Guid> chains = [.. rows.Select(h => h.CorrelationId).OfType<Guid>().Distinct()];
+        var chainSizes = await ChainSizesAsync(chains, ctx);
+        var unfinished = await ChainUnfinishedAsync(chains, ctx);
 
         List<UserId> users = [.. rows.Select(h => h.UserId).Concat(starters.Values.Select(s => (Guid?)s.UserId)).OfType<Guid>().Distinct().Select(UserId.From)];
         var names = await ctx.Db.Users.AsNoTracking()
@@ -54,6 +58,8 @@ internal static class HistoryEntryDtos
                 : null,
             h.Step is { } step ? JsonSerializer.Deserialize<ProcessStepDto>(step, StepJson) : null,
             settings.TryGetValue(h.ExecutionId, out var used) ? used : [],
+            h.CorrelationId is { } own ? Math.Max(1, chainSizes.GetValueOrDefault(own)) : 1,
+            h.CorrelationId is { } open ? unfinished.GetValueOrDefault(open) : 0,
             JsonDocument.Parse(h.Payload).RootElement.Clone()))];
     }
 
@@ -102,7 +108,7 @@ internal static class HistoryEntryDtos
     }
 
     /// <summary>What these agents are called now, also after they were disconnected.</summary>
-    private static async Task<Dictionary<Guid, string>> AgentNamesAsync(IEnumerable<Guid?> connections, ActionContext ctx)
+    public static async Task<Dictionary<Guid, string>> AgentNamesAsync(IEnumerable<Guid?> connections, ActionContext ctx)
     {
         List<AgentConnectionId> ids = [.. connections.OfType<Guid>().Distinct().Select(AgentConnectionId.From)];
         return ids.Count == 0
@@ -133,6 +139,51 @@ internal static class HistoryEntryDtos
         return first.Where(f => visible.Contains(f.Id))
             .GroupBy(f => f.ExecutionId)
             .ToDictionary(g => g.Key, g => (g.First().UserId, g.First().AgentConnectionId));
+    }
+
+    /// <summary>
+    /// For each chain of the page, how many changes (executes) it holds. Rows of records the caller may not see count
+    /// too: the caller sees one row of the chain, and the chain itself shows the others as placeholders.
+    /// </summary>
+    private static async Task<Dictionary<Guid, int>> ChainSizesAsync(List<Guid> chains, ActionContext ctx)
+    {
+        if (chains.Count == 0)
+        {
+            return [];
+        }
+
+        var sizes = await ctx.Db.History.AsNoTracking()
+            .Where(h => h.CorrelationId != null && chains.Contains(h.CorrelationId.Value))
+            .GroupBy(h => h.CorrelationId!.Value)
+            .Select(g => new { Chain = g.Key, Changes = g.Select(h => h.ExecutionId).Distinct().Count() })
+            .ToListAsync(ctx.CancellationToken);
+        return sizes.ToDictionary(s => s.Chain, s => s.Changes);
+    }
+
+    /// <summary>
+    /// For each chain, how many runs that one of its changes planned or last moved are still open, and how many handlers
+    /// of its events have not finished or gave up.
+    /// </summary>
+    private static async Task<Dictionary<Guid, int>> ChainUnfinishedAsync(List<Guid> chains, ActionContext ctx)
+    {
+        if (chains.Count == 0)
+        {
+            return [];
+        }
+
+        var handlers = await ctx.Db.OutboxDeliveries.AsNoTracking()
+            .Where(d => d.Status != OutboxStatus.Done && d.Subscriber.StartsWith(ChainSteps.HandlerPrefix))
+            .Where(d => d.HistoryEntry.CorrelationId != null && chains.Contains(d.HistoryEntry.CorrelationId.Value))
+            .GroupBy(d => d.HistoryEntry.CorrelationId!.Value)
+            .Select(g => new { Chain = g.Key, Steps = g.Count() })
+            .ToListAsync(ctx.CancellationToken);
+        var runs = await ctx.Db.ScheduledRuns.AsNoTracking()
+            .Where(r => r.State == RunState.Planned || r.State == RunState.Paused || r.State == RunState.NeedsAttention)
+            .Where(r => r.PlannedBy!.CorrelationId != null && chains.Contains(r.PlannedBy.CorrelationId.Value))
+            .GroupBy(r => r.PlannedBy!.CorrelationId!.Value)
+            .Select(g => new { Chain = g.Key, Steps = g.Count() })
+            .ToListAsync(ctx.CancellationToken);
+        return handlers.Concat(runs).GroupBy(s => s.Chain).ToDictionary(g => g.Key, g => g.Sum(s => s.Steps));
     }
 
     /// <summary>The setting values each execution read; nothing for a caller who may not read settings.</summary>

@@ -8,16 +8,13 @@ import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatMoment } from '@/lib/app-time'
+import type { OpenChain } from '@/lib/chain'
+import { eventLabel } from '@/lib/event-label'
 import { actorText, channelLabel, sentence } from '@/lib/labels'
 import { textInWords } from '@/lib/readable-changes'
 import { purposeText } from '@/lib/schedule-labels'
 
 type Entry = QueryResult<'get_history'>[number]
-
-/** `user.role_granted` → `Role granted`: what is around it already says which aggregate this is. */
-function eventLabel(eventType: string) {
-  return sentence(eventType.slice(eventType.indexOf('.') + 1))
-}
 
 function payloadEntries(payload: Entry['payload']): [string, string][] {
   if (typeof payload !== 'object' || payload === null) return []
@@ -98,31 +95,54 @@ export function HistoryEntry({
   entry,
   record,
   onShowChain,
-  className = '',
 }: {
   entry: Entry
   record?: ReactNode
-  /** Shows "Show chain" on a change that has a chain. */
-  onShowChain?: (correlationId: string) => void
-  className?: string
+  /** Shows "Show chain" on a change whose chain holds more than itself. */
+  onShowChain?: (chain: OpenChain) => void
 }) {
-  const payload = payloadEntries(entry.payload)
-  const values = payload.filter(([key]) => !isId(key))
-  const ids = payload.filter(([key]) => isId(key))
-  const overridden = entry.overriddenRules.length > 0
   const label = eventLabel(entry.eventType)
-  const cause = causeText(entry)
-  const reason = entry.reason && !overridden
-  const correlationId = entry.correlationId
+  const { correlationId, executionId } = entry
+  // A chain of this one change, in which nothing is planned, still working or failed, would show only this entry again.
+  const chained = Number(entry.chainChanges) > 1 || Number(entry.chainUnfinished) > 0
 
   return (
-    <li className={`flex flex-col gap-3 rounded-lg border p-4 text-sm ${className}`}>
+    <li className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
       <div className="flex flex-col gap-0.5">
         <span className="text-base font-medium">{label}</span>
         {record}
         <MadeBy entry={entry} />
       </div>
+      <HistoryDetails entry={entry}>
+        {onShowChain && correlationId && chained && (
+          <Button
+            variant="link"
+            className="h-auto w-fit p-0"
+            aria-label={`Show chain of ${label}`}
+            onClick={() => onShowChain({ correlationId, executionId })}
+          >
+            Show chain
+          </Button>
+        )}
+      </HistoryDetails>
+    </li>
+  )
+}
 
+/**
+ * What an entry says besides its event and who made it: values, cause, reason, settings, overridden rules, and the
+ * technical details last. Its parent spaces the parts.
+ */
+export function HistoryDetails({ entry, children }: { entry: Entry; children?: ReactNode }) {
+  const payload = payloadEntries(entry.payload)
+  const values = payload.filter(([key]) => !isId(key))
+  const ids = payload.filter(([key]) => isId(key))
+  const overridden = entry.overriddenRules.length > 0
+  const cause = causeText(entry)
+  const reason = entry.reason && !overridden
+
+  return (
+    <>
       {(values.length > 0 || reason || cause || entry.step || entry.settingsUsed.length > 0) && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           {values.map(([key, value]) => (
@@ -145,16 +165,7 @@ export function HistoryEntry({
         </dl>
       )}
 
-      {onShowChain && correlationId && (
-        <Button
-          variant="link"
-          className="h-auto w-fit p-0"
-          aria-label={`Show chain of ${label}`}
-          onClick={() => onShowChain(correlationId)}
-        >
-          Show chain
-        </Button>
-      )}
+      {children}
 
       {overridden && (
         <div className="flex flex-col gap-2 rounded-md bg-muted p-3">
@@ -180,7 +191,7 @@ export function HistoryEntry({
             : 'Cause not recorded'}
         </DetailRow>
         {entry.causationId !== null && <DetailRow label="caused by">{entry.causationId}</DetailRow>}
-        {correlationId && <DetailRow label="chain">{correlationId}</DetailRow>}
+        {entry.correlationId && <DetailRow label="chain">{entry.correlationId}</DetailRow>}
         {entry.overriddenRules.map((rule) => (
           <DetailRow key={rule.id} label="rule">
             {rule.id}
@@ -207,6 +218,6 @@ export function HistoryEntry({
           </DetailRow>
         )}
       </TechnicalDetails>
-    </li>
+    </>
   )
 }

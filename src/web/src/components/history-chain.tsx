@@ -1,81 +1,42 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
-import { chainOf, type ChainItem } from '@/api/queries'
-import { HistoryEntry } from '@/components/history-entry'
+import { chainOf } from '@/api/queries'
+import { ChainStatusBox } from '@/components/chain-status'
+import { ChainTree } from '@/components/chain-tree'
 import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
+import type { OpenChain } from '@/lib/chain'
 
-/** Tailwind classes only: a chain deeper than this stays at the last step. */
-const INDENT = ['', 'ml-4', 'ml-8', 'ml-12'] as const
+type Props = { chain: OpenChain; onShowChain: (chain: OpenChain) => void; onBack: () => void }
 
-/** How many causes lie between each entry and the start of the loaded chain. */
-function depths(items: ChainItem[]) {
-  const byId = new Map<string, number>()
-  return items.map((item) => {
-    const parent = item.causationId === null ? undefined : byId.get(String(item.causationId))
-    const depth = parent === undefined ? 0 : parent + 1
-    byId.set(String(item.id), depth)
-    return depth
-  })
-}
+/** One chain of changes, across records, from get_history_chain: whether it is over, and what led to what. */
+export function HistoryChain({ chain, onShowChain, onBack }: Props) {
+  const query = useInfiniteQuery(chainOf(chain.correlationId))
+  const back = useRef<HTMLButtonElement>(null)
+  const changes = query.data?.pages.flatMap((page) => page.changes) ?? []
+  const status = query.data?.pages.at(-1)?.status
 
-/** Every change of one chain, across records, oldest first, from get_history_chain. */
-export function HistoryChain({ correlationId, onBack }: { correlationId: string; onBack: () => void }) {
-  const query = useInfiniteQuery(chainOf(correlationId))
-
-  const back = (
-    <Button variant="outline" size="sm" className="w-fit" onClick={onBack}>
-      <ArrowLeft data-icon="inline-start" />
-      Back
-    </Button>
-  )
-
-  // Back stays while the chain loads or fails: the list it returns to is already loaded.
-  if (!query.data)
-    return (
-      <div className="space-y-4">
-        {back}
-        {query.isPending ? <Loading /> : query.error && <QueryError error={query.error} onRetry={query.refetch} />}
-      </div>
-    )
-
-  const items = query.data.pages.flat()
-  const indent = depths(items)
-
-  // Access can change after the history was read; an empty chain says nothing of what it held.
-  if (items.length === 0)
-    return (
-      <div className="space-y-4">
-        {back}
-        <p className="text-sm text-muted-foreground">No changes of this chain to show.</p>
-      </div>
-    )
+  // The button that was pressed is gone, and the panel may be scrolled far down. A layout effect, so that the row that
+  // was opened can still scroll itself into view after it.
+  useLayoutEffect(() => {
+    back.current?.scrollIntoView({ block: 'center' })
+    back.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <div className="space-y-4">
-      {back}
-      <p className="text-sm text-muted-foreground">Each change below was set off by the one it is indented under.</p>
+      {/* Back stays while the chain loads or fails: the list it returns to is already loaded. */}
+      <Button ref={back} variant="outline" size="sm" onClick={onBack}>
+        <ArrowLeft data-icon="inline-start" />
+        Back
+      </Button>
       {query.error && <QueryError error={query.error} onRetry={query.refetch} />}
-      <ol className="space-y-3">
-        {items.map((item, i) => {
-          const className = INDENT[Math.min(indent[i], INDENT.length - 1)]
-          return item.change ? (
-            <HistoryEntry
-              key={item.id}
-              entry={item.change}
-              className={className}
-              record={item.recordName && <span className="text-muted-foreground">{item.recordName}</span>}
-            />
-          ) : (
-            <li
-              key={item.id}
-              className={`rounded-lg border border-dashed p-4 text-sm text-muted-foreground ${className}`}
-            >
-              A change you don't have access to
-            </li>
-          )
-        })}
-      </ol>
+      {query.isPending && <Loading />}
+      {status && <ChainStatusBox status={status} changes={changes} />}
+      {changes.length > 0 && <ChainTree chain={chain} changes={changes} onShowChain={onShowChain} />}
+      {/* Access can change after the history was read; an empty chain says nothing of what it held. */}
+      {query.data && changes.length === 0 && <p className="text-sm text-muted-foreground">No changes of this chain to show.</p>}
       {query.hasNextPage && (
         <Button variant="outline" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage}>
           Load more

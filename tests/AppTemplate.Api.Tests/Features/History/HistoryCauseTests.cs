@@ -225,6 +225,62 @@ public sealed class HistoryCauseTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Query_ChangeNothingFollowed_ChainChangesIsOne()
+    {
+        var id = await CreateNote("plain");
+
+        var entry = (await HistoryOf("Note", id)).ShouldHaveSingleItem();
+
+        entry.GetProperty("chainChanges").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Query_ThreeStepChain_EveryEntryCountsThree()
+    {
+        var id = await CreateNote("chain 1");
+        await DrainOutboxAsync();
+
+        var entries = await HistoryOf("Note", id);
+
+        entries.Count.ShouldBe(3);
+        entries.ShouldAllBe(e => e.GetProperty("chainChanges").GetInt32() == 3);
+    }
+
+    [Fact]
+    public async Task Query_ChainWithChangeCallerMayNotSee_CountsIt()
+    {
+        var viewer = Factory.CreateUser("victor", Role.Viewer);
+        Groups.Set(viewer, "team:a");
+        await CreateNote(GroupedCopyHandler.Prefix + "team:a");
+        await DrainOutboxAsync();
+        var child = await ChildId();
+
+        SignInAs(viewer);
+        var entry = (await HistoryOf("GroupedNote", child)).ShouldHaveSingleItem();
+
+        entry.GetProperty("causedBy").GetProperty("hidden").GetBoolean().ShouldBeTrue();
+        entry.GetProperty("chainChanges").GetInt32().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Query_OldRow_ChainChangesIsOne()
+    {
+        var id = Guid.NewGuid().ToString();
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.History.Add(new HistoryEntry(
+                "Note", id, 1, "note.created", 1, "{}", Factory.Time.GetUtcNow(), Guid.NewGuid(), "old", "http",
+                null, null, null, null, accessGroups: null, previousAccessGroups: null));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var entry = (await HistoryOf("Note", id)).ShouldHaveSingleItem();
+
+        entry.GetProperty("chainChanges").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
     public async Task ListActivity_HandlerChange_CarriesCause()
     {
         await CreateNote("chain 1");

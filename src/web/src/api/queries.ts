@@ -1,4 +1,6 @@
 import { infiniteQueryOptions, queryOptions, type QueryKey } from '@tanstack/react-query'
+import { readAgainIn } from '@/lib/chain'
+import { refetchInterval } from '@/lib/freshness'
 import type { PagedQueryName, PagedRow, PageInput } from '@/lib/paged-list'
 import type { AnyQuery } from '@/lib/prefetch'
 import type { QueryInput, QueryName, QueryResult } from './actions'
@@ -215,15 +217,25 @@ export const historyOf = (type: string, id: string) =>
     meta: { alsoShows: ['User', 'AgentConnection'] },
   })
 
-export type ChainItem = QueryResult<'get_history_chain'>[number]
+export type ChainChange = QueryResult<'get_history_chain'>['changes'][number]
+export type ChainStatus = NonNullable<QueryResult<'get_history_chain'>['status']>
 
-/** Every change of one chain, across records, oldest first in pages. Any change can join a chain, so any refetches it. */
+/**
+ * Every change of one chain, across records, oldest first in pages. Any change can join a chain, so any refetches it.
+ * It is also read again while a handler works or a run is due: one that finishes without a change raises no event, so
+ * nothing else would say that the chain is over.
+ */
 export const chainOf = (correlationId: string) =>
   infiniteQueryOptions({
     queryKey: keys.list('chain', 'get_history_chain', { correlationId }),
     queryFn: ({ pageParam }) => readQuery('get_history_chain', { correlationId, afterId: pageParam, limit: HISTORY_PAGE }),
-    initialPageParam: undefined as ChainItem['id'] | undefined,
-    getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].id : undefined),
+    initialPageParam: undefined as ChainChange['id'] | undefined,
+    getNextPageParam: ({ changes }) => (changes.length === HISTORY_PAGE ? changes[changes.length - 1].id : undefined),
+    refetchInterval: ({ queryKey, state }) => {
+      const pages = state.data?.pages ?? []
+      const status = pages.at(-1)?.status ?? null
+      return readAgainIn(status, pages.flatMap(({ changes }) => changes), Date.now()) || refetchInterval({ queryKey })
+    },
     meta: { showsAll: true },
   })
 
