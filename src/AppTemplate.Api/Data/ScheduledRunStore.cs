@@ -24,11 +24,12 @@ public sealed class ScheduledRunStore(AppDbContext db)
         => await db.ScheduledRuns.Where(r => r.Group == group && r.State == RunState.Planned)
             .OrderBy(r => r.ReadyAt).Select(r => (DateTimeOffset?)r.ReadyAt).FirstOrDefaultAsync(ct) <= now;
 
-    /// <summary>The groups with a run that waits to start, other than <paramref name="declared"/>.</summary>
+    /// <summary>The groups with a run that waits to start, other than <paramref name="declared"/> and those that are stopped.</summary>
     public async Task<IReadOnlyList<string>> OtherDueGroupsAsync(IReadOnlyCollection<string> declared, DateTimeOffset now, CancellationToken ct)
     {
         List<string> due = [];
-        foreach (var group in (await db.Database.SqlQueryRaw<string>(GroupsSql).ToListAsync(ct)).Except(declared, StringComparer.Ordinal))
+        var stopped = await db.ScheduleGroupStates.Where(s => s.Stopped).Select(s => s.Name).ToListAsync(ct);
+        foreach (var group in (await db.Database.SqlQueryRaw<string>(GroupsSql).ToListAsync(ct)).Except([.. declared, .. stopped], StringComparer.Ordinal))
         {
             if (await AnyDueAsync(group, now, ct))
             {
@@ -104,10 +105,12 @@ public sealed class ScheduledRunStore(AppDbContext db)
             .Where(r => !db.ScheduleGroupStates.Any(s => s.Name == r.Group && s.Stopped))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.LeaseUntil, leaseUntil), ct);
 
-    /// <summary>Undoes the claim of a run that did not start, so that it waits again and counts towards the limit later. 0 when it is not this worker's.</summary>
+    /// <summary>Undoes the claim of a run that did not start, so that it waits again and counts towards the limit later. One that
+    /// started before, and failed or waited, already counts and keeps its first start. 0 when it is not this worker's.</summary>
     public Task<int> GiveBackAsync(Guid id, int attempt, CancellationToken ct)
         => Claimed(id, attempt).ExecuteUpdateAsync(
-            s => s.SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null).SetProperty(r => r.FirstStartedAt, (DateTimeOffset?)null),
+            s => s.SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null)
+                .SetProperty(r => r.FirstStartedAt, r => r.Failures > 0 || r.LastErrorCode != null ? r.FirstStartedAt : null),
             ct);
 
     /// <summary>Lets the run try again at <paramref name="readyAt"/> and counts the failure.</summary>

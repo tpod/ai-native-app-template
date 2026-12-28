@@ -1,6 +1,7 @@
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Scheduling;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 
 namespace AppTemplate.Api.Tests.Scheduling;
@@ -71,14 +72,7 @@ public sealed class GroupStopTests : ScheduleTestBase
     {
         await PlanDue(3);
 
-        // The first of the claimed batch is at its save when the stop comes.
-        _otherWriter.Run(() => ChangeDb(db =>
-        {
-            var state = ScheduleGroupState.Running(ScheduleGroupStateId.From(Guid.CreateVersion7()), "test");
-            state.Stop(Now);
-            db.Add(state);
-            db.SaveChanges();
-        }));
+        StopAtTheNextSave();
 
         await RunScheduledAsync();
 
@@ -89,6 +83,45 @@ public sealed class GroupStopTests : ScheduleTestBase
         await Release();
         (await RunScheduledAsync()).ShouldBe(2);
         (await Runs()).ShouldAllBe(r => r.State == RunState.Done && r.Failures == 0);
+    }
+
+    [Fact]
+    public async Task Stop_RetryLaterInTheBatch_KeepsItsFirstStart()
+    {
+        await PlanAndWait("act_throw");
+        await RunScheduledAsync();
+        var failed = await OnlyRun();
+        failed.FirstStartedAt.ShouldNotBeNull();
+        Factory.Time.Advance(TimeSpan.FromSeconds(10));
+        await PlanDue(1);
+        var later = Now.AddHours(1);
+        ChangeDb(db => db.ScheduledRuns.Where(r => r.Id == failed.Id).ExecuteUpdate(s => s.SetProperty(r => r.DueAt, later)));
+        StopAtTheNextSave();
+
+        await RunScheduledAsync();
+
+        _otherWriter.HasRun.ShouldBeTrue();
+        var retry = (await Runs()).Single(r => r.Id == failed.Id);
+        (retry.State, retry.LeaseUntil, retry.Failures).ShouldBe((RunState.Planned, null, 1));
+        retry.Attempts.ShouldBe(failed.Attempts + 1);
+        retry.FirstStartedAt.ShouldBe(failed.FirstStartedAt);
+    }
+
+    [Fact]
+    public async Task Stop_GroupNoLongerDeclared_Waits()
+    {
+        await Stop();
+        await PlanDue(1);
+        ChangeDb(db =>
+        {
+            db.Database.ExecuteSql($"UPDATE ScheduledRuns SET \"Group\" = 'gone'");
+            db.Database.ExecuteSql($"UPDATE ScheduleGroupStates SET Name = 'gone'");
+        });
+
+        (await RunScheduledAsync()).ShouldBe(0);
+
+        var run = await OnlyRun();
+        (run.State, run.Attempts).ShouldBe((RunState.Planned, 0));
     }
 
     [Fact]
@@ -104,6 +137,15 @@ public sealed class GroupStopTests : ScheduleTestBase
         e.ShouldSucceed();
         p.Body.GetProperty("summary").GetString().ShouldBe("Release 'Test'. 1 run is overdue and may start at once.");
     }
+
+    /// <summary>The first run of the claimed batch is at its save when the stop comes.</summary>
+    private void StopAtTheNextSave() => _otherWriter.Run(() => ChangeDb(db =>
+    {
+        var state = ScheduleGroupState.Running(ScheduleGroupStateId.From(Guid.CreateVersion7()), "test");
+        state.Stop(Now);
+        db.Add(state);
+        db.SaveChanges();
+    }));
 
     /// <summary>Plans a run on each of <paramref name="count"/> new notes, and moves the clock past their date.</summary>
     private async Task PlanDue(int count, string group = "test")

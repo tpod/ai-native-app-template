@@ -18,7 +18,9 @@ public sealed class PauseScheduleTests : PauseActionTestBase
         var (_, e) = await PreviewAndExecuteLater("pause_schedule", new { subjectType = "note", subjectId = id.ToUpperInvariant() });
 
         e.ShouldSucceed();
-        (await Runs()).ShouldAllBe(r => r.State == RunState.Paused && r.PausedAt == Now);
+        var runs = await Runs();
+        runs.Count.ShouldBe(2);
+        runs.ShouldAllBe(r => r.State == RunState.Paused && r.PausedAt == Now);
         var row = (await History("schedule.paused")).ShouldHaveSingleItem();
         row.AggregateId.ShouldBe(id);
         row.Payload.ShouldContain("2");
