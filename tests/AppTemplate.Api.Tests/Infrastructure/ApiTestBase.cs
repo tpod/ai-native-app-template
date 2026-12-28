@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AppTemplate.Api.Actions.Outbox;
+using AppTemplate.Api.Actions.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 
@@ -75,6 +76,22 @@ public abstract class ApiTestBase : IAsyncLifetime
         return (preview, await Execute(action, input, TokenOf(preview)));
     }
 
+    /// <summary>
+    /// <see cref="PreviewAndExecute"/> with the clock moved in between, as it does for a real caller. An action that
+    /// writes or plans a moment needs it: with a clock that stands still, a preview that follows the clock never differs.
+    /// </summary>
+    protected async Task<(ApiResponse preview, ApiResponse execute)> PreviewAndExecuteLater(string action, object input, TimeSpan? later = null)
+    {
+        var preview = await Preview(action, input);
+        if ((int)preview.Status is < 200 or > 299)
+        {
+            return (preview, preview);
+        }
+
+        Factory.Time.Advance(later ?? TimeSpan.FromSeconds(1));
+        return (preview, await Execute(action, input, TokenOf(preview)));
+    }
+
     /// <summary>POST /api/queries/{action} with the input as the body.</summary>
     protected Task<ApiResponse> Query(string action, object input) => Post($"/api/queries/{action}", ToObject(input));
 
@@ -91,6 +108,10 @@ public abstract class ApiTestBase : IAsyncLifetime
     /// <summary>Delivers every claimable outbox row now. Returns the rows claimed. Advance <c>Factory.Time</c> for retries.</summary>
     protected Task<int> DrainOutboxAsync()
         => Factory.Services.GetRequiredService<OutboxProcessor>().DrainAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Runs every planned run that is due now. Returns the runs started. Advance <c>Factory.Time</c> to a due date first.</summary>
+    protected Task<int> RunScheduledAsync()
+        => Factory.Services.GetRequiredService<SchedulerProcessor>().DrainAsync(TestContext.Current.CancellationToken);
 
     protected static string TokenOf(ApiResponse preview)
         => preview.Body.GetProperty("previewToken").GetString()

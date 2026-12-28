@@ -55,6 +55,9 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     /// <summary>Outbox delivery rows. The pipeline adds them; only <c>OutboxStore</c> changes them afterwards.</summary>
     public DbSet<OutboxDelivery> OutboxDeliveries => Set<OutboxDelivery>();
 
+    /// <summary>Actions planned for a later time. Actions change them; <c>ScheduledRunStore</c> keeps their claims.</summary>
+    public DbSet<ScheduledRun> ScheduledRuns => Set<ScheduledRun>();
+
     internal string ContributorKey => string.Join('|', _contributors.Select(c => c.GetType().AssemblyQualifiedName));
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

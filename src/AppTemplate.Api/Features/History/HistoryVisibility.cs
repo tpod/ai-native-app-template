@@ -38,6 +38,34 @@ internal static class HistoryVisibility
                 && !all.Any(later => later.AggregateType == h.AggregateType && later.AggregateId == h.AggregateId && later.Id > newest.Id)));
     }
 
+    /// <summary>The planned runs about records of these types that the caller may see.</summary>
+    /// <remarks>
+    /// The same rule as for history, written the other way round: it starts from the records in the caller's groups. A list
+    /// counts every row, and a look into history for each run takes many seconds when there are a million.
+    /// </remarks>
+    public static IQueryable<ScheduledRun> VisibleRuns(ActionContext ctx, List<Type> types)
+    {
+        List<string> names = [.. types.Select(t => t.Name)];
+        var runs = ctx.Db.ScheduledRuns.AsNoTracking();
+        if (ctx.Access.Groups is not { } groups || types.FindAll(t => typeof(IAccessGrouped).IsAssignableFrom(t)) is not { Count: > 0 } grouped)
+        {
+            return runs.Where(r => names.Contains(r.SubjectType));
+        }
+
+        List<string> groupedNames = [.. grouped.Select(t => t.Name)];
+        List<string> openNames = [.. names.Except(groupedNames)];
+        List<string> mine = [.. groups.Select(g => $" {g.Value} ")];
+        var all = ctx.Db.History;
+        var newestOfMine = all.Where(h => groupedNames.Contains(h.AggregateType)
+            && h.AccessGroups != null
+            && mine.Any(g => (" " + h.AccessGroups + " ").Contains(g))
+            && !all.Any(later => later.AggregateType == h.AggregateType && later.AggregateId == h.AggregateId && later.Id > h.Id));
+
+        // Two halves instead of an OR, which would keep the database from joining the second.
+        return runs.Where(r => openNames.Contains(r.SubjectType))
+            .Concat(runs.Where(r => newestOfMine.Any(h => h.AggregateType == r.SubjectType && h.AggregateId == r.SubjectId)));
+    }
+
     /// <summary>The ids among <paramref name="ids"/> of rows the caller may see.</summary>
     public static async Task<HashSet<long>> VisibleIdsAsync(ActionContext ctx, IReadOnlyCollection<long> ids)
     {

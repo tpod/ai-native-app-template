@@ -55,6 +55,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<long?>("CausationId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("CauseDueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("CauseKind")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -217,6 +220,130 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.HasIndex("RuleId");
 
                     b.ToTable("RuleOverrides", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Api.Data.ScheduledRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Attempts")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DueRule")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("ExecutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FirstStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Input")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("InputVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<TimeOnly?>("LocalTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("OnPause")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("OpenKey")
+                        .HasMaxLength(602)
+                        .HasColumnType("character varying(602)");
+
+                    b.Property<long>("PlannedByHistoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ReadyAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("SubjectId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SubjectType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("TimeZone")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Why")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpenKey")
+                        .IsUnique();
+
+                    b.HasIndex("PlannedByHistoryId");
+
+                    b.HasIndex("Group", "FirstStartedAt");
+
+                    b.HasIndex("Group", "ReadyAt")
+                        .HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
+
+                    b.HasIndex("SubjectType", "SubjectId");
+
+                    b.HasIndex("Group", "State", "ReadyAt");
+
+                    b.ToTable("ScheduledRuns", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Api.Data.SettingUse", b =>
@@ -785,6 +912,17 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .IsRequired();
 
                     b.Navigation("HistoryEntry");
+                });
+
+            modelBuilder.Entity("AppTemplate.Api.Data.ScheduledRun", b =>
+                {
+                    b.HasOne("AppTemplate.Api.Data.HistoryEntry", "PlannedBy")
+                        .WithMany()
+                        .HasForeignKey("PlannedByHistoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PlannedBy");
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Buildings.BuildingOfficer", b =>

@@ -121,14 +121,17 @@ public sealed class HistoryEntry
     /// <summary>The <see cref="Id"/> of the history row that directly led to this change; null at the start of a chain.</summary>
     public long? CausationId { get; init; }
 
-    /// <summary><c>request</c>, <c>event</c>, <c>job</c> or <c>external</c>; null when no cause was recorded.</summary>
+    /// <summary><c>request</c>, <c>event</c>, <c>schedule</c>, <c>job</c> or <c>external</c>; null when no cause was recorded.</summary>
     public string? CauseKind { get; init; }
 
-    /// <summary>For <c>event</c> the subscriber key, for <c>job</c> its name, for <c>external</c> the source.</summary>
+    /// <summary>For <c>event</c> the subscriber key, for <c>schedule</c> the run's purpose, for <c>job</c> its name, for <c>external</c> the source.</summary>
     public string? CauseName { get; init; }
 
-    /// <summary>For <c>external</c> the sender's own reference, for <c>job</c> an optional run id.</summary>
+    /// <summary>For <c>schedule</c> the run's id, for <c>external</c> the sender's own reference, for <c>job</c> an optional run id.</summary>
     public string? CauseReference { get; init; }
+
+    /// <summary>For <c>schedule</c> the date the run was planned for, which can be long before it ran; null for every other kind.</summary>
+    public DateTimeOffset? CauseDueAt { get; init; }
 
     /// <summary>The process step the change belongs to, as JSON (<c>process</c>, <c>version</c>, <c>step</c>, <c>instance</c>).</summary>
     public string? Step { get; init; }

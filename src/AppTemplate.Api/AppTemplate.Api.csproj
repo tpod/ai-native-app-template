@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AppTemplate.Api.Tests" />
+    <InternalsVisibleTo Include="AppTemplate.Api.PostgresTests" />
   </ItemGroup>
 
   <ItemGroup>

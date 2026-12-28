@@ -10,6 +10,7 @@ using AppTemplate.Api.Auth;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
+using AppTemplate.Domain.Common.Scheduling;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -95,7 +96,10 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, replayIds: null, ct)
+        {
+            User = user, Access = await AccessOf(user, services, ct), Services = services, ScheduledRunId = caller.ScheduledRun?.RunId,
+        };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -128,6 +132,7 @@ public sealed partial class ActionPipeline(
             return (AppError)applied.Value;
         }
 
+        await CancelRunsOfDeletedAsync(ctx);
         var (changes, events, _) = ReadChangeSet(action, ctx);
         var sideEffects = SideEffects(events, await LoadWebhooksAsync(db, events, ct));
         var warnings = Warnings(ctx, BrokenSoftRules(db));
@@ -152,7 +157,8 @@ public sealed partial class ActionPipeline(
     /// <remarks>
     /// Order: caller, input, token signature, the token's user, action and input hash, expiry, Load (replaying
     /// allocated ids), record access, already-executed check, version check, Apply, record access again, change-set hash, version bump (only when something
-    /// changed), history and outbox rows, save (skipped when nothing changed and no event was raised), <c>ToResult</c>. History and outbox rows commit in
+    /// changed), history and outbox rows, save (skipped when nothing changed and no event was raised, except for a planned
+    /// run, which the save marks as done), <c>ToResult</c>. History and outbox rows commit in
     /// the same SaveChanges as the aggregate; the outbox worker delivers the events to subscribers afterwards, at least
     /// once, so a subscriber failure never affects the execute's response.
     /// </remarks>
@@ -220,7 +226,10 @@ public sealed partial class ActionPipeline(
             return new PreviewExpired(token.ExpiresAt);
         }
 
-        var ctx = new ActionContext(db, time, token.AllocatedIds, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, token.AllocatedIds, ct)
+        {
+            User = user, Access = await AccessOf(user, services, ct), Services = services, ScheduledRunId = caller.ScheduledRun?.RunId,
+        };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
 
         var loaded = await action.LoadAsync!(handler, input, ctx);
@@ -264,6 +273,8 @@ public sealed partial class ActionPipeline(
             return Stale(action, StaleReasons.DomainError, CauseOf((AppError)applied.Value));
         }
 
+        await CancelRunsOfDeletedAsync(ctx);
+
         // The hash ignores subscribers, so webhooks are loaded only once the change set is known to match.
         var (changes, events, changedRoots) = ReadChangeSet(action, ctx);
         var softRules = BrokenSoftRules(db);
@@ -306,14 +317,30 @@ public sealed partial class ActionPipeline(
             stamped.Entity.StampCommit(occurredAt);
         }
 
+        // A planned run is done in the save of its own effect, so there is no moment with one and not the other. State and
+        // Attempts are concurrency tokens: a run that is cancelled, moved or taken over before the save stops it.
+        var executionId = Guid.CreateVersion7();
+        ScheduledRun? run = null;
+        if (caller.ScheduledRun is { } claim)
+        {
+            run = await db.ScheduledRuns.FirstOrDefaultAsync(r => r.Id == claim.RunId, ct);
+            if (run is not { State: RunState.Planned } || run.Attempts != claim.Attempt)
+            {
+                return Stale(action, StaleReasons.ConcurrentWrite, cause: null);
+            }
+
+            run.Complete(occurredAt, executionId);
+        }
+
         // History rows are added after the change set is read and hashed, so they never appear in a response,
         // and they commit in the same SaveChanges as the aggregate.
-        if (changes.Count > 0 || events.Count > 0)
+        var changed = changes.Count > 0 || events.Count > 0;
+        if (changed)
         {
-            var executionId = Guid.CreateVersion7();
             var correlationId = await CorrelationOfAsync(db, caller.Cause, executionId, ct);
-            historyRows = HistoryRows(db, action, events, caller, reason, occurredAt, executionId, correlationId).ToList();
+            historyRows = HistoryRows(db, action, events, caller, run, reason, occurredAt, executionId, correlationId).ToList();
             db.History.AddRange(historyRows);
+            LinkPlannedRuns(db, events, historyRows);
             db.RuleOverrides.AddRange(softRules.Select(f => new RuleOverride(executionId, f.Rule.Id, f.Statement, f.Message, occurredAt)));
 
             // Which setting values this change read: settings history alone cannot say that afterwards.
@@ -321,7 +348,10 @@ public sealed partial class ActionPipeline(
 
             // One outbox row per event and subscriber, committed with the change; the outbox worker delivers them.
             db.OutboxDeliveries.AddRange(DeliveryRows(events, historyRows, await LoadWebhooksAsync(db, events, ct)));
+        }
 
+        if (changed || run is not null)
+        {
             // Checked last, after every await: a call a handler left running must not save under an event it outlived.
             if (caller.Delivery is { HasEnded: true })
             {
@@ -386,7 +416,7 @@ public sealed partial class ActionPipeline(
             return invalid;
         }
 
-        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct) };
+        var ctx = new ActionContext(db, time, replayIds: null, ct) { User = user, Access = await AccessOf(user, services, ct), Services = services };
         var handler = ActivatorUtilities.GetServiceOrCreateInstance(services, action.HandlerType);
         var result = await action.RunAsync!(handler, input, ctx);
         return result.Index == 0 ? OneOf<object, AppError>.FromT0(result.Value) : (AppError)result.Value;
@@ -554,7 +584,7 @@ public sealed partial class ActionPipeline(
         ReadChangeSet(ActionDescriptor action, ActionContext ctx)
     {
         var db = ctx.Db;
-        var changes = ChangeSetReader.Read(db.ChangeTracker, ctx.Withheld);
+        var changes = ChangeSetReader.Read(db.ChangeTracker, ctx.Withheld, ctx.ShownWhenSaved);
         var changedRoots = ChangedRoots(action, db);
         var roots = db.ChangeTracker.Entries<IAggregateRoot>().ToList();
         List<RaisedEvent> events = [.. roots.SelectMany(root => root.Entity.DomainEvents.Select(e =>
@@ -587,6 +617,27 @@ public sealed partial class ActionPipeline(
         }
 
         return (changes, events, [.. changedRoots.Select(r => r.Entity)]);
+    }
+
+    /// <summary>A record that is deleted takes its open runs with it, so none is left without a subject.</summary>
+    private static async Task CancelRunsOfDeletedAsync(ActionContext ctx)
+    {
+        foreach (var root in ctx.Db.ChangeTracker.Entries<IAggregateRoot>().Where(e => e.State == EntityState.Deleted).ToList())
+        {
+            await ctx.CancelRuns(root.Entity);
+        }
+    }
+
+    /// <summary>The row of the event that planned or moved a run is the cause of what the run does. The rows pair with the events by index.</summary>
+    private static void LinkPlannedRuns(AppDbContext db, IReadOnlyList<RaisedEvent> events, IReadOnlyList<HistoryEntry> historyRows)
+    {
+        for (var i = 0; i < events.Count; i++)
+        {
+            if (events[i].Event is IPlansRun { RunId: var id })
+            {
+                db.ScheduledRuns.Local.First(r => r.Id == id).SetPlannedBy(historyRows[i]);
+            }
+        }
     }
 
     private IReadOnlyList<SideEffect> SideEffects(IReadOnlyList<RaisedEvent> events, IReadOnlyList<WebhookTarget> webhooks)
@@ -666,14 +717,19 @@ public sealed partial class ActionPipeline(
     }
 
     /// <summary>One history row per raised event, all sharing the execute's time, execution id and cause.</summary>
+    /// <param name="run">
+    /// The planned run this call executes. Its reason was written for people who may see its subject, so only the rows of
+    /// that record get it.
+    /// </param>
     private IEnumerable<HistoryEntry> HistoryRows(
-        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, string? reason, DateTimeOffset occurredAt, Guid executionId,
-        Guid correlationId)
+        AppDbContext db, ActionDescriptor action, IReadOnlyList<RaisedEvent> events, ActionCaller caller, ScheduledRun? run, string? reason,
+        DateTimeOffset occurredAt, Guid executionId, Guid correlationId)
     {
         var traceId = Activity.Current?.TraceId.ToString();
         foreach (var raised in events)
         {
             var name = EventNames.Of(raised.Event.GetType());
+            var showsReason = run is null || (run.SubjectType == raised.AggregateType && run.SubjectId == raised.AggregateId);
             var (groups, previousGroups) = AccessGroupsOf(db, raised.Root);
             yield return new HistoryEntry(
                 raised.AggregateType,
@@ -688,7 +744,7 @@ public sealed partial class ActionPipeline(
                 caller.Channel,
                 caller.Client,
                 caller.User?.UserId.Value,
-                reason,
+                showsReason ? reason : null,
                 traceId,
                 groups,
                 previousGroups)
@@ -698,6 +754,7 @@ public sealed partial class ActionPipeline(
                 CauseKind = caller.Cause.Kind,
                 CauseName = caller.Cause.Name,
                 CauseReference = caller.Cause.Reference,
+                CauseDueAt = caller.Cause.DueAt,
                 Step = caller.Step is { } step ? JsonSerializer.Serialize(step, Json) : null,
             };
         }

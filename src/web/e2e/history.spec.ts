@@ -145,6 +145,7 @@ const handled = (n: number): Entry => ({
     basis: 'recorded',
     name: 'role-mailer',
     reference: null,
+    dueAt: null,
   },
   causedBy: {
     id: 1,
@@ -219,6 +220,7 @@ test('says a stated cause is stated, and that an old change has none', async ({ 
         basis: 'stated',
         name: 'nightly-import',
         reference: null,
+        dueAt: null,
       },
     },
     entry(1),

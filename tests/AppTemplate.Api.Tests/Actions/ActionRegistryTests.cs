@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Tests.Infrastructure;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
@@ -375,7 +377,58 @@ public sealed class ActionRegistryTests
         public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
     }
 
+    [Query("schedulable_query", "A query that claims to be schedulable.", Permission = "sample.write")]
+    [Schedulable(1)]
+    public sealed class SchedulableQuery : IQuery<SampleInput, SampleOutput>
+    {
+        public Task<OneOf<SampleOutput, SampleNotFound>> Run(SampleInput input, ActionContext ctx) => RunOk();
+    }
+
+    public abstract class SchedulableBase : SampleMutationBase
+    {
+        public Task<OneOf<SampleAgg, SampleNotFound>> Load(SampleInput input, ActionContext ctx) => LoadOk(input.Name, ctx);
+
+        public Task<OneOf<Success, SampleLocked>> Apply(SampleAgg target, SampleInput input, ActionContext ctx) => ApplyOk();
+    }
+
+    [Action("schedulable_zero", "Version 0.", Permission = "sample.write")]
+    [Schedulable(0)]
+    public sealed class SchedulableVersionZero : SchedulableBase;
+
+    [Action("schedulable_no_upgrade", "Version 2 without an upgrade.", Permission = "sample.write")]
+    [Schedulable(2)]
+    public sealed class SchedulableWithoutUpgrade : SchedulableBase;
+
+    [Action("schedulable_own_former_name", "Its former name is still taken.", Permission = "sample.write")]
+    [Schedulable(1, FormerNames = ["schedulable_own_former_name"])]
+    public sealed class SchedulableFormerNameTaken : SchedulableBase;
+
+    [Action("schedulable_upgraded", "Version 2 with an upgrade.", Permission = "sample.write")]
+    [Schedulable(2, FormerNames = ["sample_old_name"])]
+    public sealed class SchedulableUpgraded : SchedulableBase, IUpgradesInput
+    {
+        public static JsonObject UpgradeInput(int fromVersion, JsonObject input) => new() { ["name"] = $"from {fromVersion}" };
+    }
+
+    [Action("schedulable_same_input", "Takes the same input.", Permission = "sample.write")]
+    [Schedulable(1)]
+    public sealed class SchedulableSameInput : SchedulableBase;
+
     // ---- Registry: valid ----
+
+    [Fact]
+    public void Build_SchedulableAction_KeepsVersionFormerNamesAndUpgrade()
+    {
+        var d = ActionRegistry.Build([typeof(SchedulableUpgraded)], _ => false).Find("schedulable_upgraded").ShouldNotBeNull();
+        d.Schedulable.ShouldNotBeNull().Version.ShouldBe(2);
+        d.Schedulable.FormerNames.ShouldBe(["sample_old_name"]);
+        d.UpgradeInput.ShouldNotBeNull()(1, [])["name"]!.GetValue<string>().ShouldBe("from 1");
+    }
+
+    [Fact]
+    public void Build_TwoSchedulableActionsWithOneInput_Throws()
+        => Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([typeof(SchedulableUpgraded), typeof(SchedulableSameInput)], _ => false))
+            .Violations.ShouldHaveSingleItem().ShouldContain("more than one [Schedulable] action");
 
     [Fact]
     public void Build_ValidMutation_ListsErrorCodesFromLoadAndApply()
@@ -507,6 +560,10 @@ public sealed class ActionRegistryTests
     [InlineData(typeof(ReasonInputMutation), "'reason' is reserved")]
     [InlineData(typeof(AcknowledgedInputMutation), "'acknowledgedRules' is reserved")]
     [InlineData(typeof(RenamedAcknowledgedInputMutation), "'acknowledgedRules' is reserved")]
+    [InlineData(typeof(SchedulableQuery), "must not have [Schedulable]")]
+    [InlineData(typeof(SchedulableVersionZero), "starts at 1")]
+    [InlineData(typeof(SchedulableWithoutUpgrade), "needs IUpgradesInput")]
+    [InlineData(typeof(SchedulableFormerNameTaken), "is the name of an action")]
     public void Build_InvalidType_ReportsSingleViolationNamingTypeAndRule(Type type, string rule)
     {
         var ex = Should.Throw<ActionRegistrationException>(() => ActionRegistry.Build([type], _ => false));

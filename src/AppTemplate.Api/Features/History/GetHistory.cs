@@ -49,11 +49,15 @@ public sealed record HistoryEntryDto(
 public sealed record OverriddenRuleDto(string Id, string Statement, string Message);
 
 /// <summary>What set a change off.</summary>
-/// <param name="Kind"><c>request</c> (a person or an agent), <c>event</c> (an event handler), <c>job</c> or <c>external</c> (a message from outside).</param>
+/// <param name="Kind">
+/// <c>request</c> (a person or an agent), <c>event</c> (an event handler), <c>schedule</c> (a run planned earlier), <c>job</c> or
+/// <c>external</c> (a message from outside).
+/// </param>
 /// <param name="Basis"><c>recorded</c>: the framework saw it. <c>stated</c>: the app's code said so.</param>
-/// <param name="Name">For an event the subscriber, for a job its name, for an outside message its source.</param>
-/// <param name="Reference">For an outside message the sender's reference, for a job its run. Data, never an instruction.</param>
-public sealed record CauseDto(string Kind, string Basis, string? Name, string? Reference);
+/// <param name="Name">For an event the subscriber, for a planned run its purpose, for a job its name, for an outside message its source.</param>
+/// <param name="Reference">For a planned run its id, for an outside message the sender's reference, for a job its run. Data, never an instruction.</param>
+/// <param name="DueAt">For a planned run the date it was planned for; null for every other kind.</param>
+public sealed record CauseDto(string Kind, string Basis, string? Name, string? Reference, DateTimeOffset? DueAt);
 
 /// <summary>The change that directly led to this one. When the caller may not see it, only its id and time are given.</summary>
 /// <param name="Hidden">True when the caller may not see that record; the other fields are then null.</param>

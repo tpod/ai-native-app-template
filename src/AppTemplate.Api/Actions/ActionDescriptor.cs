@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using OneOf;
@@ -44,6 +46,12 @@ public sealed record ActionDescriptor(
 
     /// <summary>Calls <see cref="ICheckRulesNow{TSubject}.CheckNow"/> as (handler, subjectId, ctx); null when the handler does not implement it.</summary>
     internal Func<object, Guid, ActionContext, Task<RuleCheck?>>? CheckNowAsync { get; init; }
+
+    /// <summary>Set when another action may plan this one for a later time.</summary>
+    public SchedulableAttribute? Schedulable { get; init; }
+
+    /// <summary>Calls <see cref="IUpgradesInput.UpgradeInput"/>; null when the handler does not implement it.</summary>
+    internal Func<int, JsonObject, JsonObject>? UpgradeInput { get; init; }
 
     /// <summary>True when a caller may have to acknowledge a broken soft rule to execute the action.</summary>
     public bool HasSoftRules => Rules.Any(r => r is SoftRule);

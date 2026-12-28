@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Domain.Common.Rules;
 using OneOf;
 using OneOf.Types;
@@ -8,6 +9,7 @@ namespace AppTemplate.Api.Tests.Fixtures.Notes;
 public sealed record SignNoteInput(Guid NoteId);
 
 [Action("fixture_sign_note", "Test fixture: lock a note, guarded by two soft rules and one hard rule.", Permission = "notes.write")]
+[Schedulable(1)]
 public sealed class SignNote : IMutation<SignNoteInput, Note>, ICheckRulesNow<Note>
 {
     public static IReadOnlyList<BusinessRule> Rules => [NoteRules.DraftsStayOpen, NoteRules.LongNotesWait, NoteRules.AprilPause];

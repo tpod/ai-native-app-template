@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Settings;
@@ -46,6 +47,12 @@ public static class GuardConditions
 
     /// <summary>True when a Domain class declares a setting as a static field.</summary>
     public static bool DomainHasSettings { get; } = SettingDeclarations.In(typeof(Entity<>).Assembly).Count > 0;
+
+    public const string NoSchedulableReason = "No [Schedulable] action in the Api yet; re-enables automatically when one exists.";
+
+    /// <summary>True when the Api assembly contains an action marked <see cref="SchedulableAttribute"/>.</summary>
+    public static bool ApiHasSchedulableActions { get; } =
+        typeof(ActionRegistryOptions).Assembly.GetTypes().Any(t => t.IsDefined(typeof(SchedulableAttribute), inherit: false));
 
     private static bool HasCaseInsensitiveText()
     {

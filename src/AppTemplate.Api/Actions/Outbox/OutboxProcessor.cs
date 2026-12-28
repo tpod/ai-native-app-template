@@ -177,7 +177,8 @@ public sealed partial class OutboxProcessor(
         }
         else
         {
-            await store.FailAsync(row.Id, row.Attempts, error, time.GetUtcNow() + Backoff(row.Attempts, Options), ct);
+            var wait = RetryBackoff.After(row.Attempts, Options.BackoffBase, Options.BackoffCap);
+            await store.FailAsync(row.Id, row.Attempts, error, time.GetUtcNow() + wait, ct);
             Settle(activity, OutboxTelemetry.OutcomeRetry, error, lag: null);
         }
     }
@@ -327,15 +328,6 @@ public sealed partial class OutboxProcessor(
         return new OutboxEnvelope(
             row.Id, entry.EventType, entry.EventVersion, entry.AggregateType, entry.AggregateId, entry.AggregateVersion,
             entry.OccurredAt, entry.TraceId, data, entry.Id, entry.CorrelationId, entry.CausationId);
-    }
-
-    /// <summary>The wait before retry number <paramref name="attempts"/> + 1: the base, doubling, capped.</summary>
-    internal static TimeSpan Backoff(int attempts, OutboxOptions o)
-    {
-        ArgumentNullException.ThrowIfNull(o);
-        var exponent = Math.Clamp(attempts - 1, 0, 30);
-        var ticks = o.BackoffBase.Ticks * Math.Pow(2, exponent);
-        return ticks >= o.BackoffCap.Ticks ? o.BackoffCap : TimeSpan.FromTicks((long)ticks);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox delivery {DeliveryId} to {Subscriber} failed before it could settle; it stays in flight until its lease expires")]
