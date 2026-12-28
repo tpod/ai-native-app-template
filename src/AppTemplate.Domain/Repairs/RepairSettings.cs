@@ -98,6 +98,36 @@ public static class RepairSettings
         Max = SettingBound.Of(365, "After a year it counts as a new problem."),
     };
 
+    /// <summary>The association's own choice, not law. An officer can still close the repair earlier.</summary>
+    public static readonly Setting<int> AutoCloseDays = new()
+    {
+        Name = "repair.auto_close_days",
+        Label = "Close a finished repair without an answer after",
+        Description = "Calendar days after the day the work was done, when the tenant does not open the repair again.",
+        Unit = "days",
+        Owner = Owner,
+        Topic = RepairTopics.Repairs,
+        Default = 14,
+        Min = SettingBound.Of(1, "The tenant needs time to answer."),
+        Max = SettingBound.Of(60, "After two months nobody expects an answer."),
+        Levels = [BuildingSettings.Level],
+        ScopeChangePermission = BuildingSettings.ChangePermission,
+    };
+
+    /// <summary>For the group <see cref="RepairSchedules.Closing"/>.</summary>
+    public static readonly Setting<int> ClosingsPerHour = new()
+    {
+        Name = "repair.closings_per_hour",
+        Label = "Repairs that close by themselves, at most",
+        Description = "Spreads the work when many are due at once, such as after the app was down.",
+        Unit = "per hour",
+        Owner = Owner,
+        Topic = RepairTopics.Repairs,
+        Default = 200,
+        Min = SettingBound.Of(1, "A group is stopped by an action, not by a limit."),
+        Max = SettingBound.Of(10_000, "More at once would slow the app down for people."),
+    };
+
     /// <summary>The setting that gives the deadline of a new report, and of a repair that is opened again.</summary>
     public static Setting<int> ForReport(bool immediateDanger) => immediateDanger ? EmergencyHours : InvestigationDays;
 

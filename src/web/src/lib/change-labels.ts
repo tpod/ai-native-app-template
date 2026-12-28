@@ -2,8 +2,11 @@
 import { investigationOutcomes, jobStatuses, repairCategories, repairDuties, repairStatuses, repairUrgencies } from '@/lib/housing-labels'
 // example:end
 
-/** Words for one field of a change. `values` are the words for its values; without them `true` reads as "Yes". */
-export type FieldWords = { label?: string; values?: Record<string, string> }
+/**
+ * Words for one field of a change. `values` are the words for its values; without them `true` reads as "Yes". A `hidden`
+ * field is only among the technical details.
+ */
+export type FieldWords = { label?: string; values?: Record<string, string>; hidden?: boolean }
 
 /**
  * Words for fields whose own names do not say enough in a review, by entity and field. Everything else gets its name
@@ -33,5 +36,26 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
     estimate: { label: 'Estimate in pounds' },
   },
   // example:end
+  ScheduledRun: {
+    action: {
+      label: 'Happens by itself',
+      values: {
+        close_repair: 'Close the repair', // example:line
+      },
+    },
+    dueAt: { label: 'Planned for' },
+    dueRule: { label: 'That is' },
+    why: { label: 'Reason' },
+    state: { label: 'Planned action', values: { NeedsAttention: 'Needs attention' } },
+    // What follows says how it runs, not what happens.
+    subjectType: { hidden: true },
+    purpose: { hidden: true },
+    inputVersion: { hidden: true },
+    input: { hidden: true },
+    group: { hidden: true },
+    localTime: { hidden: true },
+    timeZone: { hidden: true },
+    onPause: { hidden: true },
+  },
   WebhookSubscription: { url: { label: 'URL' }, filter: { label: 'Events', values: { '*': 'Every event' } } },
 }

@@ -16,6 +16,7 @@ internal sealed partial class SchedulerWorker(
     ILogger<SchedulerWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan RetentionInterval = TimeSpan.FromHours(1);
+    private static readonly TimeSpan CountInterval = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -26,6 +27,7 @@ internal sealed partial class SchedulerWorker(
         }
 
         var nextRetention = time.GetUtcNow();
+        var nextCount = nextRetention;
         var reported = false;
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -43,6 +45,12 @@ internal sealed partial class SchedulerWorker(
                 {
                     await DeleteOldAsync(o, stoppingToken);
                     nextRetention = time.GetUtcNow() + RetentionInterval;
+                }
+
+                if (time.GetUtcNow() >= nextCount)
+                {
+                    await processor.CountWaitingAsync(stoppingToken);
+                    nextCount = time.GetUtcNow() + CountInterval;
                 }
 
                 if (claimed == 0)

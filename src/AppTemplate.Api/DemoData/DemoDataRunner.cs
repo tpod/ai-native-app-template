@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
@@ -28,7 +29,7 @@ public sealed record DemoDataResult(int Added, string Message);
 /// </remarks>
 internal sealed partial class DemoDataRunner(
     IEnumerable<IDemoData> sources, IServiceProvider services, IServiceScopeFactory scopes, TimeProvider time, IOptions<SettingsOptions> options,
-    ILogger<DemoDataRunner> logger) : IDisposable
+    SchedulerProcessor scheduler, ILogger<DemoDataRunner> logger) : IDisposable
 {
     public const string JobName = "demo-data";
 
@@ -53,7 +54,7 @@ internal sealed partial class DemoDataRunner(
             var added = 0;
             foreach (var steps in lists)
             {
-                var ran = await RunAsync(steps, ct);
+                var ran = await scheduler.WhileHeldAsync(() => RunAsync(steps, ct), ct);
                 if (ran.TryPickT1(out var error, out var count))
                 {
                     return OneOf<DemoDataResult, AppError>.FromT1(error);

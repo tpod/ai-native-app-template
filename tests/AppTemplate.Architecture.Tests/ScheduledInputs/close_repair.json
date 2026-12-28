@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "input": {
+    "type": [
+      "object",
+      "null"
+    ],
+    "properties": {
+      "repairId": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "required": [
+      "repairId"
+    ]
+  }
+}

@@ -11,6 +11,13 @@ Work in this order and stop as soon as the cause is clear. Each step narrows the
 
 **A side effect did not happen (a handler or publisher never ran, a webhook never arrived)?** Query `list_outbox_deliveries` with the aggregate's `aggregateType` and `aggregateId`. `pending` with a future `nextAttemptAt` is retrying (read `lastError`); `dead` gave up (read `lastError`, then fix and re-trigger through an action); `pending` with `attempts` 0 behind an earlier row of the same aggregate is waiting its turn. No row at all means the event had no subscriber when it committed: check the `AddEventHandler` / `AddEventPublisher` registration and `get_history` for the event. For a webhook (`webhook:<subscription id>`), check that `list_webhook_subscriptions` shows it with a matching event, that `Webhooks:AllowedHosts` is not empty, and that the event's record implements `IWebhookEvent` (`list_webhook_events` lists those that do); no webhook receives any other. A webhook row's `lastError` is `Webhook answered {status}.` when the receiver refused it (only 2xx counts; redirects are not followed). It is dead at once when the subscription was deleted or does not exist, or when its host is no longer in `Webhooks:AllowedHosts`. Each attempt's span, `outbox deliver {subscriber}`, links to the execute's `traceId`.
 
+**Something that should happen by itself did not?** Query `list_scheduled_runs` with the record's `subjectType` and `subjectId`:
+
+- No run: it was never planned, or was deleted 90 days after it finished. `get_history` of the record shows `schedule.run_planned` and `schedule.run_cancelled`.
+- `needs_attention`: read `lastErrorCode` and `lastError`, solve it, then `retry_scheduled_run`. `schedule.cannot_run` means that this build has no such action, input version or group; the startup log names it.
+- `planned` with a past `dueAt`: with a `nextAttemptAt` in the future it waits for its next attempt. Otherwise the group's limit is reached (`list_settings` shows it), the worker is off (`Scheduler:WorkerEnabled`), or another run of the same record comes first. The meter `scheduler.overdue` shows how many wait.
+- `done`: it ran, perhaps without a change to make. The chain of the planning change (`get_history_chain`) shows what it did.
+
 **An open page does not show a change until it is reloaded?** Check in this order:
 
 1. The `/api/changes` request in the browser's network tab. It must be open, with `changes` while things change and a `ping` after 20 seconds without any other event. Closed, or no events at all: a proxy buffers it, or the browser has used its 6 HTTP/1.1 connections for this host on other tabs.

@@ -56,6 +56,7 @@ example_paths=(
   src/web/e2e/repairs.spec.ts
   tests/AppTemplate.Api.Tests/Features/Housing
   tests/AppTemplate.Api.PostgresTests/HousingNamesTests.cs
+  tests/AppTemplate.Architecture.Tests/ScheduledInputs/close_repair.json
   tests/AppTemplate.Api.PostgresTests/HistoryCauseMigrationTests.cs # tests one of the deleted migrations
 )
 

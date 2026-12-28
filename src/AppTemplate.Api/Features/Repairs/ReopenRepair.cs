@@ -33,9 +33,15 @@ public sealed class ReopenRepair(IOptions<SettingsOptions> options) : IMutation<
                 nameof(Repair.FindingsDueAt));
         }
 
-        return target.Reopen(
+        var reopened = target.Reopen(
             await RepairLookup.Setting(RepairSettings.ForReport(target.ImmediateDanger), target.BuildingId, ctx),
             RepairLookup.Clock(ctx, options.Value));
+        if (reopened.IsT0)
+        {
+            await RepairSchedule.CancelClosing(target, ctx);
+        }
+
+        return reopened;
     }
 
     public string Summarize(Repair target, ReopenRepairInput input) => "Open the repair again.";

@@ -112,6 +112,19 @@ public sealed class ScheduledRunStore(AppDbContext db)
                 .SetProperty(r => r.LeaseUntil, (DateTimeOffset?)null),
             ct);
 
+    /// <summary>For each group, how many runs could start and have not, and how many need attention.</summary>
+    public async Task<(Dictionary<string, long> Overdue, Dictionary<string, long> NeedsAttention)> CountWaitingAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        var counts = await db.ScheduledRuns
+            .Where(r => (r.State == RunState.Planned && r.ReadyAt <= now) || r.State == RunState.NeedsAttention)
+            .GroupBy(r => new { r.Group, r.State })
+            .Select(g => new { g.Key.Group, g.Key.State, Count = g.LongCount() })
+            .ToListAsync(ct);
+        return (Of(RunState.Planned), Of(RunState.NeedsAttention));
+
+        Dictionary<string, long> Of(RunState state) => counts.Where(c => c.State == state).ToDictionary(c => c.Group, c => c.Count, StringComparer.Ordinal);
+    }
+
     /// <summary>Deletes runs that were done or cancelled before <paramref name="cutoff"/>. History keeps their events.</summary>
     public Task<int> DeleteFinishedBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
         => db.ScheduledRuns

@@ -92,6 +92,19 @@ public sealed class HousingDemoDataTests : DevTestBase
         added.Select(r => (r.Action, r.CausationId is not null)).Distinct().ShouldBe([("record_work_done", true)]);
     }
 
+    /// <summary>A run planned in the past would start at once and change the picture.</summary>
+    [Fact]
+    public async Task Post_Always_LeavesNoOverdueRunAndOnePlanned()
+    {
+        await Add();
+        await DrainOutboxAsync();
+
+        (await Items("helen", "list_scheduled_runs", new { due = new[] { "overdue" } })).ShouldBeEmpty();
+        (await Items("priya", "list_scheduled_runs", new { due = new[] { "upcoming" } })).ShouldHaveSingleItem()
+            .GetProperty("action").GetString().ShouldBe("close_repair");
+        (await RunScheduledAsync()).ShouldBe(0);
+    }
+
     /// <summary>Someone signed in as a person of the demo data before.</summary>
     [Fact]
     public async Task Post_KnownUser_UsesThem()
