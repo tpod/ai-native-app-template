@@ -141,7 +141,7 @@ The run goes through `ActionRunner` as the system, carrying its run id and attem
 - The system skips access groups and permissions, as every `ActionRunner` call does. The person who planned the run was checked when it was planned.
 - Outside effects such as a message go through the outbox as today. That delivery is still at least once, so receivers must be idempotent.
 
-**Cause.** The worker opens the same scope as an outbox delivery, with a new recorded kind `schedule`: the name is the purpose, the reference is the run id, and `CausationId` is the history row that planned the run. `History` gets a column for the due time, as the [causes design](2026-12-20-history-change-causes-design.md) foresaw. `get_history_chain` then shows the planning and the effect together. `Why` is passed as the `reason`.
+**Cause.** The worker opens the same scope as an outbox delivery, with a new recorded kind `schedule`: the name is the purpose, the reference is the run id, and `CausationId` is the history row that planned the run. `History` gets a column for the due time, as the [causes design](2026-12-20-history-change-causes-design.md) foresaw. `get_history_chain` then shows the planning and the effect together. `Why` is passed as the `reason`, on the history of the subject only: when the action changes another record, that record's readers may not see the subject, so its rows get no reason.
 
 A successful run raises no event of its own. When its action changes another record than the subject, the subject's own history does not show that it ran; the chain and `list_scheduled_runs` do (my call: an event would cost a write to the subject on every run).
 
@@ -169,7 +169,7 @@ A successful run raises no event of its own. When its action changes another rec
 - A group is declared in code with a `Setting<int>` for the most starts per hour and, optionally, one per day. No group can therefore start an unlimited burst by accident (my call). As settings, the limits have an owner, a range, history and a start date, and an operator changes them without a deploy.
 - The smallest value is 1. Stopping is a separate action, so that it is visible as a stop.
 - The limit always applies, so it also spreads the catch-up after downtime. It counts a run's first start, over a rolling window, and holds across instances: claims are serialised per group.
-- `stop_schedule_group` prevents new starts. A run that is already executing finishes. Dates do not move.
+- `stop_schedule_group` prevents new starts; a worker checks it again before each run of a batch it already claimed. A run that is already executing finishes. Dates do not move.
 - `release_schedule_group` resumes at the normal limit. Its preview says in the summary how many runs are overdue and about how long they will take. The number changes by itself, so it is not part of the change set.
 - Attempts, lease, poll interval, the 30-day wait and the 90-day retention are technical configuration, in the `Scheduler` section.
 - **A changed setting does not move runs already planned**, as with deadlines in the example. An app that wants that reacts to the setting's event with a handler that plans again.

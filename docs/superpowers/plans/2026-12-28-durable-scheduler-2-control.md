@@ -44,7 +44,7 @@ Needs [part 1](2026-12-28-durable-scheduler-1-core.md) merged. Names used here a
 public sealed class SchedulePause : IOwnedBySubject { /* key (SubjectType, SubjectId); [WhenSaved] DateTimeOffset PausedAt */ }
 // RunState gains Paused, which counts as open for OpenKey
 // ScheduledRun
-public DateTimeOffset? PausedAt { get; }
+[WhenSaved] public DateTimeOffset? PausedAt { get; }
 public void Pause(DateTimeOffset now);
 public void Resume(DateTimeOffset now, Func<ScheduledRun, DateTimeOffset, DateTimeOffset> adjust);
 ```
@@ -53,6 +53,8 @@ public void Resume(DateTimeOffset now, Func<ScheduledRun, DateTimeOffset, DateTi
 |---|---|---|
 | `pause_schedule` | `subjectType`, `subjectId` | `schedule.paused` (`Runs`: number) |
 | `resume_schedule` | the same | `schedule.resumed` (`Runs`: number) |
+
+The query `get_schedule_status(subjectType, subjectId)`, permission `schedule.read`, returns `pausedAt` and `canManage`: a paused record without runs has no other way to say so.
 
 Both change nothing when the record already is in that state. A record without any run can be paused: that is what covers runs planned later. Errors: `schedule.subject_not_found` (404), the unknown-type error of `get_history`, `auth.forbidden`, `auth.record_forbidden`.
 
@@ -68,10 +70,13 @@ Both change nothing when the record already is in that state. A record without a
 | `PauseTwice_CountsEachPauseOnce` | waits 10, 4 used, pause, resume, 3 used, pause, resume: 3 left |
 | `Pause_DuringTheRun_HasOneOutcome` | `BeforeNextSave` pauses: no effect, `Paused` |
 | `Retry_OnAPausedRecord_IsPaused` | and the run that needed attention was untouched by the pause |
+| `Move_WhilePaused_StaysPausedWithTheNewDate` | through `move_scheduled_run` |
+| `Cancel_WhilePaused_Cancels` | through `cancel_scheduled_run`, without a resume |
+| `ExecuteLater_Pause_Succeeds` | with a run, the clock 1 s further |
 | `ExecuteLater_Resume_Succeeds` | the preview's summary names the new dates; `dueAt` is `when saved` |
 
 - [ ] **Step 2: Run them.** Filter `~PauseTests|~PauseScheduleTests|~ResumeScheduleTests`. Expected: does not compile.
-- [ ] **Step 3: Implement.** `PausedAt` of a run is the later of the pause and its own planning, so the time left is `DueAt - PausedAt`. `RunPlanner` reads the marker of the subject. A person who moves a paused run sets its date and `PausedAt` to now, and it stays paused.
+- [ ] **Step 3: Implement.** `PausedAt` of a run is the later of the pause and its own planning, so the time left is `DueAt - PausedAt`. `RunPlanner` reads the marker of the subject. A person who moves a paused run sets its date and `PausedAt` to now, and it stays paused. `move_scheduled_run` and `cancel_scheduled_run` therefore also allow `Paused`.
 - [ ] **Step 4: Run them and add the action tests with `[Covers]`.** Expected: pass, architecture tests included.
 - [ ] **Step 5: Commit** `feat(scheduler): pause and resume what is planned for a record`.
 
@@ -115,13 +120,13 @@ internal static class DueDates
 |---|---|---|
 | `stop_schedule_group`, destructive | `schedule.control` | `group`; creates the state on the first stop |
 | `release_schedule_group` | `schedule.control` | `group`; the summary says how many are overdue and about how long they take at the limit |
-| `list_schedule_groups` | `schedule.read` | plain list: name, label, stopped, since, per hour, per day, starts in the last hour, planned, overdue, needs attention |
+| `list_schedule_groups` | `schedule.read` | plain list: name, label, stopped, since, per hour and per day (each with its value and the name of its setting), starts in the last hour, planned, overdue, needs attention |
 
 Stopping a stopped group changes nothing. An undeclared group gives `schedule.group_not_found` (404). The counts of `list_schedule_groups` cover every record, also those the caller may not see, because an operator needs the real backlog; they name no record.
 
-- [ ] **Step 1: Write the failing tests** in `GroupStopTests`: `Stop_NothingStarts_AndDatesStay`; `Stop_OtherGroupsGoOn`; `Release_ManyOverdue_KeepsTheLimit` (limit 5, 12 overdue: 5, 5, 2); `Stop_RunAlreadyExecuting_Finishes`; `ExecuteLater_ReleaseWithMoreOverdue_Succeeds` (the number is in the summary only). Postgres, in `ScheduledRunClaimTests`: `Stop_Committed_NoWorkerClaimsAfterwards`.
+- [ ] **Step 1: Write the failing tests** in `GroupStopTests`: `Stop_NothingStarts_AndDatesStay`; `Stop_OtherGroupsGoOn`; `Release_ManyOverdue_KeepsTheLimit` (limit 5, 12 overdue: 5, 5, 2); `Stop_RunAlreadyExecuting_Finishes`; `Stop_AfterTheClaim_LeavesTheRestOfTheBatch`; `ExecuteLater_ReleaseWithMoreOverdue_Succeeds` (the number is in the summary only). Postgres, in `ScheduledRunClaimTests`: `Stop_Committed_NoWorkerClaimsAfterwards`.
 - [ ] **Step 2: Run them.** Filter `~GroupStopTests`. Expected: does not compile.
-- [ ] **Step 3: Implement.** The claim reads the state inside its transaction, after the lock. Two first stops at the same moment hit the unique index, and the pipeline answers `preview.stale`.
+- [ ] **Step 3: Implement.** The claim reads the state inside its transaction, after the lock. Renewing a lease before a run reads it again, so a stop also reaches the runs of a batch that have not started. Two first stops at the same moment hit the unique index, and the pipeline answers `preview.stale`.
 - [ ] **Step 4: Run them, add the `[Covers]` tests, and regenerate the OpenAPI document and client.** Expected: pass.
 - [ ] **Step 5: Commit** `feat(scheduler): stop and release a group`.
 

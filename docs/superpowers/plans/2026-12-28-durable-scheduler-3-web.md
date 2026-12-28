@@ -17,7 +17,7 @@ Needs [part 2](2026-12-28-durable-scheduler-2-control.md) merged. Follow `skill:
 - Never edit `src/web/src/components/ui/*` or `schema.d.ts`. Tailwind tokens only.
 - Moments are shown in the app's time zone (`lib/app-time.ts`), never the browser's.
 - Filters live in the URL. A button that repeats per row has an `aria-label` that names its row.
-- A user without `schedule.read` sees neither the page, the menu item nor the panel; without `schedule.manage` or `schedule.control`, not the matching buttons.
+- A user without `schedule.read` sees neither the page, the menu item nor the panel; without `schedule.control`, not the buttons of a group. A run's menu follows its `canManage`, and Pause and Resume follow `canManage` of `get_schedule_status`: `schedule.manage` alone does not mean every record.
 - The page, the panel and the group section stay after `scripts/remove-example.sh`. Only their place on the repair page belongs to the example.
 - Words, not codes: "Needs attention", never `needs_attention`.
 
@@ -59,9 +59,9 @@ Each row shows the record with a link to it, what will happen, the date with its
 
 **Interfaces — produces:** `<PlannedRuns subjectType subjectId />`: the record's open runs with their menu, and Pause or Resume. `<MoveRun run />`: a `<FormDialog>` with `<DateTimeField>`, and "Run as soon as possible" which sends no date.
 
-The menu per run: Move, Cancel, and Retry only for "Needs attention". A run that needs attention also links to the rules page when its error is `rule.blocked`.
+The menu per run: Move, Cancel, and Retry only for "Needs attention". A run that needs attention also links to the rules page when its `lastErrorCode` is `rule.blocked`.
 
-- [ ] **Step 1: Write the failing tests.** `cancel previews, confirms and removes the row`; `move sends the date in UTC for the app's time zone`; `run as soon as possible sends no date`; `retry shows only where it works`; `a run that finished meanwhile explains itself` (`schedule.run_state`, then a new preview); `the panel says that nothing is planned and offers a pause`; `resume shows the new dates`; `a tenant's repair page has no panel`; history: `a planned change shows "Planned: …" with its due time`.
+- [ ] **Step 1: Write the failing tests.** `cancel previews, confirms and removes the row`; `move sends the date in UTC for the app's time zone`; `run as soon as possible sends no date`; `retry shows only where it works`; `a run that finished meanwhile explains itself` (`schedule.run_state`, then a new preview); `the panel says that nothing is planned and offers a pause`; `a paused record without runs still offers Resume after a reload`; `a run that the user may not manage has no menu`; `resume shows the new dates`; `a tenant's repair page has no panel`; history: `a planned change shows "Planned: …" with its due time`.
 - [ ] **Step 2: Run them.** Expected: fail.
 - [ ] **Step 3: Implement.** `causeText` for `schedule`: "Planned: {the purpose in words}, due {time}". The preview shows the summary of `resume_schedule`, because only it has the dates.
 - [ ] **Step 4: Run them.** Expected: pass.

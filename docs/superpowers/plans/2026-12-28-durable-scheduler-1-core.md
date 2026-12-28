@@ -135,7 +135,7 @@ public sealed record SchedulableAction(ActionDescriptor Action, int Version, Fun
 | `DueAt`, `LocalTime`, `TimeZone`, `OnPause` | moment; `TimeOnly?`; IANA id or null; enum as text |
 | `State` | enum as text, **concurrency token** |
 | `Attempts` | `int`, **concurrency token**; counts claims and every change by an action |
-| `Failures`, `ReadyAt`, `FirstStartedAt`, `LeaseUntil`, `LastError`, `CompletedAt`, `ExecutionId` | bookkeeping; `LastError` 2000 |
+| `Failures`, `ReadyAt`, `FirstStartedAt`, `LeaseUntil`, `LastError`, `LastErrorCode`, `CompletedAt`, `ExecutionId` | bookkeeping; `LastError` 2000 |
 
 Methods: `Plan(...)` (factory), `Replan(...)` returning `bool` changed, `Cancel(now)`, `Move(dueAt, rule)`, `Retry(now)`, `Flag(error)`, `Complete(now, executionId)`. Each except the factory raises `Attempts` by one and clears `LeaseUntil`, so that a worker still busy with the old claim cannot settle the changed run. `Replan`, `Move` and `Retry` also set `Failures` to 0, `FirstStartedAt` to null and `State` to `Planned`.
 
@@ -272,6 +272,7 @@ The claim takes rows in state `Planned` with `ReadyAt <= now` and no live lease,
 | `Run_CancelledDuringTheRun_HasNoEffect` | `BeforeNextSave` cancels the row; the effect is absent and the run is `Cancelled` |
 | `Run_MovedDuringTheRun_KeepsTheNewPlan` | as above with a move; still `Planned` with the new date |
 | `Run_CancelsItsSiblings_KeepsItself` | `CancelRuns(subject)` inside the run: others `Cancelled`, itself `Done` |
+| `Run_ChangesAnotherRecord_KeepsWhyOnTheSubject` | the other record's history row has no `reason` |
 | `Run_PlansItsOwnPurposeAgain_LeavesOneOpenRun` | the old one `Done`, a new one `Planned` |
 | `Run_CrashedBeforeSave_RunsAfterTheLease` | a claimed row without a settle runs after 60 s; `Failures` is 1 |
 | `Run_TimedOutButSavedLater_HasOneEffect` | the action outlives the timeout and commits; the retry does nothing; `Done` |
@@ -297,7 +298,7 @@ The claim takes rows in state `Planned` with `ReadyAt <= now` and no live lease,
 - Test: `Scheduling/RunFailureTests.cs`, `Features/Scheduling/FlagScheduledRunTests.cs`
 
 **Interfaces — produces:**
-- `flag_scheduled_run(runId, error)`, permission `schedule.control`, returns the run. Event `schedule.run_needs_attention` (`RunId`, `Action`, `Purpose`, `ErrorCode`). The error text goes to `LastError` only: it can hold values of the record.
+- `flag_scheduled_run(runId, attempt, errorCode, error)`, permission `schedule.control`, returns the run. Event `schedule.run_needs_attention` (`RunId`, `Action`, `Purpose`, `ErrorCode`). The error text goes to `LastError` only: it can hold values of the record. The code also goes to `LastErrorCode`. The action refuses with `schedule.run_state` when the run is no longer at `attempt`, so the failure of an old plan never stops a run that a person has just moved.
 - Errors: `schedule.run_not_found` (404); `schedule.run_state` (409, `details.state`, `details.allowed`).
 - `Scheduling.LoadRun(Guid runId, ActionContext ctx)`: the tracked run and its tracked subject, shared by every action on a run.
 
@@ -313,6 +314,8 @@ The claim takes rows in state `Planned` with `ReadyAt <= now` and no live lease,
 | `Run_RuleWaitBeyond30DaysAfterDue_NeedsAttention` | at the first run, not after waiting |
 | `Run_DomainError_NeedsAttentionAtOnce` | the error's code in the event |
 | `Run_InputInvalidByNow_NeedsAttention` | `validation.failed` |
+| `Flag_RunMovedAfterTheFailure_LeavesTheNewPlan` | `schedule.run_state`; still `Planned` with the new date |
+| `Run_ThrowsWithInputInTheMessage_StoresOnlyTheType` | `LastError` names the exception type; the message is in the log |
 | `Run_FlagFails_TriesAgainAfterAnHour` | the row stays `Planned`; an error is logged |
 
 - [ ] **Step 2: Run them.** Filter `~RunFailureTests|~FlagScheduledRunTests`. Expected: fail.
@@ -366,7 +369,7 @@ public enum RunDueFilter { Overdue, Upcoming, None }               // None: fini
 public enum ScheduledRunSort { Due }                                // nearest first
 public sealed record ScheduledRunDto(Guid Id, string SubjectType, string SubjectId, string? SubjectName, string Action, string Purpose,
     string Why, DateTimeOffset DueAt, string DueRule, DateTimeOffset? NextAttemptAt, string Group, RunState State, OnPause OnPause,
-    int Failures, string? LastError, bool CanRun, DateTimeOffset? CompletedAt);
+    int Failures, string? LastErrorCode, string? LastError, bool CanRun, bool CanManage, DateTimeOffset? CompletedAt);
 ```
 
 - [ ] **Step 1: Write the failing tests.** Happy path; `validation.failed`; `history.unknown_aggregate_type`'s code and `auth.forbidden` for a subject type the caller may not read; `Query_UserOutsideTheGroup_SeesNothing`; `Query_AfterTheRecordMoved_OnlyTheNewGroupSeesIt`; `Query_TotalAndCounts_FollowAccess`; `Query_NeverReturnsTheInput`; `Query_RunOfAnUnknownAction_HasCanRunFalse`.
@@ -385,7 +388,7 @@ public sealed record ScheduledRunDto(Guid Id, string SubjectType, string Subject
 
 ```csharp
 // Optional, one per subject type, found by itself like IRecordNames. Asked for a subject the caller may see; never for the system.
-public interface IManagesSchedule { string SubjectType { get; } Task<bool> MayManage(IAggregateRoot subject, ActionContext ctx); }
+public interface IManagesSchedule { string SubjectType { get; } Task<IReadOnlySet<string>> Manageable(IReadOnlyCollection<string> subjectIds, ActionContext ctx); }
 ```
 
 | Action (permission `schedule.manage`) | Input | Allowed states | Event |
@@ -394,9 +397,9 @@ public interface IManagesSchedule { string SubjectType { get; } Task<bool> MayMa
 | `move_scheduled_run` | `runId`, `dueAt?`; without `dueAt`: now | `Planned`, `NeedsAttention` | `schedule.run_moved` |
 | `retry_scheduled_run` | `runId` | `NeedsAttention` | `schedule.run_retried` (`RunId`, `Action`, `Purpose`) |
 
-- [ ] **Step 1: Write the failing tests.** For each: happy path, stale, `validation.failed`, `schedule.run_not_found`, `schedule.run_state`, `auth.forbidden` (no read permission for the subject's type), `auth.record_forbidden` (outside its groups, and `MayManage` false). Move also: `schedule.due_in_past` (422) for a date before now, and `ExecuteLater_WithoutDate_IsDueNow`. The date a person gives is exact, also for a run with a local time; the rule becomes `Moved by hand`.
+- [ ] **Step 1: Write the failing tests.** For each: happy path, stale, `validation.failed`, `schedule.run_not_found`, `schedule.run_state`, `auth.forbidden` (no read permission for the subject's type), `auth.record_forbidden` (outside its groups, and not in `Manageable`). Move also: `schedule.due_in_past` (422) for a date before now, and `ExecuteLater_WithoutDate_IsDueNow`. The date a person gives is exact, also for a run with a local time; the rule becomes `Moved by hand`.
 - [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Implement** in `Scheduling.LoadRun`: run, subject, `[ReadPermission]`, then `MayManage`. The pipeline's own group check covers the subject because it is tracked; `LoadRun` returns before it reveals the run's state. Grant `schedule.manage` to `Member` and, inside the markers, `Officer`.
+- [ ] **Step 3: Implement** `CanManage` in the list with one call per subject type and page: `schedule.manage` and `Manageable`. The rest is in `Scheduling.LoadRun`: run, subject, `[ReadPermission]`, then `Manageable`. The pipeline's own group check covers the subject because it is tracked; `LoadRun` returns before it reveals the run's state. Grant `schedule.manage` to `Member` and, inside the markers, `Officer`.
 - [ ] **Step 4: Run them, the architecture tests, and regenerate the OpenAPI document and client.** Expected: pass.
 - [ ] **Step 5: Commit** `feat(scheduler): cancel, move and retry planned runs`.
 
@@ -431,7 +434,7 @@ public interface IManagesSchedule { string SubjectType { get; } Task<bool> MayMa
 | `DemoData_AfterOneRun_LeavesNoOverdueRun` | no open run is due; at least one is planned |
 
 - [ ] **Step 2: Run them.** Filter `~AutoCloseRepairTests|~HousingDemoDataTests`. Expected: fail.
-- [ ] **Step 3: Implement.** `RecordWorkDone.Apply` plans only when its call moved the repair to `WorkDone`. `close_repair` gets `[Schedulable(1)]`. `MayManage` is `BuildingLookup.IsOfficerOf`. Add a finished, unanswered repair to the end of the demo steps, done yesterday. Add labels for the run's date, rule and state, so that the dialogs of these three actions show words; the removal script gets the new snapshot in its list.
+- [ ] **Step 3: Implement.** `RecordWorkDone.Apply` plans only when its call moved the repair to `WorkDone`. `close_repair` gets `[Schedulable(1)]`. `Manageable` keeps the repairs in buildings where the caller is an officer. Add a finished, unanswered repair to the end of the demo steps, done yesterday. Add labels for the run's date, rule and state, so that the dialogs of these three actions show words; the removal script gets the new snapshot in its list.
 - [ ] **Step 4: Run the Api tests and `scripts/verify.sh web`.** Expected: pass. Existing tests of the three actions change only where they count changes, events or history rows.
 - [ ] **Step 5: Commit** `feat(repairs): close a finished repair that nobody answers`.
 
