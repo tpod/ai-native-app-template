@@ -90,6 +90,9 @@ const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_webhook_subscriptions: [],
   list_activity: [],
   list_settings: [],
+  list_scheduled_runs: pageOf([]),
+  list_schedule_groups: [],
+  get_schedule_status: { subjectType: 'Thing', subjectId: '1', pausedAt: null, canManage: false },
   check_rules: { checkedAt: '2026-01-02T03:04:05Z', actions: [] },
 }
 
@@ -111,6 +114,9 @@ const alice: SessionUser = {
     'repairs.read', // example:line
     'repairs.report', // example:line
     'rules.read',
+    'schedule.control',
+    'schedule.manage',
+    'schedule.read',
     'settings.change',
     'settings.manage',
     'settings.read',

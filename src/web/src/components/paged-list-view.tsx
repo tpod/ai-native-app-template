@@ -10,7 +10,7 @@ import { ListSkeleton } from '@/components/skeletons'
 import { useHiddenColumns } from '@/hooks/use-hidden-columns'
 import { useKeepFocus } from '@/hooks/use-keep-focus'
 import { useListPrefetch, type ListPrefetch } from '@/hooks/use-list-prefetch'
-import { useMarkedBy } from '@/hooks/use-marked-by'
+import { useMarkedBy, type ChangesOf } from '@/hooks/use-marked-by'
 import { usePagedList } from '@/hooks/use-paged-list'
 import { useRowMarks } from '@/hooks/use-row-marks'
 import { columnId, hideableColumns } from '@/lib/columns'
@@ -36,6 +36,10 @@ type Props<N extends PagedQueryName> = {
   only?: Partial<QueryInput<N>>
   /** For the second list of a page: goes before its parameters in the address, so that each list has a search of its own. */
   prefix?: string
+  /** Whose history says who changed a row, when that is not the row's own. Keep it at module scope. */
+  changesOf?: ChangesOf
+  /** Shows the toolbar also above few rows or none: for a list that leaves rows out until a filter asks for them. */
+  alwaysToolbar?: boolean
   /** Shown when there are no rows at all: an `<EmptyState>` with the way to create the first one. */
   empty: ReactNode
   /** The record a row opens, to load it before it is asked for. The next page is always loaded ahead. */
@@ -57,6 +61,8 @@ export function PagedListView<N extends PagedQueryName>({
   sorts,
   only,
   prefix,
+  changesOf,
+  alwaysToolbar = false,
   empty,
   prefetch,
 }: Props<N>) {
@@ -97,13 +103,13 @@ export function PagedListView<N extends PagedQueryName>({
     ),
     fetching,
   )
-  const markedBy = useMarkedBy(marked, definition)
+  const markedBy = useMarkedBy(marked, changesOf ?? definition)
 
   // With little to search the toolbar only distracts. Once it is there it stays until the list turns out to be empty,
   // also when a request fails: someone may be typing in it.
   const emptyList = loaded?.total === 0 && !loaded.filtered
   const [toolbar, setToolbar] = useState(false)
-  const showToolbar = !emptyList && (toolbar || isFiltered(state) || hidden.length > 0 || (loaded?.total ?? 0) > SMALL_LIST)
+  const showToolbar = alwaysToolbar || (!emptyList && (toolbar || isFiltered(state) || hidden.length > 0 || (loaded?.total ?? 0) > SMALL_LIST))
   if (toolbar !== showToolbar) setToolbar(showToolbar)
   const toolbarFilters = (filters as unknown as ToolbarFilter[]).map((filter) => ({
     ...filter,
