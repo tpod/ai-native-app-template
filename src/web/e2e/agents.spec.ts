@@ -153,6 +153,8 @@ test('renames an agent without allowing it more', async ({ page, api }) => {
   await openItem(page, 'Edit')
 
   await expect(area(page, 'Users and roles').getByRole('radio', { name: 'As it is now' })).toBeChecked()
+  await choose(page, 'Users and roles', 'Read')
+  await choose(page, 'Users and roles', 'As it is now')
   await dialog(page).getByRole('textbox', { name: 'Name' }).fill('Desktop')
   await dialog(page).getByRole('button', { name: 'Review' }).click()
 

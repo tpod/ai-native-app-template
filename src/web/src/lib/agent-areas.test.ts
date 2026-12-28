@@ -55,4 +55,11 @@ suite('describe', () => {
   it('says what an agent may do per area', () => {
     expect(describe(['settings.change', 'boats.read', 'settings.read', 'zoo.manage'])).toEqual(['Boats: read', 'Zoo: change', 'Settings: read and change'])
   })
+
+  it('names the permissions of an area that reads the same although it changes, also when another area changes', () => {
+    const before = ['settings.read', 'settings.change', 'users.read']
+    const after = ['settings.read', 'settings.change', 'settings.manage']
+    expect(describe(before, after)).toEqual(['Settings: settings.read, settings.change', 'Users and roles: read'])
+    expect(describe(after, before)).toEqual(['Settings: settings.read, settings.change, settings.manage'])
+  })
 })

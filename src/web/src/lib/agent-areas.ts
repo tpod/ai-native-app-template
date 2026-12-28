@@ -74,12 +74,23 @@ export const permissionsOf = (levels: Record<string, Level>, areas: Area[], held
       : (area.levels.find(({ level }) => level === levels[area.id])?.permissions ?? []),
   )
 
-/** "Settings: read and change", per area. */
-export function describe(permissions: string[]): string[] {
+/**
+ * "Settings: read and change", per area.
+ * @param other What they change from or to. An area that would read the same names its permissions, or the change would
+ * not show.
+ */
+export function describe(permissions: string[], other: string[] = []): string[] {
   return areaIds(permissions).map((id) => {
-    const verbs = permissions.filter((p) => areaOf(p) === id).map((p) => p.slice(id.length + 1))
-    const reads = verbs.some((v) => readVerbs.includes(v))
-    const changes = verbs.some((v) => !readVerbs.includes(v))
-    return `${labelOf(id)}: ${[reads && 'read', changes && 'change'].filter(Boolean).join(' and ')}`
+    const [own, others] = [permissions, other].map((all) => all.filter((p) => areaOf(p) === id))
+    const hidden = levelText(own) === levelText(others) && (own.length !== others.length || own.some((p) => !others.includes(p)))
+    return `${labelOf(id)}: ${hidden ? own.join(', ') : levelText(own)}`
   })
+}
+
+/** "read and change", for permissions of one area. */
+function levelText(permissions: string[]) {
+  const verbs = permissions.map((p) => p.slice(p.indexOf('.') + 1))
+  const reads = verbs.some((v) => readVerbs.includes(v))
+  const changes = verbs.some((v) => !readVerbs.includes(v))
+  return [reads && 'read', changes && 'change'].filter(Boolean).join(' and ')
 }

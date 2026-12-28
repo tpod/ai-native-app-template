@@ -25,12 +25,10 @@ export function readableChanges(changes: Change[], words: Record<string, Record<
       return [{ label: own?.label ?? nameOf(field.replace(ID, '') || field), after: isNothing(after) ? 'Removed' : 'Changed' }]
     }
     const label = own?.label ?? nameOf(field)
-    const say = (value: unknown) => (own?.say && !isNothing(value) ? own.say(value) : inWords(value, own?.values))
-    if (op === 'added') return isNothing(after) ? [] : [{ label, after: say(after) }]
-    if (op === 'deleted') return isNothing(before) ? [] : [{ label, before: say(before) }]
-    // Words that sum a value up can be the same for two values. The review must not hide that something changes.
-    if (own?.say && say(before) === say(after)) return [{ label, before: inWords(before), after: inWords(after) }]
-    return [{ label, before: say(before), after: say(after) }]
+    const say = (value: unknown, other: unknown) => (own?.say && !isNothing(value) ? own.say(value, other) : inWords(value, own?.values))
+    if (op === 'added') return isNothing(after) ? [] : [{ label, after: say(after, before) }]
+    if (op === 'deleted') return isNothing(before) ? [] : [{ label, before: say(before, after) }]
+    return [{ label, before: say(before, after), after: say(after, before) }]
   })
 }
 

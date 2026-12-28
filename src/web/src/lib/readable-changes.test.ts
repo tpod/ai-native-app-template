@@ -38,9 +38,9 @@ describe('readableChanges', () => {
     expect(readableChanges([change({ before: null })], labels)).toEqual([{ label: 'Name', before: 'None', after: '<New>' }])
   })
 
-  it('gives the values themselves when their words hide the difference', () => {
-    const labels = { Thing: { name: { say: () => 'Something' } } }
-    expect(readableChanges([change({})], labels)).toEqual([{ label: 'Name', before: 'Old', after: 'New' }])
+  it('tells a field the other value too, so its words can say the difference', () => {
+    const labels = { Thing: { name: { say: (value: unknown, other: unknown) => `${value}, not ${other}` } } }
+    expect(readableChanges([change({})], labels)).toEqual([{ label: 'Name', before: 'Old, not New', after: 'New, not Old' }])
   })
 
   it('leaves out a hidden field', () => {

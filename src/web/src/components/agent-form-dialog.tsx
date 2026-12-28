@@ -68,7 +68,8 @@ export function ConnectAgentDialog({ onConnected, control }: { onConnected: (age
 /** Changes an agent's name and what it may do, from its next call. */
 export function EditAgentDialog({ agent, control }: { agent: Agent; control: DialogControl }) {
   const { query, areas } = useAreas()
-  const levels = (chosen: Record<string, Level>) => ({ ...levelsOf(agent.permissions, areas), ...chosen })
+  const held = levelsOf(agent.permissions, areas)
+  const levels = (chosen: Record<string, Level>) => ({ ...held, ...chosen })
   const initial: Omit<NewValues, 'lastDay'> = { name: agent.name, chosen: {} }
 
   return (
@@ -87,7 +88,15 @@ export function EditAgentDialog({ agent, control }: { agent: Agent; control: Dia
       {({ values, set, errors }) => (
         <>
           <NameField value={values.name} onChange={(name) => set({ name })} error={errors.name} />
-          <LevelFields query={query} areas={areas} levels={levels(values.chosen)} error={errors.permissions} set={set} chosen={values.chosen} />
+          <LevelFields
+            query={query}
+            areas={areas}
+            levels={levels(values.chosen)}
+            held={held}
+            error={errors.permissions}
+            set={set}
+            chosen={values.chosen}
+          />
         </>
       )}
     </FormDialog>
@@ -102,13 +111,15 @@ type LevelProps = {
   query: ReturnType<typeof useAreas>['query']
   areas: Area[]
   levels: Record<string, Level>
+  /** What an agent that exists has now. */
+  held?: Record<string, Level>
   chosen: Record<string, Level>
   error?: string
   set: FormFields<{ chosen: Record<string, Level> }>['set']
 }
 
 /** One level per area. The Api limits an agent by its user's roles too, on every call. */
-function LevelFields({ query, areas, levels, chosen, error, set }: LevelProps) {
+function LevelFields({ query, areas, levels, held, chosen, error, set }: LevelProps) {
   const id = useId()
   return (
     <fieldset className="flex min-w-0 flex-col gap-3" aria-describedby={error && `${id}-error`}>
@@ -121,7 +132,13 @@ function LevelFields({ query, areas, levels, chosen, error, set }: LevelProps) {
         )
       ) : (
         areas.map((area) => (
-          <AreaField key={area.id} area={area} level={levels[area.id]} onChange={(level) => set({ chosen: { ...chosen, [area.id]: level } }, 'permissions')} />
+          <AreaField
+            key={area.id}
+            area={area}
+            level={levels[area.id]}
+            partial={held?.[area.id] === 'kept'}
+            onChange={(level) => set({ chosen: { ...chosen, [area.id]: level } }, 'permissions')}
+          />
         ))
       )}
       {error && (
@@ -133,7 +150,7 @@ function LevelFields({ query, areas, levels, chosen, error, set }: LevelProps) {
   )
 }
 
-function AreaField({ area, level, onChange }: { area: Area; level: Level; onChange: (level: Level) => void }) {
+function AreaField({ area, level, partial, onChange }: { area: Area; level: Level; partial: boolean; onChange: (level: Level) => void }) {
   const id = useId()
   const reads = area.levels[0].level === 'read'
   const options: { value: Level; label: string }[] = [
@@ -141,7 +158,7 @@ function AreaField({ area, level, onChange }: { area: Area; level: Level; onChan
     ...area.levels.map((l) => ({ value: l.level, label: l.level === 'read' ? 'Read' : reads ? 'Read and change' : 'Change' })),
   ]
   // Only for an agent that has a part of what a level holds, such as one connected through the Api.
-  if (level === 'kept') options.push({ value: 'kept', label: 'As it is now' })
+  if (partial) options.push({ value: 'kept', label: 'As it is now' })
 
   return (
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
