@@ -101,7 +101,9 @@ function stateText({ state, openSteps, nextAction, nextAt }: ChainStatus, steps:
   switch (state) {
     case 'needs_attention': {
       const run = nextAction ? `“${actionText(nextAction)}”` : steps.some((s) => s.kind === 'run' && s.state === state) ? 'A planned step' : null
-      const text = run ? `${run} did not run. A person has to decide.` : 'A follow-up failed and is not tried again.'
+      // The step can be on a page that is not loaded, and then only its state is known.
+      const failed = steps.some((s) => s.state === 'gave_up') ? 'A follow-up failed' : 'A step did not succeed'
+      const text = run ? `${run} did not run. A person has to decide.` : `${failed} and is not tried again.`
       return { tone: 'warning', title: 'Needs attention', text }
     }
     case 'working': {
@@ -156,20 +158,24 @@ const WHILE_LATE = 30_000
 export function readAgainIn(status: ChainStatus | null, changes: ChainChange[], now: number): number | false {
   const steps = changes.flatMap(({ steps }) => steps)
   const handlers = steps.filter((s) => s.kind === 'handler' && isOpen(s))
-  if (handlers.length === 0) return status?.state === 'working' ? SOONEST : afterRun(steps, now)
+  const tries = handlers.map((s) => s.nextAttemptAt)
+  const starts = steps.map(startsAt)
+  // The status also covers the pages that are not loaded.
+  if (status?.state === 'waiting') starts.push(status.nextAt)
+  if (status?.state === 'working' && handlers.length === 0) {
+    if (!status.nextAt) return SOONEST
+    tries.push(status.nextAt)
+  }
   if (handlers.some((s) => s.state === 'working')) return SOONEST
-  // The time of a hidden one is not known.
-  const next = Math.min(...handlers.map((s) => (s.nextAttemptAt ? Date.parse(s.nextAttemptAt) - now : LATEST)))
-  return Math.min(Math.max(next, SOONEST), LATEST)
-}
 
-/** Soon after the next run starts. A run that is further away needs nothing yet: a chain on screen is read again before it. */
-function afterRun(steps: ChainStep[], now: number) {
-  const starts = steps.map(startsAt).filter((at) => at !== null)
-  if (starts.length === 0) return false
-  const next = Math.min(...starts.map((at) => Date.parse(at))) - now
-  if (next <= 0) return WHILE_LATE
-  return next + AFTER_START < FRESH_MS && next + AFTER_START
+  const until = (at: string) => Date.parse(at) - now
+  const next = Math.min(
+    // The time of a hidden handler is not known.
+    ...tries.map((at) => (at ? Math.min(Math.max(until(at), SOONEST), LATEST) : LATEST)),
+    ...starts.filter((at) => at !== null).map((at) => (until(at) <= 0 ? WHILE_LATE : until(at) + AFTER_START)),
+  )
+  // A run that is further away needs nothing yet: a chain on screen is read again before it.
+  return next < FRESH_MS && next
 }
 
 const HOUR = 3_600_000

@@ -39,7 +39,7 @@ function entry(eventType: string, aggregateId = 'a', recordName: string | null =
       step: null,
       settingsUsed: [],
       chainChanges: 1,
-      chainPlanned: 0,
+      chainUnfinished: 0,
     },
   }
 }
@@ -219,6 +219,8 @@ describe('statusText', () => {
       'A planned step did not run. A person has to decide.',
     )
     expect(words(status('needs_attention'), [handler('gave_up')])[1]).toBe('A follow-up failed and is not tried again.')
+    // On a page that is not loaded, it can be a run or a handler.
+    expect(words(status('needs_attention', { openSteps: 1 }))[1]).toBe('A step did not succeed and is not tried again.')
   })
 
   it('says how a chain ended', () => {
@@ -267,6 +269,20 @@ describe('readAgainIn', () => {
     expect(inMs('working', retryAt(3_600_000))).toBe(60_000)
     expect(inMs('working', retryAt(-5000))).toBe(2000)
     expect(inMs('needs_attention', handler('gave_up'), retryAt(10_000))).toBe(10_000)
+  })
+
+  it('uses the time in the status for a step on a page that is not loaded', () => {
+    const at = (state: ChainStatus['state'], ms: number) =>
+      readAgainIn(status(state, { nextAt: new Date(now + ms).toISOString() }), [change(1, null)], now)
+    expect(at('waiting', 60_000)).toBe(70_000)
+    expect(at('waiting', -1000)).toBe(30_000)
+    expect(at('working', 10_000)).toBe(10_000)
+  })
+
+  it('takes the earlier of a try and a run', () => {
+    const late = run('planned', { dueAt: new Date(now - 1000).toISOString() })
+    expect(inMs('working', retryAt(3_600_000), late)).toBe(30_000)
+    expect(inMs('working', retryAt(10_000), late)).toBe(10_000)
   })
 })
 
