@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildingList } from '@/api/housing-queries' // example:line
-import { userList, webhookList } from '@/api/queries'
+import { agentList, allAgentList, userList, webhookList } from '@/api/queries'
 import { readListState } from './list-state'
 import { currentNav as currentNavFor, navItems, visibleNav } from './nav'
 import { toPageInput } from './paged-list'
@@ -10,9 +10,9 @@ const labels = (...permissions: string[]) =>
 
 describe('visibleNav', () => {
   it('groups the links', () => {
-    expect(labels('rules.read', 'webhooks.read', 'users.read', 'history.read', 'schedule.read')).toEqual([
-      [undefined, ['Activity', 'Schedule', 'Rules']],
-      ['Administration', ['Webhooks', 'Users']],
+    expect(labels('agents.connect', 'rules.read', 'webhooks.read', 'users.read', 'history.read', 'schedule.read')).toEqual([
+      [undefined, ['Activity', 'Schedule', 'Rules', 'My agents']],
+      ['Administration', ['Agents', 'Webhooks', 'Users']],
     ])
   })
 
@@ -29,6 +29,8 @@ describe('preload', () => {
 
   it('is the query that the page itself runs, or the page would load it again', () => {
     expect(preloaded('Users')).toEqual(userList.page(plain).queryKey)
+    expect(preloaded('My agents')).toEqual(agentList.page(plain).queryKey)
+    expect(preloaded('Agents')).toEqual(allAgentList.page(plain).queryKey)
     expect(preloaded('Webhooks')).toEqual(webhookList({}).queryKey)
   })
 

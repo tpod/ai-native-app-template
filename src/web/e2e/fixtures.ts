@@ -87,6 +87,8 @@ const byThemselves: { [N in QueryName]?: QueryResult<N> } = {
   list_work_orders: pageOf([]),
   // example:end
   list_users: pageOf([]),
+  list_agent_connections: pageOf([]),
+  list_all_agent_connections: pageOf([]),
   list_webhook_subscriptions: [],
   list_activity: [],
   list_settings: [],
@@ -101,6 +103,7 @@ const alice: SessionUser = {
   name: 'alice',
   roles: ['admin'],
   permissions: [
+    'agents.connect',
     'buildings.manage', // example:line
     'buildings.read', // example:line
     'contractors.manage', // example:line

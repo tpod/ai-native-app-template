@@ -35,4 +35,8 @@ export function channelLabel(channel: string) {
   return 'Web or API'
 }
 
+/** Who made a change: "Laptop, for Simon" when their connected agent did. Undefined when nobody is known. */
+export const actorText = (userName: string | null, agentName: string | null) =>
+  [agentName, agentName && userName ? `for ${userName}` : userName].filter(Boolean).join(', ') || undefined
+
 export const yesNo = (value: boolean) => (value ? 'Yes' : 'No')

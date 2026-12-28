@@ -23,6 +23,8 @@ import RepairDetailPage from '@/pages/repair-detail-page'
 import RepairsPage from '@/pages/repairs-page'
 // example:end
 import ActivityPage from '@/pages/activity-page'
+import AgentsPage from '@/pages/agents-page'
+import AllAgentsPage from '@/pages/all-agents-page'
 import NotFoundPage from '@/pages/not-found-page'
 import RulesPage from '@/pages/rules-page'
 import SchedulePage from '@/pages/schedule-page'
@@ -170,6 +172,22 @@ createRoot(document.getElementById('root')!).render(
                       element={
                         <RequirePermission permission="settings.read">
                           <SettingsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="agents"
+                      element={
+                        <RequirePermission permission="agents.connect">
+                          <AgentsPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="admin/agents"
+                      element={
+                        <RequirePermission permission="users.read">
+                          <AllAgentsPage />
                         </RequirePermission>
                       }
                     />

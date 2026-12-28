@@ -25,7 +25,7 @@ export function readableChanges(changes: Change[], words: Record<string, Record<
       return [{ label: own?.label ?? nameOf(field.replace(ID, '') || field), after: isNothing(after) ? 'Removed' : 'Changed' }]
     }
     const label = own?.label ?? nameOf(field)
-    const say = (value: unknown) => inWords(value, own?.values)
+    const say = (value: unknown) => (own?.say && !isNothing(value) ? own.say(value) : inWords(value, own?.values))
     if (op === 'added') return isNothing(after) ? [] : [{ label, after: say(after) }]
     if (op === 'deleted') return isNothing(before) ? [] : [{ label, before: say(before) }]
     return [{ label, before: say(before), after: say(after) }]

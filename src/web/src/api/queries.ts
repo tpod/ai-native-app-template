@@ -118,6 +118,16 @@ export const settingList = defineList('SettingRecord', 'list_settings')
  */
 export const settingsOf = (level: string, scopeId: string) => ({ ...settingList({ level, scopeId }), meta: { viewed: false } })
 
+export const agentList = definePagedList('AgentConnection', 'list_agent_connections')
+export const allAgentList = definePagedList('AgentConnection', 'list_all_agent_connections', { alsoShows: ['User'] })
+
+/** What the user can allow an agent. It follows their roles, so it is never fresh. */
+export const agentPermissions = queryOptions({
+  queryKey: keys.app('list_agent_permissions'),
+  queryFn: () => readQuery('list_agent_permissions', {}),
+  staleTime: 0,
+})
+
 export const ruleList = queryOptions({
   queryKey: keys.app('list_rules'),
   queryFn: () => readQuery('list_rules', {}),
@@ -184,7 +194,7 @@ export type HistoryItem = QueryResult<'get_history'>[number]
 /** The page size asked of get_history. */
 export const HISTORY_PAGE = 50
 
-/** The history of one aggregate in pages, newest first. It names the users who made the changes. */
+/** The history of one aggregate in pages, newest first. It names the users who made the changes, and their agents. */
 export const historyOf = (type: string, id: string) =>
   infiniteQueryOptions({
     queryKey: keys.item(type, id, 'get_history'),
@@ -193,7 +203,7 @@ export const historyOf = (type: string, id: string) =>
     // int64 ids arrive typed as string | number from the OpenAPI schema; they are passed back unchanged.
     initialPageParam: undefined as HistoryItem['id'] | undefined,
     getNextPageParam: (last) => (last.length === HISTORY_PAGE ? last[last.length - 1].id : undefined),
-    meta: { alsoShows: ['User'] },
+    meta: { alsoShows: ['User', 'AgentConnection'] },
   })
 
 export type ChainItem = QueryResult<'get_history_chain'>[number]

@@ -303,7 +303,7 @@ An action with input uses `<FormDialog>` (`src/web/src/components/form-dialog.ts
 </FormDialog>
 ```
 
-`errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. `set` clears the errors of the values it changes; name the input field too when it differs: `set({ names }, 'events')`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`.
+`errors` is keyed by the input's field names (`fieldErrors` in `src/web/src/lib/problem.ts`); a list member such as `events[0]` counts as `events`. `set` clears the errors of the values it changes; name the input field too when it differs: `set({ names }, 'events')`. Fields that need hooks, such as a query for their options, go in a component of their own, as in `src/web/src/components/webhook-create-dialog.tsx`. What the server answers only once, such as a secret, goes in a `<ShownOnceDialog>` with a `<CopyField>` (`src/web/src/components/shown-once-dialog.tsx`, `copy-field.tsx`), and never in a query cache.
 
 ### The fields of a form
 

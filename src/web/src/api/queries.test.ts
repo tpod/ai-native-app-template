@@ -39,8 +39,8 @@ describe('meta', () => {
     for (const { meta } of [historyOf('User', 'u1'), webhookDeliveries('w1'), ruleList]) expect(meta?.viewed).toBeFalsy()
   })
 
-  it('history names users, so it also shows them', () => {
-    expect(historyOf('WebhookSubscription', 'w1').meta?.alsoShows).toEqual(['User'])
+  it('history names users and their agents, so it also shows them', () => {
+    expect(historyOf('WebhookSubscription', 'w1').meta?.alsoShows).toEqual(['User', 'AgentConnection'])
   })
 })
 

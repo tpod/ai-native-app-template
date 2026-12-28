@@ -1,5 +1,6 @@
 import {
   ActivityIcon,
+  BotIcon,
   CalendarClockIcon,
   ScaleIcon,
   SlidersHorizontalIcon,
@@ -11,7 +12,7 @@ import {
 import { Building2Icon, ClipboardListIcon, HardHatIcon, WrenchIcon } from 'lucide-react'
 import { buildingList, contractorList, repairList, workOrderList } from '@/api/housing-queries'
 // example:end
-import { userList, webhookList } from '@/api/queries'
+import { agentList, allAgentList, userList, webhookList } from '@/api/queries'
 import { firstPage } from '@/lib/paged-list'
 import type { AnyQuery } from '@/lib/prefetch'
 
@@ -86,6 +87,22 @@ export const navItems: NavItem[] = [
   { to: '/rules', label: 'Rules', icon: ScaleIcon, group: 'main', permission: 'rules.read' },
   // No preload: a planned value comes into force without any change the stream could report.
   { to: '/settings', label: 'Settings', icon: SlidersHorizontalIcon, group: 'main', permission: 'settings.read' },
+  {
+    to: '/agents',
+    label: 'My agents',
+    icon: BotIcon,
+    group: 'main',
+    permission: 'agents.connect',
+    preload: () => agentList.page(firstPage),
+  },
+  {
+    to: '/admin/agents',
+    label: 'Agents',
+    icon: BotIcon,
+    group: 'admin',
+    permission: 'users.read',
+    preload: () => allAgentList.page(firstPage),
+  },
   {
     to: '/admin/webhooks',
     label: 'Webhooks',
