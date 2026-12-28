@@ -64,6 +64,9 @@ public sealed class McpAuthorizationTests : ApiTestBase
     [InlineData("auth.required")]
     [InlineData("auth.forbidden")]
     [InlineData("auth.insufficient_scope")]
+    [InlineData("auth.token_invalid")]
+    [InlineData("auth.agent_limited")]
+    [InlineData("auth.people_only")]
     public void Instructions_ExplainAuthCodes(string code) => McpInstructions.Text.ShouldContain(code);
 
     [Theory]

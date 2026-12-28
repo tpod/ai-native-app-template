@@ -5,6 +5,7 @@ using AppTemplate.Domain.Homes;
 using AppTemplate.Domain.Repairs;
 using AppTemplate.Domain.WorkOrders;
 // example:end
+using AppTemplate.Domain.Agents;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Scheduling;
 using AppTemplate.Domain.Settings;
@@ -40,6 +41,9 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
     public DbSet<User> Users => Set<User>();
+
+    /// <summary>The agents that users connected. Actions change them; <c>AgentUsageStore</c> keeps when each was last used.</summary>
+    public DbSet<AgentConnection> AgentConnections => Set<AgentConnection>();
 
     /// <summary>The stored values of runtime settings, one record per setting, level and scope.</summary>
     public DbSet<SettingRecord> SettingRecords => Set<SettingRecord>();

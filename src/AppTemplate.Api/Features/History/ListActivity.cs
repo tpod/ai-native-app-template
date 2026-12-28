@@ -8,13 +8,13 @@ using OneOf;
 
 namespace AppTemplate.Api.Features.History;
 
-/// <summary>Who made a change, from the channel it came through.</summary>
+/// <summary>Who made a change, from the channel it came through and the agent it named.</summary>
 public enum MadeBy
 {
-    /// <summary>Someone in the web app, or another HTTP caller.</summary>
+    /// <summary>Someone in the web app, or another HTTP caller without an agent's token.</summary>
     Person,
 
-    /// <summary>An AI agent over MCP, for the user it is signed in as.</summary>
+    /// <summary>An AI agent for its user: over MCP, or with its token on any channel.</summary>
     Agent,
 
     /// <summary>The app itself: a job, an import or an event handler.</summary>
@@ -69,8 +69,11 @@ public sealed class ListActivity(IEnumerable<IRecordNames> recordNames) : IQuery
         var rows = HistoryVisibility.Visible(ctx, ctx.Db.History.AsNoTracking(), types);
         if (input.MadeBy is { Count: > 0 } madeBy)
         {
-            List<string> channels = [.. madeBy.Select(ChannelOf)];
-            rows = rows.Where(h => channels.Contains(h.Channel));
+            var (person, agent, system) = (madeBy.Contains(MadeBy.Person), madeBy.Contains(MadeBy.Agent), madeBy.Contains(MadeBy.System));
+            rows = rows.Where(h =>
+                (person && h.Channel == ActionCaller.HttpChannel && h.AgentConnectionId == null)
+                || (agent && (h.Channel == ActionCaller.McpChannel || h.AgentConnectionId != null))
+                || (system && h.Channel == ActionCaller.InProcessChannel));
         }
 
         if (input.UserName?.Trim() is { Length: > 0 } userName)
@@ -91,11 +94,4 @@ public sealed class ListActivity(IEnumerable<IRecordNames> recordNames) : IQuery
         return page.Zip(changes, (row, change) => new ActivityEntryDto(
             row.AggregateType, row.AggregateId, known.GetValueOrDefault((row.AggregateType, row.AggregateId)), change)).ToList();
     }
-
-    private static string ChannelOf(MadeBy madeBy) => madeBy switch
-    {
-        MadeBy.Person => ActionCaller.HttpChannel,
-        MadeBy.Agent => ActionCaller.McpChannel,
-        _ => ActionCaller.InProcessChannel,
-    };
 }

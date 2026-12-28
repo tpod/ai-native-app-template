@@ -120,6 +120,59 @@
         ],
         "type": "object"
       },
+      "AgentConnectionDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastDay": {
+            "format": "date",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions",
+          "lastDay",
+          "status",
+          "lastUsedAt"
+        ],
+        "type": "object"
+      },
+      "AgentConnectionSort": {
+        "enum": [
+          "name",
+          "last_day",
+          null
+        ]
+      },
+      "AgentStatus": {
+        "enum": [
+          "active",
+          "ended"
+        ]
+      },
       "ArchiveBuildingInput": {
         "properties": {
           "buildingId": {
@@ -830,6 +883,29 @@
         ],
         "type": "object"
       },
+      "CreateAgentConnectionInput": {
+        "properties": {
+          "lastDay": {
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "permissions",
+          "lastDay"
+        ],
+        "type": "object"
+      },
       "CreateBuildingInput": {
         "properties": {
           "address": {
@@ -917,6 +993,18 @@
         },
         "required": [
           "subscriptionId"
+        ],
+        "type": "object"
+      },
+      "DisconnectAgentConnectionInput": {
+        "properties": {
+          "connectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connectionId"
         ],
         "type": "object"
       },
@@ -1228,6 +1316,28 @@
         ],
         "type": "object"
       },
+      "GrantablePermission": {
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PermissionKind"
+          },
+          "permission": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permission",
+          "kind",
+          "actions"
+        ],
+        "type": "object"
+      },
       "GroupLimitDto": {
         "properties": {
           "setting": {
@@ -1252,6 +1362,19 @@
         "properties": {
           "action": {
             "type": "string"
+          },
+          "agentConnectionId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "agentName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "aggregateVersion": {
             "format": "int32",
@@ -1405,6 +1528,8 @@
           "client",
           "userId",
           "userName",
+          "agentConnectionId",
+          "agentName",
           "reason",
           "traceId",
           "executionId",
@@ -1598,6 +1723,111 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ListAgentConnectionsInput": {
+        "properties": {
+          "descending": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "includeCounts": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "page": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentConnectionSort"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ListAgentPermissionsInput": {
+        "type": "object"
+      },
+      "ListAllAgentConnectionsInput": {
+        "properties": {
+          "descending": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "includeCounts": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "page": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentConnectionSort"
+              }
             ]
           }
         },
@@ -2513,6 +2743,96 @@
         ],
         "type": "object"
       },
+      "OwnedAgentConnectionDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastDay": {
+            "format": "date",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentStatus"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions",
+          "lastDay",
+          "status",
+          "lastUsedAt",
+          "userId",
+          "userName"
+        ],
+        "type": "object"
+      },
+      "PageOfAgentConnectionDto": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "format": "int32",
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentConnectionDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "type": "object"
+      },
       "PageOfBuildingSummaryDto": {
         "properties": {
           "counts": {
@@ -2617,6 +2937,47 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/HomeSummaryDto"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "counts"
+        ],
+        "type": "object"
+      },
+      "PageOfOwnedAgentConnectionDto": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "format": "int32",
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedAgentConnectionDto"
             },
             "type": "array"
           },
@@ -2855,6 +3216,12 @@
           "subjectId"
         ],
         "type": "object"
+      },
+      "PermissionKind": {
+        "enum": [
+          "read",
+          "change"
+        ]
       },
       "PersonDto": {
         "properties": {
@@ -4248,6 +4615,12 @@
       },
       "SetOffByDto": {
         "properties": {
+          "agentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "userId": {
             "format": "uuid",
             "type": "string"
@@ -4261,7 +4634,8 @@
         },
         "required": [
           "userId",
-          "userName"
+          "userName",
+          "agentName"
         ],
         "type": "object"
       },
@@ -4735,6 +5109,29 @@
         ],
         "type": "object"
       },
+      "UpdateAgentConnectionInput": {
+        "properties": {
+          "connectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "connectionId",
+          "name",
+          "permissions"
+        ],
+        "type": "object"
+      },
       "UserDto": {
         "properties": {
           "id": {
@@ -5095,7 +5492,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5105,7 +5502,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5196,7 +5593,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5206,7 +5603,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5318,7 +5715,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5328,7 +5725,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5419,7 +5816,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5429,7 +5826,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5531,7 +5928,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5541,7 +5938,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5632,7 +6029,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5642,7 +6039,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5754,7 +6151,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5764,7 +6161,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5855,7 +6252,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5865,7 +6262,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -5977,7 +6374,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -5987,7 +6384,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6078,7 +6475,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6088,7 +6485,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6207,7 +6604,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6217,7 +6614,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6308,7 +6705,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6318,7 +6715,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6430,7 +6827,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6440,7 +6837,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6531,7 +6928,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6541,7 +6938,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6653,7 +7050,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6663,7 +7060,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6754,7 +7151,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6764,7 +7161,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6876,7 +7273,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6886,7 +7283,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -6977,7 +7374,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -6987,7 +7384,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7099,7 +7496,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7109,7 +7506,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7200,7 +7597,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7210,7 +7607,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7312,7 +7709,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7322,7 +7719,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7413,7 +7810,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7423,7 +7820,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7535,7 +7932,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7545,7 +7942,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7636,7 +8033,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7646,7 +8043,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7758,7 +8155,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7768,7 +8165,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7859,7 +8256,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7869,7 +8266,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -7890,6 +8287,209 @@
               }
             },
             "description": "Possible codes: repair.wrong_status."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/create_agent_connection": {
+      "post": {
+        "description": "Connect an AI agent that works for you, limited to the given permissions. The execute result holds its token, shown only once: disconnect the agent and connect it again to get a new one. Possible error codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, validation.failed. Requires previewToken from preview_create_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "create_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateAgentConnectionInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/create_agent_connection/preview": {
+      "post": {
+        "description": "Connect an AI agent that works for you, limited to the given permissions. The execute result holds its token, shown only once: disconnect the agent and connect it again to get a new one. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_agent_connection. Possible error codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, validation.failed.",
+        "operationId": "preview_create_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held."
           },
           "422": {
             "content": {
@@ -7981,7 +8581,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -7991,7 +8591,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -8072,7 +8672,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8082,7 +8682,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -8184,7 +8784,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8194,7 +8794,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -8275,7 +8875,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8285,7 +8885,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -8387,7 +8987,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8397,7 +8997,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
           },
           "409": {
             "content": {
@@ -8478,7 +9078,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8488,7 +9088,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed."
           },
           "409": {
             "content": {
@@ -8597,7 +9197,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8607,7 +9207,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -8698,7 +9298,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8708,7 +9308,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -8820,7 +9420,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8830,7 +9430,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -8921,7 +9521,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -8931,7 +9531,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -8942,6 +9542,219 @@
               }
             },
             "description": "Possible codes: webhook.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/disconnect_agent_connection": {
+      "post": {
+        "description": "Stop an agent for good: its token is refused from its next call. Your own agents, or anyone\u0027s when you manage users. Possible error codes: agent_connection.not_found, validation.failed. Requires previewToken from preview_disconnect_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "disconnect_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/DisconnectAgentConnectionInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/disconnect_agent_connection/preview": {
+      "post": {
+        "description": "Stop an agent for good: its token is refused from its next call. Your own agents, or anyone\u0027s when you manage users. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for disconnect_agent_connection. Possible error codes: agent_connection.not_found, validation.failed.",
+        "operationId": "preview_disconnect_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisconnectAgentConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.not_found."
           },
           "422": {
             "content": {
@@ -9033,7 +9846,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9043,7 +9856,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9134,7 +9947,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9144,7 +9957,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9256,7 +10069,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9266,7 +10079,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9357,7 +10170,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9367,7 +10180,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9479,7 +10292,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9489,7 +10302,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9580,7 +10393,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9590,7 +10403,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9702,7 +10515,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9712,7 +10525,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9803,7 +10616,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9813,7 +10626,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -9925,7 +10738,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -9935,7 +10748,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10026,7 +10839,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10036,7 +10849,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10148,7 +10961,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10158,7 +10971,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10249,7 +11062,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10259,7 +11072,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10368,7 +11181,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10378,7 +11191,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10469,7 +11282,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10479,7 +11292,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10591,7 +11404,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10601,7 +11414,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10692,7 +11505,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10702,7 +11515,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10814,7 +11627,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10824,7 +11637,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -10915,7 +11728,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -10925,7 +11738,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11027,7 +11840,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11037,7 +11850,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11128,7 +11941,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11138,7 +11951,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11250,7 +12063,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11260,7 +12073,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -11341,7 +12154,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11351,7 +12164,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "409": {
             "content": {
@@ -11453,7 +12266,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11463,7 +12276,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11554,7 +12367,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11564,7 +12377,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11666,7 +12479,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11676,7 +12489,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11767,7 +12580,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11777,7 +12590,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11879,7 +12692,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11889,7 +12702,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -11980,7 +12793,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -11990,7 +12803,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12092,7 +12905,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12102,7 +12915,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12193,7 +13006,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12203,7 +13016,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12305,7 +13118,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12315,7 +13128,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12406,7 +13219,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12416,7 +13229,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12518,7 +13331,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12528,7 +13341,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12619,7 +13432,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12629,7 +13442,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12741,7 +13554,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12751,7 +13564,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12842,7 +13655,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12852,7 +13665,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -12964,7 +13777,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -12974,7 +13787,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13065,7 +13878,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13075,7 +13888,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13187,7 +14000,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13197,7 +14010,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13288,7 +14101,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13298,7 +14111,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13400,7 +14213,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13410,7 +14223,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13501,7 +14314,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13511,7 +14324,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13613,7 +14426,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13623,7 +14436,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13714,7 +14527,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13724,7 +14537,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13843,7 +14656,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13853,7 +14666,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -13944,7 +14757,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -13954,7 +14767,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14066,7 +14879,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14076,7 +14889,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14157,7 +14970,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14167,7 +14980,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14259,7 +15072,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14269,7 +15082,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14360,7 +15173,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14370,7 +15183,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14482,7 +15295,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14492,7 +15305,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14583,7 +15396,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14593,7 +15406,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14695,7 +15508,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14705,7 +15518,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14796,7 +15609,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14806,7 +15619,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -14908,7 +15721,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -14918,7 +15731,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15009,7 +15822,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15019,7 +15832,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15030,6 +15843,229 @@
               }
             },
             "description": "Possible codes: contractor.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/update_agent_connection": {
+      "post": {
+        "description": "Rename one of your agents and change what it may do, from its next call. Its token stays the same, and its last day too. Possible error codes: agent_connection.ended, agent_connection.not_found, agent_connection.permission_not_held, validation.failed. Requires previewToken from preview_update_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "update_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateAgentConnectionInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.ended, agent_connection.permission_not_held, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/update_agent_connection/preview": {
+      "post": {
+        "description": "Rename one of your agents and change what it may do, from its next call. Its token stays the same, and its last day too. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for update_agent_connection. Possible error codes: agent_connection.ended, agent_connection.not_found, agent_connection.permission_not_held, validation.failed.",
+        "operationId": "preview_update_agent_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgentConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: agent_connection.ended, agent_connection.permission_not_held."
           },
           "422": {
             "content": {
@@ -15121,7 +16157,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15131,7 +16167,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15222,7 +16258,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15232,7 +16268,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15358,7 +16394,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15368,7 +16404,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15439,7 +16475,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15449,7 +16485,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "404": {
             "content": {
@@ -15533,7 +16569,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15543,7 +16579,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -15614,7 +16650,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15624,7 +16660,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "404": {
             "content": {
@@ -15708,7 +16744,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15718,7 +16754,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "422": {
             "content": {
@@ -15792,7 +16828,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15802,7 +16838,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -15873,7 +16909,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15883,7 +16919,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -15964,7 +17000,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -15974,7 +17010,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -16055,7 +17091,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16065,7 +17101,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -16146,7 +17182,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16156,7 +17192,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "404": {
             "content": {
@@ -16237,7 +17273,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16247,7 +17283,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
           },
           "404": {
             "content": {
@@ -16331,7 +17367,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16341,7 +17377,243 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_agent_connections": {
+      "post": {
+        "description": "List the AI agents that work for you, ordered by name, with what each may do and when it last called. Search matches part of the name. Disconnected agents are left out. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
+        "operationId": "list_agent_connections",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAgentConnectionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAgentConnectionDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_agent_permissions": {
+      "post": {
+        "description": "List what you can allow an agent: each permission you have, whether it reads or changes data, and the actions that need it.",
+        "operationId": "list_agent_permissions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAgentPermissionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GrantablePermission"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/list_all_agent_connections": {
+      "post": {
+        "description": "List everyone\u0027s AI agents, ordered by name, with the user each works for. Search matches part of the agent\u0027s name. Disconnected agents are left out. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed.",
+        "operationId": "list_all_agent_connections",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAllAgentConnectionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfOwnedAgentConnectionDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required, auth.token_invalid."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only."
           },
           "422": {
             "content": {
@@ -16412,7 +17684,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16422,7 +17694,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16493,7 +17765,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16503,7 +17775,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16574,7 +17846,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16584,7 +17856,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16658,7 +17930,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16668,7 +17940,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "500": {
             "content": {
@@ -16732,7 +18004,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16742,7 +18014,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16813,7 +18085,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16823,7 +18095,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16894,7 +18166,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16904,7 +18176,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -16978,7 +18250,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -16988,7 +18260,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -17062,7 +18334,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17072,7 +18344,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "500": {
             "content": {
@@ -17133,7 +18405,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17143,7 +18415,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -17217,7 +18489,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17227,7 +18499,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -17298,7 +18570,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17308,7 +18580,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {
@@ -17382,7 +18654,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17392,7 +18664,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "500": {
             "content": {
@@ -17456,7 +18728,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17466,7 +18738,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "500": {
             "content": {
@@ -17527,7 +18799,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.required."
+            "description": "Possible codes: auth.required, auth.token_invalid."
           },
           "403": {
             "content": {
@@ -17537,7 +18809,7 @@
                 }
               }
             },
-            "description": "Possible codes: auth.forbidden, auth.insufficient_scope."
+            "description": "Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope."
           },
           "422": {
             "content": {

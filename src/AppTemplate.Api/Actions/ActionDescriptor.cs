@@ -38,6 +38,9 @@ public sealed record ActionDescriptor(
     TimeSpan PreviewLifetime,
     string Permission)
 {
+    /// <summary>True when agents may not use it, from <see cref="ActionAttribute.PeopleOnly"/> or <see cref="QueryAttribute.PeopleOnly"/>.</summary>
+    public bool PeopleOnly { get; init; }
+
     /// <summary>The business rules that guard a mutation, from <see cref="IGuardedByRules"/>; empty for every other action.</summary>
     public IReadOnlyList<BusinessRule> Rules { get; init; } = [];
 

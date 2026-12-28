@@ -14,4 +14,10 @@ public sealed class QueryAttribute(string name, string description) : Attribute
 
     /// <summary>Required: the permission a caller's roles must grant, as <c>&lt;area&gt;.&lt;verb&gt;</c>, e.g. <c>users.read</c>. Startup fails without it.</summary>
     public string? Permission { get; init; }
+
+    /// <summary>
+    /// When true, only people may use it: it is no MCP tool, and a call over MCP or with an agent's token is refused
+    /// with <c>auth.people_only</c>. For what an agent must not decide itself, such as its own access.
+    /// </summary>
+    public bool PeopleOnly { get; init; }
 }

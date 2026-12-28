@@ -1,4 +1,5 @@
 using AppTemplate.Api.Actions.LiveUpdates;
+using AppTemplate.Api.Auth.Agents;
 using AppTemplate.Api.Auth.Dev;
 using AppTemplate.Api.Features.Homes; // example:line
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -66,6 +67,7 @@ public static class AuthSetup
         builder.Services.AddOptions<ClientCacheOptions>().BindConfiguration(ClientCacheOptions.Section).ValidateOnStart();
         builder.Services.AddSingleton<IValidateOptions<ClientCacheOptions>, ClientCacheOptionsValidator>();
         builder.Services.AddSingleton<ClientCacheKeys>();
+        builder.Services.AddAgentConnections(); // before the provider: see there
         AddProvider(builder);
         return builder;
     }

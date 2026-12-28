@@ -98,6 +98,12 @@ public static class ChangeSetReader
                 continue;
             }
 
+            // A column the entity does not know holds bookkeeping too, unless it links the entity to its owner.
+            if (property.Metadata.IsShadowProperty() && !property.Metadata.IsForeignKey() && !property.Metadata.IsPrimaryKey())
+            {
+                continue;
+            }
+
             var before = op == "added" ? null : ValueNode(property.OriginalValue, property);
             var after = op == "deleted" ? null : ValueNode(property.CurrentValue, property);
             // A moment of the change differs between preview and execute; its words do not.
@@ -218,6 +224,7 @@ public static class ChangeSetReader
         Guid g => JsonValue.Create(g.ToString("D")),
         DateTime d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
         DateTimeOffset d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
+        DateOnly d => JsonValue.Create(d.ToString("O", CultureInfo.InvariantCulture)),
         byte[] bytes => JsonValue.Create(Convert.ToBase64String(bytes)),
         Enum e => JsonValue.Create(e.ToString()),
         _ => JsonValue.Create(ProviderString(value)),

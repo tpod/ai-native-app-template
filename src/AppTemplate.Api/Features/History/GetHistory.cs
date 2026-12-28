@@ -17,6 +17,8 @@ public sealed record GetHistoryInput(
 
 /// <param name="UserId">Who made the change. Null for the system, and for changes from before the app had users.</param>
 /// <param name="UserName">The user's name now, which may differ from the name they had then.</param>
+/// <param name="AgentConnectionId">The agent that made the change for that user, when they had connected it. Null otherwise.</param>
+/// <param name="AgentName">What the user calls that agent now, also after disconnecting it.</param>
 /// <param name="Reason">Why the caller says it made the change. Caller-supplied, not a domain fact.</param>
 /// <param name="TraceId">Leads to the execute's trace and logs while telemetry is retained.</param>
 /// <param name="Payload">The event as recorded, e.g. <c>{ "oldName": "A", "newName": "B" }</c>.</param>
@@ -31,6 +33,8 @@ public sealed record HistoryEntryDto(
     string? Client,
     Guid? UserId,
     string? UserName,
+    Guid? AgentConnectionId,
+    string? AgentName,
     string? Reason,
     string? TraceId,
     Guid ExecutionId,
@@ -69,7 +73,8 @@ public sealed record CausedByDto(
 /// Whose change started the chain that led to a change the system made. It does not say that this person approved
 /// or is responsible for the result.
 /// </summary>
-public sealed record SetOffByDto(Guid UserId, string? UserName);
+/// <param name="AgentName">The agent that made that change for the user, or null when they made it themselves.</param>
+public sealed record SetOffByDto(Guid UserId, string? UserName, string? AgentName);
 
 /// <summary>The step of a process that a change belongs to, as the app's code stated it.</summary>
 public sealed record ProcessStepDto(string Process, int Version, string Step, string? Instance);

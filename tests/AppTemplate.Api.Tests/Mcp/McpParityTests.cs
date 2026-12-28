@@ -21,6 +21,7 @@ public sealed class McpParityTests : ApiTestBase
         var registry = Factory.Services.GetRequiredService<ActionRegistry>();
         registry.All.Count.ShouldBeGreaterThan(0);
         var expected = registry.All
+            .Where(d => !d.PeopleOnly)
             .SelectMany(d => d.Kind == ActionKind.Mutation ? new[] { $"preview_{d.Name}", d.Name } : new[] { d.Name })
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToList();
@@ -73,7 +74,7 @@ public sealed class McpParityTests : ApiTestBase
 
         var tools = (await client.ListToolsAsync(cancellationToken: Ct)).ToDictionary(t => t.Name, t => t.ProtocolTool);
 
-        var mutations = Factory.Services.GetRequiredService<ActionRegistry>().All.Count(d => d.Kind == ActionKind.Mutation);
+        var mutations = Factory.Services.GetRequiredService<ActionRegistry>().All.Count(d => d.Kind == ActionKind.Mutation && !d.PeopleOnly);
         mutations.ShouldBeGreaterThan(0);
         var previews = tools.Where(t => t.Key.StartsWith("preview_", StringComparison.Ordinal)).ToList();
         previews.Count.ShouldBe(mutations);

@@ -229,6 +229,7 @@ public sealed partial class ActionRegistry
             TimeSpan.FromSeconds(attr.PreviewLifetimeSeconds),
             attr.Permission!)
         {
+            PeopleOnly = attr.PeopleOnly,
             Rules = rules,
             Schedulable = schedulable,
             UpgradeInput = upgrades ? (Func<int, JsonObject, JsonObject>)UpgraderOfMethod.MakeGenericMethod(type).Invoke(null, null)! : null,
@@ -349,6 +350,7 @@ public sealed partial class ActionRegistry
             TimeSpan.Zero,
             attr.Permission!)
         {
+            PeopleOnly = attr.PeopleOnly,
             RunAsync = Compile<Func<object, object, ActionContext, Task<IOneOf>>>(run.Value.Method),
         };
     }

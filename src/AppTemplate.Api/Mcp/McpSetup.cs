@@ -109,7 +109,7 @@ public static partial class McpSetup
             return new ListToolsResult { Tools = [] };
         }
 
-        var allowed = services.GetRequiredService<ActionRegistry>().All.Where(a => CallerAuthorization.Check(a, user) is null);
+        var allowed = services.GetRequiredService<ActionRegistry>().All.Where(a => !a.PeopleOnly && CallerAuthorization.Check(a, user) is null);
         return new ListToolsResult { Tools = [.. McpToolFactory.Build(allowed, JsonOf(services))] };
     }
 

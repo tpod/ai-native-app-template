@@ -38,6 +38,8 @@ public sealed record RecordAccess(CurrentUser? User, IReadOnlySet<AccessGroup>? 
         return User?.Id == other.User?.Id
             && SameSet(User?.Roles, other.User?.Roles)
             && SameSet(User?.Scopes, other.User?.Scopes)
+            && User?.Agent?.ConnectionId == other.User?.Agent?.ConnectionId
+            && SameSet(User?.Agent?.Permissions, other.User?.Agent?.Permissions)
             && SameSet(Groups, other.Groups);
     }
 

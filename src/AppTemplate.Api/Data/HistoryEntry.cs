@@ -97,6 +97,9 @@ public sealed class HistoryEntry
     /// </summary>
     public Guid? UserId { get; init; }
 
+    /// <summary>The agent connection that made the change for <see cref="UserId"/>; null when no connected agent did.</summary>
+    public Guid? AgentConnectionId { get; init; }
+
     /// <summary>Why the caller says it made the change. Caller-supplied, not a domain fact.</summary>
     public string? Reason { get; init; }
 

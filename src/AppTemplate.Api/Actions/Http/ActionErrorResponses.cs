@@ -9,7 +9,8 @@ public sealed record ActionErrorResponses(IReadOnlyDictionary<int, IReadOnlyList
     // Every action endpoint can refuse its caller, fail to read its body or throw.
     private static readonly Type[] Always =
     [
-        typeof(AuthRequired), typeof(AuthForbidden), typeof(AuthInsufficientScope), typeof(RequestMalformed), typeof(InternalUnexpected),
+        typeof(AuthRequired), typeof(AuthTokenInvalid), typeof(AuthForbidden), typeof(AuthAgentLimited), typeof(AuthInsufficientScope),
+        typeof(RequestMalformed), typeof(InternalUnexpected),
     ];
 
     // Execute additionally verifies the preview token.
@@ -23,6 +24,11 @@ public sealed record ActionErrorResponses(IReadOnlyDictionary<int, IReadOnlyList
     {
         IEnumerable<Type> types = action.HasValidator ? [.. action.ErrorTypes, typeof(ValidationFailed)] : action.ErrorTypes;
         types = types.Concat(Always);
+        if (action.PeopleOnly)
+        {
+            types = types.Append(typeof(AuthPeopleOnly));
+        }
+
         if (action.Kind == ActionKind.Mutation)
         {
             // A query declares it when it can return it.

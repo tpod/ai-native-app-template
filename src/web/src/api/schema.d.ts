@@ -446,6 +446,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/create_agent_connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connect an AI agent that works for you, limited to the given permissions. The execute result holds its token, shown only once: disconnect the agent and connect it again to get a new one. Possible error codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, validation.failed. Requires previewToken from preview_create_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["create_agent_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/create_agent_connection/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connect an AI agent that works for you, limited to the given permissions. The execute result holds its token, shown only once: disconnect the agent and connect it again to get a new one. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for create_agent_connection. Possible error codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, validation.failed. */
+        post: operations["preview_create_agent_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/create_building": {
         parameters: {
             query?: never;
@@ -610,6 +644,40 @@ export interface paths {
         put?: never;
         /** @description Stop sending events to a webhook for good. Deliveries still waiting for it are marked dead, not sent. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for delete_webhook_subscription. Possible error codes: validation.failed, webhook.not_found. */
         post: operations["preview_delete_webhook_subscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/disconnect_agent_connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop an agent for good: its token is refused from its next call. Your own agents, or anyone's when you manage users. Possible error codes: agent_connection.not_found, validation.failed. Requires previewToken from preview_disconnect_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["disconnect_agent_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/disconnect_agent_connection/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop an agent for good: its token is refused from its next call. Your own agents, or anyone's when you manage users. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for disconnect_agent_connection. Possible error codes: agent_connection.not_found, validation.failed. */
+        post: operations["preview_disconnect_agent_connection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1568,6 +1636,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/update_agent_connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rename one of your agents and change what it may do, from its next call. Its token stays the same, and its last day too. Possible error codes: agent_connection.ended, agent_connection.not_found, agent_connection.permission_not_held, validation.failed. Requires previewToken from preview_update_agent_connection. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        post: operations["update_agent_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/update_agent_connection/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Rename one of your agents and change what it may do, from its next call. Its token stays the same, and its last day too. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for update_agent_connection. Possible error codes: agent_connection.ended, agent_connection.not_found, agent_connection.permission_not_held, validation.failed. */
+        post: operations["preview_update_agent_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/actions/withdraw_setting_change": {
         parameters: {
             query?: never;
@@ -1834,6 +1936,57 @@ export interface paths {
         put?: never;
         /** @description The newest changes to every record the caller may read, by people, agents and the system, newest first. Use it to see what happened lately; get_history has the whole history of one record. Filter with aggregateType, madeBy (person, agent or system) and userName. Page back with beforeId: the change.id of the last entry. Possible error codes: auth.forbidden, history.unknown_aggregate_type, validation.failed. */
         post: operations["list_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/list_agent_connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List the AI agents that work for you, ordered by name, with what each may do and when it last called. Search matches part of the name. Disconnected agents are left out. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        post: operations["list_agent_connections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/list_agent_permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List what you can allow an agent: each permission you have, whether it reads or changes data, and the actions that need it. */
+        post: operations["list_agent_permissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queries/list_all_agent_connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description List everyone's AI agents, ordered by name, with the user each works for. Search matches part of the agent's name. Disconnected agents are left out. Returns one page, not the whole list: total is the number of matching rows on all pages. Narrow with search and filters before reading more pages (page, pageSize up to 100). includeCounts adds the number of rows per filter option. Possible error codes: validation.failed. */
+        post: operations["list_all_agent_connections"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2134,6 +2287,21 @@ export interface components {
             buildingId: string;
             label: string;
         };
+        AgentConnectionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            lastDay: string;
+            /** Format: date-time */
+            lastUsedAt: null | string;
+            name: string;
+            permissions: string[];
+            status: components["schemas"]["AgentStatus"];
+        };
+        /** @enum {unknown} */
+        AgentConnectionSort: "name" | "last_day" | null;
+        /** @enum {unknown} */
+        AgentStatus: "active" | "ended";
         ArchiveBuildingInput: {
             /** Format: uuid */
             buildingId: string;
@@ -2316,6 +2484,12 @@ export interface components {
             id: string;
             name: string;
         };
+        CreateAgentConnectionInput: {
+            /** Format: date */
+            lastDay: string;
+            name: string;
+            permissions: string[];
+        };
         CreateBuildingInput: {
             address: string;
             name: string;
@@ -2341,6 +2515,10 @@ export interface components {
         DeleteWebhookSubscriptionInput: {
             /** Format: uuid */
             subscriptionId: string;
+        };
+        DisconnectAgentConnectionInput: {
+            /** Format: uuid */
+            connectionId: string;
         };
         ExecuteResponse: {
             action: string;
@@ -2422,6 +2600,11 @@ export interface components {
             /** Format: uuid */
             userId: string;
         };
+        GrantablePermission: {
+            actions: string[];
+            kind: components["schemas"]["PermissionKind"];
+            permission: string;
+        };
         GroupLimitDto: {
             setting: string;
             /** Format: int32 */
@@ -2429,6 +2612,9 @@ export interface components {
         };
         HistoryEntryDto: {
             action: string;
+            /** Format: uuid */
+            agentConnectionId: null | string;
+            agentName: null | string;
             /** Format: int32 */
             aggregateVersion: number | string;
             /** Format: int64 */
@@ -2506,6 +2692,27 @@ export interface components {
             limit?: null | number | string;
             madeBy?: null | components["schemas"]["MadeBy"][];
             userName?: null | string;
+        };
+        ListAgentConnectionsInput: {
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["AgentConnectionSort"];
+        };
+        ListAgentPermissionsInput: Record<string, never>;
+        ListAllAgentConnectionsInput: {
+            descending?: null | boolean;
+            includeCounts?: null | boolean;
+            /** Format: int32 */
+            page?: null | number | string;
+            /** Format: int32 */
+            pageSize?: null | number | string;
+            search?: null | string;
+            sort?: null | components["schemas"]["AgentConnectionSort"];
         };
         ListBuildingsInput: {
             descending?: null | boolean;
@@ -2699,6 +2906,30 @@ export interface components {
             message: string;
             statement: string;
         };
+        OwnedAgentConnectionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            lastDay: string;
+            /** Format: date-time */
+            lastUsedAt: null | string;
+            name: string;
+            permissions: string[];
+            status: components["schemas"]["AgentStatus"];
+            /** Format: uuid */
+            userId: string;
+            userName: string;
+        };
+        PageOfAgentConnectionDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["AgentConnectionDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PageOfBuildingSummaryDto: {
             counts: null | {
                 [key: string]: {
@@ -2726,6 +2957,16 @@ export interface components {
                 };
             };
             items: components["schemas"]["HomeSummaryDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PageOfOwnedAgentConnectionDto: {
+            counts: null | {
+                [key: string]: {
+                    [key: string]: number | string;
+                };
+            };
+            items: components["schemas"]["OwnedAgentConnectionDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -2783,6 +3024,8 @@ export interface components {
             subjectId: string;
             subjectType: string;
         };
+        /** @enum {unknown} */
+        PermissionKind: "read" | "change";
         PersonDto: {
             /** Format: uuid */
             id: string;
@@ -3147,6 +3390,7 @@ export interface components {
             roles: components["schemas"]["Role"][];
         };
         SetOffByDto: {
+            agentName: null | string;
             /** Format: uuid */
             userId: string;
             userName: null | string;
@@ -3264,6 +3508,12 @@ export interface components {
         TopicDto: {
             id: string;
             label: string;
+        };
+        UpdateAgentConnectionInput: {
+            /** Format: uuid */
+            connectionId: string;
+            name: string;
+            permissions: string[];
         };
         UserDto: {
             /** Format: uuid */
@@ -3391,7 +3641,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3400,7 +3650,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3478,7 +3728,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3487,7 +3737,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3570,7 +3820,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3579,7 +3829,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3657,7 +3907,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3666,7 +3916,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3740,7 +3990,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3749,7 +3999,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3827,7 +4077,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3836,7 +4086,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3919,7 +4169,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3928,7 +4178,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4006,7 +4256,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4015,7 +4265,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4098,7 +4348,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4107,7 +4357,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4185,7 +4435,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4194,7 +4444,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4279,7 +4529,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4288,7 +4538,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4366,7 +4616,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4375,7 +4625,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4458,7 +4708,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4467,7 +4717,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4545,7 +4795,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4554,7 +4804,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4637,7 +4887,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4646,7 +4896,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4724,7 +4974,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4733,7 +4983,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4816,7 +5066,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4825,7 +5075,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4903,7 +5153,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4912,7 +5162,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4995,7 +5245,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5004,7 +5254,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5082,7 +5332,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5091,7 +5341,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5165,7 +5415,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5174,7 +5424,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5252,7 +5502,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5261,7 +5511,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5344,7 +5594,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5353,7 +5603,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5431,7 +5681,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5440,7 +5690,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5523,7 +5773,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5532,7 +5782,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5610,7 +5860,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5619,7 +5869,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5638,6 +5888,167 @@ export interface operations {
                 };
             };
             /** @description Possible codes: repair.wrong_status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentConnectionInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_create_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgentConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.disabled, agent_connection.end_out_of_range, agent_connection.permission_not_held. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5702,7 +6113,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5711,7 +6122,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5780,7 +6191,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5789,7 +6200,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5863,7 +6274,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5872,7 +6283,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5941,7 +6352,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5950,7 +6361,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6024,7 +6435,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6033,7 +6444,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6102,7 +6513,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6111,7 +6522,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden, webhook.host_not_allowed. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6187,7 +6598,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6196,7 +6607,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6274,7 +6685,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6283,7 +6694,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6366,7 +6777,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6375,7 +6786,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6453,7 +6864,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6462,7 +6873,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6472,6 +6883,176 @@ export interface operations {
                 };
             };
             /** @description Possible codes: webhook.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    disconnect_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisconnectAgentConnectionInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_disconnect_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisconnectAgentConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.not_found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6536,7 +7117,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6545,7 +7126,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6623,7 +7204,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6632,7 +7213,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6715,7 +7296,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6724,7 +7305,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6802,7 +7383,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6811,7 +7392,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6894,7 +7475,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6903,7 +7484,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6981,7 +7562,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6990,7 +7571,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7073,7 +7654,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7082,7 +7663,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7160,7 +7741,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7169,7 +7750,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7252,7 +7833,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7261,7 +7842,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7339,7 +7920,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7348,7 +7929,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7431,7 +8012,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7440,7 +8021,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7518,7 +8099,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7527,7 +8108,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7603,7 +8184,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7612,7 +8193,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7690,7 +8271,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7699,7 +8280,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7782,7 +8363,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7791,7 +8372,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7869,7 +8450,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7878,7 +8459,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7961,7 +8542,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7970,7 +8551,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8048,7 +8629,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8057,7 +8638,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8131,7 +8712,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8140,7 +8721,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8218,7 +8799,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8227,7 +8808,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8310,7 +8891,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8319,7 +8900,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8388,7 +8969,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8397,7 +8978,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8471,7 +9052,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8480,7 +9061,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8558,7 +9139,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8567,7 +9148,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8641,7 +9222,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8650,7 +9231,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8728,7 +9309,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8737,7 +9318,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8811,7 +9392,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8820,7 +9401,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8898,7 +9479,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8907,7 +9488,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8981,7 +9562,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8990,7 +9571,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9068,7 +9649,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9077,7 +9658,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9151,7 +9732,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9160,7 +9741,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9238,7 +9819,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9247,7 +9828,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9321,7 +9902,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9330,7 +9911,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9408,7 +9989,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9417,7 +9998,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9500,7 +10081,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9509,7 +10090,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9587,7 +10168,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9596,7 +10177,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9679,7 +10260,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9688,7 +10269,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9766,7 +10347,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9775,7 +10356,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9858,7 +10439,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9867,7 +10448,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9945,7 +10526,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9954,7 +10535,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10028,7 +10609,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10037,7 +10618,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10115,7 +10696,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10124,7 +10705,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10198,7 +10779,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10207,7 +10788,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10285,7 +10866,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10294,7 +10875,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10379,7 +10960,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10388,7 +10969,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10466,7 +11047,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10475,7 +11056,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10558,7 +11139,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10567,7 +11148,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10636,7 +11217,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10645,7 +11226,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10710,7 +11291,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10719,7 +11300,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10797,7 +11378,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10806,7 +11387,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10889,7 +11470,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10898,7 +11479,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10976,7 +11557,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10985,7 +11566,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11059,7 +11640,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11068,7 +11649,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11146,7 +11727,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11155,7 +11736,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11229,7 +11810,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11238,7 +11819,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11316,7 +11897,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11325,7 +11906,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11336,6 +11917,185 @@ export interface operations {
             };
             /** @description Possible codes: contractor.not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAgentConnectionInput"] & {
+                    /** @description Token from the matching preview operation; authorizes this execute. */
+                    previewToken: string;
+                    /** @description Optional reason for this change, stored in the aggregate's history. At most 500 characters. */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteResponse"];
+                };
+            };
+            /** @description Possible codes: preview.token_invalid, request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.ended, agent_connection.permission_not_held, preview.already_executed, preview.expired, preview.stale, preview.token_mismatch. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_update_agent_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAgentConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only, auth.record_forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: agent_connection.ended, agent_connection.permission_not_held. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11399,7 +12159,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11408,7 +12168,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11486,7 +12246,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11495,7 +12255,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11611,7 +12371,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11620,7 +12380,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11680,7 +12440,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11689,7 +12449,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11758,7 +12518,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11767,7 +12527,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11827,7 +12587,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11836,7 +12596,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11905,7 +12665,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11914,7 +12674,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11974,7 +12734,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11983,7 +12743,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12043,7 +12803,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12052,7 +12812,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12121,7 +12881,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12130,7 +12890,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12199,7 +12959,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12208,7 +12968,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12277,7 +13037,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12286,7 +13046,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12355,7 +13115,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12364,7 +13124,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.record_forbidden. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12433,7 +13193,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12442,7 +13202,205 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_agent_connections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAgentConnectionsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfAgentConnectionDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: validation.failed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_agent_permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAgentPermissionsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantablePermission"][];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: internal.unexpected. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_all_agent_connections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListAllAgentConnectionsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfOwnedAgentConnectionDto"];
+                };
+            };
+            /** @description Possible codes: request.malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.required, auth.token_invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope, auth.people_only. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12502,7 +13460,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12511,7 +13469,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12571,7 +13529,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12580,7 +13538,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12640,7 +13598,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12649,7 +13607,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12709,7 +13667,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12718,7 +13676,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12769,7 +13727,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12778,7 +13736,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12838,7 +13796,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12847,7 +13805,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12907,7 +13865,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12916,7 +13874,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12976,7 +13934,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12985,7 +13943,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13045,7 +14003,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13054,7 +14012,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13105,7 +14063,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13114,7 +14072,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13174,7 +14132,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13183,7 +14141,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13243,7 +14201,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13252,7 +14210,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13312,7 +14270,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13321,7 +14279,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13372,7 +14330,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13381,7 +14339,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13432,7 +14390,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.required. */
+            /** @description Possible codes: auth.required, auth.token_invalid. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13441,7 +14399,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Possible codes: auth.forbidden, auth.insufficient_scope. */
+            /** @description Possible codes: auth.agent_limited, auth.forbidden, auth.insufficient_scope. */
             403: {
                 headers: {
                     [name: string]: unknown;

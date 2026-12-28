@@ -25,7 +25,7 @@ CI runs the script on every pull request to the template, followed by the build,
 
 ## What is left
 
-- **The framework and its pages**: users, webhooks, settings, rules, history and activity. `/` opens the first page of the user's menu, which is Activity until your own pages stand above it in `src/web/src/lib/nav.ts`.
+- **The framework and its pages**: users, agents, webhooks, settings, rules, history and activity. `/` opens the first page of the user's menu, which is Activity until your own pages stand above it in `src/web/src/lib/nav.ts`.
 - **The roles** `admin`, `member` and `viewer`.
 - **Shared components that only the example used**, such as `src/web/src/components/own-settings.tsx`, `src/web/src/components/member-list.tsx` and `src/web/src/components/deadline.tsx`. They know nothing about housing. Delete what you do not need.
 - **The demo data command**, which adds nothing until you write an `IDemoData`.
