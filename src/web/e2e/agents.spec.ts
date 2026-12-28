@@ -189,6 +189,25 @@ test("shows an administrator everyone's agents, without editing", async ({ page,
   await expect(page.getByRole('row', { name: /laptop/ })).toContainText('simon')
   await page.getByRole('button', { name: `Actions for ${laptop.name} of simon` }).click()
   await expect(page.getByRole('menuitem')).toHaveText(['Business history', 'Disconnect'])
+
+  // Two users may both have a "Laptop".
+  api.onAction('disconnect_agent_connection')
+  await page.getByRole('menuitem', { name: 'Disconnect' }).click()
+  await expect(dialog(page).getByRole('heading', { name: `Disconnect ${laptop.name} of simon` })).toBeVisible()
+})
+
+test('reads the last use again when the page is opened again', async ({ page, api }) => {
+  mock(api, laptop)
+  await page.goto('/agents')
+  await api.connected()
+  await expect(page.getByRole('row', { name: /laptop/ })).toContainText('Never')
+
+  api.onQuery('list_agent_connections', pageOf([{ ...laptop, name: 'Used laptop', lastUsedAt: '2026-01-01T00:00:00Z' }]))
+  await page.getByRole('link', { name: 'Users' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
+  await page.getByRole('link', { name: 'My agents' }).click()
+
+  await expect(page.getByRole('row', { name: /Used laptop/ })).not.toContainText('Never')
 })
 
 test('leaves the page out without the permission', async ({ page, api }) => {

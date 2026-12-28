@@ -1,6 +1,6 @@
 import { CopyField } from '@/components/copy-field'
 import { ShownOnceDialog } from '@/components/shown-once-dialog'
-import { claudeCommand, codexCommands } from '@/lib/agent-commands'
+import { claudeCommand, claudeRemoveCommand, codexCommands } from '@/lib/agent-commands'
 
 export type NewAgent = { name: string; token: string }
 
@@ -17,7 +17,11 @@ export function AgentTokenDialog({ agent, onClose }: { agent: NewAgent | null; o
         const codex = codexCommands(window.location.origin, token)
         return (
           <div className="flex min-w-0 flex-col gap-4">
-            <CopyField label="Claude Code" hint="Run this once in your project." value={claudeCommand(window.location.origin, token)} />
+            <CopyField
+              label="Claude Code"
+              hint={`Run this once in your project. Connected before? Run "${claudeRemoveCommand}" first.`}
+              value={claudeCommand(window.location.origin, token)}
+            />
             <CopyField label="Codex" hint="Run this once." value={codex.add} />
             <CopyField label="Codex token" hint="Codex reads this each time it starts, so put it in your shell profile." value={codex.variable} />
             <CopyField label="Token" hint="For any other agent, as a bearer token." value={token} />

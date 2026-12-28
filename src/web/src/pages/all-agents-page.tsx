@@ -31,7 +31,7 @@ function OwnedAgentActions({ agent }: { agent: OwnedAgent }) {
       <ActionMenu
         label={`Actions for ${agent.name} of ${agent.userName}`}
         subject={{ type: 'AgentConnection', id: agent.id }}
-        items={[agentHistoryItem(agent, can), can('users.manage') && can('agents.connect') && disconnectItem(agent)]}
+        items={[agentHistoryItem(agent, can), can('users.manage') && can('agents.connect') && disconnectItem(agent, agent.userName)]}
       />
     </div>
   )

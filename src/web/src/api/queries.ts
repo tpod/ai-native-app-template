@@ -66,12 +66,18 @@ export type PagedListDefinition<N extends PagedQueryName> = ReturnType<typeof de
 /**
  * A list that the server searches, filters, sorts and pages. `within` names the fields that a page fixes, such as the
  * building whose homes it lists: they are not a filter the user could clear. `defaults` is what it asks for where the user
- * chose nothing, such as only what is still open: the list then has to say so, because it leaves rows out.
+ * chose nothing, such as only what is still open: the list then has to say so, because it leaves rows out. `neverFresh` is
+ * for a list with something that changes without a hint: it is read again each time it is opened.
  */
 export function definePagedList<N extends PagedQueryName>(
   type: string,
   name: N,
-  { within = [], defaults, ...options }: Options & { within?: readonly (keyof QueryInput<N> & string)[]; defaults?: Partial<QueryInput<N>> } = {},
+  {
+    within = [],
+    defaults,
+    neverFresh = false,
+    ...options
+  }: Options & { within?: readonly (keyof QueryInput<N> & string)[]; defaults?: Partial<QueryInput<N>>; neverFresh?: boolean } = {},
 ) {
   const page = (input: PageInput) =>
     queryOptions({
@@ -82,6 +88,8 @@ export function definePagedList<N extends PagedQueryName>(
         return toLoadedPage(answer as PageAnswer<PagedRow<N>>, input, within)
       },
       meta: { ...options, viewed: true },
+      // Left out otherwise: an undefined one would replace the default.
+      ...(neverFresh && { staleTime: 0 }),
     })
   definitions.set(name, (key) => page(key[3] as PageInput))
   return { type, name, page }
@@ -118,8 +126,9 @@ export const settingList = defineList('SettingRecord', 'list_settings')
  */
 export const settingsOf = (level: string, scopeId: string) => ({ ...settingList({ level, scopeId }), meta: { viewed: false } })
 
-export const agentList = definePagedList('AgentConnection', 'list_agent_connections')
-export const allAgentList = definePagedList('AgentConnection', 'list_all_agent_connections', { alsoShows: ['User'] })
+// The last use and the end of an agent come without a hint, and only who may read users gets one for the rest.
+export const agentList = definePagedList('AgentConnection', 'list_agent_connections', { neverFresh: true })
+export const allAgentList = definePagedList('AgentConnection', 'list_all_agent_connections', { alsoShows: ['User'], neverFresh: true })
 
 /** What the user can allow an agent. It follows their roles, so it is never fresh. */
 export const agentPermissions = queryOptions({

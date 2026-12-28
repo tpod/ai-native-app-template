@@ -48,7 +48,8 @@ export const detailColumns: DataTableColumn<Agent>[] = [
 export const agentHistoryItem = (agent: Agent, can: (permission: string) => boolean) =>
   can('users.read') && historyItem({ aggregateType: 'AgentConnection', aggregateId: agent.id, label: agent.name }, can)
 
-export const disconnectItem = (agent: Agent): MenuItem => ({
+/** @param owner Whose agent it is, when that is not the reader: two users may both have a "Laptop". */
+export const disconnectItem = (agent: Agent, owner?: string): MenuItem => ({
   label: 'Disconnect',
   icon: UnplugIcon,
   destructive: true,
@@ -57,7 +58,7 @@ export const disconnectItem = (agent: Agent): MenuItem => ({
       control={control}
       action="disconnect_agent_connection"
       input={{ connectionId: agent.id }}
-      title={`Disconnect ${agent.name}`}
+      title={`Disconnect ${agent.name}${owner ? ` of ${owner}` : ''}`}
       done="Agent disconnected"
       destructive
     />

@@ -38,6 +38,11 @@ describe('readableChanges', () => {
     expect(readableChanges([change({ before: null })], labels)).toEqual([{ label: 'Name', before: 'None', after: '<New>' }])
   })
 
+  it('gives the values themselves when their words hide the difference', () => {
+    const labels = { Thing: { name: { say: () => 'Something' } } }
+    expect(readableChanges([change({})], labels)).toEqual([{ label: 'Name', before: 'Old', after: 'New' }])
+  })
+
   it('leaves out a hidden field', () => {
     expect(readableChanges([change({ field: 'input' }), change({})], { Thing: { input: { hidden: true } } })).toEqual([
       { label: 'Name', before: 'Old', after: 'New' },
