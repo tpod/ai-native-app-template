@@ -6,6 +6,9 @@ import { actionText, purposeText } from '@/lib/schedule-labels'
 
 export type ChainStep = ChainChange['steps'][number]
 
+/** A chain, and the change in it that somebody asked about. */
+export type OpenChain = { correlationId: string; executionId: string }
+
 /** A change, a step that is no change, or both: a run that needs attention and the change that says so. */
 export type ChainNode = { id: string; change?: ChainChange; step?: ChainStep; followUps: ChainNode[] }
 
@@ -36,7 +39,14 @@ export function toTree(changes: ChainChange[]): ChainNode[] {
 
   for (const node of nodes.values()) {
     if (node.step) continue
-    node.change!.steps.forEach((step, i) => node.followUps.push({ id: `${node.id}/${step.runId ?? step.name ?? i}`, step, followUps: [] }))
+    // A handler that answers two events of one change is there twice.
+    const seen = new Map<string, number>()
+    for (const step of node.change!.steps) {
+      const name = step.runId ?? step.name ?? ''
+      const nth = seen.get(name) ?? 0
+      seen.set(name, nth + 1)
+      node.followUps.push({ id: `${node.id}/${name}/${nth}`, step, followUps: [] })
+    }
   }
   return roots
 }

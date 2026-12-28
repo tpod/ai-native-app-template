@@ -7,6 +7,7 @@ import { Loading, QueryError } from '@/components/load-state'
 import { Button } from '@/components/ui/button'
 import { isBackground } from '@/lib/background'
 import { useCache } from '@/lib/cache-context'
+import type { OpenChain } from '@/lib/chain'
 
 export type HistoryFilter = { key: string; value: string }
 
@@ -26,12 +27,22 @@ function matches(entry: HistoryItem, filter: HistoryFilter) {
 /** The business history of one aggregate, newest first, from get_history. */
 export function HistoryPanel(props: Props) {
   // The chain replaces the list, which keeps its place underneath for "Back".
-  const [chain, setChain] = useState<string | null>(null)
+  // A step of a chain can lead on to another one, so "Back" goes one chain back at a time.
+  const [chains, setChains] = useState<OpenChain[]>([])
+  const chain = chains.at(-1)
+  const showChain = (next: OpenChain) => setChains([...chains, next])
   return (
     <>
-      {chain && <HistoryChain correlationId={chain} onBack={() => setChain(null)} />}
-      <div hidden={chain !== null}>
-        <HistoryList {...props} onShowChain={setChain} />
+      {chain && (
+        <HistoryChain
+          key={`${chains.length}/${chain.correlationId}`}
+          chain={chain}
+          onShowChain={showChain}
+          onBack={() => setChains(chains.slice(0, -1))}
+        />
+      )}
+      <div hidden={chain !== undefined}>
+        <HistoryList {...props} onShowChain={showChain} />
       </div>
     </>
   )
@@ -43,7 +54,7 @@ function HistoryList({
   filter,
   enabled,
   onShowChain,
-}: Props & { onShowChain: (id: string) => void }) {
+}: Props & { onShowChain: (chain: OpenChain) => void }) {
   const [showAll, setShowAll] = useState(false)
   // One page more than is shown is loaded, so that "Load more" has it at once.
   const [shown, setShown] = useState(1)

@@ -118,10 +118,11 @@ describe('toTree', () => {
   })
 
   it('gives steps of one change different ids', () => {
-    const steps = [handler('working'), run('planned'), handler('working', { hidden: true, name: null }), handler('working', { hidden: true, name: null })]
-    const [root] = toTree([change(1, null, { steps })])
+    const hidden = handler('working', { hidden: true, name: null })
+    // One handler can answer two events of a change.
+    const [root] = toTree([change(1, null, { steps: [handler('working'), handler('retrying'), run('planned'), hidden, hidden] })])
 
-    expect(new Set(root.followUps.map((n) => n.id)).size).toBe(4)
+    expect(new Set(root.followUps.map((n) => n.id)).size).toBe(5)
   })
 })
 

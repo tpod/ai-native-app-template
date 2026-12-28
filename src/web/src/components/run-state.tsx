@@ -12,7 +12,7 @@ export function RunState({ run }: { run: ScheduledRun }) {
 }
 
 /** What stopped a run, or when it is tried again. Nothing for one that only waits for its date. */
-export function RunProblem({ run }: { run: ScheduledRun }) {
+export function RunProblem({ run }: { run: Pick<ScheduledRun, 'state' | 'lastError' | 'lastErrorCode' | 'nextAttemptAt'> }) {
   const can = useCan()
   if (run.state === 'needs_attention')
     return (
