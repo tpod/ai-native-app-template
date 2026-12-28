@@ -25,12 +25,15 @@ public sealed class ListScheduleGroupsTests : RunActionTestBase
         var group = await Group("test");
 
         (group.GetProperty("label").GetString(), group.GetProperty("stopped").GetBoolean()).ShouldBe(("Test", true));
+        (await Query("get_history", new { aggregateType = "ScheduleGroupState", aggregateId = group.GetProperty("stateId").GetString() }))
+            .Body.GetArrayLength().ShouldBe(1);
         group.GetProperty("stoppedAt").GetDateTimeOffset().ShouldBe(Now.AddMinutes(-1));
         group.GetProperty("perHour").GetProperty("value").GetInt32().ShouldBe(100);
         group.GetProperty("perHour").GetProperty("setting").GetString().ShouldBe("planned_note.per_hour");
         group.GetProperty("perDay").ValueKind.ShouldBe(JsonValueKind.Null);
         Counts(group).ShouldBe((1, 1, 0, 1, 1));
         var daily = await Group("daily");
+        daily.GetProperty("stateId").ValueKind.ShouldBe(JsonValueKind.Null);
         daily.GetProperty("perDay").GetProperty("value").GetInt32().ShouldBe(5);
         Counts(daily).ShouldBe((0, 0, 0, 0, 0));
     }

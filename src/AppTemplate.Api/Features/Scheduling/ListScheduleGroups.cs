@@ -13,6 +13,7 @@ public sealed record ListScheduleGroupsInput;
 public sealed record GroupLimitDto(int Value, string Setting);
 
 /// <summary>A group of planned runs that share a limit. The counts cover every record, also those the caller may not see.</summary>
+/// <param name="StateId">The id of its history, of type <c>ScheduleGroupState</c>; null when it was never stopped.</param>
 /// <param name="StoppedAt">Since when it is stopped; null when it runs.</param>
 /// <param name="PerDay">Null when the group has no daily limit.</param>
 /// <param name="StartedLastHour">Counts towards <paramref name="PerHour"/>.</param>
@@ -21,7 +22,7 @@ public sealed record GroupLimitDto(int Value, string Setting);
 /// <param name="Paused">The runs whose record is paused.</param>
 /// <param name="NeedsAttention">The runs that wait for a person.</param>
 public sealed record ScheduleGroupDto(
-    string Name, string Label, bool Stopped, DateTimeOffset? StoppedAt, GroupLimitDto PerHour, GroupLimitDto? PerDay,
+    string Name, string Label, Guid? StateId, bool Stopped, DateTimeOffset? StoppedAt, GroupLimitDto PerHour, GroupLimitDto? PerDay,
     int StartedLastHour, int Planned, int Overdue, int Paused, int NeedsAttention);
 
 [Query(
@@ -35,7 +36,7 @@ public sealed class ListScheduleGroups(ScheduleCatalog catalog) : IQuery<ListSch
     {
         var now = ctx.Time.GetUtcNow();
         var hourAgo = now.AddHours(-1);
-        var stopped = await ctx.Db.ScheduleGroupStates.AsNoTracking().Where(s => s.Stopped).ToDictionaryAsync(s => s.Name, s => s.StoppedAt, ctx.CancellationToken);
+        var states = await ctx.Db.ScheduleGroupStates.AsNoTracking().ToDictionaryAsync(s => s.Name, ctx.CancellationToken);
         var open = (await ctx.Db.ScheduledRuns
                 .Where(r => r.State == RunState.Planned || r.State == RunState.Paused || r.State == RunState.NeedsAttention)
                 .GroupBy(r => new { r.Group, r.State, Overdue = r.State == RunState.Planned && r.ReadyAt <= now })
@@ -52,8 +53,9 @@ public sealed class ListScheduleGroups(ScheduleCatalog catalog) : IQuery<ListSch
         foreach (var group in catalog.Groups)
         {
             var counts = open[group.Name].ToList();
+            var state = states.GetValueOrDefault(group.Name);
             groups.Add(new ScheduleGroupDto(
-                group.Name, group.Label, stopped.ContainsKey(group.Name), stopped.GetValueOrDefault(group.Name),
+                group.Name, group.Label, state?.Id.Value, state?.Stopped ?? false, state?.StoppedAt,
                 await LimitOf(group.PerHour, ctx),
                 group.PerDay is { } daily ? await LimitOf(daily, ctx) : null,
                 started.GetValueOrDefault(group.Name),

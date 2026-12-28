@@ -2590,7 +2590,7 @@ export interface components {
         ListScheduledRunsInput: {
             descending?: null | boolean;
             due?: null | components["schemas"]["RunDueFilter"][];
-            group?: null | string;
+            group?: null | string[];
             includeCounts?: null | boolean;
             /** Format: int32 */
             page?: null | number | string;
@@ -3083,6 +3083,8 @@ export interface components {
             planned: number | string;
             /** Format: int32 */
             startedLastHour: number | string;
+            /** Format: uuid */
+            stateId: null | string;
             stopped: boolean;
             /** Format: date-time */
             stoppedAt: null | string;
