@@ -38,12 +38,20 @@ public sealed class AutoCloseRepairTests : WorkOrderTestBase
         await Do("complete_work_order", new { workOrderId });
         await DrainOutboxAsync();
         SignInAs(Priya);
+        var done = (await HistoryOf(repairId)).Single(e => e.GetProperty("eventType").GetString() == "repair.work_done");
+        var correlationId = done.GetProperty("correlationId").GetGuid();
+
+        var waiting = await Query("get_history_chain", new { correlationId });
         await StatusAt(repairId, DueAt);
-        var closed = (await HistoryOf(repairId)).Single(e => e.GetProperty("eventType").GetString() == "repair.closed");
+        var chain = await Query("get_history_chain", new { correlationId });
 
-        var chain = await Query("get_history_chain", new { correlationId = closed.GetProperty("correlationId").GetGuid() });
-
+        waiting.ShouldSucceed();
+        var before = waiting.Body.GetProperty("status");
+        (before.GetProperty("state").GetString(), before.GetProperty("nextAction").GetString()).ShouldBe(("waiting", "close_repair"));
+        before.GetProperty("nextAt").GetDateTimeOffset().ShouldBe(DueAt);
         chain.ShouldSucceed();
+        var after = chain.Body.GetProperty("status");
+        (after.GetProperty("state").GetString(), after.GetProperty("changes").GetInt32(), after.GetProperty("records").GetInt32()).ShouldBe(("finished", 3, 2));
         var text = chain.Body.GetRawText();
         string[] steps = ["work_order.completed", "repair.work_done", "schedule.run_planned", "repair.closed"];
         steps.Select(s => text.IndexOf($"\"{s}\"", StringComparison.Ordinal)).ShouldBeInOrder();

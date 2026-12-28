@@ -1,6 +1,6 @@
 # History chain view: design
 
-Date: 2026-12-28. Status: **approved by the project owner on 2026-12-28**. Not built yet, except that "Show chain" is already left out for a chain of one change. Plan: [history chain view](../plans/2026-12-28-history-chain-view.md).
+Date: 2026-12-28. Status: **approved by the project owner on 2026-12-28**, and built. Plan: [history chain view](../plans/2026-12-28-history-chain-view.md).
 
 ## Context
 

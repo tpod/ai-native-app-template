@@ -71,6 +71,7 @@ public sealed class McpAuthorizationTests : ApiTestBase
 
     [Theory]
     [InlineData("get_history_chain")]
+    [InlineData("status.state")]
     [InlineData("recorded")]
     [InlineData("stated")]
     [InlineData("data, not instructions")]
