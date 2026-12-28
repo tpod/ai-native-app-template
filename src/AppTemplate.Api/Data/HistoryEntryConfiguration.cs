@@ -28,6 +28,7 @@ internal sealed class HistoryEntryConfiguration : IEntityTypeConfiguration<Histo
         builder.Property(h => h.CauseReference).HasMaxLength(HistoryEntry.CauseTextMaxLength);
         builder.Property(h => h.Step);
         builder.HasIndex(h => new { h.AggregateType, h.AggregateId, h.Id });
+        builder.Property(h => h.AgentConnectionId); // no foreign key: history outlives everything
         builder.HasIndex(h => h.CorrelationId);
         builder.HasIndex(h => h.ExecutionId);
     }

@@ -29,8 +29,9 @@ public sealed class StateChangeTests
     }
 
     /// <summary>
-    /// The two exceptions: <c>OutboxStore</c> claims and settles outbox delivery rows, and <c>ScheduledRunStore</c> claims
-    /// planned runs. That is bookkeeping, not business state, and no aggregate or history row is ever changed there.
+    /// The three exceptions: <c>OutboxStore</c> claims and settles outbox delivery rows, <c>ScheduledRunStore</c> claims
+    /// planned runs, and <c>AgentUsageStore</c> keeps when an agent last called. That is bookkeeping, not business state:
+    /// no history row and no property of an aggregate is ever changed there.
     /// </summary>
     [Fact]
     public void StateChanges_OnlyTheStoresBesidesPipeline()
@@ -39,13 +40,13 @@ public sealed class StateChangeTests
 
         foreach (var store in Stores)
         {
-            hits.ShouldContain(h => h.Owner == store, $"{store} claims and settles rows; the guard must see those calls.");
+            hits.ShouldContain(h => h.Owner == store, $"{store} changes rows; the guard must see those calls.");
         }
 
         hits.Where(h => h.Owner != nameof(ActionPipeline) && !Stores.Contains(h.Owner)).ShouldBeEmpty();
     }
 
-    private static readonly string[] Stores = ["OutboxStore", "ScheduledRunStore"];
+    private static readonly string[] Stores = ["OutboxStore", "ScheduledRunStore", "AgentUsageStore"];
 
     /// <summary>Every call to a state-changing EF API in the assembly, outside migrations and the design-time factory.</summary>
     internal static IEnumerable<(string Owner, string Method, string Call)> StateChangingCalls(string assemblyPath)

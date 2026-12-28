@@ -16,6 +16,7 @@ public sealed class HistoryPersistenceTests
         var occurredAt = new DateTimeOffset(2026, 11, 20, 10, 30, 0, TimeSpan.Zero);
         var executionId = Guid.NewGuid();
         var userId = Guid.NewGuid();
+        var agentId = Guid.NewGuid();
         var written = new HistoryEntry(
             aggregateType: "Note",
             aggregateId: "0f8fad5b-d9cb-469f-a165-70867728950e",
@@ -32,7 +33,10 @@ public sealed class HistoryPersistenceTests
             reason: "customer asked",
             traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
             accessGroups: "team:b team:c",
-            previousAccessGroups: "team:a");
+            previousAccessGroups: "team:a")
+        {
+            AgentConnectionId = agentId,
+        };
         await using (var c = db.NewContext())
         {
             c.History.Add(written);
@@ -55,6 +59,7 @@ public sealed class HistoryPersistenceTests
         read.Channel.ShouldBe("mcp");
         read.Client.ShouldBe("claude-code");
         read.UserId.ShouldBe(userId);
+        read.AgentConnectionId.ShouldBe(agentId);
         read.Reason.ShouldBe("customer asked");
         read.TraceId.ShouldBe("4bf92f3577b34da6a3ce929d0e0e4736");
         read.AccessGroups.ShouldBe("team:b team:c");

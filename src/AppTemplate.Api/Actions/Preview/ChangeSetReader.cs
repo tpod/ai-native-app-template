@@ -98,6 +98,12 @@ public static class ChangeSetReader
                 continue;
             }
 
+            // A column the entity does not know holds bookkeeping too, unless it links the entity to its owner.
+            if (property.Metadata.IsShadowProperty() && !property.Metadata.IsForeignKey() && !property.Metadata.IsPrimaryKey())
+            {
+                continue;
+            }
+
             var before = op == "added" ? null : ValueNode(property.OriginalValue, property);
             var after = op == "deleted" ? null : ValueNode(property.CurrentValue, property);
             // A moment of the change differs between preview and execute; its words do not.

@@ -39,6 +39,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("AgentConnectionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("AggregateId")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -421,6 +424,43 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.HasIndex("ExecutionId");
 
                     b.ToTable("SettingUses", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Agents.AgentConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDisconnected")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("LastDay")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Permissions")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AgentConnections", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>

@@ -31,6 +31,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("AgentConnectionId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AggregateId")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -407,6 +410,43 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.HasIndex("ExecutionId");
 
                     b.ToTable("SettingUses", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Agents.AgentConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDisconnected")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("LastDay")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Permissions")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AgentConnections", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Buildings.Building", b =>
