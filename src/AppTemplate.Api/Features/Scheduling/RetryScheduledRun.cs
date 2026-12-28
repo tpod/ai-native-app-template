@@ -28,11 +28,12 @@ public sealed class RetryScheduledRun(IEnumerable<IManagesSchedule> managers) : 
             return loaded.Subject;
         });
 
-    public Task<OneOf<Success>> Apply(IAggregateRoot target, RetryScheduledRunInput input, ActionContext ctx)
+    public async Task<OneOf<Success>> Apply(IAggregateRoot target, RetryScheduledRunInput input, ActionContext ctx)
     {
         _run.Retry(ctx.Time.GetUtcNow());
+        await ctx.Planner.PauseWithRecordAsync(_run);
         target.RaiseFrameworkEvent(new ScheduledRunRetried(_run.Id, _run.Action, _run.Purpose));
-        return Task.FromResult<OneOf<Success>>(new Success());
+        return new Success();
     }
 
     public string Summarize(IAggregateRoot target, RetryScheduledRunInput input) => $"Try the planned '{_run.Action}' again.";

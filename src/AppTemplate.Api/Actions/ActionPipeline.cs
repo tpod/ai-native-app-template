@@ -619,12 +619,12 @@ public sealed partial class ActionPipeline(
         return (changes, events, [.. changedRoots.Select(r => r.Entity)]);
     }
 
-    /// <summary>A record that is deleted takes its open runs with it, so none is left without a subject.</summary>
+    /// <summary>A record that is deleted takes its open runs and its pause with it, so none is left without a subject.</summary>
     private static async Task CancelRunsOfDeletedAsync(ActionContext ctx)
     {
         foreach (var root in ctx.Db.ChangeTracker.Entries<IAggregateRoot>().Where(e => e.State == EntityState.Deleted).ToList())
         {
-            await ctx.CancelRuns(root.Entity);
+            await ctx.Planner.ForgetAsync(root.Entity);
         }
     }
 

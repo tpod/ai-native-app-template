@@ -56,6 +56,8 @@ export const changeLabels: Record<string, Record<string, FieldWords>> = {
     localTime: { hidden: true },
     timeZone: { hidden: true },
     onPause: { hidden: true },
+    pausedAt: { hidden: true },
   },
+  SchedulePause: { pausedAt: { label: 'Paused since' }, subjectType: { hidden: true }, subjectId: { hidden: true } },
   WebhookSubscription: { url: { label: 'URL' }, filter: { label: 'Events', values: { '*': 'Every event' } } },
 }

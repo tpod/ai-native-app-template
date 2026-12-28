@@ -1117,6 +1117,21 @@
         ],
         "type": "object"
       },
+      "GetScheduleStatusInput": {
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId"
+        ],
+        "type": "object"
+      },
       "GetSettingInput": {
         "properties": {
           "at": {
@@ -2800,6 +2815,21 @@
         ],
         "type": "object"
       },
+      "PauseScheduleInput": {
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId"
+        ],
+        "type": "object"
+      },
       "PersonDto": {
         "properties": {
           "id": {
@@ -3581,6 +3611,21 @@
         ],
         "type": "object"
       },
+      "ResumeScheduleInput": {
+        "properties": {
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId"
+        ],
+        "type": "object"
+      },
       "RetryScheduledRunInput": {
         "properties": {
           "runId": {
@@ -3826,10 +3871,38 @@
       "RunState": {
         "enum": [
           "planned",
+          "paused",
           "done",
           "cancelled",
           "needs_attention"
         ]
+      },
+      "ScheduleStatusDto": {
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "pausedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectType",
+          "subjectId",
+          "pausedAt",
+          "canManage"
+        ],
+        "type": "object"
       },
       "ScheduledRunDto": {
         "properties": {
@@ -3893,6 +3966,13 @@
           "onPause": {
             "$ref": "#/components/schemas/OnPause"
           },
+          "pausedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "purpose": {
             "type": "string"
           },
@@ -3929,6 +4009,7 @@
           "group",
           "state",
           "onPause",
+          "pausedAt",
           "failures",
           "lastErrorCode",
           "lastError",
@@ -9860,6 +9941,219 @@
         ]
       }
     },
+    "/api/actions/pause_schedule": {
+      "post": {
+        "description": "Pause everything that is planned for one record: nothing starts until resume_schedule, also not what is planned meanwhile. Each run says in onPause what happens to its date: move_date gives it the waiting time that was left, keep_date leaves it. A run that needs attention stays as it is. Nothing changes when the record is paused already. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, schedule.subject_not_found, validation.failed. Requires previewToken from preview_pause_schedule. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "pause_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PauseScheduleInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: schedule.subject_not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/pause_schedule/preview": {
+      "post": {
+        "description": "Pause everything that is planned for one record: nothing starts until resume_schedule, also not what is planned meanwhile. Each run says in onPause what happens to its date: move_date gives it the waiting time that was left, keep_date leaves it. A run that needs attention stays as it is. Nothing changes when the record is paused already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for pause_schedule. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, schedule.subject_not_found, validation.failed.",
+        "operationId": "preview_pause_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: schedule.subject_not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/plan_visit": {
       "post": {
         "description": "Plan when the contractor visits the home, or move the visit. The tenant sees the time with their repair. Say tenantAgreed only when the tenant did agree to it. Business rules: contractor.gas_registration (hard, blocks): Work on gas is done only by a contractor with a gas registration that is valid on the day. contractor.liability_insurance (hard, blocks): A contractor works only with a liability insurance that is valid on the day. work_order.visit_after_deadline (soft, needs acknowledgedRules and a reason): A visit takes place before the deadline of the repair. work_order.visit_notice (soft, needs acknowledgedRules and a reason): The tenant hears of a visit at least {work_order.notice_hours:unit} before it, unless they agreed to it. work_order.visit_hours (soft, needs acknowledgedRules and a reason): A visit does not start before {work_order.earliest_visit}, unless the tenant agreed to it. list_rules shows their sources. Possible error codes: rule.acknowledgement_required, rule.blocked, validation.failed, work_order.finished, work_order.not_found, work_order.visit_in_past. Requires previewToken from preview_plan_visit. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
@@ -12686,6 +12980,219 @@
         ]
       }
     },
+    "/api/actions/resume_schedule": {
+      "post": {
+        "description": "End the pause of one record. A run with onPause move_date gets a new date: from now, the waiting time that was left at the pause. One with keep_date keeps its date, and starts soon when that has passed. The preview\u0027s summary names the dates. Nothing changes when the record is not paused. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, schedule.subject_not_found, validation.failed. Requires previewToken from preview_resume_schedule. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
+        "operationId": "resume_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ResumeScheduleInput"
+                  },
+                  {
+                    "properties": {
+                      "previewToken": {
+                        "description": "Token from the matching preview operation; authorizes this execute.",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Optional reason for this change, stored in the aggregate\u0027s history. At most 500 characters.",
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previewToken"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, preview.token_invalid, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: schedule.subject_not_found."
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: preview.already_executed, preview.expired, preview.stale, preview.token_mismatch."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/actions/resume_schedule/preview": {
+      "post": {
+        "description": "End the pause of one record. A run with onPause move_date gets a new date: from now, the waiting time that was left at the pause. One with keep_date keeps its date, and starts soon when that has passed. The preview\u0027s summary names the dates. Nothing changes when the record is not paused. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for resume_schedule. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, schedule.subject_not_found, validation.failed.",
+        "operationId": "preview_resume_schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: schedule.subject_not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
     "/api/actions/retry_scheduled_run": {
       "post": {
         "description": "Try a planned run again that needs attention, once what stopped it is solved; lastError in list_scheduled_runs says what that was. It starts soon, within the limit of its group, and its date stays. Possible error codes: auth.forbidden, auth.record_forbidden, schedule.run_not_found, schedule.run_state, validation.failed. Requires previewToken from preview_retry_scheduled_run. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history.",
@@ -14909,6 +15416,97 @@
               }
             },
             "description": "Possible codes: repair.not_found."
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: validation.failed."
+          },
+          "500": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: internal.unexpected."
+          }
+        },
+        "tags": [
+          "AppTemplate.Api"
+        ]
+      }
+    },
+    "/api/queries/get_schedule_status": {
+      "post": {
+        "description": "Say whether one record is paused, so that nothing planned for it starts, and whether the caller may pause or resume it. list_scheduled_runs lists what is planned. Possible error codes: auth.forbidden, auth.record_forbidden, history.unknown_aggregate_type, schedule.subject_not_found, validation.failed.",
+        "operationId": "get_schedule_status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetScheduleStatusInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleStatusDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: history.unknown_aggregate_type, request.malformed."
+          },
+          "401": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.required."
+          },
+          "403": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: auth.forbidden, auth.insufficient_scope, auth.record_forbidden."
+          },
+          "404": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Possible codes: schedule.subject_not_found."
           },
           "422": {
             "content": {

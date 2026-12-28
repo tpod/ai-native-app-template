@@ -62,10 +62,34 @@ internal sealed partial class RunPlanner(ActionContext ctx, IServiceProvider ser
             return;
         }
 
+        await PauseWithRecordAsync(run);
         ctx.Withhold(run, nameof(ScheduledRun.Input));
         if (plan.Due.FollowsClock)
         {
             ctx.ShowWhenSaved(run, nameof(ScheduledRun.DueAt));
+        }
+    }
+
+    /// <summary>
+    /// Pauses a run that was just planned, moved or retried when its record is paused. The caller changes the record too,
+    /// so a pause or a resume at the same moment conflicts.
+    /// </summary>
+    public async Task PauseWithRecordAsync(ScheduledRun run)
+    {
+        if (await FindPauseAsync(run.SubjectType, run.SubjectId) is not null)
+        {
+            run.Pause(ctx.Time.GetUtcNow());
+        }
+    }
+
+    /// <summary>Cancels the open runs of a record that is being deleted, and ends its pause.</summary>
+    public async Task ForgetAsync(IAggregateRoot subject)
+    {
+        await CancelAsync(subject, purpose: null);
+        var (type, id) = KeyOf(subject);
+        if (await FindPauseAsync(type, id) is { } pause)
+        {
+            ctx.Db.Remove(pause);
         }
     }
 
@@ -95,6 +119,9 @@ internal sealed partial class RunPlanner(ActionContext ctx, IServiceProvider ser
         await ctx.Db.ScheduledRuns.Where(r => r.OpenKey == key).LoadAsync(ctx.CancellationToken);
         return ctx.Db.ScheduledRuns.Local.FirstOrDefault(r => r.OpenKey == key && r.Id != ctx.ScheduledRunId);
     }
+
+    private Task<SchedulePause?> FindPauseAsync(string type, string id)
+        => ctx.Db.SchedulePauses.FindAsync([type, id], ctx.CancellationToken).AsTask();
 
     private (string Type, string Id) KeyOf(IAggregateRoot subject)
     {

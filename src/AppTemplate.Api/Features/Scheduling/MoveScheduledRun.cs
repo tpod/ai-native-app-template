@@ -25,21 +25,22 @@ public sealed class MoveScheduledRun(IEnumerable<IManagesSchedule> managers) : I
     private ScheduledRun _run = null!;
 
     public async Task<OneOf<IAggregateRoot, ScheduledRunNotFound, ScheduledRunStateConflict, AuthForbidden, AuthRecordForbidden>> Load(MoveScheduledRunInput input, ActionContext ctx)
-        => (await ScheduledRunLookup.LoadManaged(input.RunId, ctx, managers, RunState.Planned, RunState.NeedsAttention)).MapT0(loaded =>
+        => (await ScheduledRunLookup.LoadManaged(input.RunId, ctx, managers, RunState.Planned, RunState.Paused, RunState.NeedsAttention)).MapT0(loaded =>
         {
             _run = loaded.Run;
             return loaded.Subject;
         });
 
-    public Task<OneOf<Success, ScheduledRunDueInPast>> Apply(IAggregateRoot target, MoveScheduledRunInput input, ActionContext ctx)
+    public async Task<OneOf<Success, ScheduledRunDueInPast>> Apply(IAggregateRoot target, MoveScheduledRunInput input, ActionContext ctx)
     {
         var now = ctx.Time.GetUtcNow();
         if (input.DueAt is { } chosen && chosen < now)
         {
-            return Task.FromResult<OneOf<Success, ScheduledRunDueInPast>>(new ScheduledRunDueInPast(chosen));
+            return new ScheduledRunDueInPast(chosen);
         }
 
         _run.Move(input.DueAt?.ToUniversalTime() ?? now, Rule);
+        await ctx.Planner.PauseWithRecordAsync(_run);
         if (input.DueAt is null)
         {
             // Now is another moment at execute than at preview, and that must not make the preview stale.
@@ -47,7 +48,7 @@ public sealed class MoveScheduledRun(IEnumerable<IManagesSchedule> managers) : I
         }
 
         target.RaiseFrameworkEvent(new ScheduledRunMoved(_run.Id, _run.Action, _run.Purpose, input.DueAt?.ToUniversalTime(), _run.DueRule));
-        return Task.FromResult<OneOf<Success, ScheduledRunDueInPast>>(new Success());
+        return new Success();
     }
 
     public string Summarize(IAggregateRoot target, MoveScheduledRunInput input)

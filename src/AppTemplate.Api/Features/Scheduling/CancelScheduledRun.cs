@@ -23,7 +23,7 @@ public sealed class CancelScheduledRun(IEnumerable<IManagesSchedule> managers) :
     private ScheduledRun _run = null!;
 
     public async Task<OneOf<IAggregateRoot, ScheduledRunNotFound, ScheduledRunStateConflict, AuthForbidden, AuthRecordForbidden>> Load(CancelScheduledRunInput input, ActionContext ctx)
-        => (await ScheduledRunLookup.LoadManaged(input.RunId, ctx, managers, RunState.Planned, RunState.NeedsAttention)).MapT0(loaded =>
+        => (await ScheduledRunLookup.LoadManaged(input.RunId, ctx, managers, RunState.Planned, RunState.Paused, RunState.NeedsAttention)).MapT0(loaded =>
         {
             _run = loaded.Run;
             return loaded.Subject;

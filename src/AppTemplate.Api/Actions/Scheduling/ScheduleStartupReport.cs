@@ -13,7 +13,7 @@ public sealed partial class ScheduleStartupReport(AppDbContext db, ScheduleCatal
     public async Task LogAsync(CancellationToken ct)
     {
         var kinds = await db.ScheduledRuns
-            .Where(r => r.State == RunState.Planned || r.State == RunState.NeedsAttention)
+            .Where(r => r.State == RunState.Planned || r.State == RunState.Paused || r.State == RunState.NeedsAttention)
             .GroupBy(r => new { r.Action, r.InputVersion, r.Group })
             .Select(g => new { g.Key.Action, g.Key.InputVersion, g.Key.Group, Count = g.Count() })
             .ToListAsync(ct);

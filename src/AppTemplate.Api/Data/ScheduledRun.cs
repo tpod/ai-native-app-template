@@ -1,3 +1,4 @@
+using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Scheduling;
 
 namespace AppTemplate.Api.Data;
@@ -24,6 +25,9 @@ public sealed class ScheduledRun : IOwnedBySubject
     public const int WhyMaxLength = 500;
     public const int DueRuleMaxLength = 200;
     public const int LastErrorMaxLength = 2000;
+
+    /// <summary>Added to the rule of a date that a pause moved, or the rule would no longer lead to the date.</summary>
+    private const string PausedRule = ", not counting the time it was paused";
 
     // EF only.
     private ScheduledRun()
@@ -114,7 +118,11 @@ public sealed class ScheduledRun : IOwnedBySubject
     [Bookkeeping]
     public Guid? ExecutionId { get; private set; }
 
-    public bool IsOpen => State is RunState.Planned or RunState.NeedsAttention;
+    /// <summary>When the wait stopped: at the pause, or when it was planned or moved during one. Null when not paused.</summary>
+    [WhenSaved]
+    public DateTimeOffset? PausedAt { get; private set; }
+
+    public bool IsOpen => State is RunState.Planned or RunState.Paused or RunState.NeedsAttention;
 
     public static ScheduledRun Plan(Guid id, string subjectType, string subjectId, string purpose, ScheduledCall call)
     {
@@ -133,7 +141,7 @@ public sealed class ScheduledRun : IOwnedBySubject
     {
         ArgumentNullException.ThrowIfNull(call);
         RequireOpen();
-        if (State == RunState.Planned && call == new ScheduledCall(Action, InputVersion, Input, Group, Why, DueAt, DueRule, LocalTime, TimeZone, OnPause))
+        if (State != RunState.NeedsAttention && call == new ScheduledCall(Action, InputVersion, Input, Group, Why, DueAt, DueRule, LocalTime, TimeZone, OnPause))
         {
             return false;
         }
@@ -164,6 +172,43 @@ public sealed class ScheduledRun : IOwnedBySubject
         RequireOpen();
         StartOver();
         ReadyAt = now;
+    }
+
+    /// <summary>Stops the wait, because the record is paused.</summary>
+    public void Pause(DateTimeOffset now)
+    {
+        Require(RunState.Planned);
+        (State, PausedAt) = (RunState.Paused, now);
+        Supersede();
+    }
+
+    /// <summary>
+    /// The date a paused run gets when its record resumes now. With <see cref="OnPause.MoveDate"/> the time that was left at
+    /// the pause starts again. Null when the date stays: with <see cref="OnPause.KeepDate"/>, or when it was overdue already.
+    /// </summary>
+    public DateTimeOffset? MovedDate(DateTimeOffset now)
+    {
+        Require(RunState.Paused);
+        var left = DueAt - PausedAt!.Value;
+        return OnPause == OnPause.MoveDate && left > TimeSpan.Zero ? now + left : null;
+    }
+
+    /// <summary>Goes on waiting. A run whose date has passed is due at once.</summary>
+    /// <param name="movedTo">The new date; null leaves it.</param>
+    public void Resume(DateTimeOffset? movedTo)
+    {
+        Require(RunState.Paused);
+        if (movedTo is { } date)
+        {
+            DueAt = date;
+            if (!DueRule.EndsWith(PausedRule, StringComparison.Ordinal) && DueRule.Length + PausedRule.Length <= DueRuleMaxLength)
+            {
+                DueRule += PausedRule;
+            }
+        }
+
+        (State, PausedAt, ReadyAt, FirstStartedAt) = (RunState.Planned, null, DueAt, null);
+        Supersede();
     }
 
     /// <summary>Stops trying until a person decides.</summary>
@@ -201,7 +246,7 @@ public sealed class ScheduledRun : IOwnedBySubject
     {
         State = RunState.Planned;
         Failures = 0;
-        FirstStartedAt = null;
+        (FirstStartedAt, PausedAt) = (null, null);
         (LastError, LastErrorCode) = (null, null);
         Supersede();
     }
@@ -209,7 +254,7 @@ public sealed class ScheduledRun : IOwnedBySubject
     private void End(RunState state, DateTimeOffset now)
     {
         State = state;
-        OpenKey = null;
+        (OpenKey, PausedAt) = (null, null);
         CompletedAt = now;
         Supersede();
     }
@@ -218,6 +263,14 @@ public sealed class ScheduledRun : IOwnedBySubject
     {
         Attempts++;
         LeaseUntil = null;
+    }
+
+    private void Require(RunState state)
+    {
+        if (State != state)
+        {
+            throw new InvalidOperationException($"Run {Id} is {State} and not {state}.");
+        }
     }
 
     private void RequireOpen()

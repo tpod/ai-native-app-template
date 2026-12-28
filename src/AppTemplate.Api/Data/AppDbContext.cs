@@ -58,6 +58,9 @@ public abstract class AppDbContext(DbContextOptions options, IEnumerable<IModelC
     /// <summary>Actions planned for a later time. Actions change them; <c>ScheduledRunStore</c> keeps their claims.</summary>
     public DbSet<ScheduledRun> ScheduledRuns => Set<ScheduledRun>();
 
+    /// <summary>The records that are paused now.</summary>
+    public DbSet<SchedulePause> SchedulePauses => Set<SchedulePause>();
+
     internal string ContributorKey => string.Join('|', _contributors.Select(c => c.GetType().AssemblyQualifiedName));
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

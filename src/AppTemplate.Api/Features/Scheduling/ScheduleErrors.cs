@@ -11,7 +11,15 @@ public sealed record ScheduledRunNotFound(Guid RunId) : AppError
     public override object? Details => new { runId = RunId };
 }
 
-[Error("schedule.due_in_past", ErrorKind.Validation, "The date is in the past")]
+[Error("schedule.subject_not_found", ErrorKind.NotFound, "Record not found")]
+public sealed record ScheduleSubjectNotFound(string SubjectType, string SubjectId) : AppError
+{
+    public override string Message => $"There is no {SubjectType} with the id {SubjectId}.";
+    public override string Suggestion => "Check the id with the tool that lists this type. list_scheduled_runs shows the subjectType and subjectId of each planned run.";
+    public override object? Details => new { subjectType = SubjectType, subjectId = SubjectId };
+}
+
+[Error("schedule.due_in_past",ErrorKind.Validation, "The date is in the past")]
 public sealed record ScheduledRunDueInPast(DateTimeOffset DueAt) : AppError
 {
     public override string Message => $"{DueAt:u} is in the past.";
