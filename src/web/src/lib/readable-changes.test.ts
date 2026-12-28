@@ -33,6 +33,12 @@ describe('readableChanges', () => {
     ])
   })
 
+  it('leaves out a hidden field', () => {
+    expect(readableChanges([change({ field: 'input' }), change({})], { Thing: { input: { hidden: true } } })).toEqual([
+      { label: 'Name', before: 'Old', after: 'New' },
+    ])
+  })
+
   it('has only the new values of something added, and only the old ones of something deleted', () => {
     expect(lines(change({ op: 'added', before: null }), change({ op: 'added', before: null, after: null }))).toEqual([{ label: 'Name', after: 'New' }])
     expect(lines(change({ op: 'deleted', after: null }))).toEqual([{ label: 'Name', before: 'Old' }])

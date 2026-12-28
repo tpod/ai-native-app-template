@@ -17,6 +17,7 @@ const DATE = /^\d{4}-\d\d-\d\d$/
 export function readableChanges(changes: Change[], words: Record<string, Record<string, FieldWords>>): ReadableChange[] {
   return changes.flatMap(({ entity, field, op, before, after }): ReadableChange[] => {
     const own = words[entity]?.[field]
+    if (own?.hidden) return []
     // The groups are made of ids too. Something new always has some, and who gains or loses it is in the summary.
     if (field === 'accessGroups') return op === 'modified' ? [{ label: own?.label ?? 'Who can see it', after: 'Changed' }] : []
     if (ID.test(field)) {

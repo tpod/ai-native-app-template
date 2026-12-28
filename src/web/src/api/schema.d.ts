@@ -353,7 +353,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply; without an answer it closes by itself after some days (list_scheduled_runs has the date). A closed repair cannot be opened again. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. Requires previewToken from preview_close_repair. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["close_repair"];
         delete?: never;
         options?: never;
@@ -370,7 +370,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply. A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
+        /** @description Close a repair whose work is done. Wait for the tenant's answer first (get_repair, confirmed) unless they do not reply; without an answer it closes by itself after some days (list_scheduled_runs has the date). A closed repair cannot be opened again. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for close_repair. Business rules: repair.hazard_needs_investigation (hard, blocks): A repair that was assessed as an emergency or a possible hazard is not closed before it has been investigated. repair.open_work_orders (hard, blocks): A repair with an open work order is not closed. list_rules shows their sources. Possible error codes: auth.record_forbidden, repair.not_found, repair.wrong_status, rule.blocked, validation.failed. */
         post: operations["preview_close_repair"];
         delete?: never;
         options?: never;
@@ -897,7 +897,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again; without an answer it closes by itself after some days (repair.auto_close_days). Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. Requires previewToken from preview_record_work_done. Show the user the preview summary and changes and get their confirmation before calling this tool. Pass an optional reason saying why; it is stored in history. */
         post: operations["record_work_done"];
         delete?: never;
         options?: never;
@@ -914,7 +914,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again. Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. */
+        /** @description Record that the work of an assessed repair is done. The tenant can then confirm it or open it again; without an answer it closes by itself after some days (repair.auto_close_days). Needed only for work without a work order: complete_work_order does it by itself. Changes nothing when it is done already. Preview only: saves nothing and returns summary, changes, sideEffects, warnings and the previewToken for record_work_done. Possible error codes: auth.record_forbidden, repair.has_open_work_orders, repair.not_found, repair.wrong_status, validation.failed, work_order.not_done, work_order.not_found. */
         post: operations["preview_record_work_done"];
         delete?: never;
         options?: never;
