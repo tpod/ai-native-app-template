@@ -13,6 +13,11 @@ public sealed class ScheduledRunStore(AppDbContext db)
     public Task<bool> AnyDueAsync(string group, DateTimeOffset now, CancellationToken ct)
         => db.ScheduledRuns.AnyAsync(r => r.Group == group && r.State == RunState.Planned && r.ReadyAt <= now, ct);
 
+    /// <summary>The groups with a run that waits to start, other than <paramref name="declared"/>.</summary>
+    public Task<List<string>> OtherDueGroupsAsync(IReadOnlyCollection<string> declared, DateTimeOffset now, CancellationToken ct)
+        => db.ScheduledRuns.Where(r => r.State == RunState.Planned && r.ReadyAt <= now && !declared.Contains(r.Group))
+            .Select(r => r.Group).Distinct().OrderBy(g => g).ToListAsync(ct);
+
     /// <summary>
     /// <see cref="ClaimAsync(string, int, int, DateTimeOffset, DateTimeOffset, CancellationToken)"/> with as many new
     /// starts as the group has left in the last hour and, with a daily limit, the last 24 hours. On Postgres, claims of one

@@ -49,6 +49,23 @@ public abstract class ScheduleTestBase : ApiTestBase
     protected Task<List<ScheduledRun>> Runs()
         => WithDb(db => db.ScheduledRuns.AsNoTracking().Include(r => r.PlannedBy).OrderBy(r => r.Id).ToListAsync(Ct));
 
+    protected async Task<ScheduledRun> OnlyRun() => (await Runs()).ShouldHaveSingleItem();
+
+    /// <summary>Plans an action on a new note and moves the clock to its date.</summary>
+    protected async Task<string> PlanAndWait(string plan, string text = "note")
+    {
+        var id = await CreateNote(text);
+        await Plan(new { subjectId = id, plan });
+        Factory.Time.Advance(TimeSpan.FromDays(1));
+        return id;
+    }
+
+    protected void ChangeDb(Action<AppDbContext> change)
+    {
+        using var scope = Factory.Services.CreateScope();
+        change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
     protected Task<List<HistoryEntry>> History(string? eventType = null)
         => WithDb(db => db.History.AsNoTracking().Where(h => eventType == null || h.EventType == eventType).OrderBy(h => h.Id).ToListAsync(Ct));
 

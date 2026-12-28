@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
@@ -28,6 +27,9 @@ public sealed partial class SchedulerProcessor(
     /// <summary>The code of a failure that is no <see cref="AppError"/>: an exception or a timeout.</summary>
     private const string UnexpectedCode = "internal.unexpected";
 
+    /// <summary>The code of a run that this build has no action, input version or group for.</summary>
+    private const string CannotRunCode = "schedule.cannot_run";
+
     /// <summary>How long to wait when a run needs attention and even saying so failed.</summary>
     private static readonly TimeSpan FlagRetry = TimeSpan.FromHours(1);
 
@@ -36,29 +38,10 @@ public sealed partial class SchedulerProcessor(
     /// <summary>Claims one batch of each group and runs it, one run after the other. Returns the number of runs claimed.</summary>
     public async Task<int> RunOnceAsync(CancellationToken ct)
     {
-        var claimed = 0;
+        var claimed = await RunBatchAsync(await ClaimUndeclaredAsync(ct), ct);
         foreach (var group in catalog.Groups)
         {
-            var runs = await ClaimAsync(group, ct);
-            claimed += runs.Count;
-            foreach (var run in runs)
-            {
-                try
-                {
-                    await RunAsync(run, ct);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-#pragma warning disable CA1031 // One run's unexpected failure must not stop the rest of the batch.
-                catch (Exception ex)
-#pragma warning restore CA1031
-                {
-                    // The run stays claimed; when its lease expires it is taken over, which counts as a failure.
-                    LogNotSettled(ex, run.Id, run.Action);
-                }
-            }
+            claimed += await RunBatchAsync(await ClaimAsync(group, ct), ct);
         }
 
         return claimed;
@@ -81,6 +64,45 @@ public sealed partial class SchedulerProcessor(
         }
 
         throw new InvalidOperationException($"The schedule still had due runs after {MaxDrainRounds} rounds.");
+    }
+
+    private async Task<int> RunBatchAsync(IReadOnlyList<ScheduledRun> runs, CancellationToken ct)
+    {
+        foreach (var run in runs)
+        {
+            try
+            {
+                await RunAsync(run, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+#pragma warning disable CA1031 // One run's unexpected failure must not stop the rest of the batch.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                // The run stays claimed; when its lease expires it is taken over, which counts as a failure.
+                LogNotSettled(ex, run.Id, run.Action);
+            }
+        }
+
+        return runs.Count;
+    }
+
+    /// <summary>Runs whose group this build does not have. They cannot run, so no limit applies: they are only flagged.</summary>
+    private async Task<IReadOnlyList<ScheduledRun>> ClaimUndeclaredAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ScheduledRunStore>();
+        var now = time.GetUtcNow();
+        List<Guid> ids = [];
+        foreach (var group in await store.OtherDueGroupsAsync([.. catalog.Groups.Select(g => g.Name)], now, ct))
+        {
+            ids.AddRange(await store.ClaimAsync(group, Options.BatchSize, Options.BatchSize, now, now + Options.LeaseDuration, ct));
+        }
+
+        return ids.Count == 0 ? [] : await store.LoadAsync(ids, ct);
     }
 
     private async Task<IReadOnlyList<ScheduledRun>> ClaimAsync(ScheduleGroup group, CancellationToken ct)
@@ -179,14 +201,18 @@ public sealed partial class SchedulerProcessor(
         timeout.CancelAfter(Options.RunTimeout);
         try
         {
+            if (!catalog.Resolve(run).TryPickT0(out var call, out var obstacle))
+            {
+                return new RunFailure(CannotRunCode, obstacle);
+            }
+
             OneOf<ExecuteResponse, AppError> result;
 
             // WaitAsync stops waiting at the timeout even when the action ignores its token. Leaving the scope then keeps
             // the call it left behind from saving.
             using (CauseScope.Enter(CauseOf(run)))
             {
-                result = await runner.RunScheduledAsync(
-                    catalog.FindByStoredName(run.Action)!.Action, JsonNode.Parse(run.Input)!.AsObject(), run.Why, new ScheduledAttempt(run.Id, run.Attempts), timeout.Token)
+                result = await runner.RunScheduledAsync(call.Action, call.Input, run.Why, new ScheduledAttempt(run.Id, run.Attempts), timeout.Token)
                     .WaitAsync(timeout.Token);
             }
 

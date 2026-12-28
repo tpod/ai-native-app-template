@@ -26,10 +26,18 @@ internal sealed partial class SchedulerWorker(
         }
 
         var nextRetention = time.GetUtcNow();
+        var reported = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
+                if (!reported)
+                {
+                    await using var scope = scopes.CreateAsyncScope();
+                    await scope.ServiceProvider.GetRequiredService<ScheduleStartupReport>().LogAsync(stoppingToken);
+                    reported = true;
+                }
+
                 var claimed = await processor.RunOnceAsync(stoppingToken);
                 if (time.GetUtcNow() >= nextRetention)
                 {

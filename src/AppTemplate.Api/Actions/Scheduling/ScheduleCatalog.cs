@@ -1,7 +1,10 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AppTemplate.Api.Data;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common.Scheduling;
 using Microsoft.Extensions.Options;
+using OneOf;
 
 namespace AppTemplate.Api.Actions.Scheduling;
 
@@ -53,6 +56,41 @@ public sealed partial class ScheduleCatalog
 
     /// <summary>The action a stored run names, also by a name it had before.</summary>
     public SchedulableAction? FindByStoredName(string name) => _byStoredName.GetValueOrDefault(name);
+
+    /// <summary>The call a stored run makes with this build, its input upgraded step by step, or why there is none.</summary>
+    public OneOf<(ActionDescriptor Action, JsonObject Input), string> Resolve(ScheduledRun run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        if (ObstacleOf(run.Action, run.InputVersion, run.Group) is { } obstacle)
+        {
+            return obstacle;
+        }
+
+        var action = _byStoredName[run.Action];
+        var input = JsonNode.Parse(run.Input)!.AsObject();
+        for (var version = run.InputVersion; version < action.Version; version++)
+        {
+            input = action.Upgrade!(version, input);
+        }
+
+        return (action.Action, input);
+    }
+
+    /// <summary>Why this build cannot run a stored run with these values, or null when it can.</summary>
+    public string? ObstacleOf(string action, int inputVersion, string group)
+    {
+        if (FindByStoredName(action) is not { } known)
+        {
+            return $"There is no action '{action}' that can be planned.";
+        }
+
+        if (inputVersion > known.Version)
+        {
+            return $"Its input has version {inputVersion}, and '{known.Action.Name}' knows versions up to {known.Version}.";
+        }
+
+        return FindGroup(group) is null ? $"There is no schedule group '{group}'." : null;
+    }
 
     private static IEnumerable<string> Problems(IReadOnlyList<ScheduleGroup> groups, SettingCatalog settings)
     {

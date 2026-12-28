@@ -11,6 +11,7 @@ internal static class SchedulerServiceCollectionExtensions
         services.AddOptions<SchedulerOptions>().BindConfiguration(SchedulerOptions.Section);
         services.TryAddSingleton<ScheduleCatalog>();
         services.TryAddScoped<ScheduledRunStore>();
+        services.TryAddScoped<ScheduleStartupReport>();
         services.TryAddSingleton<SchedulerProcessor>();
         services.AddHostedService<SchedulerWorker>();
         return services;

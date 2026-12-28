@@ -19,7 +19,7 @@ public static class PlannedNoteFixture
 {
     public static void Register(IServiceCollection services)
     {
-        services.Configure<ActionRegistryOptions>(o => o.Types.AddRange([typeof(PlanNote), typeof(UnplanNote), typeof(StampPlannedNote), typeof(ActOnNote)]));
+        services.Configure<ActionRegistryOptions>(o => o.Types.AddRange([typeof(PlanNote), typeof(UnplanNote), typeof(StampPlannedNote), typeof(ActOnNote), typeof(TagNote)]));
         services.Configure<SettingCatalogOptions>(o => o.Types.Add(typeof(PlannedNoteGroups)));
         services.Configure<ScheduleCatalogOptions>(o => o.Types.Add(typeof(PlannedNoteGroups)));
         services.AddScoped<IValidator<StampPlannedNoteInput>, StampPlannedNoteInputValidator>();

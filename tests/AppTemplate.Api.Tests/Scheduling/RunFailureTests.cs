@@ -235,21 +235,4 @@ public sealed class RunFailureTests : ScheduleTestBase
         (run.State, run.ReadyAt, run.LastErrorCode).ShouldBe((RunState.Planned, Now.AddHours(1), "note.not_found"));
         _logs.Entries.ShouldContain(l => l.Level == LogLevel.Error && l.Message.Contains(run.Id.ToString()));
     }
-
-    /// <summary>A note with a run planned after 24 hours, and the clock at its date.</summary>
-    private async Task<string> PlanAndWait(string plan, string text = "note")
-    {
-        var id = await CreateNote(text);
-        await Plan(new { subjectId = id, plan });
-        Factory.Time.Advance(TimeSpan.FromDays(1));
-        return id;
-    }
-
-    private async Task<ScheduledRun> OnlyRun() => (await Runs()).ShouldHaveSingleItem();
-
-    private void ChangeDb(Action<AppDbContext> change)
-    {
-        using var scope = Factory.Services.CreateScope();
-        change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
-    }
 }
