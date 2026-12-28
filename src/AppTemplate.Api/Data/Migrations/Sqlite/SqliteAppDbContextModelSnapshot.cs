@@ -210,6 +210,24 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.ToTable("RuleOverrides", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Api.Data.SchedulePause", b =>
+                {
+                    b.Property<string>("SubjectType")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PausedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SubjectType", "SubjectId");
+
+                    b.ToTable("SchedulePauses", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Api.Data.ScheduledRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -277,6 +295,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.Property<string>("OpenKey")
                         .HasMaxLength(602)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PausedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<long>("PlannedByHistoryId")
@@ -684,6 +705,34 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.HasIndex("TenantId");
 
                     b.ToTable("Repairs", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Scheduling.ScheduleGroupState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleGroupStates", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>

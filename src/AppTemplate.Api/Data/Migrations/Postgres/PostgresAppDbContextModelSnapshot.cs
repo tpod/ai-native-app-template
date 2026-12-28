@@ -222,6 +222,24 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.ToTable("RuleOverrides", (string)null);
                 });
 
+            modelBuilder.Entity("AppTemplate.Api.Data.SchedulePause", b =>
+                {
+                    b.Property<string>("SubjectType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SubjectId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("PausedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SubjectType", "SubjectId");
+
+                    b.ToTable("SchedulePauses", (string)null);
+                });
+
             modelBuilder.Entity("AppTemplate.Api.Data.ScheduledRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -290,6 +308,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<string>("OpenKey")
                         .HasMaxLength(602)
                         .HasColumnType("character varying(602)");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("PlannedByHistoryId")
                         .HasColumnType("bigint");
@@ -695,6 +716,34 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.HasIndex("TenantId");
 
                     b.ToTable("Repairs", (string)null);
+                });
+
+            modelBuilder.Entity("AppTemplate.Domain.Scheduling.ScheduleGroupState", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("StoppedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ScheduleGroupStates", (string)null);
                 });
 
             modelBuilder.Entity("AppTemplate.Domain.Settings.SettingEntry", b =>

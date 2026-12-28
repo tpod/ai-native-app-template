@@ -172,7 +172,15 @@ public sealed partial class SchedulerProcessor(
         // The batch's lease ran from claim time; a run late in a slow batch may have lost it, or a person changed it.
         if (await store.RenewLeaseAsync(run.Id, run.Attempts, time.GetUtcNow() + Options.LeaseDuration, ct) == 0)
         {
-            LogClaimLost(run.Id, run.Action);
+            if (await store.GiveBackAsync(run.Id, run.Attempts, ct) > 0)
+            {
+                LogGroupStopped(run.Id, run.Action, run.Group);
+            }
+            else
+            {
+                LogClaimLost(run.Id, run.Action);
+            }
+
             return;
         }
 
@@ -320,6 +328,9 @@ public sealed partial class SchedulerProcessor(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Planned run {RunId} of {Action} is no longer claimed by this worker; it was changed or taken over")]
     private partial void LogClaimLost(Guid runId, string action);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Planned run {RunId} of {Action} did not start, because the group {Group} was stopped")]
+    private partial void LogGroupStopped(Guid runId, string action, string group);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Planned run {RunId} of {Action} threw")]
     private partial void LogRunThrew(Exception exception, Guid runId, string action);

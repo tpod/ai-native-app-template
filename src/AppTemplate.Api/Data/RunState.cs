@@ -6,6 +6,9 @@ public enum RunState
     /// <summary>Waits for its time, or for its next attempt.</summary>
     Planned,
 
+    /// <summary>Its record is paused. It starts nowhere until somebody resumes the record.</summary>
+    Paused,
+
     /// <summary>Its action ran.</summary>
     Done,
 

@@ -1,7 +1,10 @@
 namespace AppTemplate.Api.Features.Scheduling;
 
-/// <summary>The permission that both the actions on planned runs and <c>list_scheduled_runs</c> look at.</summary>
 internal static class SchedulePermissions
 {
+    /// <summary>For the planned runs of a record. The queries look at it too, to say what the caller may change.</summary>
     public const string Manage = "schedule.manage";
+
+    /// <summary>For the scheduler itself, whatever record a run is about.</summary>
+    public const string Control = "schedule.control";
 }

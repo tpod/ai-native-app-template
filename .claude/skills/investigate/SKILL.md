@@ -15,7 +15,8 @@ Work in this order and stop as soon as the cause is clear. Each step narrows the
 
 - No run: it was never planned, or was deleted 90 days after it finished. `get_history` of the record shows `schedule.run_planned` and `schedule.run_cancelled`.
 - `needs_attention`: read `lastErrorCode` and `lastError`, solve it, then `retry_scheduled_run`. `schedule.cannot_run` means that this build has no such action, input version or group; the startup log names it.
-- `planned` with a past `dueAt`: with a `nextAttemptAt` in the future it waits for its next attempt. Otherwise the group's limit is reached (`list_settings` shows it), the worker is off (`Scheduler:WorkerEnabled`), or another run of the same record comes first. The meter `scheduler.overdue` shows how many wait.
+- `planned` with a past `dueAt`: with a `nextAttemptAt` in the future it waits for its next attempt. Otherwise the group is stopped or its limit is reached (`list_schedule_groups` shows both), the worker is off (`Scheduler:WorkerEnabled`), or another run of the same record comes first. The meter `scheduler.overdue` shows how many wait.
+- `paused`: the record is paused; `resume_schedule` ends that, and `get_history` shows who paused it.
 - `done`: it ran, perhaps without a change to make. The chain of the planning change (`get_history_chain`) shows what it did.
 
 **An open page does not show a change until it is reloaded?** Check in this order:

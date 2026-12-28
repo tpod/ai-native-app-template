@@ -23,6 +23,15 @@ public sealed record ScheduledRunMoved(Guid RunId, string Action, string Purpose
 [Event("schedule.run_cancelled", 1)]
 public sealed record ScheduledRunCancelled(Guid RunId, string Action, string Purpose) : IDomainEvent;
 
+/// <summary>Nothing planned for the record starts until it resumes.</summary>
+/// <param name="Runs">How many runs were waiting.</param>
+[Event("schedule.paused", 1)]
+public sealed record SchedulePaused(int Runs) : IDomainEvent;
+
+/// <param name="Runs">How many runs wait again.</param>
+[Event("schedule.resumed", 1)]
+public sealed record ScheduleResumed(int Runs) : IDomainEvent;
+
 /// <summary>A person let a run that needed attention try again.</summary>
 [Event("schedule.run_retried", 1)]
 public sealed record ScheduledRunRetried(Guid RunId, string Action, string Purpose) : IDomainEvent;

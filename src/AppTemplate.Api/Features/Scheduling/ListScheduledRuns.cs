@@ -20,7 +20,7 @@ public enum RunDueFilter
     Overdue,
     Upcoming,
 
-    /// <summary>Waits for no date: it is finished, or needs attention.</summary>
+    /// <summary>Waits for no date: it is finished, paused or needs attention.</summary>
     None,
 }
 
@@ -83,7 +83,7 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
             input,
             r => new Row(
                 r.Id, r.SubjectType, r.SubjectId, r.Action, r.InputVersion, r.Purpose, r.Why, r.DueAt, r.DueRule, r.ReadyAt, r.Group, r.State,
-                r.OnPause, r.Failures, r.LastErrorCode, r.LastError, r.CompletedAt),
+                r.OnPause, r.PausedAt, r.Failures, r.LastErrorCode, r.LastError, r.CompletedAt),
             ctx.CancellationToken);
         List<(string, string)> subjects = [.. page.Items.Select(r => (r.SubjectType, r.SubjectId))];
         var names = await HistoryEntryDtos.NamesOfAsync(subjects, ctx, recordNames);
@@ -94,7 +94,7 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
     private ScheduledRunDto ToDto(Row r, Dictionary<(string, string), string> names, HashSet<(string, string)> manageable) => new(
         r.Id, r.SubjectType, r.SubjectId, names.GetValueOrDefault((r.SubjectType, r.SubjectId)), r.Action, r.Purpose, r.Why, r.DueAt, r.DueRule,
         r.State == RunState.Planned && r.ReadyAt != r.DueAt ? r.ReadyAt : null,
-        r.Group, r.State, r.OnPause, r.Failures, r.LastErrorCode, r.LastError,
+        r.Group, r.State, r.OnPause, r.PausedAt, r.Failures, r.LastErrorCode, r.LastError,
         CanRun: catalog.ObstacleOf(r.Action, r.InputVersion, r.Group) is null,
         CanManage: manageable.Contains((r.SubjectType, r.SubjectId)),
         r.CompletedAt);
@@ -115,6 +115,6 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
     /// <summary>What the database returns: never the input.</summary>
     private sealed record Row(
         Guid Id, string SubjectType, string SubjectId, string Action, int InputVersion, string Purpose, string Why, DateTimeOffset DueAt, string DueRule,
-        DateTimeOffset ReadyAt, string Group, RunState State, Domain.Common.Scheduling.OnPause OnPause, int Failures, string? LastErrorCode, string? LastError,
+        DateTimeOffset ReadyAt, string Group, RunState State, Domain.Common.Scheduling.OnPause OnPause, DateTimeOffset? PausedAt, int Failures, string? LastErrorCode, string? LastError,
         DateTimeOffset? CompletedAt);
 }

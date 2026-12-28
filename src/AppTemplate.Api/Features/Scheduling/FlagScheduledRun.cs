@@ -16,7 +16,7 @@ public sealed record FlagScheduledRunInput(Guid RunId, int Attempt, string Error
     "flag_scheduled_run",
     "Stop trying a planned run until a person decides: it then needs attention, and somebody retries, moves or cancels it. "
     + "The scheduler does this itself when a run cannot proceed.",
-    Permission = "schedule.control")]
+    Permission = SchedulePermissions.Control)]
 public sealed class FlagScheduledRun : IMutation<FlagScheduledRunInput, IAggregateRoot>
 {
     private ScheduledRun _run = null!;
