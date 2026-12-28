@@ -8,7 +8,7 @@ An item without a design needs one first when it touches the action pipeline, pe
 
 | Item | Design | Status |
 |---|---|---|
-| Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | Approved on 2026-12-28. Plans: [1, core](superpowers/plans/2026-12-28-durable-scheduler-1-core.md), [2, control](superpowers/plans/2026-12-28-durable-scheduler-2-control.md), [3, web](superpowers/plans/2026-12-28-durable-scheduler-3-web.md) |
+| Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | [Plan 1, core](superpowers/plans/2026-12-28-durable-scheduler-1-core.md), is built (`AGENTS.md`, "Scheduled runs"). Still open: [2, control](superpowers/plans/2026-12-28-durable-scheduler-2-control.md), [3, web](superpowers/plans/2026-12-28-durable-scheduler-3-web.md) |
 
 - The project owner approves a design or plan before anyone builds it.
 - The design and plans match the code of 2026-12-28. Check them again if the pipeline, access groups or history change before they are built.

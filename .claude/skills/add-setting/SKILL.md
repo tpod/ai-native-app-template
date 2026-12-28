@@ -37,6 +37,7 @@ Worked example: `work_order.cost_limit` in `src/AppTemplate.Domain/WorkOrders/Wo
 
 ## Things that surprise
 
+- A changed setting does not move what was calculated from it before: a stored deadline, or the date of a planned run (AGENTS.md, "Scheduled runs"). Say so in the setting's `Description` when people may expect otherwise.
 - A planned value starts by the clock alone and raises no event, so an open page shows it at its next refetch.
 - Removing a setting from the code keeps its stored rows; startup logs a warning that names them.
 - Narrowing the range makes a stored value outside it count as the nearest end, marked `clamped` on the settings page and in the log.
