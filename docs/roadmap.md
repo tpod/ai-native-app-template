@@ -8,10 +8,10 @@ An item without a design needs one first when it touches the action pipeline, pe
 
 | Item | Design | Status |
 |---|---|---|
-| Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | Awaiting approval |
+| Durable scheduler | [design](superpowers/specs/2026-12-20-durable-scheduler-design.md) | Approved on 2026-12-28. Plans: [1, core](superpowers/plans/2026-12-28-durable-scheduler-1-core.md), [2, control](superpowers/plans/2026-12-28-durable-scheduler-2-control.md), [3, web](superpowers/plans/2026-12-28-durable-scheduler-3-web.md) |
 
 - The project owner approves a design or plan before anyone builds it.
-- It was written on 2026-12-20. Check it against the current code first; lists, history, settings and the web app have changed since.
+- The design and plans match the code of 2026-12-28. Check them again if the pipeline, access groups or history change before they are built.
 - **Recurring and background jobs** come after the scheduler, on the same table: a finished run plans the next one. Jobs call actions through `ActionRunner`, so history and rules stay complete.
 
 ## Cheaper features
