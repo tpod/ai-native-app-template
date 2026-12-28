@@ -29,6 +29,7 @@ An item without a design needs one first when it touches the action pipeline, pe
 ## Needed for production
 
 - **Real sign-in.** The [auth design](superpowers/specs/2026-12-18-auth-foundation-design.md) lists what this adds, under "What the later spec adds". `IAuthProvider` and `UserProvisioning` are ready for it. A first sign-in gives no roles and production starts with an empty database, so without an administrator from configuration nobody can grant a role.
+- **OAuth for MCP clients.** The app itself issues this access, whichever provider signs people in. It builds on the [agent connections](superpowers/specs/2026-12-26-agent-connections-design.md): the consent page creates the same connection with the same limits, and only how the agent gets its credential differs.
 - **Deployment path.** Migrations run automatically in development only, so production needs a step that runs before the app starts. Keep the choice of cloud open. `AGENTS.md`, "Security", lists the settings a deployment needs.
 - **Error boundary.** Show a message and a reload button when a page crashes.
 - **Personal data in history.** Rows keep event payloads and the free-text `reason`, also after the record is gone. The options are to encrypt per person and delete the key, or to redact payloads.

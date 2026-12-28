@@ -35,6 +35,7 @@ The action registry turns that class into HTTP endpoints, an MCP tool, an OpenAP
 | **Business history in the same transaction** | Every committed event becomes an append-only row with the action, the channel, the trace id and an optional caller `reason`. Through `get_history` and `list_activity`, or the Activity page and the history of every record in the UI, an agent taking over work, or one debugging, can see what happened and why without reconstructing it. |
 | **Every state change goes through an action and raises an event** | That keeps history, validation, stale checks and telemetry complete. Jobs and imports call actions too. |
 | **Business rules are code, with a named source** | A rule someone outside the code decided, such as a law or a manager's decision, is one typed object beside its aggregate, with its owner, validity and sources. The aggregate enforces it, so every caller meets it. Hard rules block. Soft rules warn and need the rule named plus a reason, which history keeps. In-process code can never override. Git is the version history. There is no rules engine or DSL. The build fails when a rule has no source or no test. |
+| **An agent never does more than its user** | A user connects their own agents and chooses what each may do. Every call needs the user's permission and the agent's, and history names both. Agents cannot change what agents may do. |
 | **Errors are ProblemDetails with `code` and `suggestion`** | Agents act on a stable code and a next step, never on prose. HTTP and MCP return the same JSON, with a `traceId`. |
 | **EF Core `DbContext` is the unit of work; no repositories, no Mediator** | Repositories hide EF features and add nothing. The action registry replaces request handlers. |
 | **Postgres at runtime, provider details in `Data/`** | Local runs use the same database as production: the AppHost starts Postgres on rootless Podman. Configurations stay provider-neutral and each provider context translates them. Migrations apply automatically only in development. |
@@ -109,7 +110,7 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 
 ### Ideas, not decided
 
-- **Agents:** MCP Apps, API keys and service accounts.
+- **Agents:** MCP Apps and service accounts.
 - **Users:** custom roles at runtime, disabling and deleting users, linking a second sign-in.
 - **Lists:** saved views, export, a dashboard, resizing and reordering columns, full-text search and search indexes.
 - **Events:** pausing and updating webhooks, rotating their secrets, replaying past events, a ready-made message broker publisher.
@@ -119,7 +120,7 @@ Within a group, the first items matter most. The [roadmap notes](docs/roadmap.md
 
 - [ ] **Real sign-in for people and agents**:
   - [ ] OpenID Connect with presets for Keycloak, WorkOS and Entra ID, and a skill to choose one
-  - [ ] OAuth for MCP clients
+  - [ ] OAuth for MCP clients: connect an agent by signing in instead of copying a token, on top of agent connections
   - [ ] the first administrator from configuration
   - [ ] optional mapping of provider groups to roles
   - [ ] secure cookies behind a proxy that terminates TLS
