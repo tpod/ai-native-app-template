@@ -25,6 +25,7 @@ internal sealed class ScheduledRunConfiguration : IEntityTypeConfiguration<Sched
         builder.Property(r => r.State).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
         builder.Property(r => r.Attempts).IsConcurrencyToken();
         builder.Property(r => r.LastError).HasMaxLength(ScheduledRun.LastErrorMaxLength);
+        builder.Property(r => r.LastErrorCode).HasMaxLength(ScheduledRun.NameMaxLength);
         builder.Ignore(r => r.IsOpen);
 
         // Nullable instead of filtered: EF then knows that a finished run frees the key, and updates it before it

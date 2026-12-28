@@ -11,6 +11,12 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTime>(
+                name: "CauseDueAt",
+                table: "History",
+                type: "timestamp with time zone",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "ScheduledRuns",
                 columns: table => new
@@ -38,6 +44,7 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     Failures = table.Column<int>(type: "integer", nullable: false),
                     LeaseUntil = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     LastError = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    LastErrorCode = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     CompletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ExecutionId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
@@ -84,6 +91,10 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
         {
             migrationBuilder.DropTable(
                 name: "ScheduledRuns");
+
+            migrationBuilder.DropColumn(
+                name: "CauseDueAt",
+                table: "History");
         }
     }
 }

@@ -98,8 +98,13 @@ public sealed class ScheduledRun : IOwnedBySubject
     [Bookkeeping]
     public DateTimeOffset? LeaseUntil { get; private set; }
 
+    /// <summary>Why it last did not succeed, for people. It can hold values of the record, so events never carry it.</summary>
     [Bookkeeping]
     public string? LastError { get; private set; }
+
+    /// <summary>The error code that goes with <see cref="LastError"/>.</summary>
+    [Bookkeeping]
+    public string? LastErrorCode { get; private set; }
 
     /// <summary>When the run was done or cancelled.</summary>
     [Bookkeeping]
@@ -162,12 +167,12 @@ public sealed class ScheduledRun : IOwnedBySubject
     }
 
     /// <summary>Stops trying until a person decides.</summary>
-    public void Flag(string error)
+    public void Flag(string errorCode, string error)
     {
         ArgumentNullException.ThrowIfNull(error);
         RequireOpen();
         State = RunState.NeedsAttention;
-        LastError = error.Length <= LastErrorMaxLength ? error : error[..LastErrorMaxLength];
+        (LastErrorCode, LastError) = (errorCode, error.Length <= LastErrorMaxLength ? error : error[..LastErrorMaxLength]);
         Supersede();
     }
 
@@ -177,7 +182,7 @@ public sealed class ScheduledRun : IOwnedBySubject
         RequireOpen();
         End(RunState.Done, now);
         ExecutionId = executionId;
-        LastError = null;
+        (LastError, LastErrorCode) = (null, null);
     }
 
     /// <summary>Links the run to the history row of the event that planned or moved it.</summary>
@@ -197,7 +202,7 @@ public sealed class ScheduledRun : IOwnedBySubject
         State = RunState.Planned;
         Failures = 0;
         FirstStartedAt = null;
-        LastError = null;
+        (LastError, LastErrorCode) = (null, null);
         Supersede();
     }
 

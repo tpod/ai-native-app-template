@@ -38,7 +38,7 @@ public sealed class ScheduledRunTests
     public void Replan_AfterAttention_StartsOver()
     {
         var run = Planned();
-        run.Flag("no");
+        run.Flag("note.locked", "no");
 
         run.Replan(Call).ShouldBeTrue();
 
@@ -66,7 +66,7 @@ public sealed class ScheduledRunTests
     public void Retry_NeedsAttention_IsReadyNowAndKeepsTheDate()
     {
         var run = Planned();
-        run.Flag("no");
+        run.Flag("note.locked", "no");
 
         run.Retry(Now);
 
@@ -93,9 +93,10 @@ public sealed class ScheduledRunTests
     {
         var run = Planned();
 
-        run.Flag(new string('x', 5000));
+        run.Flag("note.locked", new string('x', 5000));
 
         run.LastError.ShouldNotBeNull().Length.ShouldBe(ScheduledRun.LastErrorMaxLength);
+        run.LastErrorCode.ShouldBe("note.locked");
         run.OpenKey.ShouldNotBeNull();
     }
 }

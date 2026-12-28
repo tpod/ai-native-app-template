@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AppTemplate.Api.Data.Migrations.Postgres
 {
     [DbContext(typeof(PostgresAppDbContext))]
-    [Migration("20261228012214_AddScheduledRuns")]
+    [Migration("20261228013405_AddScheduledRuns")]
     partial class AddScheduledRuns
     {
         /// <inheritdoc />
@@ -57,6 +57,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
 
                     b.Property<long?>("CausationId")
                         .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CauseDueAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CauseKind")
                         .HasMaxLength(20)
@@ -271,6 +274,10 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTime?>("LeaseUntil")
                         .HasColumnType("timestamp with time zone");

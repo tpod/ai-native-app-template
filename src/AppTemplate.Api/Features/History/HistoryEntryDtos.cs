@@ -41,7 +41,7 @@ internal static class HistoryEntryDtos
             [.. overridden[h.ExecutionId]],
             h.CorrelationId,
             h.CausationId,
-            h.CauseKind is { } kind ? new CauseDto(kind, Cause.BasisOf(kind), h.CauseName, h.CauseReference) : null,
+            h.CauseKind is { } kind ? new CauseDto(kind, Cause.BasisOf(kind), h.CauseName, h.CauseReference, h.CauseDueAt) : null,
             h.CausationId is { } parent ? causedBy.GetValueOrDefault(parent) : null,
             h.UserId is null && h.CorrelationId is { } chain && starters.TryGetValue(chain, out var starter)
                 ? new SetOffByDto(starter, names.GetValueOrDefault(starter))

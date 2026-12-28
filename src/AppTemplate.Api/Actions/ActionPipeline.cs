@@ -724,6 +724,7 @@ public sealed partial class ActionPipeline(
                 CauseKind = caller.Cause.Kind,
                 CauseName = caller.Cause.Name,
                 CauseReference = caller.Cause.Reference,
+                CauseDueAt = caller.Cause.DueAt,
                 Step = caller.Step is { } step ? JsonSerializer.Serialize(step, Json) : null,
             };
         }

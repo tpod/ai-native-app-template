@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AppTemplate.Api.Data.Migrations.Sqlite
 {
     [DbContext(typeof(SqliteAppDbContext))]
-    [Migration("20261228012232_AddScheduledRuns")]
+    [Migration("20261228013422_AddScheduledRuns")]
     partial class AddScheduledRuns
     {
         /// <inheritdoc />
@@ -49,6 +49,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.Property<long?>("CausationId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CauseDueAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("CauseKind")
                         .HasMaxLength(20)
@@ -258,6 +261,10 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("LeaseUntil")

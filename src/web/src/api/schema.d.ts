@@ -1871,6 +1871,8 @@ export interface components {
         };
         CauseDto: {
             basis: string;
+            /** Format: date-time */
+            dueAt: null | string;
             kind: string;
             name: null | string;
             reference: null | string;

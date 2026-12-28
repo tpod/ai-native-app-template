@@ -76,6 +76,34 @@ public sealed class HistoryCauseTests : ApiTestBase
     }
 
     [Fact]
+    public async Task RunAsync_InScheduleScope_RecordsTheRunAndJoinsTheChain()
+    {
+        var id = await CreateNote("planned");
+        var planned = (await HistoryOf("Note", id)).ShouldHaveSingleItem();
+        planned.GetProperty("cause").GetProperty("dueAt").ValueKind.ShouldBe(JsonValueKind.Null);
+        var runId = Guid.CreateVersion7();
+        var dueAt = new DateTimeOffset(2026, 2, 1, 9, 0, 0, TimeSpan.Zero);
+
+        using (CauseScope.Enter(Cause.Schedule("stamp-note", runId, planned.GetProperty("id").GetInt64(), dueAt)))
+        {
+            var run = await Factory.Services.GetRequiredService<ActionRunner>()
+                .RunAsync("fixture_edit_note", new { noteId = id, text = "stamped" }, "Nobody stamped it", Ct);
+            run.IsT0.ShouldBeTrue();
+        }
+
+        var entry = (await HistoryOf("Note", id))[1];
+        var cause = entry.GetProperty("cause");
+        cause.GetProperty("kind").GetString().ShouldBe("schedule");
+        cause.GetProperty("basis").GetString().ShouldBe("recorded");
+        cause.GetProperty("name").GetString().ShouldBe("stamp-note");
+        cause.GetProperty("reference").GetString().ShouldBe(runId.ToString());
+        cause.GetProperty("dueAt").GetDateTimeOffset().ShouldBe(dueAt);
+        entry.GetProperty("causationId").GetInt64().ShouldBe(planned.GetProperty("id").GetInt64());
+        entry.GetProperty("correlationId").GetGuid().ShouldBe(planned.GetProperty("correlationId").GetGuid());
+        entry.GetProperty("setOffBy").GetProperty("userId").GetGuid().ShouldBe(Factory.AdminId);
+    }
+
+    [Fact]
     public async Task Query_ParentHiddenByPermission_ShowsStub()
     {
         var viewer = Factory.CreateUser("victor", Role.Viewer);

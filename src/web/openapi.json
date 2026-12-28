@@ -334,6 +334,13 @@
           "basis": {
             "type": "string"
           },
+          "dueAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "kind": {
             "type": "string"
           },
@@ -354,7 +361,8 @@
           "kind",
           "basis",
           "name",
-          "reference"
+          "reference",
+          "dueAt"
         ],
         "type": "object"
       },

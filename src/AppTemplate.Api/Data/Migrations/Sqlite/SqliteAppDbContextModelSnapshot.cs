@@ -47,6 +47,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.Property<long?>("CausationId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("CauseDueAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CauseKind")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
@@ -255,6 +258,10 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.Property<string>("LastError")
                         .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("LeaseUntil")

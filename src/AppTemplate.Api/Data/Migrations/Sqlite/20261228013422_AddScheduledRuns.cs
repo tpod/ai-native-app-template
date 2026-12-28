@@ -11,6 +11,12 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTime>(
+                name: "CauseDueAt",
+                table: "History",
+                type: "TEXT",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "ScheduledRuns",
                 columns: table => new
@@ -38,6 +44,7 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     Failures = table.Column<int>(type: "INTEGER", nullable: false),
                     LeaseUntil = table.Column<DateTime>(type: "TEXT", nullable: true),
                     LastError = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: true),
+                    LastErrorCode = table.Column<string>(type: "TEXT", maxLength: 200, nullable: true),
                     CompletedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
                     ExecutionId = table.Column<Guid>(type: "TEXT", nullable: true)
                 },
@@ -84,6 +91,10 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
         {
             migrationBuilder.DropTable(
                 name: "ScheduledRuns");
+
+            migrationBuilder.DropColumn(
+                name: "CauseDueAt",
+                table: "History");
         }
     }
 }
