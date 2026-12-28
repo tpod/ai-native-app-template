@@ -453,6 +453,11 @@ public sealed partial class ActionPipeline(
             return (CurrentUser?)null;
         }
 
+        if (action.PeopleOnly && caller.Channel == ActionCaller.McpChannel)
+        {
+            return new AuthPeopleOnly(action.Name);
+        }
+
         if (caller.User is null || await CallerAuthorization.LoadAsync(db, caller.User, ct) is not { } user)
         {
             return new AuthRequired();

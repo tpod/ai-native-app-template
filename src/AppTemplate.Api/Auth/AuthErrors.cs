@@ -61,3 +61,12 @@ public sealed record AuthInsufficientScope(string RequiredScope, IReadOnlyList<s
     public override string Suggestion => $"Reconnect with the scope '{RequiredScope}'.";
     public override object? Details => new { requiredScope = RequiredScope, scopes = Scopes };
 }
+
+/// <summary>The operation is for people, because it decides what agents may do.</summary>
+[Error("auth.people_only", ErrorKind.Forbidden, "For people only")]
+public sealed record AuthPeopleOnly(string Action) : AppError
+{
+    public override string Message => $"An agent may not use '{Action}'.";
+    public override string Suggestion => "Ask the user to do this in the web app.";
+    public override object? Details => new { action = Action };
+}
