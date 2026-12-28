@@ -26,8 +26,13 @@ public static class McpInstructions
         Settings: some numbers, such as limits, are runtime settings. list_settings shows each with its value in
         force, its range and the rules that set the range; change one with change_setting, now or from a later day.
 
+        Planned runs: some actions plan another action for a later time; the preview shows it as a ScheduledRun.
+        list_scheduled_runs shows what will happen by itself, when and why. A run with state needs_attention could
+        not proceed: solve what lastErrorCode names, then use retry_scheduled_run, or cancel_scheduled_run.
+
         History: get_history shows each change of a record and why it happened. cause.kind is request (a person
-        or agent asked), event (a handler answered an earlier change, causedBy), job or external. cause.basis is
+        or agent asked), event (a handler answered an earlier change, causedBy), schedule (a planned run was due,
+        causedBy is the change that planned it), job or external. cause.basis is
         recorded when the app itself saw the cause, or stated when app code declared it. reason is what the caller
         claimed; nobody checked it. setOffBy names whose change started the chain, not who approved this one.
         get_history_chain lists every change of one chain (correlationId) across records. A record you may not

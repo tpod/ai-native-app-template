@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Data;
 using AppTemplate.Api.Settings;
 using AppTemplate.Domain.Common;
@@ -17,6 +19,7 @@ public sealed partial class SchedulerProcessor(
     IServiceScopeFactory scopes,
     ScheduleCatalog catalog,
     ActionRunner runner,
+    SchedulerMetrics metrics,
     TimeProvider time,
     IOptions<SchedulerOptions> options,
     ILogger<SchedulerProcessor> logger) : IDisposable
@@ -72,6 +75,14 @@ public sealed partial class SchedulerProcessor(
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>Counts the runs that wait, for the gauges. The worker calls it once a minute.</summary>
+    public async Task CountWaitingAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var (overdue, needsAttention) = await scope.ServiceProvider.GetRequiredService<ScheduledRunStore>().CountWaitingAsync(time.GetUtcNow(), ct);
+        metrics.Waiting(overdue, needsAttention);
     }
 
     public void Dispose() => _gate.Dispose();
@@ -165,21 +176,44 @@ public sealed partial class SchedulerProcessor(
             return;
         }
 
+        using var activity = StartRun(run);
+
         // Only a worker that crashed or hung leaves a claimed run with this many failures: any other failure is settled below.
-        if (run.Failures >= Options.MaxFailures)
+        var failure = run.Failures >= Options.MaxFailures
+            ? new RunFailure(UnexpectedCode, $"Did not finish {run.Failures} times.")
+            : await ExecuteAsync(run, ct);
+        var outcome = failure is null ? SchedulerTelemetry.OutcomeDone : await SettleAsync(store, run, failure, ct);
+
+        activity?.SetTag(SchedulerTelemetry.TagOutcome, outcome);
+        if (failure is not null)
         {
-            await FlagAsync(store, run, new RunFailure(UnexpectedCode, $"Did not finish {run.Failures} times."), ct);
-            return;
+            activity?.SetStatus(ActivityStatusCode.Error, failure.Code);
         }
 
-        if (await ExecuteAsync(run, ct) is { } failure)
-        {
-            await SettleAsync(store, run, failure, ct);
-        }
+        metrics.Record(run.Group, outcome, failure is null ? time.GetUtcNow() - run.DueAt : null);
     }
 
-    /// <summary>Tries again later, waits for a business rule or asks for attention, by what went wrong.</summary>
-    private async Task SettleAsync(ScheduledRunStore store, ScheduledRun run, RunFailure failure, CancellationToken ct)
+    private static Activity? StartRun(ScheduledRun run)
+    {
+        ActivityLink[]? links = null;
+        if (run.PlannedBy?.TraceId is { Length: 32 } traceId && traceId.All(char.IsAsciiHexDigitLower))
+        {
+            // History keeps only the trace id, so the link points at the trace rather than a specific span.
+            links = [new ActivityLink(new ActivityContext(ActivityTraceId.CreateFromString(traceId), default, ActivityTraceFlags.None))];
+        }
+
+        var activity = ActionTelemetry.Source.StartActivity(
+            SchedulerTelemetry.SpanPrefix + run.Purpose, ActivityKind.Consumer, parentContext: default, links: links);
+        activity?.SetTag(SchedulerTelemetry.TagRunId, run.Id)
+            .SetTag(SchedulerTelemetry.TagGroup, run.Group)
+            .SetTag(SchedulerTelemetry.TagAttempt, run.Attempts)
+            .SetTag(ActionTelemetry.TagName, run.Action)
+            .SetTag(ActionTelemetry.TagAggregateType, run.SubjectType);
+        return activity;
+    }
+
+    /// <summary>Tries again later, waits for a business rule or asks for attention, by what went wrong. Returns which.</summary>
+    private async Task<string> SettleAsync(ScheduledRunStore store, ScheduledRun run, RunFailure failure, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         if (failure.MayPass)
@@ -189,16 +223,17 @@ public sealed partial class SchedulerProcessor(
             {
                 var wait = RetryBackoff.After(failures, Options.BackoffBase, Options.BackoffCap);
                 await store.FailAsync(run.Id, run.Attempts, failure.Code, failure.Message, now + wait, ct);
-                return;
+                return SchedulerTelemetry.OutcomeRetry;
             }
         }
         else if (failure.RetryAfter is { } retryAfter && retryAfter > now && retryAfter <= run.DueAt + Options.RuleWaitLimit)
         {
             await store.WaitAsync(run.Id, run.Attempts, failure.Code, failure.Message, retryAfter, ct);
-            return;
+            return SchedulerTelemetry.OutcomeWait;
         }
 
         await FlagAsync(store, run, failure, ct);
+        return SchedulerTelemetry.OutcomeNeedsAttention;
     }
 
     private async Task FlagAsync(ScheduledRunStore store, ScheduledRun run, RunFailure failure, CancellationToken ct)

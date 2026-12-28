@@ -1,3 +1,4 @@
+using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Data;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -12,6 +13,7 @@ internal static class SchedulerServiceCollectionExtensions
         services.TryAddSingleton<ScheduleCatalog>();
         services.TryAddScoped<ScheduledRunStore>();
         services.TryAddScoped<ScheduleStartupReport>();
+        services.TryAddSingleton<SchedulerMetrics>();
         services.TryAddSingleton<SchedulerProcessor>();
         services.AddHostedService<SchedulerWorker>();
         foreach (var manager in typeof(Program).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IManagesSchedule))))
