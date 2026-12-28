@@ -583,9 +583,20 @@
               "$ref": "#/components/schemas/ChainChangeDto"
             },
             "type": "array"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChainStatusDto"
+              }
+            ]
           }
         },
         "required": [
+          "status",
           "changes"
         ],
         "type": "object"
@@ -613,6 +624,87 @@
           "aggregateId",
           "recordName",
           "change"
+        ],
+        "type": "object"
+      },
+      "ChainState": {
+        "enum": [
+          "needs_attention",
+          "working",
+          "waiting",
+          "paused",
+          "finished"
+        ]
+      },
+      "ChainStatusDto": {
+        "properties": {
+          "changes": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "hiddenChanges": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "lastChangeAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openSteps": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "records": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChainState"
+          }
+        },
+        "required": [
+          "state",
+          "openSteps",
+          "nextAction",
+          "nextAt",
+          "changes",
+          "hiddenChanges",
+          "records",
+          "startedAt",
+          "lastChangeAt"
         ],
         "type": "object"
       },
@@ -16995,7 +17087,7 @@
     },
     "/api/queries/get_history_chain": {
       "post": {
-        "description": "Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. Pass correlationId from a get_history or list_activity entry. A change is everything one execute did: entries holds its events, and causedBy is the executionId of the change that led to it. Changes the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of has no changes. Page with afterId: the id of the last change. Possible error codes: validation.failed.",
+        "description": "One chain of causes, across records: whether it is over, what comes next, and every change in it, oldest first. Pass correlationId from a get_history or list_activity entry. status covers the whole chain: state is needs_attention (a person has to decide), working (an event handler has not finished), waiting (a run is planned, nextAction at nextAt), paused or finished. changes holds the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. A change is everything one execute did: entries are its events, causedBy is the executionId of the change that led to it, and steps is what it set off that is not a change, or not yet, such as a planned run with its date. A run that was called off or moved names in endedBy the change that did it, with the correlationId of the chain where that happened. Changes and steps the caller may not see are placeholders with hidden = true; status is null and changes is empty when the caller can see nothing of the chain. Page with afterId: the id of the last change. Possible error codes: validation.failed.",
         "operationId": "get_history_chain",
         "requestBody": {
           "content": {

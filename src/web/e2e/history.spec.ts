@@ -275,6 +275,7 @@ test('offers the chain only of a change that is not alone in it, or that planned
 test('opens the chain of a change and goes back', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2), { ...entry(1), correlationId: chain, chainChanges: 3 }])
   api.onQuery('get_history_chain', {
+    status: null,
     changes: [
       changeOf(1, null, { ...entry(1), correlationId: chain, chainChanges: 3 }),
       changeOf(2, 1, handled(2)),
@@ -293,7 +294,7 @@ test('opens the chain of a change and goes back', async ({ page, api }) => {
 
 test('shows a step of the chain that the user may not see as a placeholder', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2)])
-  api.onQuery('get_history_chain', { changes: [changeOf(1, null, null), changeOf(2, 1, handled(2))] })
+  api.onQuery('get_history_chain', { status: null, changes: [changeOf(1, null, null), changeOf(2, 1, handled(2))] })
   await openHistory(page, api)
 
   await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()
@@ -305,7 +306,7 @@ test('shows a step of the chain that the user may not see as a placeholder', asy
 
 test('says so when nothing of a chain can be shown, and goes back', async ({ page, api }) => {
   api.onQuery('get_history', [handled(2)])
-  api.onQuery('get_history_chain', { changes: [] })
+  api.onQuery('get_history_chain', { status: null, changes: [] })
   await openHistory(page, api)
 
   await entries(page).first().getByRole('button', { name: 'Show chain of Changed' }).click()

@@ -221,6 +221,64 @@ public sealed class GetHistoryChainTests : ApiTestBase
         IdOf(next).ShouldBe(rows[2].Id);
     }
 
+    [Fact]
+    public async Task Status_CoversTheWholeChainOnEveryPage()
+    {
+        await CreateNote("chain 1");
+        Factory.Time.Advance(TimeSpan.FromMinutes(1));
+        await DrainOutboxAsync();
+        var rows = await Rows();
+        rows.Count.ShouldBe(3);
+        rows[2].OccurredAt.ShouldBeGreaterThan(rows[0].OccurredAt);
+
+        foreach (var afterId in new long?[] { null, rows[0].Id, rows[2].Id })
+        {
+            var status = await Status(new { correlationId = rows[0].CorrelationId, limit = 1, afterId });
+
+            status.GetProperty("state").GetString().ShouldBe("finished");
+            status.GetProperty("openSteps").GetInt32().ShouldBe(0);
+            status.GetProperty("changes").GetInt32().ShouldBe(3);
+            status.GetProperty("hiddenChanges").GetInt32().ShouldBe(0);
+            status.GetProperty("records").GetInt32().ShouldBe(1);
+            status.GetProperty("startedAt").GetDateTimeOffset().ShouldBe(rows[0].OccurredAt);
+            status.GetProperty("lastChangeAt").GetDateTimeOffset().ShouldBe(rows[2].OccurredAt);
+        }
+    }
+
+    [Fact]
+    public async Task Status_HandlerNotDelivered_IsWorking()
+    {
+        await CreateNote("chain 1");
+        var row = (await Rows()).ShouldHaveSingleItem();
+
+        (await Status(new { correlationId = row.CorrelationId })).GetProperty("state").GetString().ShouldBe("working");
+    }
+
+    [Fact]
+    public async Task Status_CountsHiddenChanges()
+    {
+        var rows = await ChainThatBobSeesTheEndOf();
+
+        var status = await Status(new { correlationId = rows[0].CorrelationId });
+
+        status.GetProperty("changes").GetInt32().ShouldBe(2);
+        status.GetProperty("hiddenChanges").GetInt32().ShouldBe(1);
+        status.GetProperty("records").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Status_ChainCallerCannotSee_IsNull()
+    {
+        var bob = Factory.CreateUser("bob", Role.Member);
+        await CreateGroupedNote("plain", "team:a");
+        var rows = await Rows();
+
+        SignInAs(bob);
+
+        (await Status(new { correlationId = rows[0].CorrelationId })).ValueKind.ShouldBe(JsonValueKind.Null);
+        (await Status(new { correlationId = Guid.NewGuid() })).ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
     private static long IdOf(JsonElement item) => item.GetProperty("id").GetInt64();
 
     private async Task CreateNote(string text) => (await PreviewAndExecute("fixture_create_note", new { text })).execute.ShouldSucceed();
@@ -244,6 +302,13 @@ public sealed class GetHistoryChainTests : ApiTestBase
         await DrainOutboxAsync();
         SignInAs(bob);
         return await Rows();
+    }
+
+    private async Task<JsonElement> Status(object input)
+    {
+        var q = await Query("get_history_chain", input);
+        q.ShouldSucceed();
+        return q.Body.GetProperty("status");
     }
 
     private async Task<List<JsonElement>> Chain(object input)

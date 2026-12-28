@@ -12,7 +12,11 @@ public sealed record GetHistoryChainInput(Guid CorrelationId, long? AfterId = nu
 
 [Query(
     "get_history_chain",
-    "Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. Pass correlationId from a get_history or list_activity entry. A change is everything one execute did: entries holds its events, and causedBy is the executionId of the change that led to it. Changes the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of has no changes. Page with afterId: the id of the last change.",
+    "One chain of causes, across records: whether it is over, what comes next, and every change in it, oldest first. Pass correlationId from a get_history or list_activity entry. "
+    + "status covers the whole chain: state is needs_attention (a person has to decide), working (an event handler has not finished), waiting (a run is planned, nextAction at nextAt), paused or finished. "
+    + "changes holds the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. A change is everything one execute did: entries are its events, causedBy is the executionId of the change that led to it, "
+    + "and steps is what it set off that is not a change, or not yet, such as a planned run with its date. A run that was called off or moved names in endedBy the change that did it, with the correlationId of the chain where that happened. "
+    + "Changes and steps the caller may not see are placeholders with hidden = true; status is null and changes is empty when the caller can see nothing of the chain. Page with afterId: the id of the last change.",
     Permission = "history.read")]
 public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQuery<GetHistoryChainInput, ChainDto>
 {
@@ -40,7 +44,7 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
         {
             // Not even that the chain exists is shown to a caller who may see none of it. A caller who may see some of
             // it gets a page of placeholders, which stays full so that they know to ask for the next one.
-            return new ChainDto([]);
+            return new ChainDto(null, []);
         }
 
         var steps = await ChainSteps.FindAsync(id, ctx);
@@ -48,7 +52,8 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
         var shown = rows.Where(h => visible.Contains(h.Id)).ToList();
         var entries = (await HistoryEntryDtos.From(shown, ctx, recordNames)).ToDictionary(c => c.Id);
         var names = await HistoryEntryDtos.NamesOfAsync([.. shown.Select(h => (h.AggregateType, h.AggregateId))], ctx, recordNames);
-        return new ChainDto([.. rows.GroupBy(h => h.ExecutionId).Select(change => ToDto([.. change]))]);
+        var status = await StatusAsync(chain, [.. steps.SelectMany(s => s)], ctx);
+        return new ChainDto(status, [.. rows.GroupBy(h => h.ExecutionId).Select(change => ToDto([.. change]))]);
 
         ChainChangeDto ToDto(List<HistoryEntry> change)
         {
@@ -70,6 +75,21 @@ public sealed class GetHistoryChain(IEnumerable<IRecordNames> recordNames) : IQu
     /// <summary>The rows of a chain. One that starts at a row from before causes were recorded has that row's execution id as its id.</summary>
     internal static IQueryable<HistoryEntry> ChainRows(Guid id, ActionContext ctx)
         => ctx.Db.History.AsNoTracking().Where(h => h.CorrelationId == id || h.ExecutionId == id);
+
+    private static async Task<ChainStatusDto> StatusAsync(IQueryable<HistoryEntry> chain, List<ChainStepDto> steps, ActionContext ctx)
+    {
+        var ct = ctx.CancellationToken;
+        var visible = HistoryVisibility.Visible(ctx, chain);
+        var changes = await chain.Select(h => h.ExecutionId).Distinct().CountAsync(ct);
+        var seen = await visible.Select(h => h.ExecutionId).Distinct().CountAsync(ct);
+        var records = await visible.Select(h => new { h.AggregateType, h.AggregateId }).Distinct().CountAsync(ct);
+
+        // By id, not by time: ids are the order of history, and SQLite cannot sort a moment.
+        var startedAt = await chain.OrderBy(h => h.Id).Select(h => h.OccurredAt).FirstAsync(ct);
+        var lastChangeAt = await chain.OrderByDescending(h => h.Id).Select(h => h.OccurredAt).FirstAsync(ct);
+        var (state, openSteps, nextAction, nextAt) = ChainStatus.Of(steps);
+        return new ChainStatusDto(state, openSteps, nextAction, nextAt, changes, changes - seen, records, startedAt, lastChangeAt);
+    }
 
     private static async Task<Dictionary<long, Guid>> ExecutionsOfAsync(List<long> ids, ActionContext ctx)
         => await ctx.Db.History.AsNoTracking()

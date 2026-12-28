@@ -1,7 +1,37 @@
 namespace AppTemplate.Api.Features.History;
 
+/// <param name="Status">Where the whole chain stands, the same on every page. Null when the caller may see nothing of the chain.</param>
 /// <param name="Changes">A page of the chain's changes, oldest first. Empty when the caller may see nothing of the chain.</param>
-public sealed record ChainDto(IReadOnlyList<ChainChangeDto> Changes);
+public sealed record ChainDto(ChainStatusDto? Status, IReadOnlyList<ChainChangeDto> Changes);
+
+/// <summary>The first of these that applies, from the top.</summary>
+public enum ChainState
+{
+    /// <summary>A planned run waits for a person's decision, or a handler gave up. The latter stays so: nothing runs it again.</summary>
+    NeedsAttention,
+
+    /// <summary>A handler has not finished, or is tried again.</summary>
+    Working,
+
+    /// <summary>A run is planned.</summary>
+    Waiting,
+
+    /// <summary>Every open run is paused.</summary>
+    Paused,
+
+    /// <summary>Nothing more follows in this chain.</summary>
+    Finished,
+}
+
+/// <param name="OpenSteps">How many steps are not over: working, retrying, planned, paused or in need of attention. Hidden ones count.</param>
+/// <param name="NextAction">The action that comes first, or that needs attention. Null for a handler, and when the caller may not see it.</param>
+/// <param name="NextAt">When something happens next, if that is known and the caller may see it. A date in the past means it is late.</param>
+/// <param name="Changes">How many changes the chain holds, hidden ones included.</param>
+/// <param name="HiddenChanges">How many of them the caller may not see.</param>
+/// <param name="Records">How many records those changed that the caller may see.</param>
+public sealed record ChainStatusDto(
+    ChainState State, int OpenSteps, string? NextAction, DateTimeOffset? NextAt,
+    int Changes, int HiddenChanges, int Records, DateTimeOffset StartedAt, DateTimeOffset LastChangeAt);
 
 /// <summary>One change in a chain: everything that one execute did.</summary>
 /// <param name="Id">The lowest id of its entries. Pass the last one of a page as <c>afterId</c> for the next.</param>

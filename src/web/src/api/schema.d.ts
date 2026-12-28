@@ -1832,7 +1832,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Every change in one chain of causes, across records, oldest first: the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. Pass correlationId from a get_history or list_activity entry. A change is everything one execute did: entries holds its events, and causedBy is the executionId of the change that led to it. Changes the caller may not see are placeholders with hidden = true; a chain the caller can see nothing of has no changes. Page with afterId: the id of the last change. Possible error codes: validation.failed. */
+        /** @description One chain of causes, across records: whether it is over, what comes next, and every change in it, oldest first. Pass correlationId from a get_history or list_activity entry. status covers the whole chain: state is needs_attention (a person has to decide), working (an event handler has not finished), waiting (a run is planned, nextAction at nextAt), paused or finished. changes holds the change a person or an agent made, and what event handlers, planned runs and jobs did because of it. A change is everything one execute did: entries are its events, causedBy is the executionId of the change that led to it, and steps is what it set off that is not a change, or not yet, such as a planned run with its date. A run that was called off or moved names in endedBy the change that did it, with the correlationId of the chain where that happened. Changes and steps the caller may not see are placeholders with hidden = true; status is null and changes is empty when the caller can see nothing of the chain. Page with afterId: the id of the last change. Possible error codes: validation.failed. */
         post: operations["get_history_chain"];
         delete?: never;
         options?: never;
@@ -2410,12 +2410,33 @@ export interface components {
         };
         ChainDto: {
             changes: components["schemas"]["ChainChangeDto"][];
+            status: null | components["schemas"]["ChainStatusDto"];
         };
         ChainEntryDto: {
             aggregateId: string;
             aggregateType: string;
             change: components["schemas"]["HistoryEntryDto"];
             recordName: null | string;
+        };
+        /** @enum {unknown} */
+        ChainState: "needs_attention" | "working" | "waiting" | "paused" | "finished";
+        ChainStatusDto: {
+            /** Format: int32 */
+            changes: number | string;
+            /** Format: int32 */
+            hiddenChanges: number | string;
+            /** Format: date-time */
+            lastChangeAt: string;
+            nextAction: null | string;
+            /** Format: date-time */
+            nextAt: null | string;
+            /** Format: int32 */
+            openSteps: number | string;
+            /** Format: int32 */
+            records: number | string;
+            /** Format: date-time */
+            startedAt: string;
+            state: components["schemas"]["ChainState"];
         };
         ChainStepDto: {
             action: null | string;
