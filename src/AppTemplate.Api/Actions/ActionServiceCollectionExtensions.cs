@@ -4,6 +4,7 @@ using AppTemplate.Api.Actions.Events;
 using AppTemplate.Api.Actions.LiveUpdates;
 using AppTemplate.Api.Actions.Outbox;
 using AppTemplate.Api.Actions.Preview;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Api.Actions.Telemetry;
 using AppTemplate.Api.Actions.Webhooks;
 using AppTemplate.Api.Features.History;
@@ -77,6 +78,7 @@ public static class ActionServiceCollectionExtensions
         services.TryAddSingleton<EventCatalog>();
         services.AddWebhooks();
         services.AddLiveUpdates();
+        services.TryAddSingleton<ScheduleCatalog>();
 
         // One JSON configuration for request bodies, responses and the input hash.
         // A missing constructor parameter without a default, or null for a non-nullable one, fails deserialization

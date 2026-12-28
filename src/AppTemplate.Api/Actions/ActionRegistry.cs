@@ -2,8 +2,10 @@ using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using AppTemplate.Api.Actions.Scheduling;
 using AppTemplate.Domain.Common;
 using AppTemplate.Domain.Common.Rules;
 using OneOf;
@@ -38,6 +40,9 @@ public sealed partial class ActionRegistry
 
     private static readonly MethodInfo CheckerOfMethod =
         typeof(ActionRegistry).GetMethod(nameof(CheckerOf), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static readonly MethodInfo UpgraderOfMethod =
+        typeof(ActionRegistry).GetMethod(nameof(UpgraderOf), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     // Compiled once per process, not per registry: the delegates hold no state, and the test suites build a host per test.
     private static readonly ConcurrentDictionary<(MethodInfo Method, Type Delegate), Delegate> Invokers = new();
@@ -151,6 +156,7 @@ public sealed partial class ActionRegistry
             violations.Add($"business rule id '{sameId.Key}' belongs to {sameId.Count()} different rules; ids must be unique.");
         }
 
+        violations.AddRange(ScheduleViolations(descriptors));
         if (violations.Count > 0)
         {
             throw new ActionRegistrationException(violations);
@@ -196,6 +202,17 @@ public sealed partial class ActionRegistry
             fail("implements ICheckRulesNow<TSubject> more than once; check_rules asks about one subject per action.");
         }
 
+        var schedulable = type.GetCustomAttribute<SchedulableAttribute>(inherit: false);
+        var upgrades = typeof(IUpgradesInput).IsAssignableFrom(type);
+        if (schedulable is { Version: < 1 })
+        {
+            fail($"[Schedulable({schedulable.Version})]: the version of the input starts at 1.");
+        }
+        else if (schedulable is { Version: > 1 } && !upgrades)
+        {
+            fail($"[Schedulable({schedulable.Version})] needs {nameof(IUpgradesInput)}, to upgrade the inputs already stored with an older version.");
+        }
+
         var subject = subjects.FirstOrDefault()?.GenericTypeArguments[0];
 
         return () => new ActionDescriptor(
@@ -213,6 +230,8 @@ public sealed partial class ActionRegistry
             attr.Permission!)
         {
             Rules = rules,
+            Schedulable = schedulable,
+            UpgradeInput = upgrades ? (Func<int, JsonObject, JsonObject>)UpgraderOfMethod.MakeGenericMethod(type).Invoke(null, null)! : null,
             RuleSubject = subject ?? aggregate,
             CheckNowAsync = subject is null
                 ? null
@@ -262,6 +281,33 @@ public sealed partial class ActionRegistry
     private static Func<object, Guid, ActionContext, Task<RuleCheck?>> CheckerOf<TSubject>() where TSubject : IAggregateRoot
         => (handler, subjectId, ctx) => ((ICheckRulesNow<TSubject>)handler).CheckNow(subjectId, ctx);
 
+    private static Func<int, JsonObject, JsonObject> UpgraderOf<T>() where T : IUpgradesInput => T.UpgradeInput;
+
+    /// <summary>
+    /// A stored run finds its action by name, also a former one, and planning finds it by the input type, so both must
+    /// lead to exactly one action.
+    /// </summary>
+    private static IEnumerable<string> ScheduleViolations(IReadOnlyList<ActionDescriptor> descriptors)
+    {
+        var schedulable = descriptors.Where(d => d.Schedulable is not null).ToList();
+        var current = descriptors.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
+        var former = schedulable.SelectMany(d => d.Schedulable!.FormerNames.Select(name => (Name: name, Action: d))).ToList();
+        foreach (var (name, action) in former.Where(f => current.Contains(f.Name)))
+        {
+            yield return $"{DisplayHandler(action.HandlerType)}: the former name '{name}' is the name of an action; a stored run could mean either.";
+        }
+
+        foreach (var same in former.GroupBy(f => f.Name, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        {
+            yield return $"the former name '{same.Key}' is given {same.Count()} times: {string.Join(", ", same.Select(f => DisplayHandler(f.Action.HandlerType)))}.";
+        }
+
+        foreach (var same in schedulable.GroupBy(d => d.InputType).Where(g => g.Count() > 1))
+        {
+            yield return $"input {Display(same.Key)} belongs to more than one [Schedulable] action: {string.Join(", ", same.Select(d => DisplayHandler(d.HandlerType)))}. ctx.Schedule finds the action by its input.";
+        }
+    }
+
     /// <summary>Checks the query contract; returns a factory that builds the descriptor and compiles its invoker.</summary>
     private static Func<ActionDescriptor>? ValidateQuery(Type type, QueryAttribute attr, Func<Type, bool> hasValidator, Action<string> fail)
     {
@@ -276,6 +322,11 @@ public sealed partial class ActionRegistry
         if (typeof(IGuardedByRules).IsAssignableFrom(type))
         {
             fail($"a [Query] changes nothing, so it must not implement {nameof(IGuardedByRules)}.");
+        }
+
+        if (type.IsDefined(typeof(SchedulableAttribute), inherit: false))
+        {
+            fail("a [Query] changes nothing, so it must not have [Schedulable].");
         }
 
         var run = ConventionMethod(type, "Run", [input, typeof(ActionContext)], output, fail);
