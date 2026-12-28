@@ -8,16 +8,12 @@ import { DetailRow, TechnicalDetails } from '@/components/technical-details'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatMoment } from '@/lib/app-time'
+import { eventLabel } from '@/lib/event-label'
 import { actorText, channelLabel, sentence } from '@/lib/labels'
 import { textInWords } from '@/lib/readable-changes'
 import { purposeText } from '@/lib/schedule-labels'
 
 type Entry = QueryResult<'get_history'>[number]
-
-/** `user.role_granted` → `Role granted`: what is around it already says which aggregate this is. */
-function eventLabel(eventType: string) {
-  return sentence(eventType.slice(eventType.indexOf('.') + 1))
-}
 
 function payloadEntries(payload: Entry['payload']): [string, string][] {
   if (typeof payload !== 'object' || payload === null) return []

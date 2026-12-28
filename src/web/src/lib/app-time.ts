@@ -25,6 +25,9 @@ export const formatEndOfDay = (iso: string) => formatDay(new Date(Date.parse(iso
 export const formatMoment = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: appZone() })
 
+/** "10:00", where the day is clear. */
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short', timeZone: appZone() })
+
 /** With seconds, for a tooltip or a detail. */
 export const formatExactMoment = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium', timeZone: appZone() })

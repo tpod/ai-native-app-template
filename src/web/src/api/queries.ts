@@ -216,6 +216,7 @@ export const historyOf = (type: string, id: string) =>
   })
 
 export type ChainChange = QueryResult<'get_history_chain'>['changes'][number]
+export type ChainStatus = NonNullable<QueryResult<'get_history_chain'>['status']>
 
 /** Every change of one chain, across records, oldest first in pages. Any change can join a chain, so any refetches it. */
 export const chainOf = (correlationId: string) =>
