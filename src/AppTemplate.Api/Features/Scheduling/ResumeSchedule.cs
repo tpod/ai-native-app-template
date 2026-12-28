@@ -24,7 +24,7 @@ public sealed record ResumeScheduleInput(string SubjectType, string SubjectId);
     + "One with keep_date keeps its date, and starts soon when that has passed. The preview's summary names the dates. "
     + "Nothing changes when the record is not paused.",
     Permission = SchedulePermissions.Manage)]
-public sealed class ResumeSchedule(IEnumerable<IManagesSchedule> managers, IOptions<SettingsOptions> settings)
+public sealed class ResumeSchedule(IEnumerable<IManagesSchedule> managers, IEnumerable<IDueDateAdjuster> adjusters, IOptions<SettingsOptions> settings)
     : IMutation<ResumeScheduleInput, IAggregateRoot>
 {
     private const int MaxNamedRuns = 5;
@@ -44,7 +44,8 @@ public sealed class ResumeSchedule(IEnumerable<IManagesSchedule> managers, IOpti
             var runs = await ctx.Db.ScheduledRuns
                 .Where(r => r.SubjectType == subject.Type && r.SubjectId == subject.Id && r.State == RunState.Paused)
                 .ToListAsync(ctx.CancellationToken);
-            _runs = runs.ConvertAll(run => (run, run.MovedDate(_now)));
+            var adjuster = adjusters.SingleOrDefault();
+            _runs = runs.ConvertAll(run => (run, DueDates.AfterPause(run, _now, settings.Value.Zone, adjuster)));
         }
 
         return loaded.MapT0(s => s.Root);
