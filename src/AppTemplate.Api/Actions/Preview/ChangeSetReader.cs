@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -29,14 +30,20 @@ public static class ChangeSetReader
         => [.. tracker.Entries().Where(e => ChangesOf(e).Any())];
 
     /// <summary>
-    /// The tracked aggregate root that owns <paramref name="entry"/>: the entry itself for a root, otherwise the root
-    /// reached by following foreign keys to tracked principals. Null when no tracked root owns it.
+    /// The tracked aggregate root that owns <paramref name="entry"/>: the entry itself for a root, the subject of an
+    /// <see cref="IOwnedBySubject"/>, otherwise the root reached by following foreign keys to tracked principals. Null when no tracked root owns it.
     /// </summary>
     internal static EntityEntry? RootOf(EntityEntry entry)
     {
         if (entry.Entity is IAggregateRoot)
         {
             return entry;
+        }
+
+        if (entry.Entity is IOwnedBySubject owned)
+        {
+            return entry.Context.ChangeTracker.Entries<IAggregateRoot>().FirstOrDefault(e =>
+                e.Metadata.ClrType.Name == owned.SubjectType && KeyOf(e) == owned.SubjectId);
         }
 
         var original = entry.State == EntityState.Deleted;

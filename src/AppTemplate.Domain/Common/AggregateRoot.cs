@@ -29,5 +29,7 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot where TId
 
     void IAggregateRoot.IncrementVersion() => Version++;
 
+    void IAggregateRoot.RaiseFrameworkEvent(IDomainEvent e) => Raise(e);
+
     IReadOnlyList<RuleFinding> IAggregateRoot.RuleFindings => _ruleFindings;
 }
