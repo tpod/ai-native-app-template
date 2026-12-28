@@ -324,6 +324,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
 
                     b.HasIndex("Group", "FirstStartedAt");
 
+                    b.HasIndex("Group", "ReadyAt")
+                        .HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
+
                     b.HasIndex("SubjectType", "SubjectId");
 
                     b.HasIndex("Group", "State", "ReadyAt");

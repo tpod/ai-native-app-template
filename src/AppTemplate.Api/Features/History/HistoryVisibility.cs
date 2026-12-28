@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using AppTemplate.Api.Actions;
 using AppTemplate.Api.Data;
 using AppTemplate.Domain.Common;
@@ -19,16 +18,9 @@ internal static class HistoryVisibility
 
     /// <summary>The rows of <paramref name="rows"/> of these types that the caller may see.</summary>
     public static IQueryable<HistoryEntry> Visible(ActionContext ctx, IQueryable<HistoryEntry> rows, List<Type> types)
-        => Visible(ctx, rows, types, h => h.AggregateType, h => h.AggregateId);
-
-    /// <summary>The same for rows that are about a record: those whose record is of these types and visible to the caller.</summary>
-    /// <param name="typeOf">The type of the record a row is about, as history stores it.</param>
-    /// <param name="idOf">The id of that record, as history stores it.</param>
-    public static IQueryable<T> Visible<T>(
-        ActionContext ctx, IQueryable<T> rows, List<Type> types, Expression<Func<T, string>> typeOf, Expression<Func<T, string>> idOf)
     {
         List<string> names = [.. types.Select(t => t.Name)];
-        rows = rows.Where(About(typeOf, idOf, (type, _) => names.Contains(type)));
+        rows = rows.Where(h => names.Contains(h.AggregateType));
         if (ctx.Access.Groups is not { } groups || types.FindAll(t => typeof(IAccessGrouped).IsAssignableFrom(t)) is not { Count: > 0 } grouped)
         {
             return rows;
@@ -38,22 +30,40 @@ internal static class HistoryVisibility
         List<string> groupedNames = [.. grouped.Select(t => t.Name)];
         List<string> mine = [.. groups.Select(g => $" {g.Value} ")];
         var all = ctx.Db.History;
-        return rows.Where(About(typeOf, idOf, (type, id) => !groupedNames.Contains(type)
-            || all.Any(newest => newest.AggregateType == type
-                && newest.AggregateId == id
+        return rows.Where(h => !groupedNames.Contains(h.AggregateType)
+            || all.Any(newest => newest.AggregateType == h.AggregateType
+                && newest.AggregateId == h.AggregateId
                 && newest.AccessGroups != null
                 && mine.Any(g => (" " + newest.AccessGroups + " ").Contains(g))
-                && !all.Any(later => later.AggregateType == type && later.AggregateId == id && later.Id > newest.Id))));
+                && !all.Any(later => later.AggregateType == h.AggregateType && later.AggregateId == h.AggregateId && later.Id > newest.Id)));
     }
 
-    /// <summary>A test of a record's type and id, as one of the row that is about it.</summary>
-    private static Expression<Func<T, bool>> About<T>(
-        Expression<Func<T, string>> typeOf, Expression<Func<T, string>> idOf, Expression<Func<string, string, bool>> test)
+    /// <summary>The planned runs about records of these types that the caller may see.</summary>
+    /// <remarks>
+    /// The same rule as for history, written the other way round: it starts from the records in the caller's groups. A list
+    /// counts every row, and a look into history for each run takes many seconds when there are a million.
+    /// </remarks>
+    public static IQueryable<ScheduledRun> VisibleRuns(ActionContext ctx, List<Type> types)
     {
-        var row = typeOf.Parameters[0];
-        var body = new ParameterReplacer(test.Parameters[0], typeOf.Body).Visit(test.Body);
-        body = new ParameterReplacer(test.Parameters[1], ParameterReplacer.Replace(idOf, row)).Visit(body);
-        return Expression.Lambda<Func<T, bool>>(body, row);
+        List<string> names = [.. types.Select(t => t.Name)];
+        var runs = ctx.Db.ScheduledRuns.AsNoTracking();
+        if (ctx.Access.Groups is not { } groups || types.FindAll(t => typeof(IAccessGrouped).IsAssignableFrom(t)) is not { Count: > 0 } grouped)
+        {
+            return runs.Where(r => names.Contains(r.SubjectType));
+        }
+
+        List<string> groupedNames = [.. grouped.Select(t => t.Name)];
+        List<string> openNames = [.. names.Except(groupedNames)];
+        List<string> mine = [.. groups.Select(g => $" {g.Value} ")];
+        var all = ctx.Db.History;
+        var newestOfMine = all.Where(h => groupedNames.Contains(h.AggregateType)
+            && h.AccessGroups != null
+            && mine.Any(g => (" " + h.AccessGroups + " ").Contains(g))
+            && !all.Any(later => later.AggregateType == h.AggregateType && later.AggregateId == h.AggregateId && later.Id > h.Id));
+
+        // Two halves instead of an OR, which would keep the database from joining the second.
+        return runs.Where(r => openNames.Contains(r.SubjectType))
+            .Concat(runs.Where(r => newestOfMine.Any(h => h.AggregateType == r.SubjectType && h.AggregateId == r.SubjectId)));
     }
 
     /// <summary>The ids among <paramref name="ids"/> of rows the caller may see.</summary>

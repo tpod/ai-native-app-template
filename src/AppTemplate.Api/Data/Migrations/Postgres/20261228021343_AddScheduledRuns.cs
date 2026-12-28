@@ -65,6 +65,12 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                 columns: new[] { "Group", "FirstStartedAt" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_ScheduledRuns_Group_ReadyAt",
+                table: "ScheduledRuns",
+                columns: new[] { "Group", "ReadyAt" },
+                filter: "\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ScheduledRuns_Group_State_ReadyAt",
                 table: "ScheduledRuns",
                 columns: new[] { "Group", "State", "ReadyAt" });

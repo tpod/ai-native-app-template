@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AppTemplate.Api.Data.Migrations.Sqlite
 {
     [DbContext(typeof(SqliteAppDbContext))]
-    [Migration("20261228013422_AddScheduledRuns")]
+    [Migration("20261228021405_AddScheduledRuns")]
     partial class AddScheduledRuns
     {
         /// <inheritdoc />
@@ -326,6 +326,9 @@ namespace AppTemplate.Api.Data.Migrations.Sqlite
                     b.HasIndex("PlannedByHistoryId");
 
                     b.HasIndex("Group", "FirstStartedAt");
+
+                    b.HasIndex("Group", "ReadyAt")
+                        .HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
 
                     b.HasIndex("SubjectType", "SubjectId");
 

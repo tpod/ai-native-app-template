@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AppTemplate.Api.Data.Migrations.Postgres
 {
     [DbContext(typeof(PostgresAppDbContext))]
-    [Migration("20261228013405_AddScheduledRuns")]
+    [Migration("20261228021343_AddScheduledRuns")]
     partial class AddScheduledRuns
     {
         /// <inheritdoc />
@@ -338,6 +338,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
                     b.HasIndex("PlannedByHistoryId");
 
                     b.HasIndex("Group", "FirstStartedAt");
+
+                    b.HasIndex("Group", "ReadyAt")
+                        .HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
 
                     b.HasIndex("SubjectType", "SubjectId");
 

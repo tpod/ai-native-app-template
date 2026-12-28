@@ -36,5 +36,8 @@ internal sealed class ScheduledRunConfiguration : IEntityTypeConfiguration<Sched
         // The claim, then the group's limit.
         builder.HasIndex(r => new { r.Group, r.State, r.ReadyAt });
         builder.HasIndex(r => new { r.Group, r.FirstStartedAt });
+
+        // Runs to try again. Behind a long queue of runs that never started, the claim would otherwise read all of those.
+        builder.HasIndex(r => new { r.Group, r.ReadyAt }).HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
     }
 }

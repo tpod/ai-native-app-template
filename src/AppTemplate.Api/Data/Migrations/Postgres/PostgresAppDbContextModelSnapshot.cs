@@ -336,6 +336,9 @@ namespace AppTemplate.Api.Data.Migrations.Postgres
 
                     b.HasIndex("Group", "FirstStartedAt");
 
+                    b.HasIndex("Group", "ReadyAt")
+                        .HasFilter("\"State\" = 'Planned' AND \"FirstStartedAt\" IS NOT NULL");
+
                     b.HasIndex("SubjectType", "SubjectId");
 
                     b.HasIndex("Group", "State", "ReadyAt");

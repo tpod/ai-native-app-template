@@ -9,14 +9,35 @@ namespace AppTemplate.Api.Data;
 /// </summary>
 public sealed class ScheduledRunStore(AppDbContext db)
 {
+    /// <summary>Steps through the index from group to group. DISTINCT would read every run, at every poll.</summary>
+    private const string GroupsSql = """
+        WITH RECURSIVE g("Value") AS (
+            SELECT MIN("Group") FROM "ScheduledRuns"
+            UNION ALL
+            SELECT (SELECT MIN(r."Group") FROM "ScheduledRuns" r WHERE r."Group" > g."Value") FROM g WHERE g."Value" IS NOT NULL)
+        SELECT "Value" FROM g WHERE "Value" IS NOT NULL
+        """;
+
     /// <summary>Whether a run of the group waits to start: a cheap look before anything is locked or counted.</summary>
-    public Task<bool> AnyDueAsync(string group, DateTimeOffset now, CancellationToken ct)
-        => db.ScheduledRuns.AnyAsync(r => r.Group == group && r.State == RunState.Planned && r.ReadyAt <= now, ct);
+    /// <remarks>Reads the earliest run. Asked whether any is due, Postgres may scan the table when many are.</remarks>
+    public async Task<bool> AnyDueAsync(string group, DateTimeOffset now, CancellationToken ct)
+        => await db.ScheduledRuns.Where(r => r.Group == group && r.State == RunState.Planned)
+            .OrderBy(r => r.ReadyAt).Select(r => (DateTimeOffset?)r.ReadyAt).FirstOrDefaultAsync(ct) <= now;
 
     /// <summary>The groups with a run that waits to start, other than <paramref name="declared"/>.</summary>
-    public Task<List<string>> OtherDueGroupsAsync(IReadOnlyCollection<string> declared, DateTimeOffset now, CancellationToken ct)
-        => db.ScheduledRuns.Where(r => r.State == RunState.Planned && r.ReadyAt <= now && !declared.Contains(r.Group))
-            .Select(r => r.Group).Distinct().OrderBy(g => g).ToListAsync(ct);
+    public async Task<IReadOnlyList<string>> OtherDueGroupsAsync(IReadOnlyCollection<string> declared, DateTimeOffset now, CancellationToken ct)
+    {
+        List<string> due = [];
+        foreach (var group in (await db.Database.SqlQueryRaw<string>(GroupsSql).ToListAsync(ct)).Except(declared, StringComparer.Ordinal))
+        {
+            if (await AnyDueAsync(group, now, ct))
+            {
+                due.Add(group);
+            }
+        }
+
+        return due;
+    }
 
     /// <summary>
     /// <see cref="ClaimAsync(string, int, int, DateTimeOffset, DateTimeOffset, CancellationToken)"/> with as many new

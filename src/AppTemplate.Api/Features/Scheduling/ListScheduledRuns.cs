@@ -66,7 +66,7 @@ public sealed class ListScheduledRuns(ScheduleCatalog catalog, IEnumerable<IReco
             types = AggregateTypes.AllReadable(ctx);
         }
 
-        var runs = HistoryVisibility.Visible(ctx, ctx.Db.ScheduledRuns.AsNoTracking(), types, r => r.SubjectType, r => r.SubjectId);
+        var runs = HistoryVisibility.VisibleRuns(ctx, types);
         if (input.SubjectId is { } subjectId)
         {
             var id = Guid.TryParse(subjectId, out var guid) ? guid.ToString("D") : subjectId;
